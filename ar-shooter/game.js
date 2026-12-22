@@ -1,0 +1,509 @@
+import * as THREE from './vendor/three.module.min.js';
+import { makeRoom, makeBlaster, makeDrone } from './models.js';
+import { sfx, unlockAudio, setMuted } from './sound.js';
+
+// ---- 調整用の数値 -------------------------------------------------
+const MAG = 30, FIRE_GAP = 0.12, RELOAD = 1.3, ZOOM = 2;
+const LONG_FOV = 65;               // 画面の長辺方向の画角（スマホの背面カメラに近い値）
+const KINDS = {
+  scout:  { hp: 2,  size: 0.34, pts: 100, speed: 1.0, shoot: 0 },
+  gunner: { hp: 4,  size: 0.42, pts: 200, speed: 0.6, shoot: 3.6 },
+  heavy:  { hp: 16, size: 0.75, pts: 800, speed: 0.35, shoot: 2.2 },
+};
+const stageRule = n => ({
+  goal: 6 + n * 2, time: 45, max: Math.min(2 + n, 6),
+  spread: Math.min(50 + n * 25, 180) * Math.PI / 180,   // 出現する左右の範囲
+  gunners: Math.min(0.15 * n, 0.6), heavies: n % 3 === 0 ? 1 : 0,
+});
+// ------------------------------------------------------------------
+
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = THREE.MathUtils.clamp;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), alpha: true, antialias: true });
+renderer.autoClear = false;
+renderer.setClearColor(0, 0);
+const scene = new THREE.Scene(), gunScene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 60);
+const gunCam = new THREE.PerspectiveCamera(50, 1, 0.01, 10);
+for (const s of [scene, gunScene]) {
+  s.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 2.2));
+  const d = new THREE.DirectionalLight(0xfff2dd, 2.2);
+  d.position.set(-3, 5, 2);
+  s.add(d);
+}
+const room = makeRoom();
+scene.add(room);
+const gun = makeBlaster();
+gunScene.add(gun.root);
+
+let G = null;                      // 進行中のゲーム
+let mode = 'menu';                 // menu | play | break | pause | over
+let resumeMode = 'play';
+let ar = false;                    // カメラ＋センサーで開始したか
+let clock = 0;                     // 演出用の経過時間
+
+// ---- 視点：センサー or スワイプ ------------------------------------
+const look = { yaw: 0, pitch: 0, sensor: false, raw: new THREE.Quaternion(), offset: 0 };
+const UP = new THREE.Vector3(0, 1, 0), ZAX = new THREE.Vector3(0, 0, 1);
+const qTilt = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+const eul = new THREE.Euler(), q1 = new THREE.Quaternion(), fwd = new THREE.Vector3();
+let needCenter = false;
+
+function onOrient(e) {
+  if (e.alpha == null || e.beta == null) return;
+  const r = Math.PI / 180;
+  const ang = (screen.orientation?.angle ?? window.orientation ?? 0) * r;
+  eul.set(e.beta * r, e.alpha * r, -e.gamma * r, 'YXZ');
+  look.raw.setFromEuler(eul).multiply(qTilt).multiply(q1.setFromAxisAngle(ZAX, -ang));
+  if (!look.sensor) { look.sensor = true; needCenter = true; }
+}
+function yawOf(q) { fwd.set(0, 0, -1).applyQuaternion(q); return Math.atan2(-fwd.x, -fwd.z); }
+function recenter() {
+  if (look.sensor) look.offset = -yawOf(look.raw);
+  else look.yaw = look.pitch = 0;
+}
+const qGoal = new THREE.Quaternion();
+function updateLook(dt) {
+  if (look.sensor) {
+    if (needCenter) { recenter(); needCenter = false; }
+    qGoal.setFromAxisAngle(UP, look.offset).multiply(look.raw);
+    camera.quaternion.slerp(qGoal, 1 - Math.exp(-dt * 35));   // 手ぶれを少しだけならす
+  } else {
+    const k = 1.8 * dt;
+    if (keys.ArrowLeft) look.yaw += k;
+    if (keys.ArrowRight) look.yaw -= k;
+    if (keys.ArrowUp) look.pitch += k;
+    if (keys.ArrowDown) look.pitch -= k;
+    look.pitch = clamp(look.pitch, -1.2, 1.2);
+    camera.quaternion.setFromEuler(eul.set(look.pitch, look.yaw, 0, 'YXZ'));
+  }
+  camera.updateMatrixWorld();
+}
+
+// ---- 画角とズーム --------------------------------------------------
+let zoom = 1, W = 1, H = 1;
+function resize() {
+  W = innerWidth; H = innerHeight;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setSize(W, H, false);
+  camera.aspect = gunCam.aspect = W / H;
+  gunCam.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+function applyZoom() {
+  const half = Math.tan(LONG_FOV / 2 * Math.PI / 180) / Math.max(1, W / H);
+  camera.fov = 2 * Math.atan(half / zoom) * 180 / Math.PI;
+  camera.updateProjectionMatrix();
+  if (ar) $('cam').style.transform = `scale(${zoom})`;
+}
+
+// ---- 破片・弾道などの演出 -------------------------------------------
+const bits = [];
+const bitGeo = new THREE.TetrahedronGeometry(0.06);
+const bitMats = {};
+function burst(pos, color, n, power) {
+  if (bits.length > 160) return;
+  const mat = bitMats[color] ||= new THREE.MeshBasicMaterial({ color });
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(bitGeo, mat);
+    m.position.copy(pos);
+    const v = new THREE.Vector3().randomDirection().multiplyScalar(rand(0.3, 1) * power);
+    scene.add(m);
+    bits.push({ m, v, life: rand(0.3, 0.8), size: rand(0.5, 1.5) });
+  }
+}
+const ringGeo = new THREE.RingGeometry(0.82, 1, 40);
+const rings = [];
+function ring(pos, color, size, life) {
+  const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+  m.position.copy(pos);
+  scene.add(m);
+  rings.push({ m, size, life, t: 0 });
+}
+function updateFx(dt) {
+  for (let i = bits.length; i--;) {
+    const b = bits[i];
+    b.life -= dt; b.v.y -= 5 * dt;
+    b.m.position.addScaledVector(b.v, dt);
+    b.m.rotation.x += 9 * dt; b.m.rotation.y += 7 * dt;
+    b.m.scale.setScalar(b.size * Math.min(1, Math.max(0.01, b.life * 4)));
+    if (b.life <= 0) { scene.remove(b.m); bits.splice(i, 1); }
+  }
+  for (let i = rings.length; i--;) {
+    const r = rings[i], k = (r.t += dt) / r.life;
+    r.m.quaternion.copy(camera.quaternion);
+    r.m.scale.setScalar(r.size * (0.2 + 0.8 * k));
+    r.m.material.opacity = Math.max(0, 1 - k);
+    if (k >= 1) { scene.remove(r.m); r.m.material.dispose(); rings.splice(i, 1); }
+  }
+}
+
+// ---- 敵 ------------------------------------------------------------
+function polar(out, yaw, el, dist) {
+  return out.set(-Math.sin(yaw) * Math.cos(el), Math.sin(el), -Math.cos(yaw) * Math.cos(el)).multiplyScalar(dist);
+}
+function spawn(kind) {
+  const k = KINDS[kind], model = makeDrone(kind, k.size);
+  const d = {
+    ...k, kind, model, max: k.hp, t: rand(0, 9), age: 0, flash: 0,
+    yaw: yawOf(camera.quaternion) + rand(-1, 1) * G.rule.spread, el: rand(-0.05, 0.4),
+    dist: rand(5.6, 6.8), near: kind === 'heavy' ? 5 : rand(3.4, 5), dir: Math.random() < 0.5 ? -1 : 1,
+    cool: k.shoot * rand(0.7, 1.2),
+  };
+  polar(model.root.position, d.yaw, d.el, d.dist);
+  model.root.scale.setScalar(0.01);
+  scene.add(model.root);
+  G.drones.push(d);
+  ring(model.root.position, 0xffffff, k.size * 3, 0.5);
+  sfx.spawn();
+}
+function removeDrone(d) {
+  scene.remove(d.model.root);
+  d.model.dispose();
+  G.drones.splice(G.drones.indexOf(d), 1);
+}
+const orbGeo = new THREE.IcosahedronGeometry(0.13, 1);
+const orbMat = new THREE.MeshBasicMaterial({ color: 0xff3d1f });
+const orbCore = new THREE.MeshBasicMaterial({ color: 0xfff1a8 });
+function shootOrb(d) {
+  const m = new THREE.Group();
+  m.add(new THREE.Mesh(orbGeo, orbCore));
+  const shell = new THREE.Mesh(orbGeo, orbMat);
+  shell.scale.setScalar(1.35); shell.material.side = THREE.BackSide;
+  m.add(shell);
+  m.position.copy(d.model.root.position);
+  scene.add(m);
+  G.orbs.push({ m, size: 0.24, v: m.position.clone().normalize().multiplyScalar(-(2 + G.stage * 0.12)) });
+  sfx.orb();
+}
+function removeOrb(o) { scene.remove(o.m); G.orbs.splice(G.orbs.indexOf(o), 1); }
+
+function updateEnemies(dt) {
+  for (const d of [...G.drones]) {
+    d.t += dt; d.age += dt; d.flash = Math.max(0, d.flash - dt * 7);
+    d.yaw += d.dir * d.speed * 0.28 * dt * (1 + 0.6 * Math.sin(d.t * 0.7));
+    if (Math.random() < dt * 0.15) d.dir *= -1;
+    d.dist += (d.near - d.dist) * dt * 0.4;
+    const p = d.model.root.position;
+    polar(p, d.yaw + Math.sin(d.t * 1.3) * 0.1 * d.speed, d.el + Math.sin(d.t * 1.9) * 0.07, d.dist);
+    d.model.root.lookAt(0, 0, 0);
+    d.model.root.rotateZ(Math.sin(d.t * 1.3 + 1) * 0.25 * d.dir);
+    d.model.root.scale.setScalar(Math.min(1, 0.01 + d.age * 2.5));
+    d.model.tick(dt, d.flash, d.shoot ? 1 - d.cool / d.shoot : 0);
+    if (d.shoot && d.age > 1 && (d.cool -= dt) <= 0) {
+      d.cool = Math.max(1.4, d.shoot - G.stage * 0.12) * rand(0.8, 1.2);
+      shootOrb(d);
+    }
+  }
+  for (const o of [...G.orbs]) {
+    o.m.position.addScaledVector(o.v, dt);
+    o.m.rotation.y += dt * 6;
+    if (o.m.position.length() < 0.45) { removeOrb(o); hurt(12); if (mode !== 'play') return; }
+  }
+}
+function hurt(n) {
+  G.life = Math.max(0, G.life - n); G.hurt = 1;
+  sfx.hurt(); navigator.vibrate?.(120);
+  if (G.life <= 0) finish('ライフがなくなった');
+}
+
+// ---- 撃つ・装填 ----------------------------------------------------
+const aim = new THREE.Vector3();
+let firing = false, ads = false, recoil = 0, flash = 0, adsK = 0;
+function setAds(v) { ads = v; $('ads').setAttribute('aria-pressed', v); }
+function setFiring(v) { firing = v; $('fire').classList.toggle('on', v); }
+function reload() {
+  if (mode !== 'play' && mode !== 'break' || G.reload > 0 || G.ammo === MAG) return;
+  G.reload = RELOAD; sfx.reload();
+}
+function shoot() {
+  G.ammo--; G.shots++; G.cool = FIRE_GAP;
+  recoil = 1; flash = 1;
+  sfx.shot(); navigator.vibrate?.(12);
+  aim.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  let best = null, bestT = Infinity;
+  for (const x of [...G.drones, ...G.orbs]) {
+    const c = (x.m || x.model.root).position, t = c.dot(aim);
+    if (t <= 0 || t > bestT) continue;
+    if (Math.sqrt(Math.max(0, c.lengthSq() - t * t)) < x.size * 1.15) { best = x; bestT = t; }
+  }
+  if (!best) return;
+  G.hits++;
+  G.mark = 0.12;
+  const at = aim.clone().multiplyScalar(bestT - 0.2);
+  if (best.m) { G.score += 50; burst(best.m.position, 0xff3d1f, 8, 2); removeOrb(best); sfx.hit(); return; }
+  best.hp--; best.flash = 1;
+  burst(at, 0xffd400, 4, 2); sfx.hit();
+  if (best.hp > 0) return;
+  const p = best.model.root.position, big = best.kind === 'heavy';
+  burst(p, best.model.color, big ? 40 : 16, big ? 5 : 3.2);
+  burst(p, 0x2b3533, big ? 20 : 8, 2.5);
+  ring(p, 0xffd400, best.size * 4, 0.4);
+  sfx.boom(big);
+  G.score += best.pts; G.kills++; G.done++;
+  removeDrone(best);
+  if (G.done >= G.rule.goal) clearStage();
+}
+
+// ---- 進行 ----------------------------------------------------------
+let msgTimer;
+function say(big, small = '', ms = 1600) {
+  const m = $('msg');
+  m.textContent = big;
+  if (small) { const s = document.createElement('small'); s.textContent = small; m.append(s); }
+  m.classList.add('on');
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => m.classList.remove('on'), ms);
+}
+function clearField() {
+  if (!G) return;
+  [...G.drones].forEach(removeDrone);
+  [...G.orbs].forEach(removeOrb);
+}
+function show(id) { for (const p of ['menu', 'pause', 'over']) $(p).hidden = p !== id; $('hud').hidden = !!id; }
+function newGame() {
+  clearField();
+  G = { stage: 0, score: 0, kills: 0, shots: 0, hits: 0, life: 100, ammo: MAG, reload: 0, cool: 0, hurt: 0, mark: 0, drones: [], orbs: [] };
+  setAds(false); setFiring(false);
+  show(null);
+  nextStage();
+}
+function nextStage() {
+  G.stage++;
+  G.rule = stageRule(G.stage);
+  G.done = 0; G.time = G.rule.time; G.next = 0.3; G.heavies = G.rule.heavies; G.wait = 2;
+  mode = 'break';
+  say(`ステージ ${G.stage}`, `${G.rule.time}秒で${G.rule.goal}機を撃ち落とせ` + (G.heavies ? '。大型機が来る！' : G.stage === 1 ? '。赤い弾も撃ち落とせる' : ''), 2300);
+}
+function clearStage() {
+  const bonus = Math.ceil(G.time) * 10;
+  G.score += bonus; G.life = Math.min(100, G.life + 30);
+  for (const d of G.drones) burst(d.model.root.position, d.model.color, 6, 2);
+  clearField();
+  mode = 'break'; G.wait = 2.4; G.cleared = true;
+  sfx.clear();
+  say('ステージクリア', `タイムボーナス +${bonus}　ライフ回復`, 2100);
+}
+function finish(why) {
+  mode = 'over'; setFiring(false); setAds(false);
+  $('msg').classList.remove('on');
+  let best = loadBest();
+  const rec = G.score > best;
+  if (rec) { best = G.score; try { localStorage.setItem('arshooter.best', best); } catch {} }
+  $('why').textContent = why;
+  $('final').textContent = G.score.toLocaleString();
+  $('stat').textContent = `ステージ${G.stage}　撃墜${G.kills}機　命中率${G.shots ? Math.round(G.hits / G.shots * 100) : 0}%　` + (rec ? '自己ベスト更新！' : `自己ベスト ${best.toLocaleString()}`);
+  sfx.over();
+  show('over');
+}
+function loadBest() { try { return +localStorage.getItem('arshooter.best') || 0; } catch { return 0; } }
+function pause() {
+  if (mode !== 'play' && mode !== 'break') return;
+  resumeMode = mode; mode = 'pause'; setFiring(false);
+  $('msg').classList.remove('on');
+  show('pause');
+}
+function goMenu() {
+  clearField(); G = null; mode = 'menu'; ar = false;
+  stopCam(); setAds(false);
+  removeEventListener('deviceorientation', onOrient);
+  look.sensor = false; look.yaw = look.pitch = 0;
+  room.visible = true;
+  const b = loadBest();
+  $('best').textContent = b ? `自己ベスト ${b.toLocaleString()}` : '';
+  show('menu');
+}
+
+// ---- 開始（カメラとセンサーの許可） ----------------------------------
+function stopCam() {
+  const v = $('cam');
+  v.srcObject?.getTracks().forEach(t => t.stop());
+  v.srcObject = null; v.hidden = true; v.style.transform = '';
+}
+async function openCam() {
+  if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('', 'NotSupportedError');
+  const v = $('cam');
+  v.srcObject = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+  v.hidden = false;
+  await v.play().catch(() => {});
+}
+const askLock = () => navigator.wakeLock?.request('screen').catch(() => {});
+async function startAR() {
+  unlockAudio();
+  $('note').textContent = '';
+  $('goAR').disabled = $('goRoom').disabled = true;
+  try {
+    // iPhoneではセンサーの許可を、タップ直後の最初に求める必要がある
+    // 結果にかかわらず登録し、実際に値が届いたらセンサー操作に切り替える
+    if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission)
+      await DeviceOrientationEvent.requestPermission().catch(() => {});
+    await openCam();
+    ar = true; room.visible = false;
+    addEventListener('deviceorientation', onOrient);
+    await new Promise(r => setTimeout(r, 500));
+    askLock();
+    newGame();
+    if (!look.sensor) say('スワイプで向きを変えよう', '向きのセンサーが使えません', 3000);
+  } catch (e) {
+    stopCam(); ar = false; room.visible = true;
+    $('note').textContent = e.name === 'NotAllowedError'
+      ? 'カメラを使えませんでした。ブラウザの設定でこのサイトのカメラを許可するか、カメラなしで遊んでください。'
+      : 'この環境ではカメラが使えません。カメラなしで遊べます。';
+  } finally { $('goAR').disabled = $('goRoom').disabled = false; }
+}
+
+// ---- 入力 ----------------------------------------------------------
+const keys = {};
+let drag = null;
+function dragStart(e) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; }
+addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id || look.sensor || mode !== 'play' && mode !== 'break') return;
+  const s = 0.0055 / zoom;
+  look.yaw += (e.clientX - drag.x) * s; look.pitch += (e.clientY - drag.y) * s;
+  drag.x = e.clientX; drag.y = e.clientY;
+});
+const endPtr = e => { if (drag?.id === e.pointerId) drag = null; if (firePtr === e.pointerId) { firePtr = null; setFiring(false); } };
+let firePtr = null;
+addEventListener('pointerup', endPtr);
+addEventListener('pointercancel', endPtr);
+$('gl').addEventListener('pointerdown', dragStart);
+$('fire').addEventListener('pointerdown', e => { e.preventDefault(); firePtr = e.pointerId; setFiring(true); if (!drag) dragStart(e); }); // 撃ちながら指をずらして狙える
+$('ads').addEventListener('pointerdown', e => { e.preventDefault(); setAds(!ads); });
+$('rel').addEventListener('pointerdown', e => { e.preventDefault(); reload(); });
+addEventListener('keydown', e => {
+  if (mode !== 'play' && mode !== 'break') return;
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+  keys[e.code] = true;
+  if (e.repeat) return;
+  if (e.code === 'Space') setFiring(true);
+  if (e.code === 'KeyR') reload();
+  if (e.code === 'KeyF') setAds(!ads);
+  if (e.code === 'Escape') pause();
+});
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space') setFiring(false); });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; setFiring(false); });
+for (const ev of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(ev, e => e.preventDefault());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pause();
+  else if (ar) { askLock(); $('cam').play().catch(() => {}); }
+});
+$('goAR').onclick = startAR;
+$('goRoom').onclick = () => { unlockAudio(); $('note').textContent = ''; newGame(); };
+$('pauseB').onclick = pause;
+$('resume').onclick = () => { unlockAudio(); show(null); mode = resumeMode; };
+$('center').onclick = recenter;
+$('mute').onclick = () => {
+  const m = $('mute').getAttribute('aria-pressed') !== 'true';
+  setMuted(m); $('mute').setAttribute('aria-pressed', m); $('mute').textContent = m ? '音を出す' : '音を消す';
+};
+$('quit').onclick = $('home').onclick = goMenu;
+$('again').onclick = () => { unlockAudio(); newGame(); };
+
+// ---- 画面表示 ------------------------------------------------------
+const arrows = Array.from({ length: 5 }, () => { const a = document.createElement('div'); a.className = 'arr'; $('arrows').append(a); return a; });
+const v3 = new THREE.Vector3(), qInv = new THREE.Quaternion();
+const put = (id, t) => { const el = $(id); if (el.textContent !== t) el.textContent = t; };
+function updateHud() {
+  put('score', G.score.toLocaleString());
+  put('time', String(Math.ceil(G.time)));
+  $('time').classList.toggle('low', G.time <= 10);
+  put('goal', `あと${Math.max(0, G.rule.goal - G.done)}機`);
+  put('am', G.reload > 0 ? '--' : String(G.ammo));
+  $('rel').classList.toggle('need', G.ammo <= 8 && !(G.reload > 0));
+  $('life').querySelector('b').style.transform = `scaleX(${G.life / 100})`;
+  $('life').classList.toggle('low', G.life <= 30);
+  $('cross').classList.toggle('h', G.mark > 0);
+  $('cross').classList.toggle('a', ads);
+  // 画面の外にいる敵を矢印で知らせる
+  qInv.copy(camera.quaternion).invert();
+  let i = 0;
+  const ty = Math.tan(camera.fov * Math.PI / 360), tx = ty * camera.aspect;
+  for (const x of [...G.orbs, ...G.drones]) {
+    if (i >= arrows.length) break;
+    v3.copy((x.m || x.model.root).position).applyQuaternion(qInv);
+    if (v3.z < 0 && Math.abs(v3.x / -v3.z) < tx && Math.abs(v3.y / -v3.z) < ty) continue;
+    const a = Math.atan2(-v3.y, v3.x), rx = W / 2 - 34, ry = H * 0.27;
+    const el = arrows[i++];
+    el.style.display = '';
+    el.style.transform = `translate(${Math.cos(a) * rx}px,${Math.sin(a) * ry}px) rotate(${a}rad)`;
+  }
+  for (; i < arrows.length; i++) arrows[i].style.display = 'none';
+}
+function updateGun(dt) {
+  recoil = Math.max(0, recoil - dt * 9); flash = Math.max(0, flash - dt * 18);
+  adsK += ((ads && !(G?.reload > 0) ? 1 : 0) - adsK) * (1 - Math.exp(-dt * 14));
+  zoom = 1 + (ZOOM - 1) * adsK;
+  const hw = Math.tan(25 * Math.PI / 180) * 0.75 * gunCam.aspect, r = gun.root;
+  const rl = G?.reload > 0 ? Math.sin((1 - G.reload / RELOAD) * Math.PI) : 0;
+  const sway = calm ? 0 : Math.sin(clock * 1.6) * 0.004;
+  r.position.set(
+    THREE.MathUtils.lerp(Math.min(0.2, hw * 0.5), 0, adsK),
+    THREE.MathUtils.lerp(-0.23, -gun.sightY, adsK) + sway * (1 - adsK) - rl * 0.13,
+    -0.62 + recoil * 0.035);
+  r.rotation.set(recoil * 0.03 * (1 - adsK * 0.8) - rl * 0.35, THREE.MathUtils.lerp(0.1, 0, adsK), rl * 0.5);
+  gun.mag.position.y = -rl * 0.18;
+  gun.flash.visible = flash > 0.05;
+  if (gun.flash.visible) { gun.flash.scale.setScalar(0.6 + flash * 0.7); gun.flash.rotation.z = clock * 40; }
+}
+
+// ---- タイトル画面で飛んでいるドローン --------------------------------
+const demo = ['gunner', 'scout', 'scout'].map((k, i) => {
+  const m = makeDrone(k, KINDS[k].size); scene.add(m.root); return { m, i };
+});
+function updateDemo(dt) {
+  const on = mode === 'menu', wide = W > H;
+  for (const { m, i } of demo) {
+    m.root.visible = on;
+    if (!on) continue;
+    const t = clock * (calm ? 0 : 1) + i * 2;
+    m.root.position.set([0.1, -0.9, 1][i] * (wide ? 2 : 0.75) + Math.sin(t * 0.8) * 0.15, [0.35, 0.05, -0.15][i] + Math.sin(t * 1.3) * 0.12, [-3.2, -4.4, -4][i]);
+    m.root.lookAt(0, 0, 0); m.root.rotateZ(Math.sin(t) * 0.15);
+    m.tick(dt, 0, 0.5);
+  }
+}
+
+// ---- 毎フレーム ----------------------------------------------------
+function step(dt) {
+  if (G.wait > 0 && mode === 'break' && (G.wait -= dt) <= 0) {
+    if (G.cleared) { G.cleared = false; nextStage(); } else mode = 'play';
+  }
+  G.cool -= dt; G.mark -= dt; G.hurt = Math.max(0, G.hurt - dt * 2);
+  if (G.reload > 0 && (G.reload -= dt) <= 0) { G.reload = 0; G.ammo = MAG; }
+  if (mode !== 'play') return;
+  G.time = Math.max(0, G.time - dt);
+  if ((G.next -= dt) <= 0 && G.drones.length < G.rule.max) {
+    const heavy = G.heavies > 0 && G.done >= G.rule.goal / 3;
+    if (heavy) G.heavies--;
+    spawn(heavy ? 'heavy' : Math.random() < G.rule.gunners ? 'gunner' : 'scout');
+    G.next = rand(0.5, 1.3);
+  }
+  updateEnemies(dt);
+  if (mode !== 'play') return;
+  if (firing && G.cool <= 0 && !(G.reload > 0)) { if (G.ammo > 0) shoot(); else reload(); }
+  if (mode === 'play' && G.time <= 0) finish('時間切れ');
+}
+let last = performance.now();
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+  if (mode !== 'pause') {
+    clock += dt;
+    updateLook(dt);
+    if (mode === 'play' || mode === 'break') step(dt);
+    updateFx(dt); updateDemo(dt); updateGun(dt); applyZoom();
+  } else updateLook(dt);
+  if (G) updateHud();
+  $('hurt').style.opacity = G && mode !== 'over' ? G.hurt * 0.75 : 0;
+  gun.root.visible = mode !== 'over' && mode !== 'menu';
+  renderer.clear();
+  renderer.render(scene, camera);
+  renderer.clearDepth();
+  renderer.render(gunScene, gunCam);
+});
+goMenu();
+
+// ?debug を付けて開いたときだけ、動作確認用に中身を見せる
+if (new URLSearchParams(location.search).has('debug')) window.debugGame = { get G() { return G; }, get mode() { return mode; }, look, camera, yawOf };

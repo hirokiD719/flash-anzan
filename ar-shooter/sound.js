@@ -1,0 +1,44 @@
+// 効果音。音声ファイルは使わず、その場で合成する。
+let ac, out, noise, muted = false;
+export function unlockAudio() {                      // タップの中で呼ぶこと（iPhoneの制限）
+  try {
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      out = ac.createGain(); out.gain.value = muted ? 0 : 0.5; out.connect(ac.destination);
+      noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      const d = noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state !== 'running') ac.resume().catch(() => {});
+  } catch {}
+}
+export function setMuted(m) { muted = m; if (out) out.gain.value = m ? 0 : 0.5; }
+function env(vol, len, at) {
+  const g = ac.createGain(), t = ac.currentTime + at;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+  g.connect(out);
+  return [g, t];
+}
+function tone(type, f1, f2, len, vol, at = 0) {
+  if (!ac || muted) return;
+  const [g, t] = env(vol, len, at), o = ac.createOscillator();
+  o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + len);
+  o.connect(g); o.start(t); o.stop(t + len);
+}
+function hiss(freq, len, vol, at = 0) {
+  if (!ac || muted) return;
+  const [g, t] = env(vol, len, at), s = ac.createBufferSource(), f = ac.createBiquadFilter();
+  s.buffer = noise; s.loop = true; f.type = 'lowpass'; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(80, t + len);
+  s.connect(f); f.connect(g); s.start(t, Math.random()); s.stop(t + len);
+}
+export const sfx = {
+  shot() { hiss(3800, 0.11, 0.5); tone('square', 620, 110, 0.09, 0.16); },
+  hit() { tone('triangle', 1500, 900, 0.06, 0.35); },
+  boom(big) { hiss(big ? 1400 : 2200, big ? 0.9 : 0.4, 0.9); tone('sine', 170, 38, big ? 0.8 : 0.35, 0.8); },
+  spawn() { tone('sine', 280, 760, 0.18, 0.12); },
+  orb() { tone('sawtooth', 760, 170, 0.28, 0.14); },
+  hurt() { tone('sawtooth', 190, 55, 0.35, 0.5); hiss(700, 0.25, 0.5); },
+  reload() { hiss(2500, 0.05, 0.4); tone('square', 210, 150, 0.05, 0.15, 0.1); hiss(3200, 0.06, 0.5, 1.05); tone('square', 340, 480, 0.06, 0.18, 1.12); },
+  clear() { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.28, 0.4, i * 0.1)); },
+  over() { [440, 349, 262].forEach((f, i) => tone('triangle', f, f * 0.97, 0.4, 0.4, i * 0.2)); },
+};

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>おへやドローン防衛隊</title>
+<meta name="claude:search" content="Japanese first-person AR shooter game. The phone camera shows the real room and the player turns the phone to aim a toy blaster at flying drones. Has stages, time limit, reload and aim zoom, and a swipe-controlled 3D living room mode without a camera.">
+<meta name="description" content="スマホをかざして、部屋に現れるドローンを撃ち落とすARシューティング。">
+<meta name="theme-color" content="#17211f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{color-scheme:dark;--ink:#17211f;--paper:#f6f8f3;--hot:#ff5a1f;--sun:#ffd400;
+--t:max(12px,env(safe-area-inset-top));--b:max(16px,env(safe-area-inset-bottom));--l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right))}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%}
+body{background:var(--ink);color:var(--paper);font:600 16px/1.5 "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+[hidden]{display:none!important}
+#cam,#gl{position:absolute;inset:0;width:100%;height:100%}
+#cam{object-fit:cover}
+#gl{touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.num{font-variant-numeric:tabular-nums;font-weight:800;line-height:1}
+/* HUD */
+#hud{position:absolute;inset:0;pointer-events:none}
+#hud button{pointer-events:auto}
+.chip{background:rgb(23 33 31/.88);border-radius:10px;padding:8px 14px}
+#top{position:absolute;top:var(--t);left:var(--l);right:var(--r);display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:start}
+#scoreBox{justify-self:start;min-width:88px}
+#scoreBox .num{font-size:22px;display:block}
+small{font-size:13px;display:block;line-height:1.3}
+#mid{text-align:center;min-width:132px}
+#time{font-size:34px;display:block}#time.low{color:var(--sun)}
+#pauseB{justify-self:end;width:48px;height:48px;padding:0;display:grid;place-items:center}
+#life{position:absolute;left:var(--l);bottom:var(--b);width:min(34vw,200px)}
+#life i{display:block;height:12px;border-radius:6px;background:rgb(246 248 243/.25);overflow:hidden;margin-top:6px}
+#life b{display:block;height:100%;background:var(--paper);transform-origin:0 50%;transition:transform .2s}
+#life.low b{background:var(--hot)}
+#pad{position:absolute;right:var(--r);bottom:var(--b);width:190px;height:190px}
+#pad button{position:absolute;border-radius:50%;display:grid;place-items:center;font-size:14px;line-height:1.15}
+#fire{right:0;bottom:0;width:112px;height:112px;background:var(--hot);color:var(--ink)!important;border:6px solid var(--paper)!important}
+#fire svg{width:52px}
+#fire.on{transform:scale(.93);background:var(--sun)}
+#ads{right:118px;bottom:0;width:68px;height:68px;background:rgb(23 33 31/.88)}
+#ads[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+#rel{right:0;bottom:120px;width:68px;height:68px;background:rgb(23 33 31/.88)}
+#rel.need{background:var(--sun);color:var(--ink)}
+#ammo{position:absolute;right:76px;bottom:132px;white-space:nowrap;padding:8px 12px}
+#ammo .num{font-size:26px}
+#cross{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;transition:opacity .1s}
+#cross path{stroke:#fff;stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 0 1px #000)}
+#cross .hit{stroke:var(--sun);stroke-width:4;opacity:0}
+#cross.h .hit{opacity:1}#cross.a>.n{opacity:0}
+.arr{position:absolute;left:50%;top:50%;width:0;height:0;margin:-14px;border:14px solid transparent;border-left:22px solid var(--hot);filter:drop-shadow(0 0 2px #000)}
+#hurt{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#e02a10);pointer-events:none}
+#msg{position:absolute;left:0;right:0;top:24%;text-align:center;pointer-events:none;font-size:clamp(28px,7vw,48px);font-weight:800;line-height:1.2;text-shadow:0 2px 0 var(--ink),0 0 14px var(--ink);opacity:0;transition:opacity .25s;padding:0 16px}
+#msg.on{opacity:1}#msg small{font-size:17px}
+/* panels */
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(var(--t) + 12px) calc(var(--r) + 8px) calc(var(--b) + 8px) calc(var(--l) + 8px);overflow:auto;touch-action:pan-y}
+#menu{justify-content:space-between;gap:16px;background:linear-gradient(rgb(23 33 31/.75),transparent 42%,transparent 50%,rgb(23 33 31/.92) 78%)}
+h1{margin:0;font-size:clamp(38px,11vw,68px);line-height:1.08;font-weight:800}
+p{margin:8px 0 0;max-width:34em}
+.go{display:block;width:100%;max-width:400px;min-height:58px;border-radius:14px;font-size:18px;font-weight:800;margin-top:10px;padding:10px 16px;touch-action:manipulation}
+.p{background:var(--hot);color:var(--ink)}.s{background:var(--paper);color:var(--ink)}.t{background:rgb(246 248 243/.16)}
+.go:disabled{opacity:.6}
+#note{color:var(--sun)}
+#menu p.f{font-size:13px;font-weight:500}
+#pause,#over{background:rgb(23 33 31/.9);align-items:center;text-align:center}
+#pause>*{flex:none}#pause::before,#pause::after,#over::before,#over::after{content:"";margin:auto}
+h2{margin:0;font-size:32px;font-weight:800}
+#final{font-size:clamp(60px,18vw,96px);color:var(--sun);margin:10px 0}
+@media(orientation:landscape) and (max-height:520px){
+#menu>div:last-child{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#menu p{grid-column:1/-1}#menu .go{max-width:none}.go{min-height:50px}
+h1{font-size:40px}h1 br{display:none}#msg{top:16%}#final{font-size:52px;margin:4px}#mid{display:flex;align-items:center;gap:10px;padding:6px 12px}#time{font-size:26px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay hidden></video>
+<canvas id="gl"></canvas>
+<div id="hurt"></div>
+<div id="hud" hidden>
+  <div id="arrows"></div>
+  <svg id="cross" viewBox="0 0 44 44" fill="none"><path class="n" d="M22 4v9M22 31v9M4 22h9M31 22h9"/><path class="hit" d="M8 8l8 8M36 8l-8 8M8 36l8-8M36 36l-8-8"/></svg>
+  <div id="top">
+    <div id="scoreBox" class="chip"><small>スコア</small><span id="score" class="num">0</span></div>
+    <div id="mid" class="chip"><span id="time" class="num">45</span><small id="goal"></small></div>
+    <button id="pauseB" class="chip" aria-label="一時停止"><svg width="18" height="20" fill="currentColor"><rect width="6" height="20" rx="1"/><rect x="12" width="6" height="20" rx="1"/></svg></button>
+  </div>
+  <div id="life" class="chip"><small>ライフ</small><i><b></b></i></div>
+  <div id="pad">
+    <div id="ammo" class="chip"><span id="am" class="num">30</span> / 30</div>
+    <button id="rel">装填</button>
+    <button id="ads" aria-pressed="false">ねらう</button>
+    <button id="fire" aria-label="撃つ"><svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="26" cy="26" r="15"/><path d="M26 3v12M26 37v12M3 26h12M37 26h12"/></svg></button>
+  </div>
+</div>
+<div id="msg" role="status"></div>
+<section id="menu" class="panel">
+  <div><h1>おへや<br>ドローン防衛隊</h1><p>スマホをかざして、部屋に入ってくるドローンを撃ち落とそう。</p><p id="best"></p></div>
+  <div>
+    <p id="note" role="alert"></p>
+    <button id="goAR" class="go p">カメラで遊ぶ（AR）</button>
+    <button id="goRoom" class="go s">カメラなしで遊ぶ（スワイプ）</button>
+    <p class="f">ARは体ごと回って遊びます。まわりの人や家具に気をつけてください。カメラの映像は保存も送信もしません。</p>
+  </div>
+</section>
+<section id="pause" class="panel" hidden>
+  <h2>一時停止</h2>
+  <button id="resume" class="go p">つづける</button>
+  <button id="center" class="go s">今の向きを正面にする</button>
+  <button id="mute" class="go t" aria-pressed="false">音を消す</button>
+  <button id="quit" class="go t">タイトルにもどる</button>
+</section>
+<section id="over" class="panel" hidden>
+  <h2 id="why"></h2><div id="final" class="num">0</div><p id="stat"></p>
+  <button id="again" class="go p">もう一度</button>
+  <button id="home" class="go t">タイトルにもどる</button>
+</section>
+<script type="module" src="game.js"></script>
+</body>
+</html>

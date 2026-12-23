@@ -177,6 +177,7 @@ function frame(now) {
   $('hurt').style.opacity = G && S.mode !== 'over' ? Math.max(G.hurt * 0.75, G.down > 0 ? 0.6 : 0) : 0;
   draw();
 }
+if (location.hash === '#menu') { $('title').hidden = true; history.replaceState(null, '', location.pathname + location.search); }   // 説明書からもどったとき
 initMenu();
 gun.root.visible = false;
 renderer.setAnimationLoop(frame);

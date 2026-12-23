@@ -110,7 +110,7 @@ header h1{font-size:28px;flex:1}
 .tile svg{position:absolute;width:125%;left:22%;top:-22%;fill:rgb(255 255 255/.3)}
 .tile img{position:absolute;right:-3%;top:0;height:76%;aspect-ratio:1}
 .tile span{position:absolute;left:12px;right:8px;bottom:9px}.tile strong{display:block;font-size:clamp(17px,5vw,24px);font-weight:900;line-height:1.15;white-space:nowrap;-webkit-text-stroke:.28em var(--c);paint-order:stroke fill}.tile small{display:inline-block;font-weight:800;background:var(--ink);color:var(--paper);border-radius:7px;padding:1px 8px;margin-top:4px}
-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}nav button{min-height:52px;border-radius:16px;background:rgb(23 33 31/.92);font-weight:900;font-size:17px;transition:transform .08s}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}nav a{display:grid;place-items:center;color:inherit;text-decoration:none}nav a:focus-visible{outline:3px solid var(--sun);outline-offset:3px}nav :is(button,a){min-height:52px;border-radius:16px;background:rgb(23 33 31/.92);font-weight:900;font-size:16px;padding:0 2px;white-space:nowrap;transition:transform .08s}
 /* 始める前 */
 #sheet{background:rgb(23 33 31/.5);padding:0;justify-content:flex-end}
 #sBox{position:relative;width:100%;max-width:520px;margin:auto auto 0;background:var(--ink);border-radius:28px 28px 0 0;padding:0 calc(var(--r) + 6px) calc(var(--b) + 4px) calc(var(--l) + 6px);display:flex;flex-direction:column;align-items:center}
@@ -153,7 +153,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 @media(orientation:landscape) and (max-height:520px){
 #menu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:repeat(5,auto) 1fr;gap:8px 14px;align-content:start}#menu>*{max-width:none}
 #tiles{grid-column:2;grid-row:1/7;grid-auto-rows:minmax(0,1fr);max-height:none;height:calc(100vh - var(--t) - var(--b) - 74px)}#menu:not(.pt) #tiles{height:calc(100vh - var(--t) - var(--b) - 12px)}#joinF{grid-column:2;grid-row:7}#menu>:not(#tiles,#joinF){grid-column:1}header h1{font-size:22px}
-#title em{margin-top:5vh}.go{min-height:50px;margin-top:8px}#daily{flex-wrap:wrap;gap:2px 8px;font-size:15px}#dailyT{order:3;flex:1 0 100%}#dailyX{margin-left:auto}#menu nav button{min-height:46px}
+#title em{margin-top:5vh}.go{min-height:50px;margin-top:8px}#daily{flex-wrap:wrap;gap:2px 8px;font-size:15px}#dailyT{order:3;flex:1 0 100%}#dailyX{margin-left:auto}#menu nav{gap:6px}#menu nav :is(button,a){min-height:46px;font-size:14px}
 #sBox{max-width:760px;display:grid;grid-template-columns:240px 1fr;gap:0 20px;padding-top:0}#sHead{grid-row:1/20;height:100%;border-radius:28px 0 0 0;margin-right:0}#sHead img{height:auto;width:100%}
 #msg{top:16%}#final{font-size:46px;margin:2px}#mid{display:flex;align-items:center;gap:10px;padding:6px 12px}#mid>div{min-width:70px;margin:0}#time{font-size:26px}#tip{top:calc(var(--t) + 58px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#bomb.full,#title em,#title b{animation:none!important}@keyframes slide{0%,55%{opacity:.95}100%{opacity:0}}}
@@ -191,7 +191,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
   <div id="note2" class="note" role="alert"></div>
   <div id="tiles"></div>
   <form id="joinF" hidden><input id="codeIn" aria-label="へやのコード" placeholder="もらったコード" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go s">へやに入る</button></form>
-  <nav><button id="navArms" type="button">そうび</button><button id="navMe" type="button">マイページ</button></nav>
+  <nav><button id="navArms" type="button">そうび</button><button id="navMe" type="button">マイページ</button><a id="navHow" href="guide.html">あそびかた</a></nav>
 </section>
 <section id="sheet" class="panel" hidden>
   <div id="sBox">

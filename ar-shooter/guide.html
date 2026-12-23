@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>INKROOM あそびかた</title>
+<meta name="description" content="INKROOM 〜ママに怒られる〜 の説明書。操作、モード、ママのやりすごし方、友だちとの遊び方。">
+<meta name="theme-color" content="#17211f">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<style>
+:root{color-scheme:dark;--ink:#17211f;--paper:#f6f8f3;--sun:#ffd400;--panel:#25312e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth;scroll-padding-top:76px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ink);color:var(--paper);font:500 16px/1.75 "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+main,.in{max-width:900px;margin:auto;padding-inline:max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right))}
+h1,h2,h3{font-weight:900;line-height:1.3;margin:0;text-wrap:balance}h1{font-size:clamp(32px,9vw,52px)}h2{font-size:clamp(25px,6.5vw,34px);margin-top:64px}h3{font-size:21px}
+p{margin:8px 0 0;max-width:38em}ul,ol{margin:8px 0 0;padding-left:1.3em}li+li{margin-top:4px}b{font-weight:800}
+a{color:var(--sun)}a:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.bar{position:sticky;top:0;z-index:2;background:var(--ink);padding-top:env(safe-area-inset-top)}.bar .in{display:flex;gap:12px;align-items:center;min-height:60px}.bar b{font-size:19px;flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 20px;border-radius:14px;background:var(--sun);color:var(--ink);font-weight:900;text-decoration:none}
+.toc{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin-top:18px}.toc li{margin:0}.toc a{display:block;padding:9px 16px;border-radius:12px;background:var(--panel);color:var(--paper);text-decoration:none;font-weight:800}
+.scr{display:grid;gap:24px;margin-top:16px;justify-items:center}.shot{position:relative;width:100%;max-width:330px;margin:0}.shot img{display:block;width:100%;height:auto;border-radius:20px}
+.shot i{position:absolute;transform:translate(-50%,-50%)}.shot i,.keys li::before{width:28px;height:28px;border-radius:50%;background:var(--sun);color:var(--ink);display:grid;place-items:center;font:900 15px/1 inherit;font-family:inherit;font-style:normal;box-shadow:0 0 0 3px var(--ink)}
+.keys{list-style:none;padding:0;margin:0;counter-reset:k;width:100%}.keys li{counter-increment:k;position:relative;padding-left:44px;margin:0 0 10px;line-height:1.55}.keys li::before{content:counter(k);position:absolute;left:3px;top:2px}.keys b{display:block}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin-top:16px}
+article{background:var(--panel);border-radius:20px;overflow:hidden;padding-bottom:18px}article header{display:flex;align-items:center;background:var(--c);color:var(--ink);height:112px;padding-right:14px}article header img{height:112px;width:112px;margin:0 8px}article small{font-weight:800;font-size:14px;line-height:1.4;display:block}article>p{font-weight:800;margin:14px 18px 0}article ul{margin:8px 18px 0}
+.h{margin-top:32px}
+.mama{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;padding:0;list-style:none;margin-top:16px}.mama li{margin:0;background:var(--panel);border-radius:18px;padding:16px 18px}.mama b{display:block;font-size:19px;color:var(--sun)}
+.guns{list-style:none;padding:0;margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px 24px}.guns li{margin:0;display:flex;gap:14px;align-items:center}.guns img{width:84px;height:84px;flex:none;border-radius:14px;background:#4b5955}.guns b{font-size:18px}.guns small{margin-left:10px;color:var(--sun);font-weight:800}.guns p{margin:0;line-height:1.55}
+dl{margin:16px 0 0;display:grid;gap:0}dt{font-weight:800;margin-top:14px}dd{margin:2px 0 0;max-width:38em}
+.safe{background:var(--paper);color:var(--ink);border-radius:20px;padding:18px 22px;margin-top:28px}.safe h2{margin:0;font-size:22px}
+@media(min-width:720px){.scr{grid-template-columns:330px 1fr;align-items:start;gap:36px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="bar"><div class="in"><b>INKROOM</b><a class="btn" href="./#menu">ゲームへ</a></div></div>
+<main>
+<h1>あそびかた</h1>
+<p>部屋じゅうをインクでぬって、飛んでくるドローンを撃ち落とすゲームです。ただし、ママに見つかると怒られます。</p>
+<ul class="toc"><li><a href="#start">はじめかた</a></li><li><a href="#screen">画面の見かた</a></li><li><a href="#solo">ひとりで</a></li><li><a href="#party">みんなで</a></li><li><a href="#mama">ママ</a></li><li><a href="#guns">ブキ</a></li><li><a href="#more">アイテムとごほうび</a></li><li><a href="#help">こまったとき</a></li></ul>
+<section class="safe"><h2>遊ぶ前に</h2><ul><li>カメラで遊ぶときは、まわりの人や家具、段差に気をつけてください。道路や階段の近くでは遊ばないでください。</li><li>「撃ち合い」は走らずに。映った人はだれでも相手と判定されるので、ほかの人がいない広い場所で遊んでください。</li></ul></section>
+
+<h2 id="start">はじめかた</h2>
+<ol><li>モードをえらびます。初めてなら「ぬりバトル」がおすすめです。</li><li><b>カメラで遊ぶ（AR）</b>か<b>カメラなしで遊ぶ（スワイプ）</b>をえらびます。カメラとセンサーの許可を聞かれたら、許可してください。</li><li>向きを変えてねらい、右下の大きなボタンで撃ちます。</li></ol>
+<p><b>カメラ</b>では、スマホを持って体ごと回ると向きが変わります。<b>スワイプ</b>では、画面を指でなぞります。撃つボタンを押したまま指をずらしても、ねらえます。</p>
+<p>パソコンでは、矢印キーで向き、スペースで撃つ、Fでねらう、Bでボムです。</p>
+
+<h2 id="screen">画面の見かた</h2>
+<div class="scr"><figure class="shot"><img src="guide/play.webp" width="624" height="1120" alt="ぬりバトルの画面。番号は下の説明と対応"><i style="left:3%;top:2%">1</i><i style="left:33%;top:2%">2</i><i style="left:84%;top:2%">3</i><i style="left:45%;top:45%">4</i><i style="left:87%;top:45%">5</i><i style="left:50%;top:71%">6</i><i style="left:80%;top:71%">7</i><i style="left:50%;top:88%">8</i><i style="left:70%;top:83%">9</i><i style="left:5%;top:90%">10</i></figure><ol class="keys"><li><b>ぬった広さ・点</b>モードによって、点数や残りのポッド数などに変わる。</li><li><b>残り時間と相手</b>下の棒は、だれがどれだけぬったか。</li><li><b>一時停止</b>向きを正面に直す・音を消す・やめるもここから。友だちとの対戦は止まらない。</li><li><b>照準</b>ここに向かって撃つ。当たると黄色の×が出る。</li><li><b>矢印</b>画面の外にいる敵、アイテム、ママの方向。</li><li><b>インク</b>撃つと減り、手を止めると回復する。</li><li><b>ボム</b>まわりの輪がいっぱいになると投げられる。</li><li><b>ねらう</b>拡大してねらう。押すたびに切り替わる（ローラーとバケツにはない）。</li><li><b>撃つ</b>押している間、撃ち続ける。</li><li><b>ライフ</b>敵の弾や、相手の攻撃で減る。</li></ol></div>
+<p><b>こつ：</b>自分の色の場所をねらうと、インクが約5倍の速さで回復します。ボムは、ぬった分だけたまります。</p>
+
+<h2 id="solo">ひとりで</h2><div class="modes"><article style="--c:#ff7a1a"><header><img src="guide/paint.webp" alt=""><div><h3>ぬりバトル</h3><small>90秒</small></div></header><p>敵のドローンより広く、部屋を自分の色にぬったら勝ち。</p><ul><li>相手の色の上からもぬれる。</li><li>ドローンを落とすと、その場所が自分の色になる。</li><li>途中でママが見に来る。</li><li>ライフがなくなると、3秒ぬれない。</li></ul></article><article style="--c:#4d8dff"><header><img src="guide/stage.webp" alt=""><div><h3>ドローン防衛</h3><small>1ステージ45秒</small></div></header><p>決められた数のドローンを、時間内に撃ち落とす。</p><ul><li>3ステージごとに、かたい大型機が来る。</li><li>敵の弾は、撃ち落とすか遮蔽物で防ぐ。</li><li>時間切れか、ライフがなくなると終わり。</li></ul></article><article style="--c:#a77bff"><header><img src="guide/boss.webp" alt=""><div><h3>ボスバトル</h3><small>150秒</small></div></header><p>ボスのまわりを飛ぶポッドを全部こわすと、コアに攻撃が通る。</p><ul><li>ポッドが残っている間、コアは攻撃をはね返す。</li><li>ポッドは12秒ほどで復活する。</li><li>勝つと、次のボスが少し強くなる。</li></ul></article><article style="--c:#1fd6c4"><header><img src="guide/clean.webp" alt=""><div><h3>おかたづけ</h3><small>60秒</small></div></header><p>ママが帰ってくるまでに、モップでインクをふき取る。</p><ul><li>撃つボタンを押したまま、向きを変えてふく。</li><li>じゃまなドローンは、モップを当てて落とす。</li><li>97%以上きれいにすると「ママ公認」。</li></ul></article></div>
+
+<h2 id="party">みんなで</h2>
+<ol><li>1人が「みんなで」からモードをえらび、<b>へやを作る</b>を押します。</li><li><b>招待リンクを送る</b>で友だちをよびます。6文字のコードを伝えて、入れてもらってもかまいません。</li><li>全員が準備のボタンを押したら、へやを作った人が<b>はじめる</b>を押します。</li></ol>
+<p>へやを作った人が抜けると、対戦は終わります。</p>
+<div class="modes"><article style="--c:#ff7a1a"><header><img src="guide/paint.webp" alt=""><div><h3>ぬり対決</h3><small>2〜4人・離れていてもOK</small></div></header><p>90秒で、いちばん広くぬった人の勝ち。</p><ul><li>相手の色のドローンが、相手のねらっている場所。撃ってたおすと3秒ぬれなくなる。</li><li>ママは全員の部屋に同時に来る。</li></ul></article><article style="--c:#ff6a5a"><header><img src="guide/duel.webp" alt=""><div><h3>撃ち合い</h3><small>2人・同じ場所・カメラが必要</small></div></header><p>カメラに映った相手をねらう。先に3回たおせば勝ち。</p><ul><li>始まるときは、4歩ほど離れて向かい合う。</li><li>頭に当てると、大きなダメージ（一部のブキを除く）。</li><li>「かくれている」と出ていれば、相手の画面では遮蔽物の後ろ。</li></ul></article><article style="--c:#ffd21a"><header><img src="guide/race.webp" alt=""><div><h3>スコア対決</h3><small>2〜4人・離れていてもOK</small></div></header><p>90秒で、ドローンをいちばん多く落とした人の勝ち。</p><ul><li>大型機は点が高い。</li><li>ライフがなくなると300点減る。</li></ul></article><article style="--c:#b6ec1b"><header><img src="guide/coop.webp" alt=""><div><h3>協力プレイ</h3><small>2〜4人・離れていてもOK</small></div></header><p>みんなで部屋を守る。3回の波をしのいで、ボスをたおせばクリア。</p><ul><li>敵のインクが部屋の35%をこえると負け。</li><li>上からぬり返して、敵のインクを減らそう。</li></ul></article></div>
+
+<h2 id="mama">ママが来たら</h2>
+<p>ぬりバトルとぬり対決では、90秒の間に2回ほどママが見に来ます。</p>
+<ol class="mama"><li><b>「ママが来る！」</b>足音が聞こえたら、すぐに撃つのをやめる。</li><li><b>「見てる！」</b>約3秒、撃たずに待つ。向きを変えるのは大丈夫。</li><li><b>やりすごすと</b>ボムが少したまる。</li><li><b>見つかると</b>自分のインクを3〜4割ふき取られ、しばらく撃てない。</li></ol>
+
+<h2 id="guns">ブキ</h2>
+<p>「そうび」でえらべます。</p>
+<ul class="guns"><li><img src="guide/w-blaster.webp" alt=""><div><b>ブラスター</b><p>まよったらこれ。押している間、連射する。</p></div></li><li><img src="guide/w-roller.webp" alt=""><div><b>ローラー</b><p>押しながら向きを変えて、なぞる。広くぬるのが得意。</p></div></li><li><img src="guide/w-bucket.webp" alt=""><div><b>バケツ</b><p>まとめてぶちまける。ねらいが少しずれても当たる。</p></div></li><li><img src="guide/w-long.webp" alt=""><div><b>ロングショット</b><p>押してため、離して撃つ。輪がいっぱいで最大の力。</p></div></li><li><img src="guide/w-gatling.webp" alt=""><div><b>ガトリング</b><p>少し回ってから超連射。弾はちらばる。</p></div></li><li><img src="guide/w-shotgun.webp" alt=""><div><b>ベチャガン</b><small>レベル3から</small><p>一度に8発。近くをまとめてぬる。</p></div></li><li><img src="guide/w-mortar.webp" alt=""><div><b>ドッカン</b><small>レベル6から</small><p>山なりに飛んで、着いた所で大ばくはつ。</p></div></li></ul>
+
+<h2 id="more">アイテムとごほうび</h2>
+<h3 class="h">アイテム</h3>
+<p>ぬりバトル、ぬり対決、スコア対決では、ときどきプレゼントの箱が出ます。撃つとすぐ使えます。</p>
+<ul><li><b>ビッグインク</b>：8秒間、大きくぬれる</li><li><b>インク使いほうだい</b>：8秒間、インクが減らない</li><li><b>ボム満タン</b>：すぐボムを投げられる</li><li><b>まっくら墨</b>（みんなでだけ）：相手の画面を墨だらけにする</li><li><b>ママ召喚</b>（みんなでだけ）：相手の部屋にママを送りこむ</li></ul>
+<h3 class="h">遮蔽物</h3>
+<p>段ボール、本だな、ドラム缶は、敵の弾を防いでくれます。ただし、自分の弾も止まります。撃たれ続けるとこわれ、10秒ほどで新しい物が出ます。</p>
+<h3 class="h">レベルとごほうび</h3>
+<p>遊ぶたびに経験値がたまります。<b>今日のおだい</b>を達成すると、さらに100もらえます。</p>
+<ul><li>レベルが上がると、ブキとインクの色が増えます。レベル5で金、レベル8でにじ色が使えます。</li><li>称号は12個。「マイページ」で条件を見て、手に入れたものを名前につけられます。</li></ul>
+
+<h2 id="help">こまったとき</h2>
+<dl><dt>カメラが動かない</dt><dd>ブラウザの設定で、このサイトのカメラを許可してください。カメラなしでも遊べます。</dd>
+<dt>向きがずれてきた</dt><dd>一時停止から「今の向きを正面にする」を押してください。</dd>
+<dt>撃ち合いの遮蔽物がずれる</dt><dd>始めに向かい合った向きに合わせて置かれます。始まるときは、相手のほうを向いてください。歩いても、画面の遮蔽物の見え方は変わりません。</dd>
+<dt>友だちとつながらない</dt><dd>全員が同じWi-Fiにつないで、もう一度ためしてください。それでもだめなら、全員がゲームを開き直してください。</dd>
+<dt>撃ち合いの準備が長い</dt><dd>最初の1回だけ、人を見つけるAI（約14MB）を読みこみます。Wi-Fiがおすすめです。</dd>
+<dt>アプリのように使いたい</dt><dd>ブラウザの共有ボタン（□に↑）から「ホーム画面に追加」をえらんでください。ひとり用は、電波がなくても遊べます。</dd>
+<dt>カメラの映像はどうなる？</dt><dd>スマホの中だけで使います。保存も送信もしません。</dd>
+<dt>記録が消えた</dt><dd>記録はスマホの中に保存しています。ブラウザのデータを消すと、記録も消えます。</dd></dl>
+<p style="margin-top:40px"><a class="btn" href="./#menu">ゲームへ</a></p>
+</main>
+</body>
+</html>

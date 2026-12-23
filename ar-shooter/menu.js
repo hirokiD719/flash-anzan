@@ -170,6 +170,7 @@ export function updateDemo(dt) {
   });
 }
 export function initMenu() {
+  $('navHow').hidden = !PARTY;            // 試遊ページには説明書を置いていない
   if (!Object.hasOwn(WEAPONS, save.weapon) || !open(WEAPONS[save.weapon])) save.weapon = 'blaster';
   if (!Object.hasOwn(SKINS, save.skin) || !open(SKINS[save.skin])) save.skin = '';
   drawArt(); label(); goMenu();

@@ -15,6 +15,7 @@
 - `fight.js` 撃つ・ぬる・敵・遮蔽物・アイテム、`rules.js` モードごとの進み方と結果、`mama.js` ママの見回り
 - `menu.js` モード選択・そうび・マイページ、`progress.js` レベル・称号・今日のおだい（localStorage に保存）
 - `party.js` 友だちとの部屋とやりとり、`net.js` 通信（PeerJS / WebRTC）
+- `guide.html` `guide/` 説明書（遊びの数字やブキを変えたら、ここも直す）
 - `models.js` 3Dモデル、`ink.js` インクの塗りと面積の集計、`sound.js` 効果音
 - `detector.js` `detect-worker.js` `detect-core.js` カメラに映った人の検出（MediaPipe、端末内で処理）
 - `vendor/` three.js 0.180.0（MIT）、PeerJS 1.5.5（MIT）、MediaPipe Tasks Vision 0.10.21 と EfficientDet-Lite0（Apache-2.0）

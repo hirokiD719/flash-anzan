@@ -1,10 +1,11 @@
 // INKROOM のオフライン対応。
 // ファイルを変えたら VERSION を上げる（上げないとスマホに新しい版が届かない）。
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'inkroom-' + VERSION;
 const AI = 'inkroom-ai-1';          // 撃ち合い用AI（約14MB）。初めて使ったときに保存する。vendor/vision を変えたら番号を上げる
 const FILES = [
-  './', './manifest.webmanifest',
+  './', './guide.html', './guide/boss.webp', './guide/clean.webp', './guide/coop.webp', './guide/duel.webp', './guide/paint.webp', './guide/play.webp', './guide/race.webp', './guide/stage.webp', './guide/w-blaster.webp', './guide/w-bucket.webp', './guide/w-gatling.webp', './guide/w-long.webp', './guide/w-mortar.webp', './guide/w-roller.webp', './guide/w-shotgun.webp',
+  './manifest.webmanifest',
   './game.js', './config.js', './state.js', './view.js', './fight.js', './rules.js', './mama.js', './party.js', './menu.js', './progress.js',
   './models.js', './sound.js', './ink.js', './weapons.js', './net.js',
   './detector.js', './detect-core.js', './detect-worker.js',
@@ -29,6 +30,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || !url.href.startsWith(self.registration.scope)) return;
   if (req.mode === 'navigate') {    // 招待リンク（?room=…）も同じページで開く
     const home = url.pathname === new URL('./', self.registration.scope).pathname || url.pathname.endsWith('/index.html');
+    if (url.pathname.endsWith('/guide.html')) e.respondWith(caches.open(CACHE).then(c => c.match('./guide.html')).then(hit => hit || fetch(req)));
     if (home) e.respondWith(caches.open(CACHE).then(c => c.match('./')).then(hit => hit || fetch(req)));
     return;
   }

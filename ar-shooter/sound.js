@@ -1,5 +1,6 @@
 // 効果音。音声ファイルは使わず、その場で合成する。
-let ac, out, noise, muted = false;
+export let ac, out;
+let noise, muted = false;
 export function unlockAudio() {                      // タップの中で呼ぶこと（iPhoneの制限）
   try {
     if (!ac) {
@@ -12,6 +13,8 @@ export function unlockAudio() {                      // タップの中で呼ぶ
     if (ac.state !== 'running') ac.resume().catch(() => {});
   } catch {}
 }
+for (const ev of ['click', 'touchend']) addEventListener(ev, unlockAudio, true);      // 電話などで止まっても、次のタップで戻る
+export function setHidden(h) { if (ac) (h ? ac.suspend() : ac.resume()).catch(() => {}); }
 export function setMuted(m) { muted = m; if (out) out.gain.value = m ? 0 : 0.5; }
 function env(vol, len, at) {
   const g = ac.createGain(), t = ac.currentTime + at;

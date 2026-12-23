@@ -146,7 +146,7 @@ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}nav a{display:grid;
 #skins{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;width:100%;margin-top:8px}
 #skins button{background:rgb(246 248 243/.1);border-radius:16px;padding:10px 4px;text-align:center}#skins i{display:block;width:46px;height:46px;border-radius:50% 50% 50% 14%;margin:0 auto 6px;transform:rotate(-45deg)}#skins :disabled i{opacity:.3}
 #suits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(46%,150px),1fr));gap:8px;width:100%;margin-top:8px}#suits button{background:rgb(246 248 243/.1);border-radius:16px;padding:6px 4px 10px;text-align:center}#suits img{width:100%;max-width:150px;aspect-ratio:1;display:block;margin:auto}#suits strong{font-size:16px}#suits small{display:inline;margin-left:6px}#suits :disabled img{filter:brightness(0);opacity:.5}
-#fit{justify-content:flex-end;align-items:center}#fNote:not(:empty){position:absolute;top:calc(var(--t) + 8px);background:rgb(23 33 31/.9);border-radius:12px;padding:10px 16px;margin:0;max-width:calc(100% - 28px)}#fBox{width:100%;max-width:440px;background:rgb(23 33 31/.86);border-radius:22px;padding:12px}#fRow{display:flex;align-items:center;gap:8px}#fRow strong{flex:1;text-align:center;font-size:22px}#fRow button{width:56px;height:52px;border-radius:14px;background:var(--paper);color:var(--ink);font-size:18px}.two{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}.two .go{font-size:15px}
+#fit{justify-content:flex-end;align-items:center}#fNote:not(:empty){position:absolute;top:calc(var(--t) + 8px);background:rgb(23 33 31/.9);border-radius:12px;padding:10px 16px;margin:0;max-width:calc(100% - 28px)}#fBox{width:100%;max-width:440px;background:rgb(23 33 31/.86);border-radius:22px;padding:12px}#fRow{display:flex;align-items:center;gap:8px}#fRow strong{flex:1;text-align:center;font-size:22px}#fRow button{width:56px;height:52px;border-radius:14px;background:var(--paper);color:var(--ink);font-size:18px}.two{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}.two .go{font-size:15px}#pause .two{width:min(100%,400px);grid-template-columns:1fr 1fr}
 #tlist button{background:rgb(246 248 243/.1);border-radius:14px;padding:10px 14px;text-align:left}#tlist strong{font-size:17px}#tlist :disabled{color:#b9c2be}
 #recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px 16px;width:100%;margin-top:8px}#recs b{font-size:22px;font-weight:900}
 .close{position:sticky;bottom:0;box-shadow:0 30px 0 24px var(--ink)}
@@ -250,7 +250,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
   <div id="pPerks"></div>
   <button id="resume" class="go p">つづける</button>
   <button id="center" class="go s">今の向きを正面にする</button>
-  <button id="mute" class="go t" aria-pressed="false">音を消す</button>
+  <div class="two"><button id="bgm" class="go t" type="button"></button><button id="mute" class="go t" aria-pressed="false">音を消す</button></div>
   <button id="quit" class="go t">モード選択にもどる</button>
   <p id="pNote" hidden>やめても、この部屋の最初から続けられます。</p>
 </section>
@@ -283,6 +283,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
   <h3>なまえ（友だちに見えます。8文字まで）</h3><input id="nameIn" aria-label="なまえ" placeholder="ななし" maxlength="8" autocomplete="off">
   <h3>記録</h3><div id="recs"></div>
   <h3>称号（えらんで名前につけよう）</h3><div id="tlist"></div>
+  <h3>音楽</h3><button id="bgmMe" class="go s" type="button"></button>
   <button id="mBack" class="go p close" type="button">とじる</button>
 </section>
 <button id="title" type="button" aria-label="INKROOM ママに怒られる。タップしてスタート"><h1><b style="--i:0">I</b><b style="--i:1">N</b><b style="--i:2">K</b><b style="--i:3">R</b><b style="--i:4">O</b><b style="--i:5">O</b><b style="--i:6">M</b></h1><span>〜ママに怒られる〜</span><em>タップしてスタート</em></button>

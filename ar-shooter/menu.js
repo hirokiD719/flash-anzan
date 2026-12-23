@@ -18,6 +18,7 @@ import { endVs, openRoom } from './party.js';
 import { COSTUMES, PLAIN, makeCostume, standing, Wearer, snapView } from './costume.js';
 import { newCode, cleanCode } from './net.js';
 import { sfx, unlockAudio } from './sound.js';
+import { prepareMode } from './bgm.js';
 
 const lv = () => levelOf().lv, open = x => (x.level || 1) <= lv();
 const PARTY = !window.claude;           // claude.ai の試遊ページでは通信できない
@@ -96,7 +97,7 @@ function openSheet(id) {
   $('goAR').hidden = $('goRoom').hidden = $('sNote').hidden = party; $('mkRoom').hidden = !party;
   const run = id === 'dungeon' && !party && saved(); $('sRun').hidden = !run; cont = !!run; if (run) { $('sCont').textContent = `つづきから（${run.floor}部屋目）`; drawRun(); }
   $('sArms').hidden = id === 'clean'; $('note').textContent = '';
-  show('sheet');
+  show('sheet'); prepareMode(id);
 }
 async function startAR() {
   unlockAudio();

@@ -12,6 +12,7 @@ import { goMenu, initMenu, updateDemo, updateFit, invited } from './menu.js';
 import { ready, setReady, share, begin } from './party.js';
 import { cleanCode } from './net.js';
 import { sfx, unlockAudio, setMuted } from './sound.js';
+import { followBgm } from './bgm.js';
 
 // ---- 入力 ----------------------------------------------------------
 let drag = null, firePtr = null, divePtr = null;
@@ -187,6 +188,7 @@ function frame(now) {
     if (S.G && (S.mode === 'play' || S.mode === 'judge')) updateMama(dt);
     updateFx(dt); updateBlobs(dt); updateDemo(dt); updateFit(dt); updateGun(dt); applyZoom();
   }
+  followBgm();
   const G = S.G;
   if (G && S.mode !== 'over') updateHud();
   $('sea').classList.toggle('on', !!G?.dive && live());
@@ -199,8 +201,8 @@ gun.root.visible = false;
 renderer.setAnimationLoop(frame);
 const query = new URLSearchParams(location.search);
 // ?debug を付けて開いたときだけ、動作確認用に中身を見せる
-if (query.has('debug')) Promise.all(['fight', 'rules', 'mama', 'progress', 'view', 'dungeon'].map(f => import(`./${f}.js`))).then(([F, R, M, P, view, D]) => {
-  window.debugGame = { get G() { return S.G; }, get mode() { return S.mode; }, get vs() { return S.vs; }, look, camera, yawOf, finder, field, F, R, M, P, view, D, S };
+if (query.has('debug')) Promise.all(['fight', 'rules', 'mama', 'progress', 'view', 'dungeon', 'bgm'].map(f => import(`./${f}.js`))).then(([F, R, M, P, view, D, B]) => {
+  window.debugGame = { get G() { return S.G; }, get mode() { return S.mode; }, get vs() { return S.vs; }, look, camera, yawOf, finder, field, F, R, M, P, view, D, S, B };
 });
 { // 招待リンクから来たとき
   const c = cleanCode(query.get('room'));

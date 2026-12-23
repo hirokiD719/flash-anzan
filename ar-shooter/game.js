@@ -1050,3 +1050,29 @@ if (new URLSearchParams(location.search).has('debug')) window.debugGame = { get 
   const c = cleanCode(new URLSearchParams(location.search).get('room'));
   if (c.length === 6) { history.replaceState(null, '', location.pathname); openRoom(null, c); }
 }
+
+// ---- アプリとして使う（PWA） ----------------------------------------
+if (!window.claude) {
+  const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  let ask = null;
+  $('install').hidden = app || !ios;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('install').hidden = false; });
+  addEventListener('appinstalled', () => { ask = null; $('install').hidden = true; });
+  $('install').onclick = () => {
+    if (ask) { ask.prompt(); ask = null; $('install').hidden = true; }
+    else $('note').textContent = 'ブラウザの共有ボタン（□に↑）を押して、「ホーム画面に追加」をえらんでください。';
+  };
+  if ('serviceWorker' in navigator) {
+    const had = !!navigator.serviceWorker.controller;
+    let done = false;
+    // 新しい版が届いたら、タイトル画面にいるときだけ読みこみ直す
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (had && !done && mode === 'menu' && !vs && !$('menu').hidden && !$('goAR').disabled) { done = true; location.reload(); }
+    });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => {
+      const check = () => { if (!document.hidden) r.update().catch(() => {}); };   // 起動時と、アプリに戻ったときに確かめる
+      check(); document.addEventListener('visibilitychange', check);
+    }).catch(() => {});
+  }
+}

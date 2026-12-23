@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "INKROOM 〜ママに怒られる〜",
+  "short_name": "INKROOM",
+  "description": "部屋じゅうをインクでぬりつぶすARシューティング。一人でも、友だちとの対戦でも遊べます。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#17211f",
+  "theme_color": "#17211f",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

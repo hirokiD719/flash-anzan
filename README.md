@@ -19,6 +19,8 @@
 - `detector.js` `detect-worker.js` `detect-core.js` カメラに映った人の検出（MediaPipe、端末内で処理）
 - `vendor/` three.js 0.180.0（MIT）、PeerJS 1.5.5（MIT）、MediaPipe Tasks Vision 0.10.21 と EfficientDet-Lite0（Apache-2.0）
 
+ホーム画面に追加でき、一人用はオフラインでも遊べます。`ar-shooter/` の中を変えたときは `ar-shooter/sw.js` の `VERSION` を上げてください。
+
 対戦は1対1。引き合わせに PeerJS の無料公開サーバー（0.peerjs.com）を使い、その後は端末どうしで直接通信する。カメラの映像は送らない。
 
 PCでは、ドラッグか矢印キーで向き、スペースで発射、Fでねらう、Bでボム。

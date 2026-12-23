@@ -2,7 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { S, $, show, live, calm, hush } from './state.js';
 import { camera, gunCam, gun, field, look, look3, keys, updateLook, recenter, yawOf, V, applyZoom, updateFx, draw, askLock, renderer } from './view.js';
-import { finder, setAds, setFiring, throwBomb, updateBlobs, hiddenBox, coverAt } from './fight.js';
+import { finder, setAds, setFiring, setDive, throwBomb, updateBlobs, hiddenBox, coverAt } from './fight.js';
 import { step, splitBar, cleaned, teamOf, startSolo } from './rules.js';
 import { updateMama, mamaDir } from './mama.js';
 import { startSpecial } from './special.js';
@@ -13,19 +13,20 @@ import { cleanCode } from './net.js';
 import { sfx, unlockAudio, setMuted } from './sound.js';
 
 // ---- 入力 ----------------------------------------------------------
-let drag = null, firePtr = null;
+let drag = null, firePtr = null, divePtr = null;
 const dragStart = e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; };
 addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id || look.sensor || !live()) return;
-  const s = 0.0055 / V.zoom;
+  const s = 0.0055 / V.zoom * (S.G.dive ? 1.5 : 1);     // もぐると速く動ける
   look.yaw += (e.clientX - drag.x) * s; look.pitch += (e.clientY - drag.y) * s;
   drag.x = e.clientX; drag.y = e.clientY;
 });
-const endPtr = e => { if (drag?.id === e.pointerId) drag = null; if (firePtr === e.pointerId) { firePtr = null; setFiring(false); } };
+const endPtr = e => { if (drag?.id === e.pointerId) drag = null; if (firePtr === e.pointerId) { firePtr = null; setFiring(false); } if (divePtr === e.pointerId) { divePtr = null; setDive(false); } };
 addEventListener('pointerup', endPtr);
 addEventListener('pointercancel', endPtr);
 $('gl').addEventListener('pointerdown', dragStart);
 $('fire').addEventListener('pointerdown', e => { e.preventDefault(); firePtr = e.pointerId; setFiring(true); if (!drag) dragStart(e); }); // 撃ちながら指をずらして狙える
+$('diveB').addEventListener('pointerdown', e => { e.preventDefault(); divePtr = e.pointerId; setDive(true); if (!drag) dragStart(e); });
 $('ads').addEventListener('pointerdown', e => { e.preventDefault(); setAds(!S.ads); });
 $('bomb').addEventListener('pointerdown', e => { e.preventDefault(); throwBomb(); });
 $('spB').addEventListener('pointerdown', e => { e.preventDefault(); startSpecial(); });
@@ -36,12 +37,13 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.code === 'Space') setFiring(true);
   if (e.code === 'KeyB' && !$('bomb').hidden) throwBomb();
+  if (e.code === 'KeyC') setDive(true);
   if (e.code === 'KeyV') startSpecial();
   if (e.code === 'KeyF') setAds(!S.ads);
   if (e.code === 'Escape') pause();
 });
-addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space') setFiring(false); });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; setFiring(false); });
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space') setFiring(false); if (e.code === 'KeyC') setDive(false); });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; setFiring(false); setDive(false); });
 for (const ev of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(ev, e => e.preventDefault());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
@@ -49,7 +51,7 @@ document.addEventListener('visibilitychange', () => {
 });
 function pause() {
   if (!live()) return;
-  setFiring(false); S.G.power = 0;
+  setFiring(false); setDive(false); S.G.power = 0;
   $('pTitle').textContent = S.G.net ? '対戦は続いています' : '一時停止';
   if (S.G.net) return show('pause');               // 対戦は止められない
   S.back = S.mode; S.mode = 'pause'; hush();
@@ -124,6 +126,7 @@ function updateHud() {
   $('bomb').classList.toggle('full', G.bomb >= 1);
   $('spB').style.setProperty('--c', Math.round((G.special ? 1 - G.special.t / SPECIALS[G.special.id].time : G.sp) * 100));
   $('spB').classList.toggle('full', G.sp >= 1);
+  $('diveB').classList.toggle('can', G.own && !(G.down > 0) && !(G.stun > 0));
   $('life').hidden = G.kind === 'clean';
   $('life').querySelector('b').style.transform = `scaleX(${G.life / 100})`;
   $('life').classList.toggle('low', G.life <= 30);
@@ -134,7 +137,7 @@ function updateHud() {
   qInv.copy(camera.quaternion).invert();
   let i = 0;
   const ty = Math.tan(camera.fov * Math.PI / 360), tx = ty * camera.aspect, mp = mamaDir();
-  for (const [p, col] of [...(mp ? [[mp, '#fff']] : []), ...(G.item ? [[G.item.p, '#ffd400']] : []), ...G.orbs.map(o => [o.p]), ...G.drones.map(x => [x.p]), ...foes.filter(f => f.model && !f.down).map(f => [f.p, f.ink])]) {
+  for (const [p, col] of [...(mp ? [[mp, '#fff']] : []), ...(G.item ? [[G.item.p, '#ffd400']] : []), ...G.orbs.map(o => [o.p]), ...G.drones.map(x => [x.p]), ...foes.filter(f => f.model && !f.down && !f.dive).map(f => [f.p, f.ink])]) {
     if (i >= arrows.length) break;
     v3.copy(p).applyQuaternion(qInv);
     if (v3.z < 0 && Math.abs(v3.x / -v3.z) < tx && Math.abs(v3.y / -v3.z) < ty * (p === mp ? 2 : 1)) continue;
@@ -151,7 +154,7 @@ function updateGun(dt) {
   S.adsK += ((S.ads ? 1 : 0) - S.adsK) * (1 - Math.exp(-dt * 14));
   V.zoom = 1 + ((G?.w.zoom || 1) - 1) * S.adsK;
   const hw = Math.tan(25 * Math.PI / 180) * 0.75 * gunCam.aspect, r = gun.root, recoil = S.recoil;
-  const rl = G?.down > 0 || G?.stun > 0 ? 1 : 0;   // やられている間と怒られている間は銃を下げる
+  const rl = G?.down > 0 || G?.stun > 0 ? 1 : G?.dive ? 2.2 : 0;   // やられている間と怒られている間は銃を下げる
   const sway = calm ? 0 : Math.sin(S.clock * 1.6) * 0.004;
   r.position.set(
     L(Math.min(0.2, hw * 0.5) * (tool ? 0.35 : 1), 0, S.adsK),
@@ -182,6 +185,7 @@ function frame(now) {
   }
   const G = S.G;
   if (G && S.mode !== 'over') updateHud();
+  $('sea').classList.toggle('on', !!G?.dive && live());
   $('hurt').style.opacity = G && S.mode !== 'over' ? Math.max(G.hurt * 0.75, G.down > 0 ? 0.6 : 0) : 0;
   draw();
 }

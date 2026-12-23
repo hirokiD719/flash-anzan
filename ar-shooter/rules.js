@@ -4,7 +4,7 @@ import { WEAPONS, MOP } from './weapons.js';
 import { MODES, PALETTES, DUEL, COOP, coopRule, stageRule, KIND_IDS } from './config.js';
 import { save, award, record, SKINS } from './progress.js';
 import { S, $, rand, pick, clamp, turn, tell, say, hush, show } from './state.js';
-import { scene, field, gun, room, aim, look3, elOf, yawTo, polar, burst, V, recenter } from './view.js';
+import { scene, field, gun, room, aim, look3, elOf, yawTo, polar, burst, ring, V, recenter } from './view.js';
 import * as F from './fight.js';
 import { callMama, judge, dropMama } from './mama.js';
 import { updateSpecial, dropProp } from './special.js';
@@ -38,15 +38,15 @@ function fresh(kind) {
   if (S.G) for (const f of S.G.foes.values()) dropFoe(f);
   const w = kind === 'clean' ? MOP : WEAPONS[save.weapon];
   S.G = {
-    kind, net: false, w, wid: kind === 'clean' ? 'mop' : save.weapon, sp: 0, special: null, guard: 100, broke: 0, suck: 0, wiped: [], rule: MODES[kind].rule, time: MODES[kind].time || 0, stage: 2, wait: 2.6, next: 0.3, heavies: MODES[kind].rule?.heavies || 0,
+    kind, net: false, w, wid: kind === 'clean' ? 'mop' : save.weapon, sp: 0, special: null, dive: false, own: false, slip: 9, ripple: 0, hid: 0, guard: 100, broke: 0, suck: 0, wiped: [], rule: MODES[kind].rule, time: MODES[kind].time || 0, stage: 2, wait: 2.6, next: 0.3, heavies: MODES[kind].rule?.heavies || 0,
     score: 0, kills: 0, done: 0, shots: 0, hits: 0, safe: 0, caught: 0, items: 0, downs: 0,
     life: 100, ink: 1, idle: 0, bomb: 0, power: 0, cool: 0, down: 0, stun: 0, hurt: 0, mark: 0, roll: null, tick: 0,
     drones: [], orbs: [], covers: [], regrow: [], foes: new Map(), out: [], mess: [], buff: { mega: 0, tank: 0 }, item: null, itemIn: rand(8, 12), mama: null, visits: [], result: null, seen: 0,
   };
   field.clear(); $('ink').replaceChildren();
-  F.setAds(false); F.setFiring(false);
+  F.setAds(false); F.setFiring(false); F.setDive(false);
   gun.use(S.G.wid);
-  $('ads').hidden = !w.zoom && !w.guard; $('ads').textContent = w.guard ? 'ひらく' : 'ねらう'; $('bomb').hidden = $('spB').hidden = $('oArms').hidden = kind === 'clean'; $('arms').hidden = $('mypage').hidden = true;
+  $('ads').hidden = !w.zoom && !w.guard; $('ads').textContent = w.guard ? 'ひらく' : 'ねらう'; $('diveB').hidden = kind === 'clean' || kind === 'duel'; $('bomb').hidden = $('spB').hidden = $('oArms').hidden = kind === 'clean'; $('arms').hidden = $('mypage').hidden = true;
   room.visible = !S.ar;
   show(null); S.mode = 'break';
   return S.G;
@@ -165,6 +165,7 @@ export function step(dt) {
   G.cool -= dt; G.mark -= dt; G.hurt = Math.max(0, G.hurt - dt * 2);
   F.updateCovers(dt);
   if (S.mode === 'play' && G.down > 0 && (G.down -= dt) <= 0) { G.down = 0; G.life = 100; G.ink = 1; tell({ t: 'up' }); say('復活！', '', 700); }
+  if (S.mode === 'play') F.diveStep(dt);
   F.refill(dt);
   if (S.mode !== 'play') return;
   if (MODES[G.kind].time) G.time = Math.max(0, G.net ? MODES[G.kind].time - (performance.now() - G.startAt) / 1000 : G.time - dt);   // 対戦では時計がずれないよう実時間で数える
@@ -190,7 +191,8 @@ function netStep(dt) {
     const k = 1 - Math.exp(-dt * 12);
     f.yaw += turn(f.ty - f.yaw) * k; f.el += (f.te - f.el) * k; f.flash = Math.max(0, f.flash - dt * 7);
     polar(f.p, f.yaw, f.el, 5); f.model.root.position.copy(f.p);
-    f.model.root.lookAt(0, 0, 0); f.model.root.visible = !f.down;
+    f.model.root.lookAt(0, 0, 0); f.model.root.visible = !f.down && !f.dive;
+    if (f.dive && !f.down && (f.rip = (f.rip || 0) - dt) <= 0 && Math.abs(turn(f.ty - f.yaw)) + Math.abs(f.te - f.el) > 0.03) { f.rip = 0.35; ring(f.p, '#ffffff', 0.7, 0.5); }   // もぐって動くと波が立つ
     f.model.tick(dt, f.flash, 1);
   }
   if ((G.tick -= dt) > 0) return;
@@ -223,7 +225,7 @@ export function onSim(m) {          // 協力プレイ：部屋の主から届�
 
 // ---- 終わり --------------------------------------------------------
 export function endPlay() {
-  S.mode = 'over'; F.setFiring(false); F.setAds(false); F.finder.stop(); hush(); dropMama(); F.dropItem(); dropProp();
+  S.mode = 'over'; S.G.dive = false; F.setDive(false); F.setFiring(false); F.setAds(false); F.finder.stop(); hush(); dropMama(); F.dropItem(); dropProp();
   for (const id of ['bar', 'ranks']) $(id).hidden = true;
   $('over').classList.remove('see'); $('gain').replaceChildren();
 }
@@ -232,7 +234,7 @@ export function reward(r) {
   const G = S.G;
   if (G.paid) return;
   G.paid = true;
-  const lines = award({ kind: G.kind, party: G.net, weapon: G.w === MOP ? '' : save.weapon, kills: G.kills, safe: G.safe, caught: G.caught, items: G.items, win: false, ...r }, unlocks);
+  const lines = award({ kind: G.kind, party: G.net, weapon: G.w === MOP ? '' : save.weapon, kills: G.kills, safe: G.safe, caught: G.caught, hid: G.hid, items: G.items, win: false, ...r }, unlocks);
   $('gain').replaceChildren(...lines.map(t => { const d = document.createElement('div'); d.textContent = t; return d; }));
 }
 const acc = () => S.G.shots ? `命中率${Math.min(100, Math.round(S.G.hits / S.G.shots * 100))}%` : '';

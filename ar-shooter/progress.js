@@ -4,7 +4,7 @@ const old = k => { try { return Number(localStorage.getItem(k)) || 0; } catch { 
 const fresh = () => ({
   xp: 0, name: '', title: '', titles: [], skin: '', weapon: 'blaster', daily: '',
   best: { paint: old('arshooter.paint'), stage: old('arshooter.best'), boss: 0, clean: 0 },
-  n: { plays: 0, kills: 0, safe: 0, caught: 0, wins: 0, items: 0, boss: 0, coop: 0, praised: 0 },
+  n: { plays: 0, kills: 0, safe: 0, caught: 0, wins: 0, items: 0, boss: 0, coop: 0, praised: 0, hid: 0 },
 });
 export const save = fresh();
 try {
@@ -31,6 +31,7 @@ export const TITLES = {
   first: ['しんまい', 'はじめて遊ぶ', () => true],
   pocket: ['おこづかい減額', 'ママに3回見つかる', () => save.n.caught >= 3],
   ninja: ['しのび足', 'ママを10回やりすごす', () => save.n.safe >= 10],
+  hide: ['かくれんぼ名人', 'もぐってママから3回かくれる', () => save.n.hid >= 3],
   praised: ['ママ公認', 'おかたづけで97%以上きれいにする', () => save.n.praised > 0],
   wall: ['かべぬり職人', 'ぬりバトルで50%以上ぬる', r => r.area >= 50],
   hunter: ['ドローンハンター', '合計100機を撃ち落とす', () => save.n.kills >= 100],
@@ -62,7 +63,7 @@ export function today() {
 // 1試合の結果 r を記録して、画面に出す文を返す
 export function award(r, unlocks) {
   const n = save.n, lines = [], before = levelOf().lv;
-  n.plays++; n.kills += r.kills; n.safe += r.safe; n.caught += r.caught; n.items += r.items;
+  n.plays++; n.kills += r.kills; n.safe += r.safe; n.caught += r.caught; n.hid += r.hid; n.items += r.items;
   if (r.party && r.win && r.kind !== 'coop') n.wins++;
   if (r.kind === 'coop' && r.win) n.coop++;
   if ((r.kind === 'boss' || r.kind === 'coop') && r.win) n.boss++;

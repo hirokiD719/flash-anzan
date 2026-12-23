@@ -6,7 +6,7 @@ export const S = {
   ar: false,           // カメラ＋センサーで遊んでいるか
   vs: null,            // 友だちとの部屋
   inks: ['#ff7a1a', '#4d8dff', '#b6ec1b', '#ff5fa8'],   // [自分, ほかの人や敵…]
-  clock: 0, firing: false, ads: false, adsK: 0, recoil: 0, flash: 0,
+  clock: 0, firing: false, diving: false, ads: false, adsK: 0, recoil: 0, flash: 0,
 };
 export const $ = id => document.getElementById(id);
 export const rand = (a, b) => a + Math.random() * (b - a);

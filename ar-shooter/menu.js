@@ -7,7 +7,7 @@ import { S, $, show, calm } from './state.js';
 import { scene, photoScene, gunScene, gun, field, photo, enterAR, leaveAR, V } from './view.js';
 import { makeDrone, makeCover, makeItem, makeMama } from './models.js';
 import { blobPath } from './ink.js';
-import { finder, setAds, setFiring, clearThings } from './fight.js';
+import { finder, setAds, setFiring, setDive, clearThings } from './fight.js';
 import { setInks, startSolo, dropFoe } from './rules.js';
 import { dropMama } from './mama.js';
 import { dropProp } from './special.js';
@@ -69,7 +69,7 @@ export function goMenu(stay) {
   endVs(); clearThings(); dropMama(); dropProp();
   if (S.G) for (const f of S.G.foes.values()) dropFoe(f);
   S.G = null; S.mode = 'menu';
-  leaveAR(); setAds(false); setFiring(false); finder.stop();
+  leaveAR(); setAds(false); setFiring(false); setDive(false); finder.stop();
   setInks(['#ff7a1a', '#4d8dff', '#b6ec1b', '#ff5fa8']); field.clear(); $('ink').replaceChildren(); gun.use(save.weapon);
   for (const [x, y, r, t] of [[0.9, 0.35, 0.5, 0], [0.45, -0.05, 0.36, 2], [0.12, 0.42, 0.26, 0], [-0.75, 0.3, 0.5, 1], [-0.35, 0.02, 0.3, 1], [-0.1, -0.3, 0.34, 3], [-0.55, -0.4, 0.4, 3], [0.5, -0.45, 0.42, 0], [-0.12, 0.2, 0.17, 1]]) field.splat(x, y, r, t);
   if (stay === true) return;

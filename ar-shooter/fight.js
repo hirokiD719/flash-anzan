@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { makeDrone, makeCover, makeItem } from './models.js';
 import { blobPath } from './ink.js';
 import { PersonFinder } from './detector.js';
-import { REFILL, BOMB, SPECIAL, GUARD, DUEL, DOWN, KINDS, MODES, COVERS, ITEMS } from './config.js';
+import { REFILL, BOMB, SPECIAL, GUARD, DIVE, DUEL, DOWN, KINDS, MODES, COVERS, ITEMS } from './config.js';
 import { sfx } from './sound.js';
 import { S, $, rand, pick, clamp, turn, tell, say, live } from './state.js';
 import { scene, camera, field, gun, aim, look3, elOf, yawTo, yawOf, polar, dirOf, burst, ring, flat, screenDir, V } from './view.js';
@@ -59,7 +59,7 @@ export function throwBomb() {
   const G = S.G;
   if (S.mode !== 'play' || G.down > 0 || G.stun > 0) return;
   if (G.bomb < 1) return sfx.empty();
-  noise();
+  setDive(false); noise();
   G.bomb = 0; S.recoil = 1.6;
   throwInk(look3(), BOMB.size, 0, 'bomb');
   sfx.shot(); $('bomb').blur();
@@ -238,9 +238,34 @@ export function updateEnemies(dt) {
     const now = o.p.length(), c = coverAt(o.p);
     if (c && was >= c.dist && now < c.dist) { burst(o.p, S.inks[1], 8, 2); removeOrb(o); hurtCover(c, 4); continue; }   // 遮蔽物がまもってくれた
     if (now < 0.7 && guarding(o.p)) { burst(o.p, S.inks[1], 8, 2); removeOrb(o); guardHit(GUARD.orb); continue; }
+    if (now < 0.45 && G.dive) { burst(o.p, S.inks[1], 6, 2); removeOrb(o); continue; }
     if (now < 0.45) { removeOrb(o); hurt(12); if (S.mode !== 'play') return; }
   }
 }
+// ---- インクにもぐる ----
+// もぐるボタンを押している間(S.diving)、自分の色をねらっていれば姿を隠して回復する(G.dive)
+export function setDive(v) {
+  const G = S.G;
+  if (v && (S.mode !== 'play' || $('diveB').hidden || G.down > 0 || G.stun > 0)) return;
+  S.diving = v; $('diveB').classList.toggle('on', v);
+  if (!v) return;
+  setFiring(false); setAds(false); G.power = 0; G.roll = null;
+  if (!G.own) { sfx.empty(); say('自分の色に向けてもぐろう', '', 900); }
+}
+export function diveStep(dt) {
+  const G = S.G; look3();
+  G.own = domed() && !G.w.erase && !coverAt(aim) && field.teamAt(yawTo(aim), elOf(aim)) === 0;
+  G.slip = G.own ? 0 : G.slip + dt;
+  const v = S.diving && !(G.down > 0) && !(G.stun > 0) && (G.own || G.dive && G.slip < DIVE.slip);
+  if (v !== G.dive) {
+    G.dive = v; tell({ t: 'dive', v }); v ? sfx.dive() : sfx.rise(); navigator.vibrate?.(20); G.ripple = 0;
+    burst(aim.clone().multiplyScalar(4.5), S.inks[0], v ? 14 : 10, 2.5);
+  }
+  if (!v) return;
+  G.idle = 1; G.life = Math.min(100, G.life + DIVE.life * dt);
+  if ((G.ripple -= dt) <= 0) { G.ripple = 0.55; ring(aim.clone().multiplyScalar(5), '#ffffff', 0.9, 0.6); }
+}
+
 // ---- かさで防ぐ ----
 const guarding = p => S.G.w.guard && S.ads && !(S.G.down > 0) && p.angleTo(look3()) < 0.95;
 function guardHit(n) {
@@ -250,6 +275,7 @@ function guardHit(n) {
   G.guard = 0; G.broke = GUARD.broke; setAds(false); sfx.crack(); say('かさがこわれた！', `${GUARD.broke}秒で直る`, 1300);
 }
 export function takeHit(n, from) {     // ほかの人の攻撃を受けた
+  if (S.G.dive) return;               // もぐっている間は当たらない
   const f = S.G.foes.get(from);
   if (S.G.kind === 'duel' ? S.G.w.guard && S.ads : f && guarding(f.p)) return guardHit(n);
   hurt(n);
@@ -264,7 +290,7 @@ export function hurt(n) {
 }
 export function knockedOut(by) {
   const G = S.G, s = DOWN[G.kind] || 3;
-  G.power = 0; G.roll = null; G.special = null; G.downs++; G.down = s; setFiring(false); setAds(false);
+  G.power = 0; G.roll = null; G.special = null; G.downs++; G.down = s; setFiring(false); setAds(false); setDive(false);
   tell({ t: 'down', n: G.downs, by });
   sfx.boom(true); dirtyScreen(4);
   say('やられた！', G.kind === 'duel' ? `${s}秒で復活。遮蔽物にかくれよう` : `${s}秒ぬれない`, s * 1000 - 300);
@@ -272,12 +298,13 @@ export function knockedOut(by) {
 
 // ---- 撃つ ----------------------------------------------------------
 export function setAds(v) { S.ads = v = v && !!(S.G?.w.zoom || S.G?.w.guard && !(S.G.broke > 0)); $('ads').setAttribute('aria-pressed', v); }
-export function setFiring(v) { S.firing = v; $('fire').classList.toggle('on', v); }
+export function setFiring(v) { if (v && S.diving) setDive(false); S.firing = v; $('fire').classList.toggle('on', v); }
 export function refill(dt) {
   const G = S.G;
   G.fast = false;
   if (G.broke > 0) { if ((G.broke -= dt) <= 0) { G.guard = GUARD.max; sfx.ready(); } } else if (!S.ads) G.guard = Math.min(GUARD.max, G.guard + GUARD.heal * dt);
   if (G.buff.tank > 0 || G.special?.id === 'blaster') { G.ink = 1; return; }
+  if (G.dive) { G.fast = true; G.ink = Math.min(1, G.ink + dt * DIVE.ink); return; }
   if (S.firing && G.ink >= G.w.cost || (G.idle += dt) < 0.3) return;
   look3();
   G.fast = domed() && !G.w.erase && field.teamAt(yawTo(aim), elOf(aim)) === 0;
@@ -313,7 +340,7 @@ function spend(w, k = 1) {
 export function targets() {
   const G = S.G, list = [...G.drones, ...G.orbs];
   if (G.item) list.push(G.item);
-  for (const f of G.foes.values()) if (f.model && !f.down) list.push(f);
+  for (const f of G.foes.values()) if (f.model && !f.down && !f.dive) list.push(f);
   return list;
 }
 // dir の先にいる敵を近い順に返す。reach を付けると広い範囲に当たる。遮蔽物の後ろには当たらない

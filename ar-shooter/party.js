@@ -117,12 +117,13 @@ function onMsg(m, from) {
       G.lastHit = from; F.takeHit(num(m.n, 1, MAX_HIT), from); tell({ t: 'life', v: G.life }); break;
     case 'life': if (f && !f.down) f.life = num(m.v, 0, 100); break;
     case 'down': if (f) foeDown(G, f, m); break;
-    case 'up': if (f) { f.down = false; f.life = 100; } break;
+    case 'up': if (f) { f.down = f.dive = false; f.life = 100; } break;
     case 'seen': if (G) G.seen = num(m.v, 0, 2); break;
     // 遮蔽物・アイテム・ママ
     case 'cov': if (G?.kind === 'duel' && chief && Object.hasOwn(COVERS, m.k)) { const old = G.covers.find(c => c.id === m.i); if (!old) F.addCover(num(m.i, 0, 9), m.k, num(m.x, -5, 5), num(m.z, -6, -0.8)); } break;
     case 'cd': { const c = G?.covers.find(x => x.id === m.i); if (c) F.hurtCover(c, num(m.n, 0, 20)); break; }
     case 'item': if (G && Object.hasOwn(ITEMS, m.k)) F.gotItem(m.k); break;
+    case 'dive': if (f) f.dive = !!m.v; break;
     case 'sp': if (f && S.mode === 'play' && Object.hasOwn(SPECIALS, m.k)) { say(`${f.name}の必殺技！`, SPECIALS[m.k].name, 1200); sfx.special(); } break;
     case 'mama': if (G && chief) callMama(); break;
     // 協力プレイ

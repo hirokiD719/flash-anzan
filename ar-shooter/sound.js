@@ -46,6 +46,8 @@ export const sfx = {
   crack() { hiss(1500, 0.3, 0.7); tone('square', 160, 60, 0.18, 0.25); },
   gift() { [784, 988, 1319, 1568].forEach((f, i) => tone('triangle', f, f, 0.12, 0.3, i * 0.06)); },
   tap() { tone('triangle', 620, 760, 0.05, 0.25); },
+  dive() { hiss(700, 0.3, 0.6); tone('sine', 420, 90, 0.28, 0.4); },
+  rise() { hiss(1600, 0.16, 0.4); tone('sine', 160, 520, 0.15, 0.35); },
   suck() { hiss(3200, 0.14, 0.22); tone('sawtooth', 190, 240, 0.13, 0.07); },
   beam() { tone('sawtooth', 900, 500, 0.16, 0.16); hiss(5000, 0.15, 0.25); },
   guard() { hiss(1200, 0.12, 0.5); tone('triangle', 520, 300, 0.1, 0.35); },

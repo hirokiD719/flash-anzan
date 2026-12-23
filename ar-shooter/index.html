@@ -53,6 +53,11 @@ small{font-size:13px;display:block;line-height:1.3}
 #spB{font-weight:900}#spB.full{background:var(--sun);color:var(--ink);animation:beat .7s infinite alternate}
 #bomb.full{background:var(--hot);color:var(--ink);animation:beat .7s infinite alternate}
 @keyframes beat{to{transform:scale(1.1)}}
+#diveB{position:absolute;left:var(--l);bottom:calc(var(--b) + 66px);width:88px;height:88px;border-radius:50%;background:rgb(23 33 31/.88);display:grid;place-content:center;justify-items:center;gap:1px;font-size:14px;font-weight:800;line-height:1.1;color:rgb(246 248 243/.62)}#diveB svg{width:34px}
+#diveB.can{background:var(--hot);color:var(--ink);box-shadow:0 0 0 5px var(--paper)}#diveB.on{transform:scale(.93)}
+#sea{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .16s;background:radial-gradient(ellipse 62% 44% at center,transparent 45%,var(--hot) 130%)}#sea.on{opacity:1}
+#sea i{position:absolute;left:-60%;width:220%;height:46vmax;background:var(--hot);border-radius:42%;opacity:.72}#sea i:first-child{bottom:calc(100% - 13vh);animation:sway 5s ease-in-out infinite alternate}#sea i+i{top:calc(100% - 15vh);animation:sway 4s ease-in-out infinite alternate-reverse}
+@keyframes sway{from{transform:translateX(-8%) rotate(-2.5deg)}to{transform:translateX(8%) rotate(2.5deg)}}
 #ammo{position:absolute;right:76px;bottom:130px;width:106px;padding:7px 12px 10px}
 .gauge{display:block;height:12px;border-radius:6px;background:rgb(246 248 243/.25);overflow:hidden;margin-top:5px}
 .gauge b{display:block;height:100%;background:var(--hot);transform-origin:0 50%}
@@ -158,13 +163,14 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 #title em{margin-top:5vh}.go{min-height:50px;margin-top:8px}#daily{flex-wrap:wrap;gap:2px 8px;font-size:15px}#dailyT{order:3;flex:1 0 100%}#dailyX{margin-left:auto}#menu nav{gap:6px}#menu nav :is(button,a){min-height:46px;font-size:14px}
 #sBox{max-width:760px;display:grid;grid-template-columns:240px 1fr;gap:0 20px;padding-top:0}#sHead{grid-row:1/20;height:100%;border-radius:28px 0 0 0;margin-right:0}#sHead img{height:auto;width:100%}
 #msg{top:16%}#final{font-size:46px;margin:2px}#mid{display:flex;align-items:center;gap:10px;padding:6px 12px}#mid>div{min-width:70px;margin:0}#time{font-size:26px}#tip{top:calc(var(--t) + 58px)}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}#bomb.full,#spB.full,#title em,#title b{animation:none!important}@keyframes slide{0%,55%{opacity:.95}100%{opacity:0}}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}#sea i,#bomb.full,#spB.full,#title em,#title b{animation:none!important}@keyframes slide{0%,55%{opacity:.95}100%{opacity:0}}}
 </style>
 </head>
 <body>
 <video id="cam" playsinline muted autoplay hidden></video>
 <canvas id="gl"></canvas>
 <div id="hurt"></div>
+<div id="sea"><i></i><i></i></div>
 <div id="ink"></div>
 <div id="hud" hidden>
   <div id="boxes"></div>
@@ -177,6 +183,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
   </div>
   <div id="tip" class="chip" role="status" hidden></div>
   <div id="life" class="chip"><small>ライフ</small><i><b></b></i></div>
+  <button id="diveB" aria-label="インクにもぐる"><svg viewBox="0 0 40 30" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 3v15M13 12l7 7 7-7M3 25q4.5-5 8.5 0t8.5 0 8.5 0 8.5 0"/></svg>もぐる</button>
   <div id="pad">
     <div id="ammo" class="chip"><small>インク</small><span class="gauge"><b id="am"></b></span></div>
     <button id="spB" aria-label="必殺技">必殺</button>

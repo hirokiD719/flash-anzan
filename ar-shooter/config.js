@@ -3,6 +3,7 @@ export const REFILL = { slow: 0.14, own: 0.7, duel: 0.35, clean: 0.6 };  // 1秒
 export const BOMB = { size: 0.5, dmg: 6, person: 30, area: 0.12, duel: 60 };  // area/duel: たまるまでにぬる面積・与えるダメージ
 export const SPECIAL = 0.36;          // 必殺技のゲージ。ボムのたまる速さの何倍か
 export const GUARD = { max: 100, orb: 14, heal: 14, broke: 5 };   // かさ：丈夫さ・弾1発で減る量・1秒に直る量・こわれている秒数
+export const DIVE = { ink: 1.6, life: 18, slip: 0.25 };   // もぐる：1秒に回復するインクとライフ・色から外れても浮かばない秒数
 export const MAX_HIT = 80;           // 相手から1回に受けるダメージの上限
 export const DUEL = { wins: 3, apart: 4.4 };          // 勝ちに必要な回数・向かい合う距離の目安(m)
 export const DOWN = { paint: 3, duel: 5, coop: 4 };   // やられてから復活するまでの秒数

@@ -48,7 +48,7 @@ export function updateMama(dt) {
     if (m.t > STEPS) { enter('look'); sfx.door(); }
   } else if (m.state === 'look') {
     model.pose(Math.min(1, m.t * 5), 0.4, 'look', calm ? 0 : m.t);
-    if (m.t > LOOK) { enter('leave'); G.safe++; charge(0.35); sfx.safe(); say('セーフ！', 'ママは行ってしまった', 1200); }
+    if (m.t > LOOK) { const hid = G.dive; enter('leave'); G.safe++; charge(hid ? 0.7 : 0.35); sfx.safe(); if (hid) { G.hid++; say('あれ？ いない…', 'かくれきった！ ゲージがたくさんたまった', 1600); } else say('セーフ！', 'ママは行ってしまった', 1200); }
   } else if (m.state === 'angry') {
     model.pose(1, 1, 'shout', m.t);
     if (m.t > ANGRY) enter('leave');

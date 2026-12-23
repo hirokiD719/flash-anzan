@@ -1,17 +1,24 @@
 import * as THREE from './vendor/three.module.min.js';
 import { makeRoom, makeBlaster, makeDrone } from './models.js';
+import { InkField, blobPath } from './ink.js';
 import { Link, newCode, cleanCode } from './net.js';
 import { PersonFinder } from './detector.js';
 import { sfx, unlockAudio, setMuted } from './sound.js';
 
 // ---- 調整用の数値 -------------------------------------------------
-const MAG = 30, FIRE_GAP = 0.12, RELOAD = 1.3, ZOOM = 2;
+const SHOTS = 30, FIRE_GAP = 0.12, ZOOM = 2;               // 満タンで撃てる数・連射の間隔・ズーム倍率
+const REFILL = { slow: 0.14, own: 0.7, duel: 0.35 };       // 1秒に回復するインク（own: 自分の色をねらっている間）
+const SPLAT = 0.17, BOMB = { size: 0.5, dmg: 6, person: 30, area: 0.12, hits: 14 };  // area/hits: たまるまでに必要な面積・命中数
+const PAINT_DOWN = 3;                                      // ぬりバトルでやられたときの秒数
+// 自分の色と相手の色。上に乗る文字が読めるよう明るい色だけにする
+const INKS = [['#ff7a1a', '#4d8dff'], ['#ff5fa8', '#b6ec1b'], ['#ffd21a', '#a77bff'], ['#1fd6c4', '#ff6a5a']];
 const LONG_FOV = 65;               // 画面の長辺方向の画角（スマホの背面カメラに近い値）
 const KINDS = {
   scout:  { hp: 2,  size: 0.34, pts: 100, speed: 1.0, shoot: 0 },
   gunner: { hp: 4,  size: 0.42, pts: 200, speed: 0.6, shoot: 3.6 },
   heavy:  { hp: 16, size: 0.75, pts: 800, speed: 0.35, shoot: 2.2 },
 };
+const PAINT = { goal: Infinity, time: 90, max: 4, spread: Math.PI, gunners: 0.3, heavies: 1 };
 const RACE = { goal: Infinity, time: 90, max: 5, spread: 2.1, gunners: 0.35, heavies: 2 };
 const DUEL = { body: 4, head: 8, wins: 3, down: 5 };     // ダメージ・勝ちに必要な回数・復活までの秒数
 const stageRule = n => ({
@@ -29,17 +36,19 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), alpha: true, antialias: true });
 renderer.autoClear = false;
 renderer.setClearColor(0, 0);
-const scene = new THREE.Scene(), gunScene = new THREE.Scene();
+const backScene = new THREE.Scene(), scene = new THREE.Scene(), gunScene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 60);
 const gunCam = new THREE.PerspectiveCamera(50, 1, 0.01, 10);
-for (const s of [scene, gunScene]) {
+for (const s of [backScene, scene, gunScene]) {
   s.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 2.2));
   const d = new THREE.DirectionalLight(0xfff2dd, 2.2);
   d.position.set(-3, 5, 2);
   s.add(d);
 }
 const room = makeRoom();
-scene.add(room);
+backScene.add(room);
+const field = new InkField(renderer);
+backScene.add(field.mesh);
 const gun = makeBlaster();
 gunScene.add(gun.root);
 
@@ -47,6 +56,7 @@ let G = null;                      // 進行中のゲーム
 let mode = 'menu';                 // menu | play | break | pause | over
 let resumeMode = 'play';
 let ar = false;                    // カメラ＋センサーで開始したか
+let meInk, foeInk;                 // 今の試合のインクの色
 let clock = 0;                     // 演出用の経過時間
 
 // ---- 視点：センサー or スワイプ ------------------------------------
@@ -146,17 +156,90 @@ function updateFx(dt) {
   }
 }
 
+// ---- インク --------------------------------------------------------
+function setInks(pair, swap) {
+  [meInk, foeInk] = swap ? [...INKS[pair]].reverse() : INKS[pair];
+  document.documentElement.style.setProperty('--hot', meInk);
+  document.documentElement.style.setProperty('--foe', foeInk);
+  field.colors(meInk, foeInk); gun.paint(meInk); orbMat.color.set(foeInk);
+}
+const elOf = v => Math.asin(clamp(v.y / v.length(), -1, 1)), yawTo = v => Math.atan2(-v.x, -v.z);
+const tell = m => vs?.link.send(m);
+function myPaint(yaw, el, r) {      // 自分の色でぬる。ぬった分だけボムがたまる
+  const gain = field.splat(yaw, el, r, 0);
+  if (G.vs === 'paint') tell({ t: 'ink', y: yaw, e: el, r });
+  if (mode === 'play') charge(gain / BOMB.area);
+}
+function charge(x) {
+  if (G.bomb >= 1) return;
+  G.bomb = Math.min(1, G.bomb + x);
+  if (G.bomb >= 1) sfx.charged();
+}
+const blobs = [], blobGeo = new THREE.SphereGeometry(1, 10, 8), muzzle = new THREE.Vector3(), blobTo = new THREE.Vector3();
+function throwInk(dir, r) {         // 飛んでいくインクの玉。着いた所がぬれる
+  const m = new THREE.Mesh(blobGeo, bitMats[meInk] ||= new THREE.MeshBasicMaterial({ color: meInk }));
+  m.scale.setScalar(r > 0.3 ? 0.3 : 0.075);
+  scene.add(m);
+  blobs.push({ m, r, dir: dir.clone(), t: 0, len: r > 0.3 ? 0.45 : 0.2 });
+}
+function updateBlobs(dt) {
+  for (let i = blobs.length; i--;) {
+    const b = blobs[i], k = Math.min(1, (b.t += dt) / b.len);
+    muzzle.set(0.12 * (1 - adsK), -0.14, -0.7).applyQuaternion(camera.quaternion);
+    b.m.position.copy(muzzle).lerp(blobTo.copy(b.dir).multiplyScalar(6.5), k);
+    b.m.position.y += Math.sin(k * Math.PI) * (b.r > 0.3 ? 0.7 : 0.12);
+    if (k < 1) continue;
+    scene.remove(b.m); blobs.splice(i, 1);
+    if (!G || mode !== 'play' && mode !== 'break') continue;
+    if (b.r > 0.3) explode(b);
+    else if (G.vs !== 'duel') { myPaint(yawTo(b.dir), elOf(b.dir), b.r * rand(0.85, 1.15)); sfx.splat(); }
+  }
+}
+function throwBomb() {
+  if (mode !== 'play' || G.down > 0) return;
+  if (G.bomb < 1) return sfx.empty();
+  G.bomb = 0; recoil = 1.6;
+  throwInk(aim.set(0, 0, -1).applyQuaternion(camera.quaternion), BOMB.size);
+  sfx.shot(); $('bomb').blur();
+}
+function explode(b) {
+  const p = blobTo.copy(b.dir).multiplyScalar(5).clone();
+  burst(p, meInk, 40, 6); ring(p, meInk, 3, 0.45); sfx.boom(true);
+  if (G.vs === 'duel') {            // 爆発したとき画面に人が映っていれば命中
+    if (!G.foe.down && finder.fresh().length) { G.mark = 0.3; tell({ t: 'hit', n: BOMB.person }); }
+    return;
+  }
+  const y = yawTo(b.dir), e = elOf(b.dir), keep = G.bomb;
+  myPaint(y, e, BOMB.size);
+  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + rand(0, 0.5), d = rand(0.4, 0.7); myPaint(y + Math.cos(a) * d / Math.max(0.4, Math.cos(e)), clamp(e + Math.sin(a) * d, -1.2, 1.2), rand(0.12, 0.24)); }
+  G.bomb = keep;                    // ボム自体ではたまらない
+  const near = o => (o.m || o.model.root).position.angleTo(b.dir) < BOMB.size;
+  for (const o of [...G.orbs]) if (near(o)) removeOrb(o);
+  if (G.rival && !G.foe.down && near(G.rival)) { G.mark = 0.3; tell({ t: 'hit', n: BOMB.person }); }
+  for (const d of [...G.drones]) if (near(d)) { G.mark = 0.3; damage(d, BOMB.dmg); if (mode !== 'play') return; }
+}
+function dirtyScreen(n) {           // 撃たれると画面にインクが付く
+  const box = $('ink');
+  while (n-- > 0 && box.childElementCount < 6) {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'), z = rand(24, 46);
+    s.setAttribute('viewBox', '0 0 100 100'); p.setAttribute('d', blobPath()); s.append(p);
+    s.style.cssText = `width:${z}vmin;height:${z}vmin;left:${rand(-5, 75)}%;top:${rand(2, 62)}%`;
+    s.onanimationend = () => s.remove();
+    box.append(s);
+  }
+}
+
 // ---- 敵 ------------------------------------------------------------
 function polar(out, yaw, el, dist) {
   return out.set(-Math.sin(yaw) * Math.cos(el), Math.sin(el), -Math.cos(yaw) * Math.cos(el)).multiplyScalar(dist);
 }
 function spawn(kind) {
-  const k = KINDS[kind], model = makeDrone(kind, k.size);
+  const k = KINDS[kind], model = makeDrone(kind, k.size, foeInk);
   const d = {
     ...k, kind, model, max: k.hp, t: rand(0, 9), age: 0, flash: 0,
     yaw: yawOf(camera.quaternion) + rand(-1, 1) * G.rule.spread, el: rand(-0.05, 0.4),
     dist: rand(5.6, 6.8), near: kind === 'heavy' ? 5 : rand(3.4, 5), dir: Math.random() < 0.5 ? -1 : 1,
-    cool: k.shoot * rand(0.7, 1.2),
+    cool: k.shoot * rand(0.7, 1.2), spray: rand(1, 2),
   };
   polar(model.root.position, d.yaw, d.el, d.dist);
   model.root.scale.setScalar(0.01);
@@ -198,6 +281,11 @@ function updateEnemies(dt) {
     d.model.root.rotateZ(Math.sin(d.t * 1.3 + 1) * 0.25 * d.dir);
     d.model.root.scale.setScalar(Math.min(1, 0.01 + d.age * 2.5));
     d.model.tick(dt, d.flash, d.shoot ? 1 - d.cool / d.shoot : 0);
+    if (G.kind === 'paint' && (d.spray -= dt) <= 0) {          // 敵も自分の色をぬってくる
+      d.spray = rand(0.8, 1.4);
+      field.splat(yawTo(p) + rand(-0.12, 0.12), elOf(p) + rand(-0.25, 0.1), d.kind === 'heavy' ? 0.36 : 0.23, 1);
+      burst(p, foeInk, 2, 1.5);
+    }
     if (d.shoot && d.age > 1 && (d.cool -= dt) <= 0) {
       d.cool = Math.max(1.4, d.shoot - G.stage * 0.12) * rand(0.8, 1.2);
       shootOrb(d);
@@ -210,11 +298,13 @@ function updateEnemies(dt) {
   }
 }
 function hurt(n) {
+  if (G.down > 0) return;
   G.life = Math.max(0, G.life - n); G.hurt = 1;
+  dirtyScreen(n > 10 ? 2 : 1);
   sfx.hurt(); navigator.vibrate?.(120);
   if (G.life > 0) return;
   if (G.vs === 'race') { G.score = Math.max(0, G.score - 300); G.life = 100; say('−300点', 'ライフがなくなった'); }
-  else if (G.vs === 'duel') knockedOut();
+  else if (G.vs === 'duel' || G.kind === 'paint') knockedOut();
   else finish('ライフがなくなった');
 }
 
@@ -223,34 +313,46 @@ const aim = new THREE.Vector3();
 let firing = false, ads = false, recoil = 0, flash = 0, adsK = 0;
 function setAds(v) { ads = v; $('ads').setAttribute('aria-pressed', v); }
 function setFiring(v) { firing = v; $('fire').classList.toggle('on', v); }
-function reload() {
-  if (mode !== 'play' && mode !== 'break' || G.reload > 0 || G.ammo === MAG) return;
-  G.reload = RELOAD; sfx.reload();
+function refill(dt) {
+  G.fast = false;
+  if (firing && G.ink >= 1 / SHOTS || (G.idle += dt) < 0.3) return;
+  aim.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  G.fast = G.vs !== 'duel' && field.teamAt(yawTo(aim), elOf(aim)) === 0;
+  G.ink = Math.min(1, G.ink + dt * (G.vs === 'duel' ? REFILL.duel : G.fast ? REFILL.own : REFILL.slow));
 }
 function shoot() {
-  G.ammo--; G.shots++; G.cool = FIRE_GAP;
+  G.ink -= 1 / SHOTS; G.idle = 0; G.shots++; G.cool = FIRE_GAP;
   recoil = 1; flash = 1;
   sfx.shot(); navigator.vibrate?.(12);
   aim.set(0, 0, -1).applyQuaternion(camera.quaternion);
-  if (G.vs === 'duel') return shootPerson();
+  if (G.vs === 'duel') { throwInk(aim, SPLAT); return shootPerson(); }
   let best = null, bestT = Infinity;
-  for (const x of [...G.drones, ...G.orbs]) {
+  for (const x of [...G.drones, ...G.orbs, ...rivalList()]) {
     const c = (x.m || x.model.root).position, t = c.dot(aim);
     if (t <= 0 || t > bestT) continue;
     if (Math.sqrt(Math.max(0, c.lengthSq() - t * t)) < x.size * 1.15) { best = x; bestT = t; }
   }
-  if (!best) return;
+  if (!best) {
+    aim.x += rand(-0.03, 0.03); aim.y += rand(-0.03, 0.03); aim.z += rand(-0.03, 0.03);
+    return throwInk(aim.normalize(), SPLAT);
+  }
   G.hits++;
   G.mark = 0.12;
   const at = aim.clone().multiplyScalar(bestT - 0.2);
-  if (best.m) { G.score += 50; burst(best.m.position, 0xff3d1f, 8, 2); removeOrb(best); sfx.hit(); return; }
-  best.hp--; best.flash = 1;
-  burst(at, 0xffd400, 4, 2); sfx.hit();
+  if (best.m) { G.score += 50; burst(best.m.position, foeInk, 8, 2); removeOrb(best); sfx.hit(); return; }
+  burst(at, meInk, 4, 2); sfx.hit();
+  if (best === G.rival) { best.flash = 1; tell({ t: 'hit', n: 10 }); return; }
+  damage(best, 1);
+}
+const rivalList = () => G.rival && !G.foe.down ? [G.rival] : [];
+function damage(best, n) {
+  best.hp -= n; best.flash = 1;
   if (best.hp > 0) return;
   const p = best.model.root.position, big = best.kind === 'heavy';
-  burst(p, best.model.color, big ? 40 : 16, big ? 5 : 3.2);
+  burst(p, meInk, big ? 40 : 16, big ? 5 : 3.2);
+  myPaint(yawTo(p), elOf(p), big ? 0.55 : 0.32);         // 落とした場所が自分の色になる
   burst(p, 0x2b3533, big ? 20 : 8, 2.5);
-  ring(p, 0xffd400, best.size * 4, 0.4);
+  ring(p, meInk, best.size * 4, 0.4);
   sfx.boom(big);
   G.score += best.pts; G.kills++; G.done++;
   removeDrone(best);
@@ -271,15 +373,46 @@ function clearField() {
   if (!G) return;
   [...G.drones].forEach(removeDrone);
   [...G.orbs].forEach(removeOrb);
+  if (G.rival) { scene.remove(G.rival.model.root); G.rival.model.dispose(); G.rival = null; }
 }
 function show(id) { for (const p of ['menu', 'pause', 'over', 'lobby']) $(p).hidden = p !== id; $('hud').hidden = !!id; }
 function freshGame() {
   clearField();
-  G = { stage: 0, score: 0, kills: 0, shots: 0, hits: 0, life: 100, ammo: MAG, reload: 0, cool: 0, hurt: 0, mark: 0, drones: [], orbs: [] };
+  G = { stage: 0, score: 0, kills: 0, shots: 0, hits: 0, life: 100, ink: 1, idle: 0, bomb: 0, down: 0, kind: 'stage', cool: 0, hurt: 0, mark: 0, drones: [], orbs: [] };
+  field.clear(); $('ink').replaceChildren();
   setAds(false); setFiring(false);
   show(null);
 }
-function newGame() { freshGame(); nextStage(); }
+function newGame() {                // 一人用
+  setInks(Math.floor(Math.random() * INKS.length));
+  freshGame();
+  if (document.querySelector('[name=solo]:checked').value === 'stage') return nextStage();
+  Object.assign(G, { kind: 'paint', stage: 2, done: 0, next: 0.3, heavies: PAINT.heavies, rule: PAINT, time: PAINT.time, wait: 2.6 });
+  mode = 'break';
+  say('ぬりバトル', `${PAINT.time}秒で敵より広くぬろう。自分の色をねらうとインクが早く回復`, 2900);
+}
+function finishPaint() {            // 一人用ぬりバトルの結果
+  endPlay();
+  G.result = field.percent();
+  let best = 0; try { best = +localStorage.getItem('arshooter.paint') || 0; } catch {}
+  const rec = G.result[0] > best;
+  if (rec) try { localStorage.setItem('arshooter.paint', G.result[0]); } catch {}
+  showArea('敵');
+  $('stat').textContent += `　撃墜${G.kills}機　` + (rec ? '自己ベスト更新！' : `自己ベスト ${best}%`);
+  $('again').disabled = false; $('again').textContent = 'もう一度';
+  G.result[0] > G.result[1] ? sfx.clear() : sfx.over();
+  show('over');
+}
+function endPlay() { mode = 'over'; setFiring(false); setAds(false); finder.stop(); $('msg').classList.remove('on'); $('bar').hidden = true; $('over').classList.remove('see'); }
+function showArea(name) {
+  const [a, b] = G.result;
+  $('why').textContent = a > b ? 'あなたの勝ち！' : a < b ? 'あなたの負け' : '引き分け';
+  $('final').textContent = a + '%';
+  $('stat').textContent = `${name} ${b}%`;
+  $('bar').hidden = false; splitBar('bar', a, b);
+  $('over').classList.add('see');
+}
+function splitBar(id, a, b) { const [x, y] = $(id).children; x.style.width = a + '%'; y.style.width = b + '%'; }
 function nextStage() {
   G.stage++;
   G.rule = stageRule(G.stage);
@@ -290,15 +423,14 @@ function nextStage() {
 function clearStage() {
   const bonus = Math.ceil(G.time) * 10;
   G.score += bonus; G.life = Math.min(100, G.life + 30);
-  for (const d of G.drones) burst(d.model.root.position, d.model.color, 6, 2);
+  for (const d of G.drones) burst(d.model.root.position, foeInk, 6, 2);
   clearField();
   mode = 'break'; G.wait = 2.4; G.cleared = true;
   sfx.clear();
   say('ステージクリア', `タイムボーナス +${bonus}　ライフ回復`, 2100);
 }
 function finish(why) {
-  mode = 'over'; setFiring(false); setAds(false);
-  $('msg').classList.remove('on');
+  endPlay();
   let best = loadBest();
   const rec = G.score > best;
   if (rec) { best = G.score; try { localStorage.setItem('arshooter.best', best); } catch {} }
@@ -309,6 +441,12 @@ function finish(why) {
   $('again').disabled = false; $('again').textContent = 'もう一度';
   show('over');
 }
+function showBest() {
+  const paint = document.querySelector('[name=solo]:checked').value === 'paint';
+  let b = 0; try { b = +localStorage.getItem(paint ? 'arshooter.paint' : 'arshooter.best') || 0; } catch {}
+  $('best').textContent = b ? `自己ベスト ${b.toLocaleString()}${paint ? '%' : ''}` : '';
+}
+$('pick').onchange = showBest;
 function loadBest() { try { return +localStorage.getItem('arshooter.best') || 0; } catch { return 0; } }
 function pause() {
   if (mode !== 'play' && mode !== 'break') return;
@@ -326,8 +464,9 @@ function goMenu() {
   removeEventListener('deviceorientation', onOrient);
   look.sensor = false; look.yaw = look.pitch = 0;
   room.visible = true;
-  const b = loadBest();
-  $('best').textContent = b ? `自己ベスト ${b.toLocaleString()}` : '';
+  setInks(0); field.clear(); $('ink').replaceChildren();
+  for (const [x, y, r, t] of [[0.9, 0.35, 0.5, 0], [0.45, -0.05, 0.36, 0], [0.12, 0.42, 0.26, 0], [-0.75, 0.3, 0.5, 1], [-0.35, 0.02, 0.3, 1], [-0.1, -0.3, 0.34, 0], [-0.55, -0.4, 0.4, 1], [0.5, -0.45, 0.42, 0], [-0.12, 0.2, 0.17, 1]]) field.splat(x, y, r, t);
+  showBest();
   show('menu');
 }
 
@@ -382,7 +521,7 @@ async function startAR() {
 // 当たりは撃った側が判定し、ライフと「やられた回数」は撃たれた側が管理する
 let vs = null;                     // { kind, link, me, foe }  me/foe: 準備できたか
 const finder = new PersonFinder($('cam'));
-const VS_NAME = { duel: '撃ち合い', race: 'スコア対決' };
+const VS_NAME = { paint: 'ぬり対決', duel: '撃ち合い', race: 'スコア対決' };
 const num = (x, lo, hi) => clamp(Number(x) || 0, lo, hi);  // 相手から届く数字は範囲を確かめる
 
 function lobby(part, note = '', bad = false) {
@@ -418,6 +557,7 @@ function toReady() {
   $('rTitle').textContent = VS_NAME[vs.kind];
   $('rText').textContent = vs.kind === 'duel'
     ? `カメラに映った人をねらって撃とう。先に${DUEL.wins}回たおした方の勝ち。家具のかげに隠れるのもOK。走らず、まわりに人がいない広い場所で遊んでください（映った人はだれでも相手と判定されます）。`
+    : vs.kind === 'paint' ? `${PAINT.time}秒間に、部屋を自分の色で広くぬった方の勝ち。相手がねらっている場所にはドローンが飛んでいて、撃つと相手をじゃまできます。`
     : `${RACE.time}秒間に、ドローンを撃って多く点をとった方の勝ち。`;
   $('rdyRoom').hidden = vs.kind === 'duel';
   $('rdyAR').disabled = $('rdyRoom').disabled = false;
@@ -449,16 +589,25 @@ function setReady() {
   tryStart();
 }
 function tryStart() {
-  if (vs.me && vs.foe && vs.link.host) { vs.link.send({ t: 'start' }); startVs(); }
+  if (!vs.me || !vs.foe || !vs.link.host) return;
+  const c = Math.floor(Math.random() * INKS.length);
+  vs.link.send({ t: 'start', c }); startVs(c);
 }
-function startVs() {
+function startVs(c) {
   vs.me = vs.foe = false;
+  setInks(c, !vs.link.host);
   freshGame();
-  Object.assign(G, { vs: vs.kind, foe: { score: 0, life: 100, downs: 0, down: false, final: null }, downs: 0, down: 0, tick: 0, stage: 2, done: 0, next: 0, heavies: RACE.heavies, rule: RACE, time: RACE.time });
+  const rule = vs.kind === 'paint' ? PAINT : RACE;
+  Object.assign(G, { vs: vs.kind, kind: vs.kind, foe: { score: 0, life: 100, downs: 0, down: false, final: null }, downs: 0, tick: 0, stage: 2, done: 0, next: 0, heavies: rule.heavies, rule, time: rule.time });
   G.startAt = performance.now() + 3500;
   mode = 'break';
   if (vs.kind === 'duel') { room.visible = false; finder.start(() => ({ W, H, zoom })); say('相手からはなれて！', `先に${DUEL.wins}回たおせば勝ち`, 3200); }
-  else say('よーい…', `${RACE.time}秒で多く撃ち落とせ`, 3200);
+  else if (vs.kind === 'paint') {
+    const model = makeDrone('gunner', 0.45, foeInk);
+    G.rival = { model, size: 0.45, yaw: Math.PI, el: 0, ty: Math.PI, te: 0, flash: 0 };
+    polar(model.root.position, Math.PI, 0, 5); scene.add(model.root);
+    say('よーい…', `${PAINT.time}秒で相手より広くぬろう`, 3200);
+  } else say('よーい…', `${RACE.time}秒で多く撃ち落とせ`, 3200);
 }
 function onPeer(m) {
   const F = G?.foe;
@@ -471,15 +620,27 @@ function onPeer(m) {
       if (mode === 'over') $('stat').textContent = '相手がもう一度やりたがっています';
       else if (!vs.me && vs.kind) $('lnote').textContent = '相手は準備OKです';
       tryStart(); break;
-    case 'start': if (!vs.link.host && vs.me) startVs(); break;
+    case 'start': if (!vs.link.host && vs.me) startVs(Math.floor(num(m.c, 0, INKS.length - 1))); break;
+    case 'ink': if (G?.vs === 'paint' && !G.result) field.splat(num(m.y, -99, 99), num(m.e, -1.5, 1.5), num(m.r, 0.02, 0.7), 1); break;
+    case 'aim': if (G?.rival) { G.rival.ty = num(m.y, -4, 4); G.rival.te = num(m.e, -1.5, 1.5); } break;
+    case 'area': if (G?.vs === 'paint' && !vs.link.host) { G.result = [num(m.b, 0, 100), num(m.a, 0, 100)]; if (mode === 'over') showVs(); } break;
     case 'score': if (F) F.score = num(m.v, 0, 1e6); break;
     case 'final': if (F) { F.score = num(m.v, 0, 1e6); F.final = F.score; if (mode === 'over') showVs(); } break;
     case 'hit':
-      if (G?.vs === 'duel' && mode === 'play' && !(G.down > 0)) { hurt(num(m.n, 1, DUEL.head)); vs.link.send({ t: 'life', v: G.life }); }
+      if ((G?.vs === 'duel' || G?.vs === 'paint') && mode === 'play' && !(G.down > 0)) { hurt(num(m.n, 1, BOMB.person)); vs?.link.send({ t: 'life', v: G.life }); }
       break;
     case 'life': if (F) F.life = num(m.v, 0, 100); break;
     case 'down':
       if (!F) break;
+      if (G.vs === 'paint') {
+        F.down = true; F.life = 0; G.kills++;
+        if (mode !== 'play') break;
+        const p = G.rival.model.root.position;
+        burst(p, meInk, 30, 4); ring(p, meInk, 2, 0.4); sfx.boom(true);
+        myPaint(G.rival.yaw, clamp(G.rival.el, -1.2, 1.2), 0.5);
+        say('たおした！', `相手は${PAINT_DOWN}秒ぬれない`, 1300);
+        break;
+      }
       F.downs = num(m.n, 0, DUEL.wins); F.down = true; F.life = 0; G.kills = F.downs;
       if (mode === 'over') showVs();
       else if (F.downs >= DUEL.wins) finishVs();
@@ -490,9 +651,9 @@ function onPeer(m) {
 }
 function foeGone(text) {
   vs = null; finder.stop();
-  if (mode === 'play' || mode === 'break') { mode = 'over'; setFiring(false); setAds(false); $('msg').classList.remove('on'); $('final').textContent = '--'; }
+  if (mode === 'play' || mode === 'break') { endPlay(); $('final').textContent = '--'; }
   if (mode === 'over') {
-    if (G.vs === 'race' && G.foe.final == null || $('final').textContent === '--') $('why').textContent = '対戦終了';
+    if (G.vs === 'race' && G.foe.final == null || G.vs === 'paint' && !G.result || $('final').textContent === '--') $('why').textContent = '対戦終了';
     $('stat').textContent = text; $('again').textContent = 'もう一度'; $('again').disabled = true;
     return show('over');
   }
@@ -500,9 +661,11 @@ function foeGone(text) {
   lobby('lPick', text, true);
 }
 function knockedOut() {
-  G.downs++; G.down = DUEL.down; setFiring(false); setAds(false);
-  vs.link.send({ t: 'down', n: G.downs });
-  sfx.boom(true);
+  const paint = G.kind === 'paint';
+  G.downs++; G.down = paint ? PAINT_DOWN : DUEL.down; setFiring(false); setAds(false);
+  tell({ t: 'down', n: G.downs });
+  sfx.boom(true); dirtyScreen(4);
+  if (paint) return say('やられた！', `${PAINT_DOWN}秒ぬれない`, PAINT_DOWN * 1000 - 300);
   if (G.downs >= DUEL.wins) finishVs();
   else say('やられた！', `${DUEL.down}秒で復活。相手からはなれよう`, DUEL.down * 1000 - 300);
 }
@@ -510,8 +673,8 @@ function shootPerson() {
   const at = aim.clone().multiplyScalar(3), part = G.foe.down ? null : finder.aimed();
   if (!part) return;
   const n = DUEL[part];
-  G.hits++; G.mark = 0.12;
-  burst(at, part === 'head' ? 0xff5a1f : 0xffd400, part === 'head' ? 8 : 4, 2);
+  G.hits++; G.mark = 0.12; charge(1 / BOMB.hits);
+  burst(at, meInk, part === 'head' ? 8 : 4, 2);
   sfx.hit();
   vs.link.send({ t: 'hit', n });
 }
@@ -521,28 +684,47 @@ function stepVs(dt) {
     if (now < G.startAt) return;
     mode = 'play'; say('スタート！', '', 700);
   }
-  if (G.vs === 'duel') {
-    if (G.down > 0 && (G.down -= dt) <= 0) { G.down = 0; G.life = 100; G.ammo = MAG; G.reload = 0; vs.link.send({ t: 'up' }); say('復活！', '', 700); }
+  if (G.vs === 'duel') return;
+  G.time = Math.max(0, G.rule.time - (now - G.startAt) / 1000);   // 2人の時計がずれないよう実時間で数える
+  if (G.vs === 'paint') {
+    aim.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    if ((G.tick -= dt) <= 0) { G.tick = 0.1; tell({ t: 'aim', y: yawTo(aim), e: elOf(aim) }); }
+    const r = G.rival, k = 1 - Math.exp(-dt * 12);             // 相手がねらっている場所へ動かす
+    r.yaw += Math.atan2(Math.sin(r.ty - r.yaw), Math.cos(r.ty - r.yaw)) * k; r.el += (r.te - r.el) * k;
+    r.flash = Math.max(0, r.flash - dt * 7);
+    polar(r.model.root.position, r.yaw, r.el, 5);
+    r.model.root.lookAt(0, 0, 0); r.model.root.visible = !G.foe.down;
+    r.model.tick(dt, r.flash, 1);
     return;
   }
-  G.time = Math.max(0, RACE.time - (now - G.startAt) / 1000);   // 2人の時計がずれないよう実時間で数える
   if ((G.tick -= dt) <= 0) { G.tick = 0.4; vs.link.send({ t: 'score', v: G.score }); }
 }
 function finishVs() {
-  mode = 'over'; setFiring(false); setAds(false); finder.stop();
-  $('msg').classList.remove('on');
+  endPlay();
+  if (G.vs === 'paint' && vs.link.host) {   // 届きかけの分を待って、部屋を作った側の集計にそろえる
+    const g = G;
+    setTimeout(() => { if (G !== g || !vs) return; const [a, b] = G.result = field.percent(); tell({ t: 'area', a, b }); showVs(); }, 700);
+  }
   if (G.vs === 'race') vs.link.send({ t: 'final', v: G.score });
   $('again').disabled = false; $('again').textContent = 'もう一度対戦';
   showVs(); sfx.over(); show('over');
 }
 function showVs() {
+  if (G.vs === 'paint') {
+    if (G.result) return showArea('相手');
+    $('why').textContent = '集計しています…'; $('final').textContent = '--'; $('stat').textContent = '';
+    $('over').classList.add('see');
+    return;
+  }
   const F = G.foe, duel = G.vs === 'duel', a = duel ? F.downs : G.score, b = duel ? G.downs : F.score;
   const wait = !duel && F.final == null;
   $('why').textContent = wait ? '相手の結果を待っています…' : a > b ? 'あなたの勝ち！' : a < b ? 'あなたの負け' : '引き分け';
   $('final').textContent = duel ? `${a} - ${b}` : a.toLocaleString();
   $('stat').textContent = (duel ? '' : `相手 ${b.toLocaleString()}点　`) + `命中率${G.shots ? Math.round(G.hits / G.shots * 100) : 0}%`;
 }
+$('goVs').hidden = !!window.claude;   // claude.ai の試遊ページでは通信できない
 $('goVs').onclick = () => { $('note').textContent = ''; lobby('lPick'); };
+$('mkPaint').onclick = () => openRoom('paint', newCode());
 $('mkDuel').onclick = () => openRoom('duel', newCode());
 $('mkRace').onclick = () => openRoom('race', newCode());
 $('joinF').onsubmit = e => {
@@ -579,14 +761,14 @@ addEventListener('pointercancel', endPtr);
 $('gl').addEventListener('pointerdown', dragStart);
 $('fire').addEventListener('pointerdown', e => { e.preventDefault(); firePtr = e.pointerId; setFiring(true); if (!drag) dragStart(e); }); // 撃ちながら指をずらして狙える
 $('ads').addEventListener('pointerdown', e => { e.preventDefault(); setAds(!ads); });
-$('rel').addEventListener('pointerdown', e => { e.preventDefault(); reload(); });
+$('bomb').addEventListener('pointerdown', e => { e.preventDefault(); throwBomb(); });
 addEventListener('keydown', e => {
   if (mode !== 'play' && mode !== 'break' || $('hud').hidden) return;
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
   keys[e.code] = true;
   if (e.repeat) return;
   if (e.code === 'Space') setFiring(true);
-  if (e.code === 'KeyR') reload();
+  if (e.code === 'KeyB') throwBomb();
   if (e.code === 'KeyF') setAds(!ads);
   if (e.code === 'Escape') pause();
 });
@@ -631,16 +813,22 @@ function drawBoxes(list) {          // 見つけた人を枠でかこむ
   });
 }
 function updateHud() {
-  put('score', G.score.toLocaleString());
+  const paint = G.kind === 'paint', pct = paint && field.percent();
+  put('scoreL', paint ? 'ぬった広さ' : 'スコア');
+  put('score', paint ? pct[0] + '%' : G.score.toLocaleString());
+  $('area').hidden = !paint;
+  if (paint) splitBar('area', ...pct);
   const duel = G.vs === 'duel';
   put('time', duel ? `${G.foe.downs} - ${G.downs}` : String(Math.ceil(G.time)));
   $('time').classList.toggle('low', !duel && G.time <= 10);
-  put('goal', duel ? '相手のライフ' : G.vs ? `相手 ${G.foe.score.toLocaleString()}` : `あと${Math.max(0, G.rule.goal - G.done)}機`);
+  put('goal', duel ? '相手のライフ' : paint ? (G.vs ? '相手 ' : '敵 ') + pct[1] + '%' : G.vs ? `相手 ${G.foe.score.toLocaleString()}` : `あと${Math.max(0, G.rule.goal - G.done)}機`);
   $('scoreBox').style.visibility = duel ? 'hidden' : ''; $('foe').hidden = !duel;
   if (duel) $('foe').firstElementChild.style.transform = `scaleX(${G.foe.life / 100})`;
   drawBoxes(duel && mode === 'play' ? finder.fresh() : []);
-  put('am', G.reload > 0 ? '--' : String(G.ammo));
-  $('rel').classList.toggle('need', G.ammo <= 8 && !(G.reload > 0));
+  $('am').style.transform = `scaleX(${G.ink})`;
+  $('ammo').classList.toggle('fast', !!G.fast && G.ink < 1);
+  $('bomb').style.setProperty('--c', Math.round(G.bomb * 100));
+  $('bomb').classList.toggle('full', G.bomb >= 1);
   $('life').querySelector('b').style.transform = `scaleX(${G.life / 100})`;
   $('life').classList.toggle('low', G.life <= 30);
   $('cross').classList.toggle('h', G.mark > 0);
@@ -649,7 +837,7 @@ function updateHud() {
   qInv.copy(camera.quaternion).invert();
   let i = 0;
   const ty = Math.tan(camera.fov * Math.PI / 360), tx = ty * camera.aspect;
-  for (const x of [...G.orbs, ...G.drones]) {
+  for (const x of [...G.orbs, ...G.drones, ...rivalList()]) {
     if (i >= arrows.length) break;
     v3.copy((x.m || x.model.root).position).applyQuaternion(qInv);
     if (v3.z < 0 && Math.abs(v3.x / -v3.z) < tx && Math.abs(v3.y / -v3.z) < ty) continue;
@@ -662,24 +850,24 @@ function updateHud() {
 }
 function updateGun(dt) {
   recoil = Math.max(0, recoil - dt * 9); flash = Math.max(0, flash - dt * 18);
-  adsK += ((ads && !(G?.reload > 0) ? 1 : 0) - adsK) * (1 - Math.exp(-dt * 14));
+  adsK += ((ads ? 1 : 0) - adsK) * (1 - Math.exp(-dt * 14));
   zoom = 1 + (ZOOM - 1) * adsK;
   const hw = Math.tan(25 * Math.PI / 180) * 0.75 * gunCam.aspect, r = gun.root;
-  const rl = G?.reload > 0 ? Math.sin((1 - G.reload / RELOAD) * Math.PI) : 0;
+  const rl = G?.down > 0 ? 1 : 0;   // やられている間は銃を下げる
   const sway = calm ? 0 : Math.sin(clock * 1.6) * 0.004;
   r.position.set(
     THREE.MathUtils.lerp(Math.min(0.2, hw * 0.5), 0, adsK),
     THREE.MathUtils.lerp(-0.23, -gun.sightY, adsK) + sway * (1 - adsK) - rl * 0.13,
     -0.62 + recoil * 0.035);
   r.rotation.set(recoil * 0.03 * (1 - adsK * 0.8) - rl * 0.35, THREE.MathUtils.lerp(0.1, 0, adsK), rl * 0.5);
-  gun.mag.position.y = -rl * 0.18;
+  gun.fill.scale.z = Math.max(0.01, G ? G.ink : 1);
   gun.flash.visible = flash > 0.05;
   if (gun.flash.visible) { gun.flash.scale.setScalar(0.6 + flash * 0.7); gun.flash.rotation.z = clock * 40; }
 }
 
 // ---- タイトル画面で飛んでいるドローン --------------------------------
 const demo = ['gunner', 'scout', 'scout'].map((k, i) => {
-  const m = makeDrone(k, KINDS[k].size); scene.add(m.root); return { m, i };
+  const m = makeDrone(k, KINDS[k].size, INKS[0][1]); scene.add(m.root); return { m, i };
 });
 function updateDemo(dt) {
   const on = mode === 'menu', wide = W > H;
@@ -700,19 +888,20 @@ function step(dt) {
     if (G.cleared) { G.cleared = false; nextStage(); } else mode = 'play';
   }
   G.cool -= dt; G.mark -= dt; G.hurt = Math.max(0, G.hurt - dt * 2);
-  if (G.reload > 0 && (G.reload -= dt) <= 0) { G.reload = 0; G.ammo = MAG; }
+  if (mode === 'play' && G.down > 0 && (G.down -= dt) <= 0) { G.down = 0; G.life = 100; G.ink = 1; tell({ t: 'up' }); say('復活！', '', 700); }
+  refill(dt);
   if (mode !== 'play') return;
   if (!G.vs) G.time = Math.max(0, G.time - dt);
-  if (G.vs !== 'duel' && (G.next -= dt) <= 0 && G.drones.length < G.rule.max) {
-    const heavy = G.heavies > 0 && (G.vs ? G.time < (G.heavies > 1 ? 60 : 25) : G.done >= G.rule.goal / 3);
+  if (G.vs !== 'duel' && G.vs !== 'paint' && (G.next -= dt) <= 0 && G.drones.length < G.rule.max) {
+    const heavy = G.heavies > 0 && (G.rule.goal === Infinity ? G.time < (G.heavies > 1 ? 60 : 25) : G.done >= G.rule.goal / 3);
     if (heavy) G.heavies--;
     spawn(heavy ? 'heavy' : Math.random() < G.rule.gunners ? 'gunner' : 'scout');
-    G.next = rand(0.5, 1.3);
+    G.next = G.kind === 'paint' ? rand(1, 2) : rand(0.5, 1.3);
   }
   updateEnemies(dt);
   if (mode !== 'play') return;
-  if (firing && !(G.down > 0) && G.cool <= 0 && !(G.reload > 0)) { if (G.ammo > 0) shoot(); else reload(); }
-  if (mode === 'play' && G.vs !== 'duel' && G.time <= 0) G.vs ? finishVs() : finish('時間切れ');
+  if (firing && !(G.down > 0) && G.cool <= 0) { if (G.ink >= 1 / SHOTS) shoot(); else { sfx.empty(); G.cool = 0.4; } }
+  if (mode === 'play' && G.vs !== 'duel' && G.time <= 0) G.vs ? finishVs() : G.kind === 'paint' ? finishPaint() : finish('時間切れ');
 }
 let last = performance.now();
 renderer.setAnimationLoop(now => {
@@ -721,19 +910,23 @@ renderer.setAnimationLoop(now => {
     clock += dt;
     updateLook(dt);
     if (mode === 'play' || mode === 'break') step(dt);
-    updateFx(dt); updateDemo(dt); updateGun(dt); applyZoom();
+    updateFx(dt); updateBlobs(dt); updateDemo(dt); updateGun(dt); applyZoom();
   } else updateLook(dt);
   if (G) updateHud();
   $('hurt').style.opacity = G && mode !== 'over' ? Math.max(G.hurt * 0.75, G.down > 0 ? 0.6 : 0) : 0;
   gun.root.visible = mode !== 'over' && mode !== 'menu';
+  field.flush();
+  field.mesh.visible = G?.vs !== 'duel';
   renderer.clear();
+  renderer.render(backScene, camera);
+  renderer.clearDepth();
   renderer.render(scene, camera);
   renderer.clearDepth();
   renderer.render(gunScene, gunCam);
 });
 goMenu();
 // ?debug を付けて開いたときだけ、動作確認用に中身を見せる
-if (new URLSearchParams(location.search).has('debug')) window.debugGame = { get G() { return G; }, get mode() { return mode; }, look, camera, yawOf, finder, get vs() { return vs; } };
+if (new URLSearchParams(location.search).has('debug')) window.debugGame = { get G() { return G; }, get mode() { return mode; }, look, camera, yawOf, finder, field, get vs() { return vs; } };
 
 { // 招待リンクから来たとき
   const c = cleanCode(new URLSearchParams(location.search).get('room'));

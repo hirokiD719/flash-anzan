@@ -32,13 +32,15 @@ function hiss(freq, len, vol, at = 0) {
   s.connect(f); f.connect(g); s.start(t, Math.random()); s.stop(t + len);
 }
 export const sfx = {
-  shot() { hiss(3800, 0.11, 0.5); tone('square', 620, 110, 0.09, 0.16); },
+  shot() { hiss(1800, 0.09, 0.4); tone('sine', 880, 190, 0.1, 0.3); },
+  splat() { hiss(900, 0.12, 0.35); tone('sine', 320, 90, 0.09, 0.22); },
+  empty() { tone('square', 180, 120, 0.06, 0.12); },
+  charged() { [880, 1175, 1568].forEach((f, i) => tone('triangle', f, f, 0.14, 0.3, i * 0.07)); },
   hit() { tone('triangle', 1500, 900, 0.06, 0.35); },
   boom(big) { hiss(big ? 1400 : 2200, big ? 0.9 : 0.4, 0.9); tone('sine', 170, 38, big ? 0.8 : 0.35, 0.8); },
   spawn() { tone('sine', 280, 760, 0.18, 0.12); },
   orb() { tone('sawtooth', 760, 170, 0.28, 0.14); },
   hurt() { tone('sawtooth', 190, 55, 0.35, 0.5); hiss(700, 0.25, 0.5); },
-  reload() { hiss(2500, 0.05, 0.4); tone('square', 210, 150, 0.05, 0.15, 0.1); hiss(3200, 0.06, 0.5, 1.05); tone('square', 340, 480, 0.06, 0.18, 1.12); },
   clear() { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.28, 0.4, i * 0.1)); },
   over() { [440, 349, 262].forEach((f, i) => tone('triangle', f, f * 0.97, 0.4, 0.4, i * 0.2)); },
 };

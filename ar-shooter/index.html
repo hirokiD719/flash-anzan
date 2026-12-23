@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-:root{color-scheme:dark;--ink:#17211f;--paper:#f6f8f3;--hot:#ff5a1f;--sun:#ffd400;
+:root{color-scheme:dark;--ink:#17211f;--paper:#f6f8f3;--hot:#ff7a1a;--foe:#4d8dff;--sun:#ffd400;
 --t:max(12px,env(safe-area-inset-top));--b:max(16px,env(safe-area-inset-bottom));--l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right))}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%}
@@ -37,7 +37,7 @@ small{font-size:13px;display:block;line-height:1.3}
 #life{position:absolute;left:var(--l);bottom:var(--b);width:min(34vw,200px)}
 #life i{display:block;height:12px;border-radius:6px;background:rgb(246 248 243/.25);overflow:hidden;margin-top:6px}
 #life b{display:block;height:100%;background:var(--paper);transform-origin:0 50%;transition:transform .2s}
-#life.low b{background:var(--hot)}
+#life.low b{background:var(--foe)}
 #pad{position:absolute;right:var(--r);bottom:var(--b);width:190px;height:190px}
 #pad button{position:absolute;border-radius:50%;display:grid;place-items:center;font-size:14px;line-height:1.15}
 #fire{right:0;bottom:0;width:112px;height:112px;background:var(--hot);color:var(--ink)!important;border:6px solid var(--paper)!important}
@@ -45,16 +45,30 @@ small{font-size:13px;display:block;line-height:1.3}
 #fire.on{transform:scale(.93);background:var(--sun)}
 #ads{right:118px;bottom:0;width:68px;height:68px;background:rgb(23 33 31/.88)}
 #ads[aria-pressed=true]{background:var(--paper);color:var(--ink)}
-#rel{right:0;bottom:120px;width:68px;height:68px;background:rgb(23 33 31/.88)}
-#rel.need{background:var(--sun);color:var(--ink)}
-#ammo{position:absolute;right:76px;bottom:132px;white-space:nowrap;padding:8px 12px}
-#ammo .num{font-size:26px}
+#bomb{right:0;bottom:120px;width:68px;height:68px;background:radial-gradient(closest-side,rgb(23 33 31) 78%,transparent 80%),conic-gradient(var(--hot) calc(var(--c,0)*1%),rgb(246 248 243/.3) 0)}
+#bomb.full{background:var(--hot);color:var(--ink);animation:beat .7s infinite alternate}
+@keyframes beat{to{transform:scale(1.1)}}
+#ammo{position:absolute;right:76px;bottom:130px;width:106px;padding:7px 12px 10px}
+.gauge{display:block;height:12px;border-radius:6px;background:rgb(246 248 243/.25);overflow:hidden;margin-top:5px}
+.gauge b{display:block;height:100%;background:var(--hot);transform-origin:0 50%}
+#ammo.fast{outline:3px solid var(--hot)}
+.split{display:flex;justify-content:space-between;height:10px;border-radius:5px;background:rgb(246 248 243/.25);overflow:hidden;margin-top:6px}
+.split b{background:var(--hot)}.split b+b{background:var(--foe)}
+#over .split{width:100%;max-width:400px;height:26px;border-radius:13px;margin:4px 0 10px}
+#over.see{background:rgb(23 33 31/.62)}
+#ink{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#ink svg{position:absolute;fill:var(--foe);animation:slide 2.6s ease-in forwards}
+@keyframes slide{0%{transform:scale(.3)}5%{transform:scale(1)}55%{opacity:.95}100%{opacity:0;transform:translateY(9vh) scale(1,1.25)}}
+#pick{border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%;max-width:400px;background:rgb(23 33 31/.88);border-radius:14px;padding:4px}
+#pick label{position:relative;text-align:center;padding:9px 4px;border-radius:11px;cursor:pointer;line-height:1.35}
+#pick input{position:absolute;opacity:0;width:1px;min-height:0;height:1px}
+#pick label:has(:checked){background:var(--paper);color:var(--ink)}#pick label:has(:focus-visible){outline:3px solid var(--sun)}
 #cross{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;transition:opacity .1s}
 #cross path{stroke:#fff;stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 0 1px #000)}
 #cross .hit{stroke:var(--sun);stroke-width:4;opacity:0}
 #cross.h .hit{opacity:1}#cross.a>.n{opacity:0}
-.arr{position:absolute;left:50%;top:50%;width:0;height:0;margin:-14px;border:14px solid transparent;border-left:22px solid var(--hot);filter:drop-shadow(0 0 2px #000)}
-#hurt{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#e02a10);pointer-events:none}
+.arr{position:absolute;left:50%;top:50%;width:0;height:0;margin:-14px;border:14px solid transparent;border-left:22px solid var(--foe);filter:drop-shadow(0 0 2px #000)}
+#hurt{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,var(--foe));pointer-events:none}
 #msg{position:absolute;left:0;right:0;top:24%;text-align:center;pointer-events:none;font-size:clamp(28px,7vw,48px);font-weight:800;line-height:1.2;text-shadow:0 2px 0 var(--ink),0 0 14px var(--ink);opacity:0;transition:opacity .25s;padding:0 16px}
 #msg.on{opacity:1}#msg small{font-size:17px}
 /* panels */
@@ -70,11 +84,11 @@ p{margin:8px 0 0;max-width:34em}
 #pause,#over{background:rgb(23 33 31/.9);align-items:center;text-align:center}
 #pause>*{flex:none}#pause::before,#pause::after,#over::before,#over::after{content:"";margin:auto}
 h2{margin:0;font-size:32px;font-weight:800}
-#final{font-size:clamp(60px,18vw,96px);color:var(--sun);margin:10px 0}
+#final{font-size:clamp(60px,18vw,96px);color:var(--hot);margin:10px 0}
 @media(orientation:landscape) and (max-height:520px){
-#menu>div:last-child{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#menu p{grid-column:1/-1}#menu .go{max-width:none}.go{min-height:50px}
+#menu>div:last-child{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#menu p,#pick{grid-column:1/-1}#pick{max-width:none}#menu p.f{margin:4px 0 0;max-width:none}#menu .go{max-width:none}.go{min-height:50px}
 h1{font-size:40px}h1 br{display:none}#msg{top:16%}#final{font-size:52px;margin:4px}#mid{display:flex;align-items:center;gap:10px;padding:6px 12px}#time{font-size:26px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}#bomb.full{animation:none}@keyframes slide{0%,55%{opacity:.95}100%{opacity:0}}}
 .row{display:flex;gap:8px;width:100%;max-width:400px;margin-top:10px}.row .go{margin:0;flex:1}
 input{font:800 24px/1 inherit;font-family:inherit;width:100%;min-width:0;flex:1.2;border:0;border-radius:14px;padding:0 14px;min-height:58px;background:var(--paper);color:var(--ink);text-transform:uppercase;letter-spacing:.12em;touch-action:manipulation;user-select:text;-webkit-user-select:text}
 input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-visible{outline:3px solid var(--sun)}
@@ -82,7 +96,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 #lobby>*{flex:none;width:100%;max-width:400px}#lobby .go small{font-weight:500}
 #code{font-size:52px;letter-spacing:.1em;color:var(--sun);margin:10px 0}
 #lnote{min-height:1.5em}#lnote.bad{color:var(--sun)}
-#foe{margin-top:6px;height:8px;border-radius:4px;background:rgb(246 248 243/.25);overflow:hidden}#foe b{display:block;height:100%;background:var(--hot);transform-origin:0 50%}
+#foe{margin-top:6px;height:8px;border-radius:4px;background:rgb(246 248 243/.25);overflow:hidden}#foe b{display:block;height:100%;background:var(--foe);transform-origin:0 50%}
 #boxes i{position:absolute;border:3px solid #fff;border-radius:10px;opacity:.8}#boxes i.on{border-color:var(--sun);opacity:1}
 </style>
 </head>
@@ -90,28 +104,30 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 <video id="cam" playsinline muted autoplay hidden></video>
 <canvas id="gl"></canvas>
 <div id="hurt"></div>
+<div id="ink"></div>
 <div id="hud" hidden>
   <div id="boxes"></div>
   <div id="arrows"></div>
   <svg id="cross" viewBox="0 0 44 44" fill="none"><path class="n" d="M22 4v9M22 31v9M4 22h9M31 22h9"/><path class="hit" d="M8 8l8 8M36 8l-8 8M8 36l8-8M36 36l-8-8"/></svg>
   <div id="top">
-    <div id="scoreBox" class="chip"><small>スコア</small><span id="score" class="num">0</span></div>
-    <div id="mid" class="chip"><span id="time" class="num">45</span><small id="goal"></small><div id="foe" hidden><b></b></div></div>
+    <div id="scoreBox" class="chip"><small id="scoreL">スコア</small><span id="score" class="num">0</span></div>
+    <div id="mid" class="chip"><span id="time" class="num">45</span><small id="goal"></small><div id="foe" hidden><b></b></div><div id="area" class="split" hidden><b></b><b></b></div></div>
     <button id="pauseB" class="chip" aria-label="一時停止"><svg width="18" height="20" fill="currentColor"><rect width="6" height="20" rx="1"/><rect x="12" width="6" height="20" rx="1"/></svg></button>
   </div>
   <div id="life" class="chip"><small>ライフ</small><i><b></b></i></div>
   <div id="pad">
-    <div id="ammo" class="chip"><span id="am" class="num">30</span> / 30</div>
-    <button id="rel">装填</button>
+    <div id="ammo" class="chip"><small>インク</small><span class="gauge"><b id="am"></b></span></div>
+    <button id="bomb" aria-label="インクボム">ボム</button>
     <button id="ads" aria-pressed="false">ねらう</button>
     <button id="fire" aria-label="撃つ"><svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="26" cy="26" r="15"/><path d="M26 3v12M26 37v12M3 26h12M37 26h12"/></svg></button>
   </div>
 </div>
 <div id="msg" role="status"></div>
 <section id="menu" class="panel">
-  <div><h1>おへや<br>ドローン防衛隊</h1><p>スマホをかざして、部屋に入ってくるドローンを撃ち落とそう。</p><p id="best"></p></div>
+  <div><h1>おへや<br>ドローン防衛隊</h1><p>部屋じゅうを自分の色にぬって、ドローンを撃ち落とそう。</p><p id="best"></p></div>
   <div>
     <p id="note" role="alert"></p>
+    <fieldset id="pick" aria-label="あそびかた"><label><input type="radio" name="solo" value="paint" checked>ぬりバトル<small>90秒で広くぬる</small></label><label><input type="radio" name="solo" value="stage">ドローン防衛<small>ステージに挑戦</small></label></fieldset>
     <button id="goAR" class="go p">カメラで遊ぶ（AR）</button>
     <button id="goRoom" class="go s">カメラなしで遊ぶ（スワイプ）</button>
     <button id="goVs" class="go t">友だちと対戦</button>
@@ -121,7 +137,8 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 <section id="lobby" class="panel" hidden>
   <div id="lPick">
     <h2>友だちと対戦</h2><p>へやを作って、友だちをよぼう。2人で遊べます。</p>
-    <button id="mkDuel" class="go p">撃ち合い<small>同じ場所で、カメラに映った相手をねらう</small></button>
+    <button id="mkPaint" class="go p">ぬり対決<small>離れていてもOK。90秒で広くぬった方の勝ち</small></button>
+    <button id="mkDuel" class="go s">撃ち合い<small>同じ場所で、カメラに映った相手をねらう</small></button>
     <button id="mkRace" class="go s">スコア対決<small>離れていてもOK。90秒でドローンを多く落とす</small></button>
     <p>よばれた人は、コードを入れてください。</p>
     <form id="joinF" class="row"><input id="codeIn" aria-label="へやのコード" placeholder="6文字のコード" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go s">入る</button></form>
@@ -146,7 +163,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
   <button id="quit" class="go t">タイトルにもどる</button>
 </section>
 <section id="over" class="panel" hidden>
-  <h2 id="why"></h2><div id="final" class="num">0</div><p id="stat"></p>
+  <h2 id="why"></h2><div id="final" class="num">0</div><div id="bar" class="split" hidden><b></b><b></b></div><p id="stat"></p>
   <button id="again" class="go p">もう一度</button>
   <button id="home" class="go t">タイトルにもどる</button>
 </section>

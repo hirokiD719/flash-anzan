@@ -69,9 +69,13 @@ export function makeBlaster() {
     box(0.03, 0.014, 0.42, ink, 0, 0.055, -0.08));
   for (let i = 0; i < 8; i++) root.add(box(0.038, 0.01, 0.014, ink, 0, 0.065, 0.08 - i * 0.045));
   for (let i = 0; i < 4; i++) root.add(box(0.07, 0.03, 0.01, ink, 0, 0.004, -0.23 - i * 0.04));
-  const mag = new THREE.Group();
-  mag.add(side([[0.02, -0.03], [0.04, -0.19], [0.11, -0.18], [0.09, -0.03]], 0.05, sun));
-  root.add(mag);
+  // 左側のインクタンク。中身の長さが残量になる
+  const tank = tube(0.034, 0.2, new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.1 }), 0.002, -0.02);
+  const ink2 = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.25 }), fill = new THREE.Group(), core = tube(0.029, 0.19, ink2, 0, -0.095);
+  fill.add(core); fill.position.set(-0.064, 0.002, 0.075); tank.position.x = -0.064;
+  const cap1 = tube(0.037, 0.018, ink, 0.002, 0.085), cap2 = tube(0.037, 0.018, ink, 0.002, -0.125);
+  cap1.position.x = cap2.position.x = -0.064;
+  root.add(fill, tank, cap1, cap2);
   // 照準器：輪の中の赤い点が画面の中心に来る
   const sightY = 0.118;
   const ringM = mesh(new THREE.TorusGeometry(0.034, 0.0055, 12, 40), ink, 0, sightY, -0.06);
@@ -89,18 +93,17 @@ export function makeBlaster() {
   flash.add(new THREE.Mesh(new THREE.ShapeGeometry(star), fm));
   flash.position.set(0, 0.004, -0.6);
   root.add(flash);
-  return { root, mag, flash, sightY };
+  return { root, fill, flash, sightY, paint(c) { hot.color.set(c); ink2.color.set(c); fm.color.set(c); } };
 }
 
-const COLORS = { scout: 0xffd400, gunner: 0xff5a1f, heavy: 0xb3262e };
 const inkM = lam(0x2b3533), rotorM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
 const G = {
   body: new THREE.SphereGeometry(0.5, 24, 16), belt: new THREE.TorusGeometry(0.47, 0.06, 8, 32), socket: new THREE.SphereGeometry(0.25, 20, 14), eye: new THREE.SphereGeometry(0.15, 16, 12),
   arm: new THREE.BoxGeometry(0.62, 0.07, 0.1), hub: new THREE.CylinderGeometry(0.08, 0.1, 0.2, 12), disc: new THREE.CircleGeometry(0.33, 24), blade: new THREE.BoxGeometry(0.62, 0.015, 0.05), guard: new THREE.TorusGeometry(0.35, 0.025, 6, 28), gun: new THREE.CylinderGeometry(0.06, 0.08, 0.4, 12),
 };
 // lookAt で正面（+Z）がプレイヤーを向く。size は当たり判定の半径
-export function makeDrone(kind, size) {
-  const root = new THREE.Group(), g = new THREE.Group(), color = COLORS[kind];
+export function makeDrone(kind, size, color) {
+  const root = new THREE.Group(), g = new THREE.Group();
   root.add(g); g.scale.setScalar(size * 1.15);
   const bodyM = lam(color), eyeM = new THREE.MeshBasicMaterial({ color: 0x7ff3ff });
   const body = mesh(G.body, bodyM); body.scale.set(1, 0.72, 1);

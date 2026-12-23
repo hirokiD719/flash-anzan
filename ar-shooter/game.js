@@ -848,7 +848,7 @@ $('joinF').onsubmit = e => {
 $('share').onclick = async () => {
   const url = `${location.origin}${location.pathname}?room=${vs.link.code}`;
   try {
-    if (navigator.share) await navigator.share({ title: 'おへやドローン防衛隊', text: `${VS_NAME[vs.kind]}しよう！`, url });
+    if (navigator.share) await navigator.share({ title: 'INKROOM 〜ママに怒られる〜', text: `INKROOMで${VS_NAME[vs.kind]}しよう！`, url });
     else { await navigator.clipboard.writeText(url); $('lnote').textContent = 'リンクをコピーしました。友だちに送ってください。'; }
   } catch (e) { if (e.name !== 'AbortError') $('lnote').textContent = '送れませんでした。上のコードを友だちに伝えてください。'; }
 };

@@ -6,7 +6,7 @@
 
 フォント: M PLUS Rounded 1c（SIL Open Font License 1.1）。fonts/LICENSE.txt 参照。
 
-## おへやドローン防衛隊（ar-shooter/）
+## INKROOM（インクルーム）〜ママに怒られる〜（ar-shooter/）
 
 スマホのカメラに映る部屋にドローンが現れるARシューティング。ビルド不要で、`ar-shooter/index.html` をHTTPSで開くと遊べます（カメラと向きのセンサーはHTTPSでのみ動きます）。
 

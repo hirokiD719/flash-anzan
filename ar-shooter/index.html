@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>おへやドローン防衛隊</title>
-<meta name="claude:search" content="Japanese first-person AR shooter game. The phone camera shows the real room and the player turns the phone to aim a toy blaster at flying drones. Has stages, time limit, reload and aim zoom, and a swipe-controlled 3D living room mode without a camera.">
-<meta name="description" content="スマホをかざして、部屋に現れるドローンを撃ち落とすARシューティング。">
+<title>INKROOM ママに怒られる</title>
+<meta name="claude:search" content="INKROOM (インクルーム, subtitle ママに怒られる) is a Japanese first-person ink shooter. The player covers a room in colored ink, shoots down flying drones and picks from five weapons such as a roller, bucket and gatling. Played by swiping in a 3D living room, or in AR through the phone camera.">
+<meta name="description" content="部屋じゅうをインクでぬりつぶすARシューティング。一人でも、友だちとの対戦でも遊べます。">
 <meta name="theme-color" content="#17211f">
+<meta name="apple-mobile-web-app-title" content="INKROOM">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -75,7 +76,8 @@ small{font-size:13px;display:block;line-height:1.3}
 /* panels */
 .panel{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(var(--t) + 12px) calc(var(--r) + 8px) calc(var(--b) + 8px) calc(var(--l) + 8px);overflow:auto;touch-action:pan-y}
 #menu{justify-content:space-between;gap:16px;background:linear-gradient(rgb(23 33 31/.75),transparent 42%,transparent 50%,rgb(23 33 31/.92) 78%)}
-h1{margin:0;font-size:clamp(38px,11vw,68px);line-height:1.08;font-weight:800}
+h1{margin:0;font-size:clamp(48px,17vw,92px);line-height:1;font-weight:900;letter-spacing:-.02em}
+#sub{font-size:clamp(20px,5.8vw,30px);font-weight:800;line-height:1.3;margin-top:6px}
 p{margin:8px 0 0;max-width:34em}
 .go{display:block;width:100%;max-width:400px;min-height:58px;border-radius:14px;font-size:18px;font-weight:800;margin-top:10px;padding:10px 16px;touch-action:manipulation}
 .p{background:var(--hot);color:var(--ink)}.s{background:var(--paper);color:var(--ink)}.t{background:rgb(246 248 243/.16)}
@@ -98,7 +100,7 @@ h2{margin:0;font-size:32px;font-weight:800}
 #final{font-size:clamp(60px,18vw,96px);color:var(--hot);margin:10px 0}
 @media(orientation:landscape) and (max-height:520px){
 #menu>div:last-child{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#menu p,#pick{grid-column:1/-1}#pick{max-width:none}#menu p.f{margin:4px 0 0;max-width:none}#menu .go{max-width:none;margin-top:6px}.go{min-height:50px}
-h1{font-size:40px}h1 br{display:none}#msg{top:16%}#final{font-size:52px;margin:4px}#mid{display:flex;align-items:center;gap:10px;padding:6px 12px}#time{font-size:26px}}
+h1{font-size:44px;display:inline-block}#sub{display:inline-block;margin:0 0 0 10px;font-size:20px}#msg{top:16%}#final{font-size:52px;margin:4px}#mid{display:flex;align-items:center;gap:10px;padding:6px 12px}#time{font-size:26px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#bomb.full{animation:none}@keyframes slide{0%,55%{opacity:.95}100%{opacity:0}}}
 .row{display:flex;gap:8px;width:100%;max-width:400px;margin-top:10px}.row .go{margin:0;flex:1}
 input{font:800 24px/1 inherit;font-family:inherit;width:100%;min-width:0;flex:1.2;border:0;border-radius:14px;padding:0 14px;min-height:58px;background:var(--paper);color:var(--ink);text-transform:uppercase;letter-spacing:.12em;touch-action:manipulation;user-select:text;-webkit-user-select:text}
@@ -135,7 +137,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 </div>
 <div id="msg" role="status"></div>
 <section id="menu" class="panel">
-  <div><h1>おへや<br>ドローン防衛隊</h1><p>部屋じゅうを自分の色にぬって、ドローンを撃ち落とそう。</p><p id="best"></p></div>
+  <div><h1 aria-label="インクルーム">INKROOM</h1><div id="sub">〜ママに怒られる〜</div><p>部屋じゅうを自分の色にぬって、ドローンを撃ち落とそう。</p><p id="best"></p></div>
   <div>
     <p id="note" role="alert"></p>
     <fieldset id="pick" aria-label="あそびかた"><label><input type="radio" name="solo" value="paint" checked>ぬりバトル<small>90秒で広くぬる</small></label><label><input type="radio" name="solo" value="stage">ドローン防衛<small>ステージに挑戦</small></label></fieldset>

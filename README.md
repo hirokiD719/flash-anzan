@@ -13,6 +13,7 @@
 - `game.js` 進行・操作・当たり判定（先頭に難しさの調整値）
 - `models.js` 部屋・ブラスター・ドローンの3Dモデル
 - `sound.js` 効果音
+- `weapons.js` ブキの性能表
 - `ink.js` インクの塗りと面積の集計
 - `net.js` 対戦の通信（PeerJS / WebRTC）
 - `detector.js` `detect-worker.js` `detect-core.js` カメラに映った人の検出（MediaPipe、端末内で処理）

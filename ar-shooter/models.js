@@ -48,7 +48,7 @@ export function makeRoom() {
   return g;
 }
 
-// おもちゃ風ブラスター。銃口は -Z 方向
+// ブキ5種類。銃口は -Z 方向
 export function makeBlaster() {
   const root = new THREE.Group();
   const hot = std(0xff5a1f, 0.45), white = std(0xf6f8f3, 0.5), ink = std(0x2b3a37, 0.55), sun = std(0xffd400, 0.45), glove = std(0x1f6f6b, 0.9), sleeve = std(0x24443f, 1);
@@ -59,41 +59,79 @@ export function makeBlaster() {
     return new THREE.Mesh(g, mat);
   };
   const tube = (r, len, mat, y, z, seg = 24) => { const c = cyl(r, r, len, mat, 0, y, z, seg); c.rotation.x = Math.PI / 2; return c; };
-  root.add(
+  const sets = {}, group = n => { const g = sets[n] = new THREE.Group(); root.add(g); return g; };
+  const base = group('base');                        // 銃の形をした3種類に共通の後ろ半分
+  base.add(
     side([[-0.2, -0.03], [-0.2, 0.045], [0.12, 0.05], [0.2, 0.03], [0.2, -0.02], [0.06, -0.045]], 0.075, white),
     side([[-0.12, -0.02], [-0.16, 0.012], [0.08, 0.018], [0.14, -0.01]], 0.086, hot),
-    side([[0.18, -0.032], [0.18, 0.036], [0.4, 0.028], [0.42, 0.01], [0.38, -0.028]], 0.066, hot),
     side([[-0.12, -0.03], [-0.17, -0.16], [-0.11, -0.17], [-0.06, -0.04]], 0.045, ink),
     side([[-0.42, 0.03], [-0.19, 0.035], [-0.19, -0.02], [-0.36, -0.05], [-0.42, -0.1]], 0.05, ink),
-    tube(0.02, 0.16, ink, 0.004, -0.48), tube(0.03, 0.055, sun, 0.004, -0.555),
-    box(0.03, 0.014, 0.42, ink, 0, 0.055, -0.08));
-  for (let i = 0; i < 8; i++) root.add(box(0.038, 0.01, 0.014, ink, 0, 0.065, 0.08 - i * 0.045));
-  for (let i = 0; i < 4; i++) root.add(box(0.07, 0.03, 0.01, ink, 0, 0.004, -0.23 - i * 0.04));
+    box(0.03, 0.014, 0.3, ink, 0, 0.055, -0.02));
+  for (let i = 0; i < 6; i++) base.add(box(0.038, 0.01, 0.014, ink, 0, 0.065, 0.08 - i * 0.045));
+  const bl = group('blaster');
+  bl.add(side([[0.18, -0.032], [0.18, 0.036], [0.4, 0.028], [0.42, 0.01], [0.38, -0.028]], 0.066, hot), tube(0.02, 0.16, ink, 0.004, -0.48), tube(0.03, 0.055, sun, 0.004, -0.555));
+  for (let i = 0; i < 4; i++) bl.add(box(0.07, 0.03, 0.01, ink, 0, 0.004, -0.23 - i * 0.04));
+  const lo = group('long');                          // 長い銃身とスコープ
+  lo.add(side([[0.18, -0.032], [0.18, 0.034], [0.5, 0.02], [0.5, -0.02]], 0.05, hot), tube(0.014, 0.5, white, 0.004, -0.7), tube(0.024, 0.09, ink, 0.004, -0.94));
+  for (const z of [-0.55, -0.68, -0.81]) lo.add(tube(0.02, 0.02, hot, 0.004, z));
+  const scope = tube(0.036, 0.2, ink, 0.118, -0.1, 32); scope.geometry.dispose(); scope.geometry = new THREE.CylinderGeometry(0.036, 0.036, 0.2, 32, 1, true); scope.material = new THREE.MeshStandardMaterial({ color: 0x2b3a37, side: THREE.DoubleSide });
+  lo.add(scope);
+  const ga = group('gatling'), barrels = new THREE.Group();
+  for (let i = 0; i < 6; i++) { const t = tube(0.0135, 0.34, i % 2 ? white : ink, 0, -0.4, 14), a = i * Math.PI / 3; t.position.x = Math.cos(a) * 0.036; t.position.y = Math.sin(a) * 0.036; barrels.add(t); }
+  barrels.add(tube(0.056, 0.03, hot, 0, -0.3), tube(0.056, 0.03, hot, 0, -0.52)); barrels.position.y = 0.002;
+  ga.add(barrels, tube(0.062, 0.09, ink, 0.002, -0.2), box(0.1, 0.09, 0.12, hot, 0.075, -0.01, -0.02));
+  const ro = group('roller'), drum = new THREE.Group();
+  const roll = cyl(0.085, 0.085, 0.4, hot, 0, 0, 0, 32); roll.rotation.z = Math.PI / 2; drum.add(roll);
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; drum.add(box(0.4, 0.012, 0.02, hot, 0, Math.cos(a) * 0.086, Math.sin(a) * 0.086)); }
+  for (const x of [-0.205, 0.205]) { const c = cyl(0.06, 0.06, 0.012, white, x, 0, 0, 24); c.rotation.z = Math.PI / 2; drum.add(c); }
+  drum.position.set(0, 0.02, -0.62);
+  ro.add(drum, box(0.02, 0.02, 0.2, ink, -0.222, 0.02, -0.53), box(0.02, 0.02, 0.2, ink, 0.222, 0.02, -0.53), box(0.46, 0.025, 0.025, ink, 0, 0.02, -0.43), tube(0.02, 0.62, white, 0, -0.12), tube(0.027, 0.16, ink, 0, 0.12), tube(0.027, 0.13, hot, 0, -0.3));
+  const bu = group('bucket'), pail = new THREE.Group();
+  const shell = cyl(0.15, 0.105, 0.23, new THREE.MeshStandardMaterial({ color: 0xf6f8f3, roughness: 0.4, side: THREE.DoubleSide }), 0, 0, 0, 36); shell.geometry.dispose(); shell.geometry = new THREE.CylinderGeometry(0.15, 0.105, 0.23, 36, 1, true);
+  const rim = mesh(new THREE.TorusGeometry(0.15, 0.009, 10, 40), ink, 0, 0.115, 0); rim.rotation.x = Math.PI / 2;
+  const grip = mesh(new THREE.TorusGeometry(0.15, 0.007, 8, 30, Math.PI), ink, 0, 0.1, 0); grip.rotation.x = 1.2;
+  pail.add(shell, rim, grip, cyl(0.105, 0.105, 0.01, ink, 0, -0.112, 0, 36), cyl(0.137, 0.128, 0.05, hot, 0, 0.005, 0, 36));
+  bu.add(pail); pail.position.set(-0.02, 0.02, -0.36); pail.rotation.x = 0.35;
   // 左側のインクタンク。中身の長さが残量になる
   const tank = tube(0.034, 0.2, new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.1 }), 0.002, -0.02);
   const ink2 = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.25 }), fill = new THREE.Group(), core = tube(0.029, 0.19, ink2, 0, -0.095);
   fill.add(core); fill.position.set(-0.064, 0.002, 0.075); tank.position.x = -0.064;
   const cap1 = tube(0.037, 0.018, ink, 0.002, 0.085), cap2 = tube(0.037, 0.018, ink, 0.002, -0.125);
   cap1.position.x = cap2.position.x = -0.064;
-  root.add(fill, tank, cap1, cap2);
+  base.add(fill, tank, cap1, cap2);
+  const soup = cyl(0.13, 0.13, 0.012, ink2, 0, 0, 0, 36); pail.add(soup);
   // 照準器：輪の中の赤い点が画面の中心に来る
   const sightY = 0.118;
   const ringM = mesh(new THREE.TorusGeometry(0.034, 0.0055, 12, 40), ink, 0, sightY, -0.06);
   const dot = mesh(new THREE.CircleGeometry(0.0022, 16), new THREE.MeshBasicMaterial({ color: 0xff2a10, depthTest: false }), 0, sightY, -0.06);
   const halo = mesh(new THREE.RingGeometry(0.013, 0.0145, 40), dot.material, 0, sightY, -0.06);
-  root.add(ringM, dot, halo, box(0.03, 0.022, 0.05, ink, 0, 0.074, -0.06));
+  base.add(dot, halo, box(0.03, 0.022, 0.05, ink, 0, 0.074, -0.06));
+  bl.add(ringM); ga.add(ringM.clone());
   // 手と腕
+  const hands = group('hands');
   const cap = (r, l, mat, a, b) => { const m = mesh(new THREE.CapsuleGeometry(r, l, 6, 14), mat, ...a); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...b).normalize()); return m; };
-  root.add(cap(0.034, 0.06, glove, [0, -0.052, -0.3], [0.5, 0.15, -0.6]), cap(0.043, 0.34, sleeve, [-0.1, -0.17, -0.13], [0.5, 0.55, -0.85]));
-  for (let i = 0; i < 4; i++) root.add(cap(0.0125, 0.045, glove, [0.036, -0.018, -0.27 - i * 0.026], [0, 1, 0]));
-  root.add(cap(0.034, 0.05, glove, [0.012, -0.1, 0.14], [0, 1, 0.25]), cap(0.045, 0.3, sleeve, [0.06, -0.21, 0.32], [-0.2, 0.45, -0.8]));
+  hands.add(cap(0.034, 0.06, glove, [0, -0.052, -0.3], [0.5, 0.15, -0.6]), cap(0.043, 0.34, sleeve, [-0.1, -0.17, -0.13], [0.5, 0.55, -0.85]));
+  for (let i = 0; i < 4; i++) hands.add(cap(0.0125, 0.045, glove, [0.036, -0.018, -0.27 - i * 0.026], [0, 1, 0]));
+  hands.add(cap(0.034, 0.05, glove, [0.012, -0.1, 0.14], [0, 1, 0.25]), cap(0.045, 0.3, sleeve, [0.06, -0.21, 0.32], [-0.2, 0.45, -0.8]));
   const flash = new THREE.Group(), fm = new THREE.MeshBasicMaterial({ color: 0xffe36b, side: THREE.DoubleSide });
   const star = new THREE.Shape();
   for (let i = 0; i < 12; i++) { const r = i % 2 ? 0.022 : 0.075, a = i * Math.PI / 6; star[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
   flash.add(new THREE.Mesh(new THREE.ShapeGeometry(star), fm));
   flash.position.set(0, 0.004, -0.6);
   root.add(flash);
-  return { root, fill, flash, sightY, paint(c) { hot.color.set(c); ink2.color.set(c); fm.color.set(c); } };
+  const tip = { blaster: -0.6, long: -1.02, gatling: -0.6 };
+  return {
+    root, flash, sightY, hands, drum, barrels,
+    use(id) {
+      for (const n in sets) sets[n].visible = n === id || n === 'hands' || n === 'base' && id in tip;
+      flash.position.z = tip[id] || 0;
+    },
+    level(k) {                                       // インクの残量を見せる
+      fill.scale.z = Math.max(0.01, k);
+      soup.position.y = -0.1 + 0.17 * k; soup.scale.setScalar(0.8 + 0.25 * k); soup.scale.y = 1;
+    },
+    paint(c) { hot.color.set(c); ink2.color.set(c); fm.color.set(c); },
+  };
 }
 
 const inkM = lam(0x2b3533), rotorM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });

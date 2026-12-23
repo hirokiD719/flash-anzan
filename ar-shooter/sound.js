@@ -33,6 +33,11 @@ function hiss(freq, len, vol, at = 0) {
 }
 export const sfx = {
   shot() { hiss(1800, 0.09, 0.4); tone('sine', 880, 190, 0.1, 0.3); },
+  spray() { hiss(2600, 0.05, 0.3); tone('sine', 700, 260, 0.05, 0.2); },
+  slosh() { hiss(1100, 0.28, 0.7); tone('sine', 260, 70, 0.25, 0.5); },
+  snipe(k) { hiss(4200, 0.2 + k * 0.2, 0.7); tone('sawtooth', 1300, 90, 0.16 + k * 0.12, 0.3); },
+  roll() { hiss(600, 0.09, 0.3); },
+  ready() { tone('triangle', 1400, 1400, 0.07, 0.25); },
   splat() { hiss(900, 0.12, 0.35); tone('sine', 320, 90, 0.09, 0.22); },
   empty() { tone('square', 180, 120, 0.06, 0.12); },
   charged() { [880, 1175, 1568].forEach((f, i) => tone('triangle', f, f, 0.14, 0.3, i * 0.07)); },

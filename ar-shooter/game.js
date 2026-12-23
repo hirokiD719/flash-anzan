@@ -3,12 +3,13 @@ import { makeRoom, makeBlaster, makeDrone } from './models.js';
 import { InkField, blobPath } from './ink.js';
 import { Link, newCode, cleanCode } from './net.js';
 import { PersonFinder } from './detector.js';
+import { WEAPONS, METERS } from './weapons.js';
 import { sfx, unlockAudio, setMuted } from './sound.js';
 
 // ---- 調整用の数値 -------------------------------------------------
-const SHOTS = 30, FIRE_GAP = 0.12, ZOOM = 2;               // 満タンで撃てる数・連射の間隔・ズーム倍率
 const REFILL = { slow: 0.14, own: 0.7, duel: 0.35 };       // 1秒に回復するインク（own: 自分の色をねらっている間）
-const SPLAT = 0.17, BOMB = { size: 0.5, dmg: 6, person: 30, area: 0.12, hits: 14 };  // area/hits: たまるまでに必要な面積・命中数
+const BOMB = { size: 0.5, dmg: 6, person: 30, area: 0.12 };  // area: たまるまでにぬる面積
+const MAX_HIT = 80;                                        // 相手から1回に受けるダメージの上限
 const PAINT_DOWN = 3;                                      // ぬりバトルでやられたときの秒数
 // 自分の色と相手の色。上に乗る文字が読めるよう明るい色だけにする
 const INKS = [['#ff7a1a', '#4d8dff'], ['#ff5fa8', '#b6ec1b'], ['#ffd21a', '#a77bff'], ['#1fd6c4', '#ff6a5a']];
@@ -20,7 +21,7 @@ const KINDS = {
 };
 const PAINT = { goal: Infinity, time: 90, max: 4, spread: Math.PI, gunners: 0.3, heavies: 1 };
 const RACE = { goal: Infinity, time: 90, max: 5, spread: 2.1, gunners: 0.35, heavies: 2 };
-const DUEL = { body: 4, head: 8, wins: 3, down: 5 };     // ダメージ・勝ちに必要な回数・復活までの秒数
+const DUEL = { wins: 3, down: 5, bomb: 60 };             // 勝ちに必要な回数・復活までの秒数・ボムがたまるダメージ
 const stageRule = n => ({
   goal: 6 + n * 2, time: 45, max: Math.min(2 + n, 6),
   spread: Math.min(50 + n * 25, 180) * Math.PI / 180,   // 出現する左右の範囲
@@ -167,7 +168,7 @@ const elOf = v => Math.asin(clamp(v.y / v.length(), -1, 1)), yawTo = v => Math.a
 const tell = m => vs?.link.send(m);
 function myPaint(yaw, el, r) {      // 自分の色でぬる。ぬった分だけボムがたまる
   const gain = field.splat(yaw, el, r, 0);
-  if (G.vs === 'paint') tell({ t: 'ink', y: yaw, e: el, r });
+  if (G.vs === 'paint') G.out.push([+yaw.toFixed(3), +el.toFixed(3), +r.toFixed(3)]);
   if (mode === 'play') charge(gain / BOMB.area);
 }
 function charge(x) {
@@ -311,38 +312,111 @@ function hurt(n) {
 // ---- 撃つ・装填 ----------------------------------------------------
 const aim = new THREE.Vector3();
 let firing = false, ads = false, recoil = 0, flash = 0, adsK = 0;
-function setAds(v) { ads = v; $('ads').setAttribute('aria-pressed', v); }
+function setAds(v) { ads = v = v && !!G?.w.zoom; $('ads').setAttribute('aria-pressed', v); }
 function setFiring(v) { firing = v; $('fire').classList.toggle('on', v); }
 function refill(dt) {
   G.fast = false;
-  if (firing && G.ink >= 1 / SHOTS || (G.idle += dt) < 0.3) return;
-  aim.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  if (firing && G.ink >= G.w.cost || (G.idle += dt) < 0.3) return;
+  look3();
   G.fast = G.vs !== 'duel' && field.teamAt(yawTo(aim), elOf(aim)) === 0;
   G.ink = Math.min(1, G.ink + dt * (G.vs === 'duel' ? REFILL.duel : G.fast ? REFILL.own : REFILL.slow));
 }
-function shoot() {
-  G.ink -= 1 / SHOTS; G.idle = 0; G.shots++; G.cool = FIRE_GAP;
-  recoil = 1; flash = 1;
-  sfx.shot(); navigator.vibrate?.(12);
-  aim.set(0, 0, -1).applyQuaternion(camera.quaternion);
-  if (G.vs === 'duel') { throwInk(aim, SPLAT); return shootPerson(); }
-  let best = null, bestT = Infinity;
+const look3 = () => aim.set(0, 0, -1).applyQuaternion(camera.quaternion);   // 今ねらっている向き
+const dirOf = (yaw, el) => polar(new THREE.Vector3(), yaw, el, 1);
+
+// ブキの種類ごとの動き。毎フレーム呼ばれる
+function fireStep(dt) {
+  const w = G.w, held = firing && !(G.down > 0);
+  if (w.kind === 'charge') {
+    const low = G.ink < w.cost;
+    if (held) {
+      if (low) { if (G.cool <= 0) { sfx.empty(); G.cool = 0.4; } return; }
+      if (G.cool > 0) return;
+      const was = G.power; G.power = Math.min(1, was + dt / w.full);
+      if (was < 1 && G.power === 1) sfx.ready();
+    } else if (G.power > 0) { const k = G.power; G.power = 0; if (k > 0.15) snipe(w, k); }
+    return;
+  }
+  if (w.kind === 'roller') return rollStep(w, held);
+  G.power = w.spin ? clamp(G.power + (held ? dt : -dt * 2) / w.spin, 0, 1) : 0;
+  if (!held || G.cool > 0 || w.spin && G.power < 1) return;
+  if (G.ink < w.cost) { sfx.empty(); G.cool = 0.4; return; }
+  spend(w); w.kind === 'bucket' ? slosh(w) : shoot(w);
+}
+function spend(w, k = 1) { G.ink = Math.max(0, G.ink - w.cost * k); G.idle = 0; G.cool = w.gap; G.shots++; recoil = 1; flash = 1; navigator.vibrate?.(12); look3(); }
+
+// dir の先にいる敵を近い順に返す。reach を付けると広い範囲に当たる
+function inSight(dir, reach = 0) {
+  const list = [];
   for (const x of [...G.drones, ...G.orbs, ...rivalList()]) {
-    const c = (x.m || x.model.root).position, t = c.dot(aim);
-    if (t <= 0 || t > bestT) continue;
-    if (Math.sqrt(Math.max(0, c.lengthSq() - t * t)) < x.size * 1.15) { best = x; bestT = t; }
+    const c = (x.m || x.model.root).position, t = c.dot(dir);
+    if (t > 0 && Math.sqrt(Math.max(0, c.lengthSq() - t * t)) < x.size * 1.15 + reach * t) list.push([t, x]);
   }
-  if (!best) {
-    aim.x += rand(-0.03, 0.03); aim.y += rand(-0.03, 0.03); aim.z += rand(-0.03, 0.03);
-    return throwInk(aim.normalize(), SPLAT);
+  return list.sort((a, b) => a[0] - b[0]).map(e => e[1]);
+}
+function strike(list, dmg, rival) {
+  if (!list.length) return false;
+  G.hits++; G.mark = 0.12; sfx.hit();
+  for (const x of list) {
+    const p = (x.m || x.model.root).position;
+    if (x.m) { G.score += 50; burst(p, foeInk, 8, 2); removeOrb(x); continue; }
+    burst(p.clone().multiplyScalar(1 - 0.2 / p.length()), meInk, 4, 2);
+    if (x === G.rival) { x.flash = 1; tell({ t: 'hit', n: rival }); } else damage(x, dmg);
+    if (mode !== 'play') break;     // ステージクリアで敵が片づいた
   }
-  G.hits++;
-  G.mark = 0.12;
-  const at = aim.clone().multiplyScalar(bestT - 0.2);
-  if (best.m) { G.score += 50; burst(best.m.position, foeInk, 8, 2); removeOrb(best); sfx.hit(); return; }
-  burst(at, meInk, 4, 2); sfx.hit();
-  if (best === G.rival) { best.flash = 1; tell({ t: 'hit', n: 10 }); return; }
-  damage(best, 1);
+  return true;
+}
+function shoot(w) {                 // ブラスター・ガトリング
+  w.spin ? sfx.spray() : sfx.shot();
+  const j = w.spread * (1 - 0.5 * adsK), d = aim.clone();
+  if (G.vs === 'duel') { throwInk(d, w.size); return hitPerson(w); }
+  if (w.spin) d.add(muzzle.randomDirection().multiplyScalar(rand(0, j))).normalize();
+  if (strike(inSight(d).slice(0, 1), w.dmg, w.rival)) return;
+  if (!w.spin) d.add(muzzle.randomDirection().multiplyScalar(rand(0, j))).normalize();
+  throwInk(d, w.size);
+}
+function slosh(w) {                 // バケツ：下から上へ、たてに広がる
+  sfx.slosh();
+  const y = yawTo(aim), e = elOf(aim);
+  for (const [a, b, r] of [[0, 0.05, 1.15], [0.13, -0.12, 0.85], [-0.14, -0.08, 0.9], [0.04, 0.26, 0.75], [-0.03, -0.28, 0.8]])
+    throwInk(dirOf(y + a / Math.max(0.4, Math.cos(e)), clamp(e + b, -1.4, 1.4)), w.size * r);
+  if (G.vs === 'duel') return hitPerson(w);
+  strike(inSight(aim, w.reach), w.dmg, w.rival);
+}
+function snipe(w, k) {              // ロングショット：ためた分だけ強く、足もとから線にぬる
+  spend(w, Math.max(0.4, k)); G.cool = w.gap; recoil = 1 + k;
+  sfx.snipe(k);
+  const y = yawTo(aim), e = elOf(aim), n = Math.round(2 + 6 * k);
+  for (let i = 0; i < n; i++) throwInk(dirOf(y + rand(-0.02, 0.02), Math.max(-1.3, e - i * 0.13)), w.size * (i ? rand(0.85, 1.1) : 1.5));
+  if (G.vs === 'duel') return hitPerson(w, k);
+  strike(inSight(aim), Math.max(1, Math.round(w.dmg * k)), Math.round(w.rival * k));
+}
+function rollStep(w, held) {        // ローラー：向きを変えた分だけ、進む向きと直角の帯でぬる
+  look3();
+  const y = yawTo(aim), e = elOf(aim), R = G.roll;
+  if (!held || G.ink < w.cost) {
+    if (held && G.cool <= 0) { sfx.empty(); G.cool = 0.4; }
+    G.roll = null; return;
+  }
+  G.idle = 0;
+  if (!R) { G.roll = { y, e, px: 1, py: 0 }; if (G.vs !== 'duel') band(w, y, e, 1, 0); G.ink -= w.cost; }
+  else {
+    const c = Math.max(0.3, Math.cos(e)), dy = Math.atan2(Math.sin(y - R.y), Math.cos(y - R.y)), dx = dy * c, de = e - R.e, d = Math.hypot(dx, de);
+    if (d > 0.06) {
+      const n = Math.min(12, Math.ceil(d / 0.07));
+      R.px = -de / d; R.py = dx / d;
+      for (let i = 1; i <= n && G.ink >= w.cost; i++) { if (G.vs !== 'duel') band(w, R.y + dy * i / n, R.e + de * i / n, R.px, R.py); G.ink -= w.cost; }
+      R.y = y; R.e = e; gun.drum.rotation.x -= d * 5; sfx.roll();
+    }
+  }
+  G.ink = Math.max(0, G.ink);
+  if (G.cool > 0) return;
+  if (G.vs === 'duel') {            // すぐ近くの相手だけに当たる
+    if (finder.fresh().some(b => b[3] > 0.55)) { G.cool = w.gap; hitPerson(w); }
+  } else if (strike(inSight(aim, 0.16), w.dmg, w.rival)) G.cool = w.gap;
+}
+function band(w, y, e, px, py) {
+  for (const o of [-0.21, -0.07, 0.07, 0.21]) myPaint(y + px * o / Math.max(0.3, Math.cos(e)), clamp(e + py * o, -1.4, 1.4), w.size * rand(0.9, 1.1));
 }
 const rivalList = () => G.rival && !G.foe.down ? [G.rival] : [];
 function damage(best, n) {
@@ -378,9 +452,10 @@ function clearField() {
 function show(id) { for (const p of ['menu', 'pause', 'over', 'lobby']) $(p).hidden = p !== id; $('hud').hidden = !!id; }
 function freshGame() {
   clearField();
-  G = { stage: 0, score: 0, kills: 0, shots: 0, hits: 0, life: 100, ink: 1, idle: 0, bomb: 0, down: 0, kind: 'stage', cool: 0, hurt: 0, mark: 0, drones: [], orbs: [] };
+  G = { stage: 0, score: 0, kills: 0, shots: 0, hits: 0, life: 100, w: WEAPONS[weapon], power: 0, roll: null, out: [], ink: 1, idle: 0, bomb: 0, down: 0, kind: 'stage', cool: 0, hurt: 0, mark: 0, drones: [], orbs: [] };
   field.clear(); $('ink').replaceChildren();
   setAds(false); setFiring(false);
+  gun.use(weapon); $('ads').hidden = !G.w.zoom; $('arms').hidden = true;
   show(null);
 }
 function newGame() {                // 一人用
@@ -436,7 +511,7 @@ function finish(why) {
   if (rec) { best = G.score; try { localStorage.setItem('arshooter.best', best); } catch {} }
   $('why').textContent = why;
   $('final').textContent = G.score.toLocaleString();
-  $('stat').textContent = `ステージ${G.stage}　撃墜${G.kills}機　命中率${G.shots ? Math.round(G.hits / G.shots * 100) : 0}%　` + (rec ? '自己ベスト更新！' : `自己ベスト ${best.toLocaleString()}`);
+  $('stat').textContent = `ステージ${G.stage}　撃墜${G.kills}機　${acc()}　` + (rec ? '自己ベスト更新！' : `自己ベスト ${best.toLocaleString()}`);
   sfx.over();
   $('again').disabled = false; $('again').textContent = 'もう一度';
   show('over');
@@ -447,10 +522,44 @@ function showBest() {
   $('best').textContent = b ? `自己ベスト ${b.toLocaleString()}${paint ? '%' : ''}` : '';
 }
 $('pick').onchange = showBest;
+const acc = () => G.shots ? `命中率${Math.min(100, Math.round(G.hits / G.shots * 100))}%` : '';
+
+// ---- ブキえらび ----------------------------------------------------
+let weapon = 'blaster';
+try { const w = localStorage.getItem('arshooter.weapon'); if (Object.hasOwn(WEAPONS, w)) weapon = w; } catch {}
+function setWeapon(id) {
+  weapon = id;
+  try { localStorage.setItem('arshooter.weapon', id); } catch {}
+  document.querySelectorAll('.arms').forEach(b => b.textContent = `ブキ：${WEAPONS[id].name}（変える）`);
+}
+function weaponPhoto(id) {          // 3Dモデルを写して、選ぶ画面の絵にする
+  const c = $('gl'), s = Math.min(c.width, c.height), a = 0.4, k = 0.62, cv = document.createElement('canvas');
+  const cam = new THREE.OrthographicCamera(-k * c.width / s, k * c.width / s, k * c.height / s, -k * c.height / s, 0.01, 10);
+  const mid = { long: -0.3, roller: -0.28, bucket: -0.36 }[id] ?? -0.08;
+  const zoomK = { bucket: 2.6, roller: 1.25 }[id] || (id === 'long' ? 0.86 : 1.15);
+  cam.zoom = zoomK; cam.updateProjectionMatrix();
+  cam.position.set(-3 * Math.cos(a), id === 'bucket' ? 1.6 : 1, mid - 3 * Math.sin(a)); cam.lookAt(0, 0, mid);
+  const r = gun.root, keep = [r.position.clone(), r.rotation.clone(), r.visible];
+  r.position.set(0, 0, 0); r.rotation.set(0, 0, 0); r.visible = true;
+  gun.use(id); gun.level(0.8); gun.hands.visible = gun.flash.visible = false;
+  renderer.clear(); renderer.render(gunScene, cam);
+  cv.width = cv.height = 208;
+  cv.getContext('2d').drawImage(c, (c.width - s) / 2, (c.height - s) / 2, s, s, 0, 0, 208, 208);
+  r.position.copy(keep[0]); r.rotation.copy(keep[1]); r.visible = keep[2];
+  gun.use(weapon);
+  return cv.toDataURL();
+}
+function openArms() {
+  $('rack').innerHTML = Object.entries(WEAPONS).map(([id, w]) => `<button type="button" data-id="${id}" aria-pressed="${id === weapon}"><img alt="" src="${weaponPhoto(id)}"><strong>${w.name}</strong><small>${w.about}</small><div class="m">${METERS.map((m, i) => `<span>${m}<i style="--v:${w.meter[i] * 20}%"></i></span>`).join('')}</div></button>`).join('');
+  $('arms').hidden = false; $('arms').scrollTop = 0;
+}
+document.querySelectorAll('.arms').forEach(b => b.onclick = openArms);
+$('rack').onclick = e => { const b = e.target.closest('button'); if (b) { setWeapon(b.dataset.id); $('arms').hidden = true; } };
+setWeapon(weapon);
 function loadBest() { try { return +localStorage.getItem('arshooter.best') || 0; } catch { return 0; } }
 function pause() {
   if (mode !== 'play' && mode !== 'break') return;
-  setFiring(false);
+  setFiring(false); G.power = 0;
   $('pTitle').textContent = G.vs ? '対戦は続いています' : '一時停止';
   if (G.vs) return show('pause');                 // 対戦は止められない
   resumeMode = mode; mode = 'pause';
@@ -621,13 +730,13 @@ function onPeer(m) {
       else if (!vs.me && vs.kind) $('lnote').textContent = '相手は準備OKです';
       tryStart(); break;
     case 'start': if (!vs.link.host && vs.me) startVs(Math.floor(num(m.c, 0, INKS.length - 1))); break;
-    case 'ink': if (G?.vs === 'paint' && !G.result) field.splat(num(m.y, -99, 99), num(m.e, -1.5, 1.5), num(m.r, 0.02, 0.7), 1); break;
+    case 'ink': if (G?.vs === 'paint' && !G.result && Array.isArray(m.l)) for (const s of m.l.slice(0, 80)) if (Array.isArray(s)) field.splat(num(s[0], -99, 99), num(s[1], -1.5, 1.5), num(s[2], 0.02, 0.7), 1); break;
     case 'aim': if (G?.rival) { G.rival.ty = num(m.y, -4, 4); G.rival.te = num(m.e, -1.5, 1.5); } break;
     case 'area': if (G?.vs === 'paint' && !vs.link.host) { G.result = [num(m.b, 0, 100), num(m.a, 0, 100)]; if (mode === 'over') showVs(); } break;
     case 'score': if (F) F.score = num(m.v, 0, 1e6); break;
     case 'final': if (F) { F.score = num(m.v, 0, 1e6); F.final = F.score; if (mode === 'over') showVs(); } break;
     case 'hit':
-      if ((G?.vs === 'duel' || G?.vs === 'paint') && mode === 'play' && !(G.down > 0)) { hurt(num(m.n, 1, BOMB.person)); vs?.link.send({ t: 'life', v: G.life }); }
+      if ((G?.vs === 'duel' || G?.vs === 'paint') && mode === 'play' && !(G.down > 0)) { hurt(num(m.n, 1, MAX_HIT)); vs?.link.send({ t: 'life', v: G.life }); }
       break;
     case 'life': if (F) F.life = num(m.v, 0, 100); break;
     case 'down':
@@ -650,6 +759,7 @@ function onPeer(m) {
   }
 }
 function foeGone(text) {
+  $('arms').hidden = true;
   vs = null; finder.stop();
   if (mode === 'play' || mode === 'break') { endPlay(); $('final').textContent = '--'; }
   if (mode === 'over') {
@@ -662,6 +772,7 @@ function foeGone(text) {
 }
 function knockedOut() {
   const paint = G.kind === 'paint';
+  G.power = 0; G.roll = null;
   G.downs++; G.down = paint ? PAINT_DOWN : DUEL.down; setFiring(false); setAds(false);
   tell({ t: 'down', n: G.downs });
   sfx.boom(true); dirtyScreen(4);
@@ -669,14 +780,15 @@ function knockedOut() {
   if (G.downs >= DUEL.wins) finishVs();
   else say('やられた！', `${DUEL.down}秒で復活。相手からはなれよう`, DUEL.down * 1000 - 300);
 }
-function shootPerson() {
-  const at = aim.clone().multiplyScalar(3), part = G.foe.down ? null : finder.aimed();
+function hitPerson(w, k = 1) {      // 撃ち合い：照準の先に人がいるか
+  const part = G.foe.down ? null : finder.aimed();
   if (!part) return;
-  const n = DUEL[part];
-  G.hits++; G.mark = 0.12; charge(1 / BOMB.hits);
-  burst(at, meInk, part === 'head' ? 8 : 4, 2);
+  const n = Math.max(1, Math.round(w[part] * k));
+  if (w.kind !== 'roller') G.hits++;
+  G.mark = 0.12; charge(n / DUEL.bomb);
+  burst(aim.clone().multiplyScalar(3), meInk, part === 'head' ? 8 : 4, 2);
   sfx.hit();
-  vs.link.send({ t: 'hit', n });
+  tell({ t: 'hit', n });
 }
 function stepVs(dt) {
   const now = performance.now();
@@ -720,7 +832,7 @@ function showVs() {
   const wait = !duel && F.final == null;
   $('why').textContent = wait ? '相手の結果を待っています…' : a > b ? 'あなたの勝ち！' : a < b ? 'あなたの負け' : '引き分け';
   $('final').textContent = duel ? `${a} - ${b}` : a.toLocaleString();
-  $('stat').textContent = (duel ? '' : `相手 ${b.toLocaleString()}点　`) + `命中率${G.shots ? Math.round(G.hits / G.shots * 100) : 0}%`;
+  $('stat').textContent = (duel ? '' : `相手 ${b.toLocaleString()}点　`) + acc();
 }
 $('goVs').hidden = !!window.claude;   // claude.ai の試遊ページでは通信できない
 $('goVs').onclick = () => { $('note').textContent = ''; lobby('lPick'); };
@@ -833,6 +945,7 @@ function updateHud() {
   $('life').classList.toggle('low', G.life <= 30);
   $('cross').classList.toggle('h', G.mark > 0);
   $('cross').classList.toggle('a', ads);
+  $('chg').setAttribute('stroke-dasharray', `${Math.round(G.power * 100)} 100`); $('chg').classList.toggle('full', G.power >= 1);
   // 画面の外にいる敵を矢印で知らせる
   qInv.copy(camera.quaternion).invert();
   let i = 0;
@@ -849,19 +962,23 @@ function updateHud() {
   for (; i < arrows.length; i++) arrows[i].style.display = 'none';
 }
 function updateGun(dt) {
-  recoil = Math.max(0, recoil - dt * 9); flash = Math.max(0, flash - dt * 18);
+  const kind = G?.w.kind, tool = kind === 'roller' || kind === 'bucket';
+  recoil = Math.max(0, recoil - dt * (kind === 'bucket' ? 3 : 9)); flash = Math.max(0, flash - dt * 18);
   adsK += ((ads ? 1 : 0) - adsK) * (1 - Math.exp(-dt * 14));
-  zoom = 1 + (ZOOM - 1) * adsK;
+  zoom = 1 + ((G?.w.zoom || 1) - 1) * adsK;
   const hw = Math.tan(25 * Math.PI / 180) * 0.75 * gunCam.aspect, r = gun.root;
   const rl = G?.down > 0 ? 1 : 0;   // やられている間は銃を下げる
   const sway = calm ? 0 : Math.sin(clock * 1.6) * 0.004;
   r.position.set(
-    THREE.MathUtils.lerp(Math.min(0.2, hw * 0.5), 0, adsK),
+    THREE.MathUtils.lerp(Math.min(0.2, hw * 0.5) * (tool ? 0.35 : 1), 0, adsK),
     THREE.MathUtils.lerp(-0.23, -gun.sightY, adsK) + sway * (1 - adsK) - rl * 0.13,
     -0.62 + recoil * 0.035);
   r.rotation.set(recoil * 0.03 * (1 - adsK * 0.8) - rl * 0.35, THREE.MathUtils.lerp(0.1, 0, adsK), rl * 0.5);
-  gun.fill.scale.z = Math.max(0.01, G ? G.ink : 1);
-  gun.flash.visible = flash > 0.05;
+  if (kind === 'bucket') { const s = Math.sin(recoil * Math.PI); r.rotation.x = -s * 0.9; r.position.z -= s * 0.12; r.position.y += s * 0.1; }
+  if (kind === 'roller' && firing && !rl) { r.rotation.x = -0.06; r.position.z -= 0.05; }
+  if (kind === 'auto') gun.barrels.rotation.z += dt * 26 * (G.power || 0);
+  gun.level(G ? G.ink : 1);
+  gun.flash.visible = flash > 0.05 && !tool;
   if (gun.flash.visible) { gun.flash.scale.setScalar(0.6 + flash * 0.7); gun.flash.rotation.z = clock * 40; }
 }
 
@@ -900,7 +1017,8 @@ function step(dt) {
   }
   updateEnemies(dt);
   if (mode !== 'play') return;
-  if (firing && !(G.down > 0) && G.cool <= 0) { if (G.ink >= 1 / SHOTS) shoot(); else { sfx.empty(); G.cool = 0.4; } }
+  fireStep(dt);
+  if (G.out.length) tell({ t: 'ink', l: G.out.splice(0) });
   if (mode === 'play' && G.vs !== 'duel' && G.time <= 0) G.vs ? finishVs() : G.kind === 'paint' ? finishPaint() : finish('時間切れ');
 }
 let last = performance.now();

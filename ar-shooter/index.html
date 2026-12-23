@@ -135,6 +135,8 @@ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}nav a{display:grid;
 #rack .m i{display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--hot) var(--v),rgb(128 140 136/.45) 0)}#rack .m span{flex:1}
 #skins{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;width:100%;margin-top:8px}
 #skins button{background:rgb(246 248 243/.1);border-radius:16px;padding:10px 4px;text-align:center}#skins i{display:block;width:46px;height:46px;border-radius:50% 50% 50% 14%;margin:0 auto 6px;transform:rotate(-45deg)}#skins :disabled i{opacity:.3}
+#suits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(46%,150px),1fr));gap:8px;width:100%;margin-top:8px}#suits button{background:rgb(246 248 243/.1);border-radius:16px;padding:6px 4px 10px;text-align:center}#suits img{width:100%;max-width:150px;aspect-ratio:1;display:block;margin:auto}#suits strong{font-size:16px}#suits small{display:inline;margin-left:6px}#suits :disabled img{filter:brightness(0);opacity:.5}
+#fit{justify-content:flex-end;align-items:center}#fNote:not(:empty){position:absolute;top:calc(var(--t) + 8px);background:rgb(23 33 31/.9);border-radius:12px;padding:10px 16px;margin:0;max-width:calc(100% - 28px)}#fBox{width:100%;max-width:440px;background:rgb(23 33 31/.86);border-radius:22px;padding:12px}#fRow{display:flex;align-items:center;gap:8px}#fRow strong{flex:1;text-align:center;font-size:22px}#fRow button{width:56px;height:52px;border-radius:14px;background:var(--paper);color:var(--ink);font-size:18px}.two{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}.two .go{font-size:15px}
 #tlist button{background:rgb(246 248 243/.1);border-radius:14px;padding:10px 14px;text-align:left}#tlist strong{font-size:17px}#tlist :disabled{color:#b9c2be}
 #recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px 16px;width:100%;margin-top:8px}#recs b{font-size:22px;font-weight:900}
 .close{position:sticky;bottom:0;box-shadow:0 30px 0 24px var(--ink)}
@@ -247,7 +249,14 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
   <h2>そうび</h2>
   <h3>ブキ</h3><div id="rack"></div>
   <h3>インクの色</h3><div id="skins"></div><p>ほかの人の色と似ているときは、別の色になります。</p>
+  <h3>衣装</h3><p style="width:100%;margin:0">「撃ち合い」で、相手のカメラに映るあなたの姿です。</p><div id="suits"></div>
+  <button id="fitB" class="go s" type="button">カメラで試着する</button>
   <button id="aBack" class="go p close" type="button">決定</button>
+</section>
+<section id="fit" class="panel" hidden>
+  <p id="fNote" role="status"></p>
+  <div id="fBox"><div id="fRow"><button id="fPrev" type="button" aria-label="前の衣装">◀</button><strong id="fName"></strong><button id="fNext" type="button" aria-label="次の衣装">▶</button></div>
+  <button id="fUse" class="go p" type="button"></button><div class="two"><button id="fFlip" class="go s" type="button">カメラを切りかえる</button><button id="fBack" class="go t" type="button">もどる</button></div></div>
 </section>
 <section id="mypage" class="panel" hidden role="dialog" aria-label="マイページ">
   <h2>マイページ</h2><p id="pLv" style="width:100%"></p>

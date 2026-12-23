@@ -2,7 +2,7 @@
 const KEY = 'inkroom.save';
 const old = k => { try { return Number(localStorage.getItem(k)) || 0; } catch { return 0; } };
 const fresh = () => ({
-  xp: 0, name: '', title: '', titles: [], skin: '', weapon: 'blaster', daily: '',
+  xp: 0, name: '', title: '', titles: [], skin: '', suit: 'ghost', weapon: 'blaster', daily: '',
   best: { paint: old('arshooter.paint'), stage: old('arshooter.best'), boss: 0, clean: 0 },
   n: { plays: 0, kills: 0, safe: 0, caught: 0, wins: 0, items: 0, boss: 0, coop: 0, praised: 0, hid: 0 },
 });

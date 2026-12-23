@@ -8,6 +8,7 @@ import { scene, field, gun, room, aim, look3, elOf, yawTo, polar, burst, ring, V
 import * as F from './fight.js';
 import { callMama, judge, dropMama } from './mama.js';
 import { updateSpecial, dropProp } from './special.js';
+import { Wearer, COSTUMES, snapView } from './costume.js';
 import { sfx } from './sound.js';
 
 // ---- 色 ------------------------------------------------------------
@@ -51,7 +52,7 @@ function fresh(kind) {
   show(null); S.mode = 'break';
   return S.G;
 }
-export function dropFoe(f) { if (f.model) { scene.remove(f.model.root); f.model.dispose(); f.model = null; } }
+export function dropFoe(f) { if (f.wear) { f.wear.drop(); f.wear = null; } if (f.model) { scene.remove(f.model.root); f.model.dispose(); f.model = null; } }
 const covers = (n, spread) => { for (let i = 0; i < n; i++) F.randomCover(i, spread); };
 function planMama(n) { const t = S.G.time; S.G.visits = Array.from({ length: n }, (_, i) => t * (1 - (i + 0.6) / n) + rand(-5, 5) + 6).filter(x => x > 8); }
 
@@ -88,7 +89,8 @@ export function startParty(c, ids) {
   else if (kind === 'duel') {
     recenter();                     // 向かい合ったこの向きを正面として、遮蔽物の場所を2人でそろえる
     room.visible = false;
-    F.finder.start(() => V);
+    F.finder.mirror = false; F.finder.start(() => ({ ...V, cap: snapView() }));
+    for (const f of G.foes.values()) f.wear = new Wearer(vs.players.get(f.pid)?.suit || 'ghost', S.inks[1]);
     if (me === 0) for (let i = 0; i < m.covers; i++) F.duelCover(i);
     say('相手のほうを向いて！', `先に${DUEL.wins}回たおせば勝ち`, 3200);
   } else { covers(m.covers, 1.4); G.wave = 0; if (me === 0) nextWave(); else say('協力プレイ', m.about, 3000); }
@@ -156,6 +158,7 @@ function spawnStep(dt) {
 }
 export function step(dt) {
   const G = S.G;
+  if (G.kind === 'duel') for (const f of G.foes.values()) f.wear?.update(dt, F.finder, f.down);
   if (S.mode === 'break') {
     if (G.net ? performance.now() >= G.startAt : (G.wait -= dt) <= 0) {
       if (G.cleared) { G.cleared = false; nextStage(); }
@@ -225,11 +228,12 @@ export function onSim(m) {          // 協力プレイ：部屋の主から届�
 
 // ---- 終わり --------------------------------------------------------
 export function endPlay() {
+  for (const f of S.G.foes.values()) if (f.wear) { f.wear.drop(); f.wear = null; }
   S.mode = 'over'; S.G.dive = false; F.setDive(false); F.setFiring(false); F.setAds(false); F.finder.stop(); hush(); dropMama(); F.dropItem(); dropProp();
   for (const id of ['bar', 'ranks']) $(id).hidden = true;
   $('over').classList.remove('see'); $('gain').replaceChildren();
 }
-const unlocks = (a, b) => [...Object.values(WEAPONS), ...Object.values(SKINS)].filter(x => x.level > a && x.level <= b).map(x => x.color ? `インク「${x.name}」` : `ブキ「${x.name}」`);
+const unlocks = (a, b) => [...Object.values(WEAPONS), ...Object.values(SKINS), ...Object.values(COSTUMES).map(x => ({ ...x, suit: true }))].filter(x => x.level > a && x.level <= b).map(x => x.suit ? `衣装「${x.name}」` : x.color ? `インク「${x.name}」` : `ブキ「${x.name}」`);
 export function reward(r) {
   const G = S.G;
   if (G.paid) return;

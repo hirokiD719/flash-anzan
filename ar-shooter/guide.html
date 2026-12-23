@@ -26,7 +26,7 @@ a{color:var(--sun)}a:focus-visible{outline:3px solid var(--sun);outline-offset:3
 article{background:var(--panel);border-radius:20px;overflow:hidden;padding-bottom:18px}article header{display:flex;align-items:center;background:var(--c);color:var(--ink);height:112px;padding-right:14px}article header img{height:112px;width:112px;margin:0 8px}article small{font-weight:800;font-size:14px;line-height:1.4;display:block}article>p{font-weight:800;margin:14px 18px 0}article ul{margin:8px 18px 0}
 .h{margin-top:32px}
 .mama{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;padding:0;list-style:none;margin-top:16px}.mama li{margin:0;background:var(--panel);border-radius:18px;padding:16px 18px}.mama b{display:block;font-size:19px;color:var(--sun)}
-.guns{list-style:none;padding:0;margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px 24px}.guns li{margin:0;display:flex;gap:14px;align-items:center}.guns img{width:84px;height:84px;flex:none;border-radius:14px;background:#4b5955}.guns b{font-size:18px}.guns small{margin-left:10px;color:var(--sun);font-weight:800}.guns p{margin:0;line-height:1.55}.guns .sp{font-size:14px;color:#cbd4d0;margin-top:2px}
+.guns{list-style:none;padding:0;margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px 24px}.guns li{margin:0;display:flex;gap:14px;align-items:center}.guns img{width:84px;height:84px;flex:none;border-radius:14px;background:#4b5955}.guns b{font-size:18px}.guns small{margin-left:10px;color:var(--sun);font-weight:800}.guns p{margin:0;line-height:1.55}.suits{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.suits li{background:#26322f;border-radius:16px;padding:8px 6px 12px;margin:0;text-align:center}.suits img{display:block;width:120px;max-width:100%;margin:auto}.suits small{display:block;color:#cbd4d0}.guns .sp{font-size:14px;color:#cbd4d0;margin-top:2px}
 dl{margin:16px 0 0;display:grid;gap:0}dt{font-weight:800;margin-top:14px}dd{margin:2px 0 0;max-width:38em}
 .safe{background:var(--paper);color:var(--ink);border-radius:20px;padding:18px 22px;margin-top:28px}.safe h2{margin:0;font-size:22px}
 @media(min-width:720px){.scr{grid-template-columns:330px 1fr;align-items:start;gap:36px}}
@@ -69,6 +69,11 @@ dl{margin:16px 0 0;display:grid;gap:0}dt{font-weight:800;margin-top:14px}dd{marg
 <p>どれも、家にある物を改造した道具です。「そうび」でえらべます。</p>
 <ul class="guns"><li><img src="guide/w-blaster.webp" alt=""><div><b>みずでっぽう</b><p>まよったらこれ。押している間、連射する。</p><p class="sp">必殺技　ホース全開：6秒間、インクが減らず太く連射</p></div></li><li><img src="guide/w-roller.webp" alt=""><div><b>カーペットローラー</b><p>押しながら向きを変えて、なぞる。広くぬるのが得意。</p><p class="sp">必殺技　ごろごろ大回転：巨大ローラーが部屋を半周</p></div></li><li><img src="guide/w-bucket.webp" alt=""><div><b>せんめんき</b><p>まとめてぶちまける。ねらいが少しずれても当たる。</p><p class="sp">必殺技　大波ざぶーん：左右に波が広がる</p></div></li><li><img src="guide/w-long.webp" alt=""><div><b>ものほしざお</b><p>押してため、離して撃つ。輪がいっぱいで最大の力。</p><p class="sp">必殺技　ものほしビーム：遮蔽物もつらぬいてなぎはらう</p></div></li><li><img src="guide/w-gatling.webp" alt=""><div><b>せんぷうき</b><p>少し回ってから超連射。弾はちらばる。</p><p class="sp">必殺技　インクたつまき：たつまきがぬり広げる</p></div></li><li><img src="guide/w-umbrella.webp" alt=""><div><b>かさ</b><small>レベル2から</small><p>「ひらく」で前からの弾を防ぐ。撃つと自動でとじる。防ぎすぎるとこわれ、5秒で直る。</p><p class="sp">必殺技　どしゃぶり：インクの大雨</p></div></li><li><img src="guide/w-shotgun.webp" alt=""><div><b>ケチャマヨ</b><small>レベル3から</small><p>一度に8発。近くをまとめてぬる。</p><p class="sp">必殺技　ケチャマヨ花火：ばくはつの連発</p></div></li><li><img src="guide/w-vacuum.webp" alt=""><div><b>そうじき</b><small>レベル4から</small><p>押して敵のインクと弾を吸い、離して発射。吸うほど強い。</p><p class="sp">必殺技　まるごと吸いこみ：敵もインクも吸って大ばくはつ</p></div></li><li><img src="guide/w-mortar.webp" alt=""><div><b>すいはんき</b><small>レベル6から</small><p>山なりに飛んで、着いた所で大ばくはつ。</p><p class="sp">必殺技　たきたて三連発：大ばくはつを3つ</p></div></li></ul>
 
+<h2 id="suit">衣装</h2>
+<p>「撃ち合い」では、相手のカメラに映るあなたが、えらんだ衣装に変身します。腕や足の動きにも合わせて動きます。「そうび」でえらべて、「カメラで試着する」で自分に重ねて見られます。</p>
+<ul class="suits"><li><img src="guide/s-ghost.webp" alt=""><b>インクおばけ</b></li><li><img src="guide/s-frog.webp" alt=""><b>かえる</b></li><li><img src="guide/s-robot.webp" alt=""><b>ロボット</b><small>レベル2から</small></li><li><img src="guide/s-cat.webp" alt=""><b>ねこ</b><small>レベル3から</small></li><li><img src="guide/s-kaiju.webp" alt=""><b>段ボール怪獣</b><small>レベル4から</small></li><li><img src="guide/s-snow.webp" alt=""><b>雪だるま</b><small>レベル5から</small></li><li><img src="guide/s-shrimp.webp" alt=""><b>エビフライ</b><small>レベル6から</small></li><li><img src="guide/s-mama.webp" alt=""><b>ママ</b><small>レベル7から</small></li></ul>
+<ul><li>当たった所にインクが付き、たおれると、つぶれて正体が見える。</li><li>全身がうつる明るい場所ほど、ぴったり合う。速く動くと、少し遅れてはみ出すことがある。</li><li>まだレベルが足りない衣装も、試着だけならできる。</li></ul>
+
 <h2 id="more">アイテムとごほうび</h2>
 <h3 class="h">アイテム</h3>
 <p>ぬりバトル、ぬり対決、スコア対決では、ときどきプレゼントの箱が出ます。撃つとすぐ使えます。</p>
@@ -84,7 +89,7 @@ dl{margin:16px 0 0;display:grid;gap:0}dt{font-weight:800;margin-top:14px}dd{marg
 <dt>向きがずれてきた</dt><dd>一時停止から「今の向きを正面にする」を押してください。</dd>
 <dt>撃ち合いの遮蔽物がずれる</dt><dd>始めに向かい合った向きに合わせて置かれます。始まるときは、相手のほうを向いてください。歩いても、画面の遮蔽物の見え方は変わりません。</dd>
 <dt>友だちとつながらない</dt><dd>全員が同じWi-Fiにつないで、もう一度ためしてください。それでもだめなら、全員がゲームを開き直してください。</dd>
-<dt>撃ち合いの準備が長い</dt><dd>最初の1回だけ、人を見つけるAI（約14MB）を読みこみます。Wi-Fiがおすすめです。</dd>
+<dt>撃ち合いの準備が長い</dt><dd>最初の1回だけ、人と体の動きを見分けるAI（約20MB）を読みこみます。Wi-Fiがおすすめです。</dd>
 <dt>アプリのように使いたい</dt><dd>ブラウザの共有ボタン（□に↑）から「ホーム画面に追加」をえらんでください。ひとり用は、電波がなくても遊べます。</dd>
 <dt>カメラの映像はどうなる？</dt><dd>スマホの中だけで使います。保存も送信もしません。</dd>
 <dt>記録が消えた</dt><dd>記録はスマホの中に保存しています。ブラウザのデータを消すと、記録も消えます。</dd></dl>

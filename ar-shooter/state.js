@@ -1,7 +1,7 @@
 // みんなで使う状態と小さな道具
 export const S = {
   G: null,             // 進行中のゲーム
-  mode: 'menu',        // menu | play | break | pause | judge | over
+  mode: 'menu',        // menu | play | break | pause | judge | over | fit(衣装の試着)
   back: 'play',        // 一時停止から戻る先
   ar: false,           // カメラ＋センサーで遊んでいるか
   vs: null,            // 友だちとの部屋
@@ -27,5 +27,5 @@ export function say(big, small = '', ms = 1600) {
   msgTimer = setTimeout(() => m.classList.remove('on'), ms);
 }
 export const hush = () => $('msg').classList.remove('on');
-const PANELS = ['menu', 'sheet', 'pause', 'over', 'lobby'];
+const PANELS = ['menu', 'sheet', 'pause', 'over', 'lobby', 'fit'];
 export function show(id) { for (const p of PANELS) $(p).hidden = p !== id; $('hud').hidden = !!id; }

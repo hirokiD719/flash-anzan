@@ -6,12 +6,14 @@ import { S, $, num, tell, say, show, live } from './state.js';
 import { field, enterAR, burst, ring } from './view.js';
 import * as F from './fight.js';
 import * as R from './rules.js';
+import { COSTUMES } from './costume.js';
 import { callMama } from './mama.js';
 import { goMenu } from './menu.js';
 import { sfx, unlockAudio } from './sound.js';
 
 const text = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').slice(0, n);
-const mine = () => ({ name: save.name || 'ななし', title: titleName(save.title), lv: levelOf().lv });
+const mine = () => ({ name: save.name || 'ななし', title: titleName(save.title), lv: levelOf().lv, suit: save.suit });
+const suitOf = s => typeof s === 'string' && Object.hasOwn(COSTUMES, s) ? s : 'ghost';
 export function lobby(note = '', bad = false) {
   const vs = S.vs;
   $('lRoom').hidden = !vs?.kind;
@@ -37,7 +39,7 @@ export function openRoom(kind, code) {     // kind があれば部屋を作る�
   vs.link.start();
 }
 function spread() {                        // 部屋の主が、全員のようすを配る
-  tell({ t: 'room', l: [...S.vs.players].map(([id, p]) => [id, p.name, p.title, p.lv, p.ready ? 1 : 0]) });
+  tell({ t: 'room', l: [...S.vs.players].map(([id, p]) => [id, p.name, p.title, p.lv, p.ready ? 1 : 0, p.suit]) });
   drawRoom();
 }
 function drawRoom() {
@@ -65,7 +67,7 @@ export async function ready(cam) {
   vs.load = true; drawRoom(); lobby('準備しています…');
   let err = cam ? await enterAR() : '';
   if (!err && vs.kind === 'duel') {
-    if (S.vs === vs) lobby('人を見つけるAIを読みこんでいます…（はじめは約14MB）');
+    if (S.vs === vs) lobby('人を見つけるAIを読みこんでいます…（はじめは約20MB）');
     try { await F.finder.load(); } catch { err = 'AIを読みこめませんでした。電波のよい所でもう一度ためしてください。'; }
   }
   if (S.vs !== vs) { if (cam && !S.vs && S.mode === 'menu') { const n = $('lnote').textContent, open = !$('lobby').hidden; goMenu(); if (open) lobby(n, true); } return; }
@@ -95,10 +97,10 @@ function onMsg(m, from) {
       if (host || !chief || !MODES[m.k]?.max) break;
       vs.kind = m.k; vs.me = num(m.id, 1, 3); tell({ t: 'me', ...mine() }, 0); lobby('つながりました！'); break;
     case 'full': S.vs = null; vs.link.close(); lobby('このへやには入れません。満員か、もう始まっています。', true); break;
-    case 'me': if (host && vs.players.has(from)) { Object.assign(vs.players.get(from), { name: text(m.name, 8) || 'ななし', title: text(m.title, 12), lv: Math.floor(num(m.lv, 1, 999)) }); spread(); lobby('友だちが入りました！'); } break;
+    case 'me': if (host && vs.players.has(from)) { Object.assign(vs.players.get(from), { name: text(m.name, 8) || 'ななし', title: text(m.title, 12), lv: Math.floor(num(m.lv, 1, 999)), suit: suitOf(m.suit) }); spread(); lobby('友だちが入りました！'); } break;
     case 'room':
       if (host || !chief || !Array.isArray(m.l)) break;
-      vs.players = new Map(m.l.slice(0, 4).map(a => [num(a[0], 0, 3), { name: text(a[1], 8), title: text(a[2], 12), lv: Math.floor(num(a[3], 1, 999)), ready: !!a[4] }]));
+      vs.players = new Map(m.l.slice(0, 4).map(a => [num(a[0], 0, 3), { name: text(a[1], 8), title: text(a[2], 12), lv: Math.floor(num(a[3], 1, 999)), ready: !!a[4], suit: suitOf(a[5]) }]));
       drawRoom(); if (S.mode === 'over' && vs.players.get(0)?.ready) $('gain').textContent = '部屋の主がもう一度やりたがっています'; break;
     case 'ready': if (host && vs.players.has(from)) { vs.players.get(from).ready = true; spread(); if (S.mode === 'over') { $('gain').textContent = `${vs.players.get(from).name}がもう一度やりたがっています`; begin(); } } break;
     case 'start': if (!host && chief && Array.isArray(m.l) && vs.kind) go(Math.floor(num(m.c, 0, PALETTES.length - 1)), m.l.slice(0, 4).map(x => num(x, 0, 3))); break;
@@ -117,7 +119,7 @@ function onMsg(m, from) {
       G.lastHit = from; F.takeHit(num(m.n, 1, MAX_HIT), from); tell({ t: 'life', v: G.life }); break;
     case 'life': if (f && !f.down) f.life = num(m.v, 0, 100); break;
     case 'down': if (f) foeDown(G, f, m); break;
-    case 'up': if (f) { f.down = f.dive = false; f.life = 100; } break;
+    case 'up': if (f) { f.down = f.dive = false; f.life = 100; f.wear?.suit.clean(); } break;
     case 'seen': if (G) G.seen = num(m.v, 0, 2); break;
     // 遮蔽物・アイテム・ママ
     case 'cov': if (G?.kind === 'duel' && chief && Object.hasOwn(COVERS, m.k)) { const old = G.covers.find(c => c.id === m.i); if (!old) F.addCover(num(m.i, 0, 9), m.k, num(m.x, -5, 5), num(m.z, -6, -0.8)); } break;

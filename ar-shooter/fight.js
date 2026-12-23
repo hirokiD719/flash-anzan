@@ -69,7 +69,7 @@ function explode(b) {
   burst(at, S.inks[0], bomb ? 40 : 18, bomb ? 6 : 4); ring(at, S.inks[0], bomb ? 3 : 1.8, 0.45); sfx.boom(bomb);
   for (const c of [...G.covers]) if (Math.abs(turn(c.yaw - yawTo(b.dir))) < size) hitCover(c, bomb ? 10 : b.dmg);
   if (G.kind === 'duel') {          // 爆発したとき画面に見えている人がいれば命中
-    if (bomb && finder.fresh().some(x => !hiddenBox(x))) sendHit(foe(), BOMB.person);
+    if (bomb && finder.fresh().some(x => !hiddenBox(x))) { for (let i = 0; i < 5; i++) foe()?.wear?.hit(S.inks[0], !i); sendHit(foe(), BOMB.person); }
     return;
   }
   const y = yawTo(b.dir), e = elOf(b.dir), keep = [G.bomb, G.sp];
@@ -438,7 +438,7 @@ export function eraseAt(y, e, r) {
 // 必殺技の当たり判定
 export const hitNear = (dir, reach, dmg, rival) => strike(targets().filter(o => o.p.angleTo(dir) < reach), dmg, rival);
 export const pierce = (dir, dmg, rival) => { for (const c of [...S.G.covers]) if (Math.abs(turn(c.yaw - yawTo(dir))) < c.half) hitCover(c, dmg); strike(targets().filter(o => o.p.angleTo(dir) < 0.09 + o.size / o.p.length()), dmg, rival); };
-export function hitVisible(n) { const ok = !foe()?.down && finder.fresh().some(x => !hiddenBox(x)); if (ok) sendHit(foe(), n); return ok; }
+export function hitVisible(n) { const ok = !foe()?.down && finder.fresh().some(x => !hiddenBox(x)); if (ok) { for (let i = 0; i < 4; i++) foe()?.wear?.hit(S.inks[0], !i); sendHit(foe(), n); } return ok; }
 function rollStep(w, held) {        // 向きを変えた分だけ、進む向きと直角の帯でぬる（モップならふく）
   look3();
   const G = S.G, y = yawTo(aim), e = elOf(aim), R = G.roll;
@@ -503,6 +503,7 @@ export function hitPerson(w, k = 1) {      // 撃ち合い：照準の先に人�
   if (!part) return;
   if (w.kind !== 'roller') G.hits++;
   burst(aim.clone().multiplyScalar(3), S.inks[0], part === 'head' ? 8 : 4, 2);
+  foe()?.wear?.hit(S.inks[0], part === 'head');
   sendHit(foe(), Math.max(1, Math.round(w[part] * k)));
 }
 

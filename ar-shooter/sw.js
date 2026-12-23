@@ -1,13 +1,13 @@
 // INKROOM のオフライン対応。
 // ファイルを変えたら VERSION を上げる（上げないとスマホに新しい版が届かない）。
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = 'inkroom-' + VERSION;
-const AI = 'inkroom-ai-1';          // 撃ち合い用AI（約14MB）。初めて使ったときに保存する。vendor/vision を変えたら番号を上げる
+const AI = 'inkroom-ai-1';          // 撃ち合い用AI（約20MB）。初めて使ったときに保存する。vendor/vision を変えたら番号を上げる
 const FILES = [
-  './', './guide.html', './guide/boss.webp', './guide/clean.webp', './guide/coop.webp', './guide/duel.webp', './guide/paint.webp', './guide/play.webp', './guide/race.webp', './guide/stage.webp', './guide/w-blaster.webp', './guide/w-bucket.webp', './guide/w-gatling.webp', './guide/w-long.webp', './guide/w-mortar.webp', './guide/w-roller.webp', './guide/w-shotgun.webp', './guide/w-umbrella.webp', './guide/w-vacuum.webp',
+  './', './guide.html', './guide/boss.webp', './guide/clean.webp', './guide/coop.webp', './guide/duel.webp', './guide/paint.webp', './guide/play.webp', './guide/race.webp', './guide/s-cat.webp', './guide/s-frog.webp', './guide/s-ghost.webp', './guide/s-kaiju.webp', './guide/s-mama.webp', './guide/s-robot.webp', './guide/s-shrimp.webp', './guide/s-snow.webp', './guide/stage.webp', './guide/w-blaster.webp', './guide/w-bucket.webp', './guide/w-gatling.webp', './guide/w-long.webp', './guide/w-mortar.webp', './guide/w-roller.webp', './guide/w-shotgun.webp', './guide/w-umbrella.webp', './guide/w-vacuum.webp',
   './manifest.webmanifest',
   './game.js', './config.js', './state.js', './view.js', './fight.js', './rules.js', './mama.js', './party.js', './menu.js', './progress.js',
-  './models.js', './tools.js', './special.js', './sound.js', './ink.js', './weapons.js', './net.js',
+  './models.js', './tools.js', './special.js', './costume.js', './sound.js', './ink.js', './weapons.js', './net.js',
   './detector.js', './detect-core.js', './detect-worker.js',
   './vendor/three.module.min.js', './vendor/three.core.min.js', './vendor/peerjs.min.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'

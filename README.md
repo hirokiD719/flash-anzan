@@ -16,9 +16,10 @@
 - `menu.js` モード選択・そうび・マイページ、`progress.js` レベル・称号・今日のおだい（localStorage に保存）
 - `party.js` 友だちとの部屋とやりとり、`net.js` 通信（PeerJS / WebRTC）
 - `guide.html` `guide/` 説明書（遊びの数字やブキを変えたら、ここも直す）
+- `costume.js` 着ぐるみ（体の動きに合わせて相手に重ねる衣装）
 - `special.js` 必殺技、`tools.js` ブキの3Dモデル
 - `models.js` 部屋・敵・ママなどの3Dモデル、`ink.js` インクの塗りと面積の集計、`sound.js` 効果音
-- `detector.js` `detect-worker.js` `detect-core.js` カメラに映った人の検出（MediaPipe、端末内で処理）
+- `detector.js` `detect-worker.js` `detect-core.js` カメラに映った人の検出と体の動きの読み取り（MediaPipe、端末内で処理）
 - `vendor/` three.js 0.180.0（MIT）、PeerJS 1.5.5（MIT）、MediaPipe Tasks Vision 0.10.21 と EfficientDet-Lite0（Apache-2.0）
 
 ホーム画面に追加でき、一人用はオフラインでも遊べます。`ar-shooter/` の中を変えたときは `ar-shooter/sw.js` の `VERSION` を上げ、ファイルを増やしたら `FILES` にも足してください。

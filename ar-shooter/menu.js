@@ -12,6 +12,7 @@ import { setInks, startSolo, dropFoe } from './rules.js';
 import { dropMama } from './mama.js';
 import { dropProp } from './special.js';
 import { endVs, openRoom } from './party.js';
+import { COSTUMES, makeCostume, standing, Wearer, snapView } from './costume.js';
 import { newCode, cleanCode } from './net.js';
 import { sfx, unlockAudio } from './sound.js';
 
@@ -66,7 +67,7 @@ function drawHub() {
 }
 // stay: 続けて別の画面（ロビーなど）を出すとき
 export function goMenu(stay) {
-  endVs(); clearThings(); dropMama(); dropProp();
+  endVs(); endFit(); clearThings(); dropMama(); dropProp();
   if (S.G) for (const f of S.G.foes.values()) dropFoe(f);
   S.G = null; S.mode = 'menu';
   leaveAR(); setAds(false); setFiring(false); setDive(false); finder.stop();
@@ -134,8 +135,46 @@ function drawArms() {
   }));
   label();
 }
+// 衣装：撃ち合いで、相手のカメラに映る自分の姿
+function suitPhoto(id) {
+  const c = makeCostume(id, '#ff7a1a'), g = new THREE.Group(), p = standing();
+  p[16].set(-0.42, 0.12, 0.1); p[14].set(-0.4, -0.14, 0.04); c.pose(p, 1, new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)); g.add(c.root); g.rotation.y = -0.3;
+  const url = photo(g, photoScene, [0, 0.12, 1], [0, -0.34, 0], 2.5, 240); c.dispose(); return url;
+}
+function drawSuits() {
+  $('suits').replaceChildren(...Object.entries(COSTUMES).map(([id, s]) => {
+    const b = make('button'), ok = open(s), img = make('img');
+    b.type = 'button'; b.dataset.id = id; b.disabled = !ok; b.setAttribute('aria-pressed', id === save.suit);
+    img.alt = ''; img.src = art['s-' + id] ||= suitPhoto(id);
+    b.append(img, make('strong', s.name), make('small', ok ? '' : `Lv.${s.level}`)); return b;
+  }));
+}
+// 試着：カメラにうつった人に衣装を重ねる。レベルが足りない衣装もためせる
+let fit = null, front = true;
+const nextSuit = d => { const k = Object.keys(COSTUMES), id = k[(k.indexOf(fit.id) + d + k.length) % k.length]; wearFit(id); };
+function wearFit(id) {
+  fit.w?.drop(); fit.id = id; fit.w = new Wearer(id, S.inks[0]); $('fName').textContent = COSTUMES[id].name;
+  const ok = open(COSTUMES[id]); $('fUse').disabled = !ok; $('fUse').textContent = ok ? 'これにする' : `レベル${COSTUMES[id].level}で使える`;
+}
+async function startFit() {
+  unlockAudio(); const me = fit = { id: save.suit, w: null }; S.mode = 'fit';
+  $('arms').hidden = true; show('fit'); $('fNote').textContent = 'カメラを準備しています…'; wearFit(save.suit);
+  let err = await enterAR(front);
+  if (fit === me && !err) { $('fNote').textContent = '動きを読み取るAIを読みこんでいます…（はじめは約20MB）'; try { await finder.load(); } catch { err = 'AIを読みこめませんでした。電波のよい所でもう一度ためしてください。'; } }
+  if (fit !== me) { if (S.mode === 'menu') leaveAR(); return; }
+  $('fNote').textContent = err || '少しはなれて、体をうつしてください';
+  if (!err) { finder.mirror = front; finder.start(() => ({ ...V, cap: snapView() })); }
+}
+export function updateFit(dt) { if (fit?.w && S.mode === 'fit') { fit.w.update(dt, finder, false); if (fit.w.suit.root.visible) $('fNote').textContent = ''; } }
+function endFit() { if (!fit) return; fit.w?.drop(); fit = null; finder.stop(); finder.mirror = false; leaveAR(); S.mode = 'menu'; }
+$('fitB').onclick = startFit;
+$('fPrev').onclick = () => { sfx.tap(); nextSuit(-1); }; $('fNext').onclick = () => { sfx.tap(); nextSuit(1); };
+$('fFlip').onclick = () => { front = !front; endFit(); startFit(); };
+$('fUse').onclick = () => { save.suit = fit.id; store(); sfx.ready(); goMenu(); openArms(); };
+$('fBack').onclick = () => { goMenu(); openArms(); };
+$('suits').onclick = e => { const b = e.target.closest('button'); if (b) { save.suit = b.dataset.id; store(); sfx.ready(); drawSuits(); } };
 const label = () => document.querySelectorAll('.arms').forEach(b => b.textContent = `ブキ：${WEAPONS[save.weapon].name}（変える）`);
-function openArms() { sfx.tap(); drawArms(); $('arms').hidden = false; $('arms').scrollTop = 0; }
+function openArms() { sfx.tap(); drawArms(); drawSuits(); $('fitB').hidden = S.mode !== 'menu' || !!S.vs || !PARTY; $('arms').hidden = false; $('arms').scrollTop = 0; }
 document.querySelectorAll('.arms,#navArms').forEach(b => b.onclick = openArms);
 $('rack').onclick = e => { const b = e.target.closest('button'); if (b) { save.weapon = b.dataset.id; store(); sfx.ready(); drawArms(); } };
 $('skins').onclick = e => { const b = e.target.closest('button'); if (b) { save.skin = b.dataset.id; store(); sfx.splat(); drawArms(); } };
@@ -175,5 +214,6 @@ export function initMenu() {
   $('navHow').hidden = !PARTY;            // 試遊ページには説明書を置いていない
   if (!Object.hasOwn(WEAPONS, save.weapon) || !open(WEAPONS[save.weapon])) save.weapon = 'blaster';
   if (!Object.hasOwn(SKINS, save.skin) || !open(SKINS[save.skin])) save.skin = '';
+  if (!Object.hasOwn(COSTUMES, save.suit) || !open(COSTUMES[save.suit])) save.suit = 'ghost';
   drawArt(); label(); goMenu();
 }

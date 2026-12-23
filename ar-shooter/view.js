@@ -77,7 +77,7 @@ export function applyZoom() {
   const half = Math.tan(LONG_FOV / 2 * Math.PI / 180) / Math.max(1, V.W / V.H);
   camera.fov = 2 * Math.atan(half / V.zoom) * 180 / Math.PI;
   camera.updateProjectionMatrix();
-  if (S.ar) $('cam').style.transform = `scale(${V.zoom})`;
+  if (S.ar) $('cam').style.transform = `scale(${S.mirror ? -V.zoom : V.zoom},${V.zoom})`;
 }
 // 画面上の点(0〜1)がどの向きにあたるか
 export function screenDir(x, y) {
@@ -93,20 +93,21 @@ export function stopCam() {
 }
 export const askLock = () => navigator.wakeLock?.request('screen').catch(() => {});
 // カメラとセンサーを使えるようにする。失敗したら理由の文を返す
-export async function enterAR() {
+// front: 自分をうつす側のカメラ（試着用）
+export async function enterAR(front) {
   if (S.ar) return '';
   try {
     // iPhoneではセンサーの許可を、タップ直後の最初に求める必要がある。
     // 結果にかかわらず登録し、実際に値が届いたらセンサー操作に切り替える
-    if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission)
+    if (!front && typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission)
       await DeviceOrientationEvent.requestPermission().catch(() => {});
     if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('', 'NotSupportedError');
     const v = $('cam');
-    v.srcObject = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    v.srcObject = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: front ? 'user' : 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
     v.hidden = false;
     await v.play().catch(() => {});
     S.ar = true; room.visible = false;
-    addEventListener('deviceorientation', onOrient);
+    S.mirror = !!front; if (!front) addEventListener('deviceorientation', onOrient);
     await new Promise(r => setTimeout(r, 500));
     askLock();
     return '';
@@ -118,7 +119,7 @@ export async function enterAR() {
   }
 }
 export function leaveAR() {
-  stopCam(); S.ar = false; room.visible = true;
+  stopCam(); S.ar = S.mirror = false; room.visible = true;
   removeEventListener('deviceorientation', onOrient);
   look.sensor = false; look.yaw = look.pitch = 0;
 }
@@ -162,7 +163,7 @@ export function updateFx(dt) {
 export function draw() {
   field.uni.time.value = S.clock;
   field.flush();
-  field.mesh.visible = S.G?.kind !== 'duel';
+  field.mesh.visible = S.G?.kind !== 'duel' && S.mode !== 'fit';
   renderer.clear(); renderer.render(backScene, camera);
   renderer.clearDepth(); renderer.render(scene, camera);
   renderer.clearDepth(); renderer.render(gunScene, gunCam);

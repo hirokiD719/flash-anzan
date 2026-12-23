@@ -7,7 +7,7 @@ import { step, splitBar, cleaned, teamOf, startSolo } from './rules.js';
 import { updateMama, mamaDir } from './mama.js';
 import { startSpecial } from './special.js';
 import { COOP, SPECIALS } from './config.js';
-import { goMenu, initMenu, updateDemo, invited } from './menu.js';
+import { goMenu, initMenu, updateDemo, updateFit, invited } from './menu.js';
 import { ready, setReady, share, begin } from './party.js';
 import { cleanCode } from './net.js';
 import { sfx, unlockAudio, setMuted } from './sound.js';
@@ -114,7 +114,7 @@ function updateHud() {
   $('foe').hidden = bar === null;
   if (bar !== null) $('foe').firstElementChild.style.transform = `scaleX(${Math.max(0, bar)})`;
   const sees = S.mode === 'play' && duel ? finder.fresh() : [];
-  drawBoxes(sees.filter(x => !hiddenBox(x)));
+  drawBoxes(foes[0]?.down ? [] : sees.filter(x => !hiddenBox(x)));
   // ママ・アイテム・かくれているかの知らせ
   const m = G.mama?.state, buff = G.buff.mega > 0 ? `ビッグインク ${Math.ceil(G.buff.mega)}` : G.buff.tank > 0 ? `使いほうだい ${Math.ceil(G.buff.tank)}` : '';
   const guard = !G.w.guard ? '' : G.broke > 0 ? `かさ修理中 ${Math.ceil(G.broke)}` : S.ads ? `かさ ${Math.ceil(G.guard)}` : '';
@@ -181,7 +181,7 @@ function frame(now) {
     S.clock += dt;
     if (live()) step(dt);
     if (S.G && (S.mode === 'play' || S.mode === 'judge')) updateMama(dt);
-    updateFx(dt); updateBlobs(dt); updateDemo(dt); updateGun(dt); applyZoom();
+    updateFx(dt); updateBlobs(dt); updateDemo(dt); updateFit(dt); updateGun(dt); applyZoom();
   }
   const G = S.G;
   if (G && S.mode !== 'over') updateHud();

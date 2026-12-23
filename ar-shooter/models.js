@@ -80,6 +80,11 @@ export function makeBlaster() {
   for (let i = 0; i < 6; i++) { const t = tube(0.0135, 0.34, i % 2 ? white : ink, 0, -0.4, 14), a = i * Math.PI / 3; t.position.x = Math.cos(a) * 0.036; t.position.y = Math.sin(a) * 0.036; barrels.add(t); }
   barrels.add(tube(0.056, 0.03, hot, 0, -0.3), tube(0.056, 0.03, hot, 0, -0.52)); barrels.position.y = 0.002;
   ga.add(barrels, tube(0.062, 0.09, ink, 0.002, -0.2), box(0.1, 0.09, 0.12, hot, 0.075, -0.01, -0.02));
+  const sg = group('shotgun');                       // 太い2本の銃身
+  sg.add(side([[0.18, -0.04], [0.18, 0.036], [0.34, 0.03], [0.34, -0.036]], 0.09, hot));
+  for (const x of [-0.026, 0.026]) { const a = tube(0.025, 0.3, white, 0.004, -0.43), b = tube(0.032, 0.05, ink, 0.004, -0.57); a.position.x = b.position.x = x; sg.add(a, b); }
+  const mo = group('mortar');                        // 大きな筒
+  mo.add(tube(0.062, 0.3, white, 0, -0.36, 32), tube(0.07, 0.04, hot, 0, -0.24, 32), tube(0.074, 0.05, hot, 0, -0.51, 32), tube(0.054, 0.02, ink, 0, -0.53, 32), box(0.02, 0.05, 0.05, ink, 0, 0.085, -0.5));
   const ro = group('roller'), drum = new THREE.Group();
   const roll = cyl(0.085, 0.085, 0.4, hot, 0, 0, 0, 32); roll.rotation.z = Math.PI / 2; drum.add(roll);
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; drum.add(box(0.4, 0.012, 0.02, hot, 0, Math.cos(a) * 0.086, Math.sin(a) * 0.086)); }
@@ -106,7 +111,7 @@ export function makeBlaster() {
   const dot = mesh(new THREE.CircleGeometry(0.0022, 16), new THREE.MeshBasicMaterial({ color: 0xff2a10, depthTest: false }), 0, sightY, -0.06);
   const halo = mesh(new THREE.RingGeometry(0.013, 0.0145, 40), dot.material, 0, sightY, -0.06);
   base.add(dot, halo, box(0.03, 0.022, 0.05, ink, 0, 0.074, -0.06));
-  bl.add(ringM); ga.add(ringM.clone());
+  bl.add(ringM); for (const x of [ga, sg, mo]) x.add(ringM.clone());
   // 手と腕
   const hands = group('hands');
   const cap = (r, l, mat, a, b) => { const m = mesh(new THREE.CapsuleGeometry(r, l, 6, 14), mat, ...a); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...b).normalize()); return m; };
@@ -119,7 +124,7 @@ export function makeBlaster() {
   flash.add(new THREE.Mesh(new THREE.ShapeGeometry(star), fm));
   flash.position.set(0, 0.004, -0.6);
   root.add(flash);
-  const tip = { blaster: -0.6, long: -1.02, gatling: -0.6 };
+  const tip = { blaster: -0.6, long: -1.02, gatling: -0.6, shotgun: -0.62, mortar: -0.56 };
   return {
     root, flash, sightY, hands, drum, barrels,
     use(id) {
@@ -139,6 +144,7 @@ const G = {
   body: new THREE.SphereGeometry(0.5, 24, 16), belt: new THREE.TorusGeometry(0.47, 0.06, 8, 32), socket: new THREE.SphereGeometry(0.25, 20, 14), eye: new THREE.SphereGeometry(0.15, 16, 12),
   arm: new THREE.BoxGeometry(0.62, 0.07, 0.1), hub: new THREE.CylinderGeometry(0.08, 0.1, 0.2, 12), disc: new THREE.CircleGeometry(0.33, 24), blade: new THREE.BoxGeometry(0.62, 0.015, 0.05), guard: new THREE.TorusGeometry(0.35, 0.025, 6, 28), gun: new THREE.CylinderGeometry(0.06, 0.08, 0.4, 12),
 };
+const spike = new THREE.ConeGeometry(0.09, 0.34, 10), browG = new THREE.BoxGeometry(0.34, 0.09, 0.1);
 // lookAt で正面（+Z）がプレイヤーを向く。size は当たり判定の半径
 export function makeDrone(kind, size, color) {
   const root = new THREE.Group(), g = new THREE.Group();
@@ -158,6 +164,10 @@ export function makeDrone(kind, size, color) {
     g.add(arm, disc, guard, bl, mesh(G.hub, inkM, x * 0.85, 0.17, z * 0.85));
   }
   if (kind !== 'scout') for (const x of kind === 'heavy' ? [-0.42, -0.2, 0.2, 0.42] : [-0.3, 0.3]) { const c = mesh(G.gun, inkM, x, -0.32, 0.25); c.rotation.x = Math.PI / 2; g.add(c); }
+  if (kind === 'core') {                             // ボス：角と怒ったまゆ
+    for (const [x, r] of [[-0.3, 0.5], [0, 0], [0.3, -0.5]]) { const s = mesh(spike, inkM, x, 0.42, 0.05); s.rotation.z = r; g.add(s); }
+    for (const x of [-1, 1]) { const b = mesh(browG, inkM, x * 0.17, 0.2, 0.52); b.rotation.z = x * 0.5; g.add(b); }
+  }
   const calmEye = new THREE.Color(0x7ff3ff), hotEye = new THREE.Color(0xff2a10);
   return {
     root, color,
@@ -167,5 +177,80 @@ export function makeDrone(kind, size, color) {
       eyeM.color.copy(calmEye).lerp(hotEye, charge > 0.65 ? 1 : 0);
     },
     dispose() { bodyM.dispose(); eyeM.dispose(); },
+  };
+}
+
+// 遮蔽物。原点は上の面の高さ。大きさは config.js の COVERS と合わせる
+export function makeCover(type, w, h) {
+  const g = new THREE.Group(), mats = [], m = c => { const x = lam(c); mats.push(x); return x; };
+  if (type === 'box') {                              // つみ重ねた段ボール
+    const a = m(0xc99a5f), b = m(0xb98849), tape = m(0xf0dcae), hh = h / 2;
+    for (let i = 0; i < 2; i++) {
+      const s = new THREE.Group(), d = 0.6;
+      s.add(box(w * (i ? 1 : 0.94), hh * 0.97, d, i ? b : a, 0, 0, 0), box(w * 0.14, hh * 0.98, d + 0.01, tape, 0, 0, 0), box(w * 0.22, 0.09, d + 0.02, inkM, w * 0.27, -hh * 0.25, 0));
+      s.position.y = -hh * (i + 0.5); s.rotation.y = i ? -0.06 : 0.1; g.add(s);
+    }
+  } else if (type === 'shelf') {                     // 本だな
+    const wd = m(0x9a5f38), back = m(0x7c4a2b), cols = [0xd9482b, 0x1f6f6b, 0xe8a21c, 0xf6f2e8].map(m), n = 4;
+    g.add(box(w, h, 0.08, back, 0, -h / 2, -0.16));
+    for (const x of [-1, 1]) g.add(box(0.06, h, 0.4, wd, x * (w / 2 - 0.03), -h / 2, 0));
+    for (let i = 0; i <= n; i++) g.add(box(w, 0.06, 0.4, wd, 0, -h * i / n - (i ? 0 : 0.03), 0));
+    for (let i = 0; i < n; i++) for (let b = 0; b < 7; b++) if ((b * 3 + i * 5) % 7) { const bh = h / n * (0.6 + (b * 5 + i) % 3 * 0.1); g.add(box(0.1, bh, 0.26, cols[(b + i * 2) % 4], (b - 3) * 0.125 * w, -h * (i + 1) / n + 0.03 + bh / 2, 0)); }
+  } else {                                           // ドラム缶
+    const a = m(0x1f8f8a), b = m(0xf6f2e8);
+    g.add(cyl(w / 2, w / 2, h, a, 0, -h / 2, 0, 28), cyl(w / 2 + 0.005, w / 2 + 0.005, h * 0.2, b, 0, -h * 0.5, 0, 28));
+    for (const y of [0.01, 0.33, 0.67, 0.99]) { const r = mesh(new THREE.TorusGeometry(w / 2, 0.022, 8, 32), inkM, 0, -h * y, 0); r.rotation.x = Math.PI / 2; g.add(r); }
+  }
+  return { root: g, tick(f) { for (const x of mats) x.emissive.setScalar(f * 0.45); }, dispose() { g.traverse(o => { if (o.isMesh && o.geometry.parameters) o.geometry.dispose(); }); mats.forEach(x => x.dispose()); } };
+}
+
+// アイテムの箱
+export function makeItem() {
+  const g = new THREE.Group(), a = lam(0xffd400), b = lam(0xff5fa8);
+  g.add(box(0.44, 0.44, 0.44, a), box(0.46, 0.46, 0.1, b), box(0.1, 0.46, 0.46, b));
+  for (const x of [-1, 1]) { const t = mesh(new THREE.TorusGeometry(0.1, 0.035, 8, 18), b, x * 0.1, 0.3, 0); t.rotation.z = x * 0.5; g.add(t); }
+  return g;
+}
+
+// ママ。原点は床。ドアが開いて出てくる
+export function makeMama() {
+  const root = new THREE.Group(), skin = lam(0xf5c7a0), hair = lam(0x4a2a1c), dress = lam(0xd9486e), apron = lam(0xfbf7ee), wood = lam(0xa9683c), white = lam(0xf6f2e8), dark = new THREE.MeshBasicMaterial({ color: 0x2a1f1c }), eyeW = new THREE.MeshBasicMaterial({ color: 0xffffff }), black = new THREE.MeshBasicMaterial({ color: 0x17211f }), red = lam(0xc22f3a), cheek = new THREE.MeshBasicMaterial({ color: 0xf08a80 });
+  root.add(box(1.24, 2.16, 0.04, dark, 0, 1.08, -0.5), box(0.12, 2.22, 0.16, white, -0.66, 1.11, 0), box(0.12, 2.22, 0.16, white, 0.66, 1.11, 0), box(1.44, 0.14, 0.16, white, 0, 2.2, 0));
+  const door = new THREE.Group(); door.position.set(-0.6, 0, 0.02);
+  door.add(box(1.2, 2.12, 0.07, wood, 0.6, 1.07, 0), box(0.86, 0.72, 0.09, lam(0xc07f4e), 0.6, 1.6, 0), box(0.86, 0.86, 0.09, lam(0xc07f4e), 0.6, 0.62, 0), mesh(new THREE.SphereGeometry(0.055, 14, 10), lam(0xffd400), 1.08, 1.05, 0.08));
+  root.add(door);
+  const mama = new THREE.Group(), head = new THREE.Group(), ball = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = mesh(new THREE.SphereGeometry(r, 24, 18), m, x, y, z); o.scale.set(sx, sy, sz); return o; };
+  mama.add(cyl(0.2, 0.44, 0.95, dress, 0, 0.62, 0, 28), ball(0.27, dress, 0, 1.12, 0, 1, 0.95, 0.8), box(0.42, 0.72, 0.05, apron, 0, 0.72, 0.31), box(0.34, 0.3, 0.05, apron, 0, 1.14, 0.2));
+  mama.children[2].rotation.x = -0.22;
+  for (const x of [-0.13, 0.13]) mama.add(cyl(0.06, 0.06, 0.2, skin, x, 0.1, 0), ball(0.1, red, x, 0.04, 0.05, 1, 0.6, 1.5));
+  head.add(ball(0.3, skin, 0, 0, 0, 1, 1.02, 0.95), ball(0.325, hair, 0, 0.07, -0.06, 1, 1, 0.95), ball(0.17, hair, 0, 0.4, -0.05), ball(0.05, cheek, -0.18, -0.08, 0.215, 1, 0.7, 0.5), ball(0.05, cheek, 0.18, -0.08, 0.215, 1, 0.7, 0.5), ball(0.04, skin, 0, -0.03, 0.3));
+  const eyes = [], brows = [];
+  for (const x of [-0.11, 0.11]) {
+    head.add(ball(0.075, eyeW, x, 0.045, 0.235, 1, 1.1, 0.6));
+    const e = ball(0.036, black, x, 0.04, 0.275, 1, 1, 0.6); e.userData.x = x; eyes.push(e); head.add(e);
+    const b = box(0.15, 0.036, 0.04, black, x, 0.16, 0.285); b.userData.s = Math.sign(x); brows.push(b); head.add(b);
+  }
+  const frown = mesh(new THREE.TorusGeometry(0.075, 0.017, 8, 20, Math.PI), black, 0, -0.18, 0.265);
+  const shout = ball(0.09, lam(0x7a1520), 0, -0.155, 0.235, 1, 1.05, 0.5); shout.visible = false;
+  head.add(frown, shout); head.position.y = 1.56; mama.add(head);
+  const arm = x => { const a = new THREE.Group(); a.add(cyl(0.065, 0.055, 0.5, dress, 0, -0.24, 0, 14), ball(0.075, skin, 0, -0.53, 0)); a.position.set(x * 0.27, 1.26, 0.02); mama.add(a); return a; };
+  const left = arm(-1), right = arm(1);
+  const ladle = new THREE.Group(); ladle.add(cyl(0.016, 0.016, 0.42, lam(0xbfc7c9), 0, -0.7, 0.05, 10), ball(0.075, lam(0xbfc7c9), 0, -0.93, 0.05, 1, 0.7, 1)); right.add(ladle);
+  root.add(mama);
+  return {
+    root,
+    // open: 0〜1 ドアと登場  angry: 0〜1  mood: 'look' | 'shout' | 'smile'
+    pose(open, angry, mood, t) {
+      door.rotation.y = -open * 1.9;
+      mama.position.set(0, 0, -0.42 + open * 0.75); mama.visible = open > 0.02;
+      head.rotation.y = mood === 'look' ? Math.sin(t * 2.6) * 0.5 : 0;
+      for (const e of eyes) e.position.x = e.userData.x + (mood === 'look' ? Math.sin(t * 2.6) * 0.03 : 0);
+      for (const b of brows) { b.rotation.z = b.userData.s * (mood === 'smile' ? -0.25 : 0.15 + angry * 0.4); b.position.y = mood === 'smile' ? 0.19 : 0.17 - angry * 0.02; }
+      shout.visible = mood === 'shout'; frown.visible = !shout.visible;
+      frown.rotation.z = mood === 'smile' ? Math.PI : 0; frown.position.y = mood === 'smile' ? -0.13 : -0.18;
+      left.rotation.z = mood === 'smile' ? -0.3 : -0.55; left.rotation.x = -0.2;
+      right.rotation.x = mood === 'shout' ? -2.3 + Math.sin(t * 18) * 0.35 : -0.9; right.rotation.z = 0.25;
+      if (mood === 'shout') mama.position.y = Math.abs(Math.sin(t * 12)) * 0.05;
+    },
   };
 }

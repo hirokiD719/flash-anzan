@@ -10,17 +10,17 @@
 
 スマホのカメラに映る部屋にドローンが現れるARシューティング。ビルド不要で、`ar-shooter/index.html` をHTTPSで開くと遊べます（カメラと向きのセンサーはHTTPSでのみ動きます）。
 
-- `game.js` 進行・操作・当たり判定（先頭に難しさの調整値）
-- `models.js` 部屋・ブラスター・ドローンの3Dモデル
-- `sound.js` 効果音
-- `weapons.js` ブキの性能表
-- `ink.js` インクの塗りと面積の集計
-- `net.js` 対戦の通信（PeerJS / WebRTC）
+- `config.js` 遊びの調整値（モード・敵・遮蔽物・アイテム）、`weapons.js` ブキの性能表
+- `game.js` 入口（入力・画面表示・毎フレームの流れ）、`state.js` 共通の状態、`view.js` 描画とカメラと向き
+- `fight.js` 撃つ・ぬる・敵・遮蔽物・アイテム、`rules.js` モードごとの進み方と結果、`mama.js` ママの見回り
+- `menu.js` モード選択・そうび・マイページ、`progress.js` レベル・称号・今日のおだい（localStorage に保存）
+- `party.js` 友だちとの部屋とやりとり、`net.js` 通信（PeerJS / WebRTC）
+- `models.js` 3Dモデル、`ink.js` インクの塗りと面積の集計、`sound.js` 効果音
 - `detector.js` `detect-worker.js` `detect-core.js` カメラに映った人の検出（MediaPipe、端末内で処理）
 - `vendor/` three.js 0.180.0（MIT）、PeerJS 1.5.5（MIT）、MediaPipe Tasks Vision 0.10.21 と EfficientDet-Lite0（Apache-2.0）
 
-ホーム画面に追加でき、一人用はオフラインでも遊べます。`ar-shooter/` の中を変えたときは `ar-shooter/sw.js` の `VERSION` を上げてください。
+ホーム画面に追加でき、一人用はオフラインでも遊べます。`ar-shooter/` の中を変えたときは `ar-shooter/sw.js` の `VERSION` を上げ、ファイルを増やしたら `FILES` にも足してください。
 
-対戦は1対1。引き合わせに PeerJS の無料公開サーバー（0.peerjs.com）を使い、その後は端末どうしで直接通信する。カメラの映像は送らない。
+対戦・協力は最大4人（撃ち合いだけは2人）。部屋を作った人の端末が中心になる。引き合わせに PeerJS の無料公開サーバー（0.peerjs.com）を使い、その後は端末どうしで直接通信する。カメラの映像は送らない。
 
 PCでは、ドラッグか矢印キーで向き、スペースで発射、Fでねらう、Bでボム。

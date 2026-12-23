@@ -1,11 +1,12 @@
 // INKROOM のオフライン対応。
 // ファイルを変えたら VERSION を上げる（上げないとスマホに新しい版が届かない）。
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'inkroom-' + VERSION;
 const AI = 'inkroom-ai-1';          // 撃ち合い用AI（約14MB）。初めて使ったときに保存する。vendor/vision を変えたら番号を上げる
 const FILES = [
   './', './manifest.webmanifest',
-  './game.js', './models.js', './sound.js', './ink.js', './weapons.js', './net.js',
+  './game.js', './config.js', './state.js', './view.js', './fight.js', './rules.js', './mama.js', './party.js', './menu.js', './progress.js',
+  './models.js', './sound.js', './ink.js', './weapons.js', './net.js',
   './detector.js', './detect-core.js', './detect-worker.js',
   './vendor/three.module.min.js', './vendor/three.core.min.js', './vendor/peerjs.min.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'

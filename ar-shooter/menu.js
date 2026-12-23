@@ -1,0 +1,176 @@
+// モード選択・そうび・マイページ
+import * as THREE from './vendor/three.module.min.js';
+import { WEAPONS, METERS } from './weapons.js';
+import { MODES, KINDS } from './config.js';
+import { save, store, levelOf, SKINS, TITLES, today, titleName } from './progress.js';
+import { S, $, show, calm } from './state.js';
+import { scene, photoScene, gunScene, gun, field, photo, enterAR, leaveAR, V } from './view.js';
+import { makeDrone, makeCover, makeItem, makeMama } from './models.js';
+import { blobPath } from './ink.js';
+import { finder, setAds, setFiring, clearThings } from './fight.js';
+import { setInks, startSolo, dropFoe } from './rules.js';
+import { dropMama } from './mama.js';
+import { endVs, openRoom } from './party.js';
+import { newCode, cleanCode } from './net.js';
+import { sfx, unlockAudio } from './sound.js';
+
+const lv = () => levelOf().lv, open = x => (x.level || 1) <= lv();
+const PARTY = !window.claude;           // claude.ai の試遊ページでは通信できない
+const make = (tag, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+
+// ---- モードの絵（3Dモデルを写す） ------------------------------------
+const art = {};
+function weaponPhoto(id, px = 208) {
+  const a = 0.4, mid = { long: -0.3, roller: -0.28, bucket: -0.36, shotgun: -0.2, mortar: -0.18 }[id] ?? -0.08;
+  const k = { bucket: 2.6, roller: 1.25, long: 0.86 }[id] || 1.15, r = gun.root, keep = [r.position.clone(), r.rotation.clone(), r.visible];
+  r.position.set(0, 0, 0); r.rotation.set(0, 0, 0); r.visible = true;
+  gun.use(id); gun.level(0.8); gun.hands.visible = gun.flash.visible = false;
+  const url = photo(null, gunScene, [-3 * Math.cos(a), id === 'bucket' ? 1.6 : 1, -3 * Math.sin(a)], [0, 0, mid], 1.24 / k, px);
+  r.position.copy(keep[0]); r.rotation.copy(keep[1]); r.visible = keep[2];
+  gun.use(save.weapon);
+  return url;
+}
+function drawArt() {
+  const D = (kind, color, x, y, z, ry = 0) => { const m = makeDrone(kind, KINDS[kind].size, color); m.root.position.set(x, y, z); m.root.rotation.set(0.15, ry, 0.08); if (kind === 'core') m.tick(0, 0, 1); return m.root; };
+  const at = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; return o; };
+  const set = (id, span, parts, from = [0, 0.12, 1], mid = [0, 0, 0]) => { const g = new THREE.Group(); g.add(...parts); art[id] = photo(g, photoScene, from, mid, span); };
+  set('stage', 1.9, [D('gunner', '#ffd21a', -0.12, 0.12, 0.3, 0.35), D('scout', '#ff5fa8', 0.55, -0.42, 0, -0.4), D('scout', '#b6ec1b', -0.6, -0.5, 0, 0.3)]);
+  set('boss', 3.1, [D('core', '#ff5fa8', 0, 0.02, 0, 0.12), D('pod', '#ffd21a', -1.05, 0.95, -0.3, 0.3), D('pod', '#ffd21a', 1.1, -0.85, 0.3, -0.3)]);
+  set('race', 2.1, [D('heavy', '#ff5fa8', 0.05, 0.2, 0, -0.35), D('scout', '#4d8dff', -0.6, -0.65, 0.6, 0.4)]);
+  set('duel', 1.75, [at(makeCover('box', 0.95, 1.2).root, -0.32, 0.45, 0, 0.35), at(makeCover('drum', 0.62, 0.95).root, 0.5, 0.2, 0.2)], [0.1, 0.35, 1]);
+  set('coop', 2.3, [at(makeItem(), 0, 0.45, 0.4, 0.6), at(makeCover('shelf', 1, 1.3).root, 0, 0.12, 0, 0.2), D('scout', '#ff5fa8', -0.8, 0.4, 0.2, 0.5), D('scout', '#4d8dff', 0.82, 0.5, 0.2, -0.5)], [0, 0.25, 1]);
+  const mama = makeMama(); mama.pose(1, 1, 'shout', 0.1); mama.root.children.slice(0, 5).forEach(o => o.visible = false); mama.root.rotation.y = -0.25;
+  set('clean', 1.7, [mama.root], [0, 0.05, 1], [0, 1.3, 0]);
+  gun.paint('#ff5fa8'); art.paint = weaponPhoto('blaster', 300); gun.paint(S.inks[0]);
+}
+function tile(id) {
+  const m = MODES[id], b = make('button', '', 'tile'), [svg, p] = ['svg', 'path'].map(t => document.createElementNS('http://www.w3.org/2000/svg', t));
+  b.type = 'button'; b.dataset.mode = id; b.style.setProperty('--c', m.color);
+  svg.setAttribute('viewBox', '0 0 100 100'); p.setAttribute('d', blobPath()); svg.append(p);
+  const img = make('img'); img.alt = ''; img.src = art[id];
+  const s = make('span'); s.append(make('strong', tab === 'party' ? m.party || m.name : m.name), make('small', { paint: tab === 'party' ? '2〜4人' : '90秒', stage: 'ステージ制', boss: `Lv.${save.best.boss + 1}`, clean: '60秒', duel: '2人・カメラ', race: '2〜4人', coop: '2〜4人' }[id]));
+  b.append(svg, img, s);
+  return b;
+}
+let tab = 'solo';
+function drawHub() {
+  const l = levelOf(), d = today();
+  $('lvN').textContent = l.lv; $('lvBar').style.width = l.now / l.next * 100 + '%';
+  $('meN').textContent = save.name || 'ななし'; $('meT').textContent = titleName(save.title) || '称号なし';
+  $('daily').classList.toggle('done', d.done); $('dailyT').textContent = d.text; $('dailyX').textContent = d.done ? '達成！' : '+100';
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.tab === tab);
+  $('tiles').replaceChildren(...Object.keys(MODES).filter(k => tab === 'solo' ? MODES[k].solo : MODES[k].max).map(tile));
+  $('joinF').hidden = tab !== 'party'; $('menu').classList.toggle('pt', tab === 'party');
+}
+// stay: 続けて別の画面（ロビーなど）を出すとき
+export function goMenu(stay) {
+  endVs(); clearThings(); dropMama();
+  if (S.G) for (const f of S.G.foes.values()) dropFoe(f);
+  S.G = null; S.mode = 'menu';
+  leaveAR(); setAds(false); setFiring(false); finder.stop();
+  setInks(['#ff7a1a', '#4d8dff', '#b6ec1b', '#ff5fa8']); field.clear(); $('ink').replaceChildren(); gun.use(save.weapon);
+  for (const [x, y, r, t] of [[0.9, 0.35, 0.5, 0], [0.45, -0.05, 0.36, 2], [0.12, 0.42, 0.26, 0], [-0.75, 0.3, 0.5, 1], [-0.35, 0.02, 0.3, 1], [-0.1, -0.3, 0.34, 3], [-0.55, -0.4, 0.4, 3], [0.5, -0.45, 0.42, 0], [-0.12, 0.2, 0.17, 1]]) field.splat(x, y, r, t);
+  if (stay === true) return;
+  drawHub(); show($('title').hidden ? 'menu' : 'title');
+}
+
+// ---- 始める前の画面 --------------------------------------------------
+let chosen = 'paint';
+function openSheet(id) {
+  chosen = id;
+  const m = MODES[id], party = tab === 'party', best = !party && save.best[id];
+  $('sheet').style.setProperty('--c', m.color);
+  $('sArt').src = art[id]; $('sName').textContent = party ? m.party || m.name : m.name; $('sAbout').textContent = m.about;
+  $('sBest').textContent = best ? { paint: `自己ベスト ${best}%`, stage: `自己ベスト ${best.toLocaleString()}点`, boss: `Lv.${best}までクリア`, clean: `自己ベスト ${best}%` }[id] : '';
+  $('goAR').hidden = $('goRoom').hidden = $('sNote').hidden = party; $('mkRoom').hidden = !party;
+  $('sArms').hidden = id === 'clean'; $('note').textContent = '';
+  show('sheet');
+}
+async function startAR() {
+  unlockAudio();
+  $('note').textContent = '';
+  const b = $('goAR'), old = b.textContent;
+  b.disabled = true; b.textContent = 'カメラを準備しています…';
+  const err = await enterAR();
+  b.disabled = false; b.textContent = old;
+  if (S.mode !== 'menu' || $('sheet').hidden) return leaveAR();
+  if (err) $('note').textContent = err + '「カメラなしで遊ぶ」は今すぐ遊べます。';
+  else startSolo(chosen);
+}
+$('goAR').onclick = startAR;
+$('goRoom').onclick = () => { unlockAudio(); startSolo(chosen); };
+$('mkRoom').onclick = () => { unlockAudio(); openRoom(chosen, newCode()); };
+$('sBack').onclick = () => { sfx.tap(); show('menu'); };
+$('tiles').onclick = e => { const b = e.target.closest('button'); if (b) { unlockAudio(); sfx.tap(); openSheet(b.dataset.mode); } };
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { unlockAudio(); sfx.tap(); tab = b.dataset.tab; $('note2').textContent = ''; drawHub(); } };
+$('tabs').hidden = !PARTY;
+$('joinF').onsubmit = e => {
+  e.preventDefault(); unlockAudio();
+  const c = cleanCode($('codeIn').value);
+  $('note2').textContent = c.length < 6 ? '6文字のコードを入れてください。' : '';
+  if (c.length === 6) { $('codeIn').blur(); openRoom(null, c); }
+};
+$('title').onclick = () => { unlockAudio(); sfx.splat(); $('title').hidden = true; show('menu'); };
+export const invited = code => { $('title').hidden = true; openRoom(null, code); };
+
+// ---- そうび（ブキとインクの色） ----------------------------------------
+function drawArms() {
+  $('rack').replaceChildren(...Object.entries(WEAPONS).map(([id, w]) => {
+    const b = make('button'), ok = open(w), img = make('img'), m = make('div', '', 'm');
+    b.type = 'button'; b.dataset.id = id; b.disabled = !ok; b.setAttribute('aria-pressed', id === save.weapon);
+    img.alt = ''; img.src = art['w-' + id] ||= weaponPhoto(id);
+    METERS.forEach((t, i) => { const s = make('span', t), v = make('i'); v.style.setProperty('--v', w.meter[i] * 20 + '%'); s.append(v); m.append(s); });
+    b.append(img, make('strong', w.name), make('small', ok ? w.about : `レベル${w.level}で使えるようになる`), m);
+    return b;
+  }));
+  $('skins').replaceChildren(...Object.entries(SKINS).map(([id, s]) => {
+    const b = make('button'), ok = open(s), dot = make('i');
+    b.type = 'button'; b.dataset.id = id; b.disabled = !ok; b.setAttribute('aria-pressed', id === save.skin);
+    dot.style.background = s.fx === 1 ? 'conic-gradient(#ff5f5f,#ffd21a,#5ff0b0,#5ab4ff,#c77bff,#ff5f5f)' : s.fx === 2 ? 'linear-gradient(135deg,#fff0a8,#f0a010 55%,#ffe27a)' : s.color || 'conic-gradient(#ff7a1a 25%,#4d8dff 0 50%,#b6ec1b 0 75%,#ff5fa8 0)';
+    b.append(dot, make('small', ok ? s.name : `Lv.${s.level}`));
+    return b;
+  }));
+  label();
+}
+const label = () => document.querySelectorAll('.arms').forEach(b => b.textContent = `ブキ：${WEAPONS[save.weapon].name}（変える）`);
+function openArms() { sfx.tap(); drawArms(); $('arms').hidden = false; $('arms').scrollTop = 0; }
+document.querySelectorAll('.arms,#navArms').forEach(b => b.onclick = openArms);
+$('rack').onclick = e => { const b = e.target.closest('button'); if (b) { save.weapon = b.dataset.id; store(); sfx.ready(); drawArms(); } };
+$('skins').onclick = e => { const b = e.target.closest('button'); if (b) { save.skin = b.dataset.id; store(); sfx.splat(); drawArms(); } };
+$('aBack').onclick = () => { $('arms').hidden = true; };
+
+// ---- マイページ ------------------------------------------------------
+function openMe() {
+  sfx.tap();
+  const n = save.n, l = levelOf(), b = save.best;
+  $('nameIn').value = save.name; $('pLv').textContent = `レベル${l.lv}　次まであと${l.next - l.now}`;
+  $('tlist').replaceChildren(...Object.entries(TITLES).map(([id, [name, how]]) => {
+    const has = save.titles.includes(id), x = make('button'); x.type = 'button'; x.dataset.id = id; x.disabled = !has; x.setAttribute('aria-pressed', save.title === id);
+    x.append(make('strong', has ? name : '？？？'), make('small', how)); return x;
+  }));
+  $('recs').replaceChildren(...[['ぬりバトル', b.paint + '%'], ['ドローン防衛', b.stage.toLocaleString() + '点'], ['ボス', b.boss ? `Lv.${b.boss}` : '--'], ['おかたづけ', b.clean + '%'], ['撃墜した数', n.kills + '機'], ['ママに見つかった', n.caught + '回']].map(([k, v]) => { const d = make('div'); d.append(make('small', k), make('b', v)); return d; }));
+  $('mypage').hidden = false; $('mypage').scrollTop = 0;
+}
+$('meB').onclick = $('navMe').onclick = openMe;
+$('nameIn').onchange = () => { save.name = $('nameIn').value.trim().slice(0, 8); store(); drawHub(); };
+$('tlist').onclick = e => { const b = e.target.closest('button'); if (b) { save.title = b.dataset.id; store(); sfx.ready(); openMe(); drawHub(); } };
+$('mBack').onclick = () => { $('nameIn').blur(); $('mypage').hidden = true; };
+
+// ---- うしろで飛んでいるドローン ----------------------------------------
+const demo = ['gunner', 'scout', 'scout'].map((k, i) => { const m = makeDrone(k, KINDS[k].size, ['#4d8dff', '#ff5fa8', '#b6ec1b'][i]); scene.add(m.root); return m; });
+export function updateDemo(dt) {
+  const on = S.mode === 'menu', wide = V.W > V.H;
+  demo.forEach((m, i) => {
+    m.root.visible = on;
+    if (!on) return;
+    const t = S.clock * (calm ? 0 : 1) + i * 2;
+    m.root.position.set([0.1, -0.9, 1][i] * (wide ? 2 : 0.75) + Math.sin(t * 0.8) * 0.15, [0.1, -0.3, -0.5][i] + Math.sin(t * 1.3) * 0.12, [-3.2, -4.4, -4][i]);
+    m.root.lookAt(0, 0, 0); m.root.rotateZ(Math.sin(t) * 0.15);
+    m.tick(dt, 0, 0.5);
+  });
+}
+export function initMenu() {
+  if (!Object.hasOwn(WEAPONS, save.weapon) || !open(WEAPONS[save.weapon])) save.weapon = 'blaster';
+  if (!Object.hasOwn(SKINS, save.skin) || !open(SKINS[save.skin])) save.skin = '';
+  drawArt(); label(); goMenu();
+}

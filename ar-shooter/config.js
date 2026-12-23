@@ -1,0 +1,51 @@
+// 遊びの調整はこのファイルと weapons.js でできる
+export const REFILL = { slow: 0.14, own: 0.7, duel: 0.35, clean: 0.6 };  // 1秒に回復するインク（own: 自分の色をねらっている間）
+export const BOMB = { size: 0.5, dmg: 6, person: 30, area: 0.12, duel: 60 };  // area/duel: たまるまでにぬる面積・与えるダメージ
+export const MAX_HIT = 80;           // 相手から1回に受けるダメージの上限
+export const DUEL = { wins: 3, apart: 4.4 };          // 勝ちに必要な回数・向かい合う距離の目安(m)
+export const DOWN = { paint: 3, duel: 5, coop: 4 };   // やられてから復活するまでの秒数
+
+// 人数分の色。上に乗る文字が読めるよう明るい色だけにする
+export const PALETTES = [
+  ['#ff7a1a', '#4d8dff', '#b6ec1b', '#ff5fa8'], ['#ff5fa8', '#b6ec1b', '#5ab4ff', '#ffd21a'],
+  ['#ffd21a', '#a77bff', '#1fd6c4', '#ff6a5a'], ['#1fd6c4', '#ff6a5a', '#ffd21a', '#a77bff'],
+];
+
+export const KINDS = {
+  scout:  { hp: 2,  size: 0.34, pts: 100, speed: 1.0, shoot: 0 },
+  gunner: { hp: 4,  size: 0.42, pts: 200, speed: 0.6, shoot: 3.6 },
+  heavy:  { hp: 16, size: 0.75, pts: 800, speed: 0.35, shoot: 2.2 },
+  pod:    { hp: 10, size: 0.36, pts: 150, speed: 0, shoot: 0 },
+  core:   { hp: 70, size: 1.15, pts: 5000, speed: 0, shoot: 3 },
+};
+export const KIND_IDS = Object.keys(KINDS);
+
+// solo/party: 遊べる人数  covers: 遮蔽物の数  mama: ママが来る回数  items: アイテム箱が出るか
+export const MODES = {
+  paint: { name: 'ぬりバトル', party: 'ぬり対決', about: '90秒で、だれよりも広くぬる。ママが来たら手を止めて！', time: 90, solo: true, max: 4, mama: 2, items: true, color: '#ff7a1a',
+    rule: { goal: Infinity, max: 4, spread: Math.PI, gunners: 0.3, heavies: 1 } },
+  stage: { name: 'ドローン防衛', about: '攻めてくるドローンを時間内に撃ち落とす。物かげをうまく使おう', time: 45, solo: true, covers: 3, color: '#4d8dff' },
+  boss: { name: 'ボスバトル', about: 'まわりのポッドを全部こわすと、コアに攻撃が通る', time: 150, solo: true, covers: 3, color: '#a77bff',
+    rule: { goal: Infinity, max: 2, spread: 1.2, gunners: 0.2, heavies: 0 } },
+  clean: { name: 'おかたづけ', about: 'ママが帰ってくるまで60秒。モップでインクをふき取ろう', time: 60, solo: true, color: '#1fd6c4',
+    rule: { goal: Infinity, max: 2, spread: 1.5, gunners: 0, heavies: 0 } },
+  duel: { name: '撃ち合い', about: '同じ場所で、カメラに映った相手をねらう。遮蔽物にかくれよう', max: 2, covers: 4, camera: true, color: '#ff6a5a' },
+  race: { name: 'スコア対決', about: '離れていてもOK。90秒でドローンを多く落とす', time: 90, max: 4, covers: 2, items: true, color: '#ffd21a',
+    rule: { goal: Infinity, max: 5, spread: 2.1, gunners: 0.35, heavies: 2 } },
+  coop: { name: '協力プレイ', about: 'みんなで部屋を守る。3回の波をしのいで、ボスをたおせ', max: 4, covers: 3, color: '#b6ec1b' },
+};
+export const COOP = { waves: 3, lose: 35 };           // lose: 敵のインクがこの%をこえたら負け
+export const coopRule = (wave, n) => ({ goal: Math.round((7 + wave * 4) * (0.5 + n * 0.5)), max: Math.min(8, 3 + wave + n), spread: 1.2 + wave * 0.5, gunners: 0.2 + wave * 0.1, heavies: wave > 1 ? wave - 1 : 0 });
+export const stageRule = n => ({
+  goal: 6 + n * 2, max: Math.min(2 + n, 6), spread: Math.min(50 + n * 25, 180) * Math.PI / 180,
+  gunners: Math.min(0.15 * n, 0.6), heavies: n % 3 === 0 ? 1 : 0,
+});
+// 遮蔽物  w/h: 大きさ  y: 上の端の高さ（目の高さが0）
+export const COVERS = { box: { w: 0.95, y: -0.1, hp: 14 }, shelf: { w: 1.0, y: 0.4, hp: 24 }, drum: { w: 0.62, y: 0.12, hp: 18 } };
+export const ITEMS = {
+  mega: { name: 'ビッグインク', about: '8秒間、大きくぬれる', time: 8 },
+  tank: { name: 'インク使いほうだい', about: '8秒間、インクが減らない', time: 8 },
+  bomb: { name: 'ボム満タン', about: 'すぐ投げられる' },
+  sumi: { name: 'まっくら墨', about: '相手の画面を墨だらけにした！', net: true },
+  mama: { name: 'ママ召喚', about: '相手の部屋にママを送りこんだ！', net: true },
+};

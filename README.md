@@ -17,6 +17,7 @@
 - `party.js` 友だちとの部屋とやりとり、`net.js` 通信（PeerJS / WebRTC）
 - `guide.html` `guide/` 説明書（遊びの数字やブキを変えたら、ここも直す）
 - `dungeon.js` ダンジョン「まよなかの大そうじ」、`perks.js` ごほうびと部屋と難しさの数字、`monsters.js` 敵とドアなどのモデル、`toon.js` アニメ風の絵柄
+- `areas.js` ダンジョンの4つのエリアの部屋、`base.js` 貯金での「きょうか」と図鑑の画面（数字と文は `perks.js`）
 - `costume.js` 着ぐるみ（体の動きに合わせて相手に重ねる衣装）
 - `bgm.js` 場面に合わせたBGMの切りかえ、`tunes.js` BGMの譜面とシンセ（音声ファイルは使わない）
 - `special.js` 必殺技、`tools.js` ブキの3Dモデル

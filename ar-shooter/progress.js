@@ -1,10 +1,11 @@
 // レベル・称号・今日のおだい・自己ベスト。端末の中（localStorage）だけに保存する。
+import { DEX } from './perks.js';
 const KEY = 'inkroom.save';
 const old = k => { try { return Number(localStorage.getItem(k)) || 0; } catch { return 0; } };
 const fresh = () => ({
-  xp: 0, name: '', title: '', titles: [], skin: '', suit: 'spark', bgm: 2, weapon: 'blaster', daily: '', run: {},
+  xp: 0, name: '', title: '', titles: [], skin: '', suit: 'spark', bgm: 2, weapon: 'blaster', daily: '', run: {}, bank: 0, up: {}, dex: {}, deep: 1,
   best: { paint: old('arshooter.paint'), stage: old('arshooter.best'), boss: 0, clean: 0, dungeon: 0 },
-  n: { plays: 0, kills: 0, safe: 0, caught: 0, wins: 0, items: 0, boss: 0, coop: 0, praised: 0, hid: 0, dungeon: 0 },
+  n: { plays: 0, kills: 0, safe: 0, caught: 0, wins: 0, items: 0, boss: 0, coop: 0, praised: 0, hid: 0, dungeon: 0, night: 0 },
 });
 export const save = fresh();
 try {
@@ -39,6 +40,9 @@ export const TITLES = {
   boss5: ['ラスボス', 'ボスを5回たおす', () => save.n.boss >= 5],
   night: ['夜ふかし', 'ダンジョンで中ボスをたおす', r => r.floor > 5],
   midnight: ['まよなかの主', 'ダンジョンをクリアする', () => save.n.dungeon > 0],
+  deep: ['夜の支配者', 'ダンジョンの5周目をクリアする', () => save.n.night >= 5],
+  gear: ['そなえあれば', 'ダンジョンの強化を10回する', () => Object.values(save.up).reduce((a, b) => a + b, 0) >= 10],
+  dex: ['ものしり博士', '図鑑の敵を全種類たおす', () => Object.keys(DEX).every(k => save.dex[k] > 0)],
   friend: ['なかよし', '協力プレイをクリアする', () => save.n.coop > 0],
   champ: ['負けずぎらい', '友だちとの対戦で5回勝つ', () => save.n.wins >= 5],
   lucky: ['ひろいもの名人', 'アイテムを20個とる', () => save.n.items >= 20],
@@ -70,9 +74,9 @@ export function award(r, unlocks) {
   if (r.party && r.win && r.kind !== 'coop') n.wins++;
   if (r.kind === 'coop' && r.win) n.coop++;
   if ((r.kind === 'boss' || r.kind === 'coop') && r.win) n.boss++;
-  if (r.kind === 'dungeon' && r.win) n.dungeon++;
+  if (r.kind === 'dungeon' && r.win) { n.dungeon++; n.night = Math.max(n.night, r.night); }
   if (r.kind === 'clean' && r.clean >= 97) n.praised++;
-  let xp = 20 + Math.min(60, r.kills * 3) + Math.min(80, (r.area || 0) * 1.5) + (r.clean || 0) * 0.5 + (r.stage || 0) * 8 + (r.floor || 0) * 18 + r.safe * 10 + (r.win ? 30 : 0);
+  let xp = 20 + Math.min(60, r.kills * 3) + Math.min(80, (r.area || 0) * 1.5) + (r.clean || 0) * 0.5 + (r.stage || 0) * 8 + (r.floor || 0) * (12 + 6 * (r.night || 1)) + r.safe * 10 + (r.win ? 30 : 0);
   const d = today();
   if (!d.done && d.test(r)) { save.daily = d.key; xp += 100; lines.push(`今日のおだい達成！ +100`); }
   xp = Math.round(xp); save.xp += xp;

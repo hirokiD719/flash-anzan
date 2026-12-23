@@ -12,6 +12,7 @@ import { setInks, startSolo, dropFoe } from './rules.js';
 import { dropMama } from './mama.js';
 import { dropProp } from './special.js';
 import { saved, dropDungeon } from './dungeon.js';
+import { drawBase } from './base.js';
 import { makeMonster, makeDoor } from './monsters.js';
 import { ROOMS } from './perks.js';
 import { endVs, openRoom } from './party.js';
@@ -86,7 +87,7 @@ export function goMenu(stay) {
 
 // ---- 始める前の画面 --------------------------------------------------
 let chosen = 'paint', cont = false;
-const drawRun = () => { $('sCont').setAttribute('aria-pressed', cont); $('sNew').setAttribute('aria-pressed', !cont); $('sRunNote').textContent = cont ? `ブキ：${WEAPONS[saved().weapon].name}` : '今の続きは消えます'; };
+const drawRun = () => { drawBase(true, cont); $('sCont').setAttribute('aria-pressed', cont); $('sNew').setAttribute('aria-pressed', !cont); $('sRunNote').textContent = cont ? `ブキ：${WEAPONS[saved().weapon].name}${saved().night > 1 ? `　${saved().night}周目` : ''}` : '今の続きは消えます'; };
 $('sCont').onclick = () => { cont = true; sfx.tap(); drawRun(); }; $('sNew').onclick = () => { cont = false; sfx.tap(); drawRun(); };
 function openSheet(id) {
   chosen = id;
@@ -96,7 +97,7 @@ function openSheet(id) {
   $('sBest').textContent = best ? { paint: `自己ベスト ${best}%`, stage: `自己ベスト ${best.toLocaleString()}点`, boss: `Lv.${best}までクリア`, dungeon: best >= 10 ? 'クリアずみ！' : `最高 ${best}部屋目`, clean: `自己ベスト ${best}%` }[id] : '';
   $('goAR').hidden = $('goRoom').hidden = $('sNote').hidden = party; $('mkRoom').hidden = !party;
   const run = id === 'dungeon' && !party && saved(); $('sRun').hidden = !run; cont = !!run; if (run) { $('sCont').textContent = `つづきから（${run.floor}部屋目）`; drawRun(); }
-  $('sArms').hidden = id === 'clean'; $('note').textContent = '';
+  drawBase(id === 'dungeon' && !party, cont); $('sArms').hidden = id === 'clean'; $('note').textContent = '';
   show('sheet'); prepareMode(id);
 }
 async function startAR() {

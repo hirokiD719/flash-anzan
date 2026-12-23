@@ -72,6 +72,30 @@ const MAKE = {
     const door = k.group(g, -0.56, -0.14, 0.66), glass = k.M(0x5ab4ff, { transparent: true, opacity: 0.45 }); k.add(door, torus(0.16), u, 0.56, 0, 0.04, 0.54); k.add(door, SPH, glass, 0.56, 0, 0, 0.5, 0.5, 0.16); k.add(door, BOX, n, 1.12, 0, 0.08, 0.1, 0.3, 0.1);
     let o = 0; return (t, d, dt) => { const open = d?.armor === false; o += ((open ? 1 : 0) - o) * (1 - Math.exp(-dt * 9)); door.rotation.y = -o * 2.1; drum.rotation.z -= dt * (open ? 3 : 14); drum.visible = o < 0.8; heart.visible = o > 0.2; heart.scale.setScalar(0.3 + Math.sin(t * 12) * 0.05); core.color.set(Math.sin(t * 16) > 0 ? 0xffffff : 0xffd400); const s = open ? 0.01 : 0.03; g.position.set(Math.sin(t * 47) * s, Math.sin(t * 61) * s, 0); };
   },
+  // リモコンスナイパー：赤い光でねらってから撃つ
+  remote(k, g, c) {
+    const u = k.M(c), n = k.M(NAVY), w = k.M(0xf6f7fb), neon = k.L(0xffffff), red = k.L(0xff2a3d), gold = k.M(0xffd400);
+    k.add(g, BOX, n, 0, 0, 0, 0.78, 1.5, 0.42); k.add(g, BOX, u, 0, 0, -0.03, 0.88, 1.6, 0.36); k.add(g, SPH, red, 0, 0.8, 0.02, 0.2, 0.16, 0.2); k.eyes(g, neon, 0.18, 0.4, 0.23, 0.19); k.add(g, BOX, w, 0, 0.12, 0.22, 0.3, 0.05, 0.03, 0, 0, 0.12);
+    for (let i = 0; i < 6; i++) k.add(g, SPH, i % 3 === 1 ? gold : w, (i % 3 - 1) * 0.2, -0.16 - Math.floor(i / 3) * 0.24, 0.22, 0.075, 0.075, 0.05); k.add(g, SPH, red, 0, -0.62, 0.22, 0.12, 0.06, 0.05);
+    k.two(s => { k.add(g, CYL, n, 0.36 * s, 1.02, -0.05, 0.03, 0.55, 0.03, 0, 0, -0.4 * s); k.add(g, SPH, u, 0.47 * s, 1.28, -0.05, 0.08); k.add(g, SPH, n, 0.55 * s, -0.05, 0.15, 0.14); k.add(g, SPH, w, 0.24 * s, -0.95, 0.1, 0.2, 0.13, 0.3); });
+    const beam = k.add(g, taper(0.012, 0.04), red, 0, 0.42, 3.4, 1, 6.6, 1, PI / 2 + 0.2), lock = k.add(g, torus(0.05), red, 0, 0, 0.35, 1.5);
+    return (t, d) => { const on = d?.st === 'aim'; beam.visible = on && Math.sin(t * (d.wait < 0.5 ? 60 : 22)) > -0.4; lock.visible = on; if (on) lock.scale.setScalar(0.75 + d.wait * 0.9); neon.color.set(on ? 0xff2a3d : 0xffffff); g.rotation.z = on ? Math.sin(t * 50) * 0.02 : Math.sin(t * 2.2) * 0.14; g.position.y = on ? 0 : Math.abs(Math.sin(t * 4)) * 0.12; };
+  },
+  // ウーファー：重低音で、まわりの色とインクをうばう
+  woofer(k, g, c) {
+    const u = k.M(c), n = k.M(NAVY), s1 = k.M(STEEL), y = k.L(0xffd400), w = k.M(0xf6f7fb);
+    k.add(g, BOX, n, 0, 0, 0, 1.3, 1.6, 0.9); k.add(g, BOX, u, 0, 0, -0.04, 1.42, 1.72, 0.76); k.eyes(g, y, 0.3, 0.52, 0.47, 0.22); const cone = k.group(g, 0, -0.22, 0.45); k.add(cone, torus(0.14), s1, 0, 0, 0, 0.44); k.add(cone, SPH, n, 0, 0, -0.02, 0.4, 0.4, 0.12); k.add(cone, SPH, u, 0, 0, 0.08, 0.2, 0.2, 0.1);
+    k.two(s => { k.add(g, CYL, s1, 0.78 * s, 0.2, 0, 0.2, 0.14, 0.2, 0, 0, PI / 2); k.add(g, SPH, w, 0.36 * s, -0.95, 0.15, 0.24, 0.15, 0.36); k.add(g, CONE, u, 0.5 * s, 1.02, 0, 0.16, 0.4, 0.16, 0, 0, -0.3 * s); });
+    return (t, d) => { const on = d?.st === 'wind', b = Math.abs(Math.sin(t * (on ? 20 : 5))); cone.scale.setScalar(1 + b * (on ? 0.35 : 0.12)); g.scale.set(1 + b * 0.05, 1 - b * 0.06, 1); y.color.set(on ? 0xff2a3d : 0xffd400); };
+  },
+  // 中ボス：ふぶき冷蔵庫
+  fridge(k, g, c) {
+    const w = k.M(0xdff0fb), u = k.M(c), n = k.M(NAVY), s1 = k.M(STEEL), ice = k.M(0x8fe4ff), neon = k.L(0x9df6ff), cold = k.L(0xbdf4ff);
+    k.add(g, BOX, w, 0, 0.05, 0, 1.35, 2.1, 1.05); k.add(g, BOX, n, 0, 0.32, 0.02, 1.37, 0.05, 1.06); k.add(g, SPH, n, 0, 0.72, 0.4, 0.62, 0.22, 0.22); k.eyes(g, neon, 0.27, 0.72, 0.64, 0.2); k.add(g, torus(0.32), u, 0, 0.3, 0, 0.78, 0.66, 0.5, PI / 2); k.add(g, SPH, u, 0.55, 0.1, 0.62, 0.15, 0.36, 0.1, 0, 0, 0.25);
+    for (let i = 0; i < 5; i++) k.add(g, CONE, ice, (i - 2) * 0.24, 1.32 - Math.abs(i - 2) * 0.06, -0.05, 0.15, 0.62 - Math.abs(i - 2) * 0.1, 0.15, 0, 0, (2 - i) * 0.17); k.two(s => { k.add(g, SPH, u, 0.78 * s, -0.05, 0.3, 0.2); k.add(g, SPH, n, 0.4 * s, -1.05, 0.12, 0.27, 0.16, 0.42); k.add(g, CONE, ice, 0.62 * s, 0.98, 0.2, 0.09, 0.32, 0.09, PI); });
+    k.add(g, SPH, cold, 0, -0.42, 0.42, 0.5, 0.5, 0.16); const door = k.group(g, -0.62, -0.4, 0.54); k.add(door, BOX, w, 0.62, 0, 0.03, 1.24, 1.05, 0.1); k.add(door, BOX, s1, 1.1, 0.12, 0.12, 0.08, 0.5, 0.08); k.add(door, STAR, u, 0.5, 0, 0.1, 0.26);
+    let o = 0; return (t, d, dt) => { const st = d?.st, open = st === 'blow' || st === 'tired'; o += ((open ? 1 : 0) - o) * (1 - Math.exp(-dt * 10)); door.rotation.y = -o * 2; const s = st === 'wind' ? 0.05 : st === 'blow' ? 0.025 : 0; g.position.set(Math.sin(t * 60) * s, st === 'tired' ? -0.12 + Math.sin(t * 5) * 0.04 : Math.abs(Math.sin(t * 3)) * 0.06, 0); g.rotation.x = st === 'tired' ? 0.2 : st === 'wind' ? -0.12 : 0; neon.color.set(st === 'wind' || st === 'blow' ? 0xff4a6a : st === 'tired' ? 0xffd400 : 0x9df6ff); cold.color.setHSL(0.53, 1, 0.8 + Math.sin(t * 18) * 0.1); };
+  },
   // 大ボス：インク大王
   king(k, g, c) {
     const u = k.M(c), n = k.M(NAVY), gold = k.M(0xffd400), w = k.M(0xffffff), neon = k.L(0xffffff), red = k.M(0xff2a5d);
@@ -89,6 +113,9 @@ function chestBody(k, g) {
   const lid = k.group(g, 0, 0.2, -0.5); const top = k.add(lid, CYL, a, 0, 0, 0.5, 0.5, 1.5, 0.5, 0, 0, PI / 2); top.scale.set(0.42, 1.5, 0.5); for (const x of [-0.6, 0.6]) k.add(lid, CYL, gold, x, 0, 0.5, 0.45, 0.18, 0.53, 0, 0, PI / 2); k.add(lid, BOX, gold, 0, -0.05, 1.02, 0.3, 0.34, 0.12);
   return lid;
 }
+// 強敵の目じるし。モデルに乗せる（材料は使い回す）
+let gold;
+export function addCrown(root, y) { gold ||= toon(0xffd400); const g = new THREE.Group(); g.position.y = y; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283, m = new THREE.Mesh(CONE, gold); m.position.set(Math.sin(a) * 0.3, 0.2, Math.cos(a) * 0.3); m.scale.set(0.13, 0.42, 0.13); g.add(m); } const b = new THREE.Mesh(torus(0.2), gold); b.rotation.x = PI / 2; b.scale.setScalar(0.32); g.add(b); outline(g); root.children[0].add(g); }
 // 敵1体。makeDrone と同じ使い方
 export function makeMonster(kind, size, color) {
   const root = new THREE.Group(), g = new THREE.Group(), body = new THREE.Group(), k = kit(); root.add(g); g.add(body); g.scale.setScalar(size * 1.15);

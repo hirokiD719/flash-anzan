@@ -127,6 +127,12 @@ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}nav a{display:grid;
 .card.rare{background:var(--sun)}.card.rare i{background:var(--ink)}.card.rare svg{stroke:var(--sun)}.card:disabled{opacity:.5}
 #pPerks{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:440px;margin-top:8px}#pPerks div{display:flex;align-items:center;gap:6px;background:rgb(246 248 243/.14);border-radius:10px;padding:4px 10px 4px 6px;font-size:14px}#pPerks svg{width:22px;fill:none;stroke:var(--sun);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #sRun{align-self:stretch;display:grid;grid-template-columns:1.5fr 1fr;gap:4px;background:rgb(246 248 243/.12);border-radius:14px;padding:4px;margin-top:8px}#sRun button{background:none;min-height:46px;border-radius:11px;font-weight:800;font-size:15px}#sRun small{grid-column:1/-1;padding:0 8px 4px}
+#toast{position:absolute;left:50%;bottom:calc(var(--b) + 24%);transform:translate(-50%,12px);background:var(--sun);color:var(--ink);font-weight:900;border-radius:12px;padding:8px 16px;white-space:nowrap;opacity:0;pointer-events:none;transition:.25s}#toast.on{opacity:1;transform:translate(-50%,0)}
+#sNight{align-self:stretch;display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:6px;background:rgb(246 248 243/.12);border-radius:14px;padding:4px;margin-top:8px;text-align:center}#sNight button{min-height:52px;border-radius:11px;background:var(--paper);color:var(--ink);font-size:18px}#sNight button:disabled{opacity:.3}#sNight strong{display:block;color:var(--sun);font-size:18px;line-height:1.3}#sNight small{display:block;font-weight:600;font-size:13px;line-height:1.35}
+#sMore{align-self:stretch;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#sMore button{min-height:56px;border-radius:14px;background:rgb(246 248 243/.14);padding:6px 14px;text-align:left}#sMore strong{display:block;font-size:17px;font-weight:900;line-height:1.3}#sMore small{color:var(--sun);font-weight:800}
+#ups,#dex{background:var(--ink);align-items:center}#ups>*,#dex>*{max-width:820px}#ups h2,#dex h2,#uBank,#xN,.uLead{width:100%}#uBank,#xN{color:var(--sun);font-weight:900;font-size:20px;margin:0}.uLead{margin:4px 0 0}
+#uList,#xList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px;width:100%;margin-top:12px}#uList .card{grid-template-columns:56px 1fr auto}#uList .card i{width:56px;height:56px}#uList .pips{display:flex;gap:4px;margin-top:5px}#uList .pips b{width:18px;height:7px;border-radius:4px;background:#c3ccc8}#uList .pips b.on{background:var(--hot)}#uList .card.max{background:#c4f52a;opacity:1}
+#xList article{display:grid;grid-template-columns:104px 1fr;gap:0 12px;align-items:center;background:rgb(246 248 243/.1);border-radius:18px;padding:8px 14px 8px 8px}#xList i{width:104px;height:104px;border-radius:12px;background:#7a7fd0}#xList img{width:100%;display:block}#xList .no i{background:#3b4447}#xList .no{color:#b9c2be}#xList .no img{filter:brightness(0);opacity:.5}#xList strong{font-size:18px;display:block}#xList p{margin:2px 0;font-size:14px;line-height:1.5;font-weight:500}#xList small{color:var(--sun);font-weight:800}
 /* 始める前 */
 #sheet{background:rgb(23 33 31/.5);padding:0;justify-content:flex-end}
 #sBox{position:relative;width:100%;max-width:520px;margin:auto auto 0;background:var(--ink);border-radius:28px 28px 0 0;padding:0 calc(var(--r) + 6px) calc(var(--b) + 4px) calc(var(--l) + 6px);display:flex;flex-direction:column;align-items:center}
@@ -207,6 +213,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
   </div>
 </div>
 <div id="msg" role="status"></div>
+<div id="toast" role="status"></div>
 <section id="menu" class="panel" hidden>
   <header><h1 aria-label="インクルーム">INKROOM</h1><button id="install" type="button" hidden>アプリにする</button></header>
   <button id="meB" type="button" aria-label="マイページ"><span id="lvB">レベル<b id="lvN"></b></span><span id="meL"><span id="meN"></span><span id="meT"></span></span><span class="xp"><b id="lvBar"></b></span></button>
@@ -223,6 +230,8 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
     <h2 id="sName"></h2><p id="sAbout"></p><p id="sBest"></p>
     <div id="note" class="note" role="alert"></div>
     <div id="sRun" hidden><button id="sCont" type="button"></button><button id="sNew" type="button">はじめから</button><small id="sRunNote"></small></div>
+    <div id="sNight" hidden><button id="nDown" type="button" aria-label="前の周">◀</button><span><strong id="nName"></strong><small id="nNote"></small></span><button id="nUp" type="button" aria-label="次の周">▶</button></div>
+    <div id="sMore" hidden><button id="sUp" type="button"><strong>きょうか</strong><small id="sBank"></small></button><button id="sDex" type="button"><strong>図鑑</strong><small id="sDexN"></small></button></div>
     <button id="goAR" class="go p">カメラで遊ぶ（AR）</button>
     <button id="goRoom" class="go s">カメラなしで遊ぶ（スワイプ）</button>
     <button id="mkRoom" class="go p">へやを作る</button>
@@ -262,6 +271,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 <section id="over" class="panel" hidden>
   <h2 id="why"></h2><div id="final" class="num">0</div><div id="bar" class="split" hidden></div><div id="ranks" hidden></div><p id="stat"></p><div id="gain" role="status"></div>
   <button id="again" class="go p">もう一度</button>
+  <button id="oUp" class="go s" type="button" hidden>貯金できょうかする</button>
   <button id="oArms" class="go t arms" type="button"></button>
   <button id="home" class="go t">モード選択にもどる</button>
 </section>
@@ -272,6 +282,16 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
   <h3>衣装</h3><p style="width:100%;margin:0">「撃ち合い」で、相手のカメラに映るあなたの姿です。</p><div id="suits"></div>
   <button id="fitB" class="go s" type="button">カメラで試着する</button>
   <button id="aBack" class="go p close" type="button">決定</button>
+</section>
+<section id="ups" class="panel" hidden role="dialog" aria-label="きょうか">
+  <h2>きょうか</h2><p id="uBank"></p><p class="uLead">冒険が終わると、残ったコインの一部と、進んだ部屋の分が貯金になります。買った強化は、次の冒険からずっと効きます。</p>
+  <div id="uList"></div>
+  <button id="uBack" class="go p close" type="button">とじる</button>
+</section>
+<section id="dex" class="panel" hidden role="dialog" aria-label="図鑑">
+  <h2>図鑑</h2><p id="xN"></p><p class="uLead">同じ敵を10体（ボスは2体）たおすと★がつき、その敵への攻撃が10%強くなります。</p>
+  <div id="xList"></div>
+  <button id="xBack" class="go p close" type="button">とじる</button>
 </section>
 <section id="fit" class="panel" hidden>
   <p id="fNote" role="status"></p>

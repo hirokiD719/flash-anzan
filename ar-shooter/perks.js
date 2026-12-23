@@ -35,13 +35,13 @@ export const ROOMS = {
 };
 export const LAST = 10, MID = 5;
 // 敵の種類: 出始める部屋・出やすさ
-const POOL = [['sneaker', 1, 3], ['slime', 1, 3], ['scout', 1, 2], ['clock', 2, 2], ['gunner', 2, 2], ['ghost', 3, 3], ['nabe', 4, 2.5], ['lamp', 6, 1.5]];
-export function lineup(floor, danger) {          // その部屋に出る敵の順番
-  const pool = POOL.filter(p => p[1] <= floor), sum = pool.reduce((a, p) => a + p[2], 0), out = [];
+const POOL = [['sneaker', 1, 3], ['slime', 1, 3], ['scout', 1, 2], ['clock', 2, 2], ['gunner', 2, 2], ['ghost', 3, 3], ['nabe', 4, 2.5], ['lamp', 6, 1.5], ['remote', 1, 2.5, 2], ['woofer', 2, 2.5, 2]];      // 4つ目: 何周目から出るか
+export function lineup(floor, danger, night = 1) {          // その部屋に出る敵の順番
+  const pool = POOL.filter(p => p[1] <= floor && (p[3] || 1) <= night), sum = pool.reduce((a, p) => a + p[2], 0), out = [];
   const n = Math.round((7 + floor) * (danger ? 1.15 : 1));
   while (out.length < n) {
     let x = Math.random() * sum; const k = pool.find(p => (x -= p[2]) < 0)?.[0] || 'slime';
-    if (k === 'lamp' && out.filter(o => o === 'lamp').length >= 2) continue;
+    if (['lamp', 'woofer'].includes(k) && out.filter(o => o === k).length >= 2) continue;
     out.push(k);
   }
   const fresh = pool.filter(p => p[1] === floor).map(p => p[0]);      // 初めて出る敵は必ず見せる
@@ -49,7 +49,44 @@ export function lineup(floor, danger) {          // その部屋に出る敵の�
   return out;
 }
 export const crowd = floor => Math.min(6, 3 + Math.floor(floor / 3));        // 同時に出る数
-export const tough = floor => 1 + (floor - 1) * 0.16;                          // 敵の体力の倍率
-export const hits = floor => 0.6 + floor * 0.05;                              // 受けるダメージの倍率
+export const tough = (floor, night = 1) => (1 + (floor - 1) * 0.16) * (1 + 0.22 * (night - 1));                          // 敵の体力の倍率
+export const hits = (floor, night = 1) => (0.6 + floor * 0.05) * (1 + 0.1 * (night - 1));                              // 受けるダメージの倍率
 export const PRICE = { perk: 30, rare: 50, heal: 15 };
 export const COIN = { kill: 2, danger: 3, clear: 6, mid: 25 };
+
+// ---- 周回 ---- クリアすると次の周が開く。ルールは足されていく
+export const NIGHTS = ['', '', '新しい敵が出る。敵の体力と攻撃も上がる', '王冠をかぶった強敵がまざる', 'ボスの攻撃がはげしくなる', '強敵が増え、えらべるドアが2つに減る'];
+export const MAX_NIGHT = 5;
+export const BANK = { keep: 0.4, floor: 5, win: 60, night: 0.25 };            // もちかえるコイン：残りの4割 + 部屋×5 + クリア60。周ごとに+25%
+export const banked = (coins, floor, win, night) => Math.round((coins * BANK.keep + floor * BANK.floor + (win ? BANK.win : 0)) * (1 + BANK.night * (night - 1)));
+export const elite = night => night >= 5 ? 0.24 : night >= 3 ? 0.14 : 0;      // 強敵がまざる割合
+// ---- きょうか ---- 貯金で買う、ずっと残る力。price の数だけ段階がある
+export const UPS = {
+  power: { name: 'パワーグローブ', about: n => `攻撃が${n * 6}%強くなる`, price: [30, 60, 100, 150, 200], icon: PERKS.power.icon },
+  heart: { name: 'じょうぶなパーカー', about: n => `最初のライフが${100 + n * 15}になる`, price: [30, 60, 100, 150], icon: PERKS.heart.icon },
+  wallet: { name: 'へそくり', about: n => `コインを${n * 10}枚持って始まる`, price: [20, 40, 70], icon: PERKS.coin.icon },
+  heal: { name: 'おやつポーチ', about: n => `部屋をクリアすると、ライフが${n * 3}回復する`, price: [60, 120, 180], icon: PERKS.vamp.icon },
+  reroll: { name: 'ラッキーダイス', about: n => `ごほうびを、1回の冒険で${n}回まで引き直せる`, price: [50, 100, 160], icon: 'M4 4h16v16H4zM8.5 8.5v.1M15.5 8.5v.1M12 12v.1M8.5 15.5v.1M15.5 15.5v.1' },
+  luck: { name: '金のステッカー', about: n => `レアなごほうびが${n * 8}%出やすくなる`, price: [60, 120, 180], icon: PERKS.sp.icon },
+  start: { name: '旅じたく', about: n => `力を${n}つえらんでから出発できる`, price: [150, 300], icon: 'M8 7V4h8v3M4 7h16v13H4zM4 12h16M10 12v3h4v-3' },
+  four: { name: '大きなリュック', about: () => 'ごほうびの候補が、3つから4つに増える', price: [250], icon: 'M7 9a5 5 0 0 1 10 0M5 9h14v12H5zM8 14h8v4H8M9 5V3h6v2' },
+};
+// ---- 図鑑 ---- star: 何体たおすと弱点がわかるか（攻撃+10%）
+export const DEX = {
+  sneaker: ['暴走スニーカー', '持ち主をさがして走り回るうちに、止まり方を忘れた。', '赤くふるえたら突進の合図。もぐるか、遮蔽物で止める。'],
+  slime: ['スライムDJ', 'ヘッドホンから流れる曲で、体が2つに割れるほどノる。', '近づく前にたおす。分かれた後の小さいほうも忘れずに。'],
+  scout: ['偵察ドローン', '家の間取りを、インク大王に送り続けている。', '速いけれど、体力は少ない。'],
+  gunner: ['射撃ドローン', 'いちばんまじめな部下。残業が多い。', '弾は撃ち落とせる。'],
+  clock: ['ばくおん時計', '朝を待ちきれず、夜中に鳴りたがる目覚まし。', '時間がくる前にたおすと、まわりの敵を巻きこむ。'],
+  ghost: ['フードゴースト', '夜ふかししていたら、体のほうが先に寝てしまった。', '撃つときだけ姿を見せる。'],
+  nabe: ['ナベナイト', '自分のフタを盾にする、台所の用心棒。', '盾を下げたときに撃つ。ナベの中身はずっと熱い。'],
+  lamp: ['ライブランプ', '仲間を照らすと元気が出る。みんなの人気者。', 'ほかの敵を回復する。先にたおそう。'],
+  remote: ['リモコンスナイパー', 'ソファのすき間に落とされたことを、今も根に持っている。', '赤い光でねらってきたら、撃ち続けて止めるか、もぐる。', 2],
+  woofer: ['ウーファー', '重低音で、かべのインクまでふるえさせる。', '音を出す前にたおさないと、インクをうばわれる。', 2],
+  mimic: ['ニセ宝箱', 'きれい好き。ホコリが入るとすぐ動いてしまう。', '開ける前に、ぴくっと動く箱をさがす。'],
+  dust: ['ほこり坊主', 'ベッドの下で30年。家の中ではいちばんの先輩。', 'いびきの間に、1ぴきずつ。'],
+  washer: ['ぐるぐるウォッシャー', 'くつ下を片方だけかくすのが趣味。', 'フタが開いている間だけ、攻撃が効く。', 0, 2],
+  fridge: ['ふぶき冷蔵庫', '勝手に開けられるのがきらい。プリンの番人。', 'ふぶきの間はもぐる。バテたら2倍のダメージ。', 2, 2],
+  king: ['インク大王', 'おもちゃ箱のすみで干からびた絵の具が、王を名乗った。', '3体に分かれたら、目が金色に光るのが本物。', 0, 2],
+};
+export const starAt = k => DEX[k]?.[4] || 10;

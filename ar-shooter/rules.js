@@ -2,7 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { WEAPONS, MOP } from './weapons.js';
 import { MODES, PALETTES, DUEL, COOP, coopRule, stageRule, KIND_IDS } from './config.js';
-import { save, award, record, SKINS } from './progress.js';
+import { save, store, award, record, SKINS } from './progress.js';
 import { S, $, rand, pick, clamp, turn, tell, say, hush, show } from './state.js';
 import { scene, field, gun, room, aim, look3, elOf, yawTo, polar, burst, ring, V, recenter } from './view.js';
 import * as F from './fight.js';
@@ -10,6 +10,7 @@ import { callMama, judge, dropMama } from './mama.js';
 import { updateSpecial, dropProp } from './special.js';
 import { Wearer, COSTUMES, snapView } from './costume.js';
 import * as D from './dungeon.js';
+import { banked } from './perks.js';
 import { sfx } from './sound.js';
 
 // ---- 色 ------------------------------------------------------------
@@ -235,7 +236,7 @@ export function endPlay() {
   for (const f of S.G.foes.values()) if (f.wear) { f.wear.drop(); f.wear = null; }
   S.mode = 'over'; S.G.dive = false; F.setDive(false); F.setFiring(false); F.setAds(false); F.finder.stop(); hush(); dropMama(); F.dropItem(); dropProp();
   for (const id of ['bar', 'ranks']) $(id).hidden = true;
-  $('over').classList.remove('see'); $('gain').replaceChildren();
+  $('over').classList.remove('see'); $('gain').replaceChildren(); $('oUp').hidden = true;
 }
 const unlocks = (a, b) => [...Object.values(WEAPONS), ...Object.values(SKINS), ...Object.values(COSTUMES).map(x => ({ ...x, suit: true }))].filter(x => x.level > a && x.level <= b).map(x => x.suit ? `衣装「${x.name}」` : x.color ? `インク「${x.name}」` : `ブキ「${x.name}」`);
 export function reward(r) {
@@ -275,10 +276,14 @@ function finishBoss(win, why) {
   reward({ win });
 }
 export function finishDungeon(win) {
-  const G = S.G, { r } = G.run, floor = r.floor, best = record('dungeon', floor), n = Object.values(r.perks).reduce((a, b) => a + b, 0);
+  const G = S.G, { r } = G.run, floor = r.floor, best = record('dungeon', floor), n = Object.values(r.perks).reduce((a, b) => a + b, 0), last = D.openNight(), get = banked(r.coins, floor, win, r.night);
+  save.bank = (save.bank || 0) + get;
   D.forget(); D.dropDungeon(); F.clearThings(); endPlay();
-  result(win ? '家をとりもどした！' : '力つきた…', win ? 'クリア' : `${floor}部屋目`, `たおした敵 ${G.kills}体　集めた力 ${n}こ　${best ? '自己ベスト更新！' : ''}`, win);
-  reward({ floor, win });
+  result(win ? r.night > 1 ? `${r.night}周目の家をとりもどした！` : '家をとりもどした！' : '力つきた…', win ? 'クリア' : `${floor}部屋目`, `たおした敵 ${G.kills}体　集めた力 ${n}こ　${best ? '自己ベスト更新！' : ''}`, win);
+  reward({ floor, win, night: r.night });
+  const now = D.openNight(); if (now > last) { save.deep = now; store(); }
+  for (const t of [`コインを${get}枚もちかえった（貯金 ${save.bank}枚）`, ...(now > last ? [`${now}周目に挑戦できるようになった！`] : [])].reverse()) { const d = document.createElement('div'); d.textContent = t; $('gain').prepend(d); }
+  $('oUp').hidden = false;
 }
 function finishClean() {            // ママが帰ってきて部屋を見る
   const c = cleaned(), [face, why] = c >= 97 ? ['smile', 'ママ公認！ピカピカ'] : c >= 85 ? ['smile', 'まあ合格'] : c >= 60 ? ['look', 'おこづかい減額'] : ['shout', '大目玉！'];

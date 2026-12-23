@@ -1,7 +1,7 @@
 // モード選択・そうび・マイページ
 import * as THREE from './vendor/three.module.min.js';
 import { WEAPONS, METERS } from './weapons.js';
-import { MODES, KINDS } from './config.js';
+import { MODES, KINDS, SPECIALS } from './config.js';
 import { save, store, levelOf, SKINS, TITLES, today, titleName } from './progress.js';
 import { S, $, show, calm } from './state.js';
 import { scene, photoScene, gunScene, gun, field, photo, enterAR, leaveAR, V } from './view.js';
@@ -10,6 +10,7 @@ import { blobPath } from './ink.js';
 import { finder, setAds, setFiring, clearThings } from './fight.js';
 import { setInks, startSolo, dropFoe } from './rules.js';
 import { dropMama } from './mama.js';
+import { dropProp } from './special.js';
 import { endVs, openRoom } from './party.js';
 import { newCode, cleanCode } from './net.js';
 import { sfx, unlockAudio } from './sound.js';
@@ -21,11 +22,12 @@ const make = (tag, text = '', cls = '') => { const e = document.createElement(ta
 // ---- モードの絵（3Dモデルを写す） ------------------------------------
 const art = {};
 function weaponPhoto(id, px = 208) {
-  const a = 0.4, mid = { long: -0.3, roller: -0.28, bucket: -0.36, shotgun: -0.2, mortar: -0.18 }[id] ?? -0.08;
-  const k = { bucket: 2.6, roller: 1.25, long: 0.86 }[id] || 1.15, r = gun.root, keep = [r.position.clone(), r.rotation.clone(), r.visible];
+  const a = 0.45, r = gun.root, keep = [r.position.clone(), r.rotation.clone(), r.visible];
   r.position.set(0, 0, 0); r.rotation.set(0, 0, 0); r.visible = true;
-  gun.use(id); gun.level(0.8); gun.hands.visible = gun.flash.visible = false;
-  const url = photo(null, gunScene, [-3 * Math.cos(a), id === 'bucket' ? 1.6 : 1, -3 * Math.sin(a)], [0, 0, mid], 1.24 / k, px);
+  gun.use(id); gun.level(0.8); if (id === 'umbrella') gun.open(0.6); r.updateMatrixWorld(true);
+  const b = gun.bounds(id), m = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
+  gun.hands.visible = gun.flash.visible = false;
+  const url = photo(null, gunScene, [-3 * Math.cos(a), id === 'bucket' ? 2.2 : 1.1, -3 * Math.sin(a)], [m.x, m.y, m.z], Math.max(z.y, z.z * 0.93 + z.x * 0.4) * 1.08, px);
   r.position.copy(keep[0]); r.rotation.copy(keep[1]); r.visible = keep[2];
   gun.use(save.weapon);
   return url;
@@ -64,7 +66,7 @@ function drawHub() {
 }
 // stay: 続けて別の画面（ロビーなど）を出すとき
 export function goMenu(stay) {
-  endVs(); clearThings(); dropMama();
+  endVs(); clearThings(); dropMama(); dropProp();
   if (S.G) for (const f of S.G.foes.values()) dropFoe(f);
   S.G = null; S.mode = 'menu';
   leaveAR(); setAds(false); setFiring(false); finder.stop();
@@ -120,7 +122,7 @@ function drawArms() {
     b.type = 'button'; b.dataset.id = id; b.disabled = !ok; b.setAttribute('aria-pressed', id === save.weapon);
     img.alt = ''; img.src = art['w-' + id] ||= weaponPhoto(id);
     METERS.forEach((t, i) => { const s = make('span', t), v = make('i'); v.style.setProperty('--v', w.meter[i] * 20 + '%'); s.append(v); m.append(s); });
-    b.append(img, make('strong', w.name), make('small', ok ? w.about : `レベル${w.level}で使えるようになる`), m);
+    b.append(img, make('strong', w.name), make('small', ok ? w.about : `レベル${w.level}で使えるようになる`), m, make('small', `必殺技：${SPECIALS[id].name}`, 'sp'));
     return b;
   }));
   $('skins').replaceChildren(...Object.entries(SKINS).map(([id, s]) => {

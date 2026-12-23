@@ -5,7 +5,8 @@ import { camera, gunCam, gun, field, look, look3, keys, updateLook, recenter, ya
 import { finder, setAds, setFiring, throwBomb, updateBlobs, hiddenBox, coverAt } from './fight.js';
 import { step, splitBar, cleaned, teamOf, startSolo } from './rules.js';
 import { updateMama, mamaDir } from './mama.js';
-import { COOP } from './config.js';
+import { startSpecial } from './special.js';
+import { COOP, SPECIALS } from './config.js';
 import { goMenu, initMenu, updateDemo, invited } from './menu.js';
 import { ready, setReady, share, begin } from './party.js';
 import { cleanCode } from './net.js';
@@ -27,6 +28,7 @@ $('gl').addEventListener('pointerdown', dragStart);
 $('fire').addEventListener('pointerdown', e => { e.preventDefault(); firePtr = e.pointerId; setFiring(true); if (!drag) dragStart(e); }); // 撃ちながら指をずらして狙える
 $('ads').addEventListener('pointerdown', e => { e.preventDefault(); setAds(!S.ads); });
 $('bomb').addEventListener('pointerdown', e => { e.preventDefault(); throwBomb(); });
+$('spB').addEventListener('pointerdown', e => { e.preventDefault(); startSpecial(); });
 addEventListener('keydown', e => {
   if (!live() || $('hud').hidden) return;
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
@@ -34,6 +36,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.code === 'Space') setFiring(true);
   if (e.code === 'KeyB' && !$('bomb').hidden) throwBomb();
+  if (e.code === 'KeyV') startSpecial();
   if (e.code === 'KeyF') setAds(!S.ads);
   if (e.code === 'Escape') pause();
 });
@@ -112,12 +115,15 @@ function updateHud() {
   drawBoxes(sees.filter(x => !hiddenBox(x)));
   // ママ・アイテム・かくれているかの知らせ
   const m = G.mama?.state, buff = G.buff.mega > 0 ? `ビッグインク ${Math.ceil(G.buff.mega)}` : G.buff.tank > 0 ? `使いほうだい ${Math.ceil(G.buff.tank)}` : '';
-  const tip = m === 'look' ? '見てる！ 撃っちゃダメ' : m === 'warn' ? 'ママが来る！' : S.mode === 'play' && duel && !(G.down > 0) ? ['', 'かくれている', '見つかっている！'][G.seen] : buff;
+  const guard = !G.w.guard ? '' : G.broke > 0 ? `かさ修理中 ${Math.ceil(G.broke)}` : S.ads ? `かさ ${Math.ceil(G.guard)}` : '';
+  const tip = m === 'look' ? '見てる！ 撃っちゃダメ' : m === 'warn' ? 'ママが来る！' : S.mode === 'play' && duel && !(G.down > 0) ? G.w.guard && (S.ads || G.broke > 0) ? guard : ['', 'かくれている', '見つかっている！'][G.seen] : buff || guard;
   put('tip', tip); $('tip').className = 'chip' + (m === 'look' || m === 'warn' || duel && G.seen === 2 ? ' warn' : ''); $('tip').hidden = !tip;
   $('am').style.transform = `scaleX(${G.ink})`;
   $('ammo').classList.toggle('fast', !!G.fast && G.ink < 1 || G.buff.tank > 0);
   $('bomb').style.setProperty('--c', Math.round(G.bomb * 100));
   $('bomb').classList.toggle('full', G.bomb >= 1);
+  $('spB').style.setProperty('--c', Math.round((G.special ? 1 - G.special.t / SPECIALS[G.special.id].time : G.sp) * 100));
+  $('spB').classList.toggle('full', G.sp >= 1);
   $('life').hidden = G.kind === 'clean';
   $('life').querySelector('b').style.transform = `scaleX(${G.life / 100})`;
   $('life').classList.toggle('low', G.life <= 30);
@@ -140,7 +146,7 @@ function updateHud() {
   for (; i < arrows.length; i++) arrows[i].style.display = 'none';
 }
 function updateGun(dt) {
-  const G = S.G, kind = G?.w.kind, tool = kind === 'roller' || kind === 'bucket', L = THREE.MathUtils.lerp;
+  const G = S.G, kind = G?.w.kind, tool = kind === 'roller' || kind === 'bucket' || kind === 'vacuum', L = THREE.MathUtils.lerp;
   S.recoil = Math.max(0, S.recoil - dt * (kind === 'bucket' ? 3 : 9)); S.flash = Math.max(0, S.flash - dt * 18);
   S.adsK += ((S.ads ? 1 : 0) - S.adsK) * (1 - Math.exp(-dt * 14));
   V.zoom = 1 + ((G?.w.zoom || 1) - 1) * S.adsK;
@@ -152,10 +158,12 @@ function updateGun(dt) {
     L(-0.23, -gun.sightY, S.adsK) + sway * (1 - S.adsK) - rl * 0.13,
     -0.62 + recoil * 0.035);
   r.rotation.set(recoil * 0.03 * (1 - S.adsK * 0.8) - rl * 0.35, L(0.1, 0, S.adsK), rl * 0.5);
+  if (G?.w.guard) { r.position.set(L(Math.min(0.2, hw * 0.5), 0.03, S.adsK), L(-0.23, -0.16, S.adsK) + sway - rl * 0.13, -0.62 + recoil * 0.035); r.rotation.y = L(0.1, 0, S.adsK); gun.open(S.adsK); }
+  if (kind === 'vacuum' && S.firing && !rl) { r.position.x += (Math.random() - 0.5) * 0.006; r.position.y += (Math.random() - 0.5) * 0.006; }
   if (kind === 'bucket') { const s = Math.sin(recoil * Math.PI); r.rotation.x = -s * 0.9; r.position.z -= s * 0.12; r.position.y += s * 0.1; }
   if (kind === 'roller' && S.firing && !rl) { r.rotation.x = -0.06; r.position.z -= 0.05; }
   if (kind === 'auto') gun.barrels.rotation.z += dt * 26 * (G.power || 0);
-  gun.level(G ? G.ink : 1);
+  gun.sight(S.adsK); gun.level(G ? G.ink : 1);
   gun.flash.visible = S.flash > 0.05 && !tool;
   if (gun.flash.visible) { gun.flash.scale.setScalar(0.6 + S.flash * 0.7); gun.flash.rotation.z = S.clock * 40; }
   r.visible = live() || S.mode === 'pause';

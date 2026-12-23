@@ -101,6 +101,12 @@ export class InkField {
     }
     return out;
   }
+  // まわりにある、自分以外の色の割合(0〜1)
+  others(yaw, el, r) {
+    let n = this.teamAt(yaw, el) > 0 ? 1 : 0; const c = Math.max(0.3, Math.cos(el));
+    for (let i = 0; i < 6; i++) if (this.teamAt(yaw + Math.cos(i * 1.047) * r * 0.7 / c, el + Math.sin(i * 1.047) * r * 0.7) > 0) n++;
+    return n / 7;
+  }
   teamAt(yaw, el) {
     const y = Math.floor((el - LOW) / STEP);
     if (y < 0 || y >= ROWS) return -1;

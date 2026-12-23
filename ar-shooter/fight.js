@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { makeDrone, makeCover, makeItem } from './models.js';
 import { blobPath } from './ink.js';
 import { PersonFinder } from './detector.js';
-import { REFILL, BOMB, DUEL, DOWN, KINDS, MODES, COVERS, ITEMS } from './config.js';
+import { REFILL, BOMB, SPECIAL, GUARD, DUEL, DOWN, KINDS, MODES, COVERS, ITEMS } from './config.js';
 import { sfx } from './sound.js';
 import { S, $, rand, pick, clamp, turn, tell, say, live } from './state.js';
 import { scene, camera, field, gun, aim, look3, elOf, yawTo, yawOf, polar, dirOf, burst, ring, flat, screenDir, V } from './view.js';
@@ -16,27 +16,29 @@ const domed = () => S.G.kind !== 'duel';       // 部屋をぬるモードか
 export const guest = () => S.G.kind === 'coop' && me() !== 0;   // 協力プレイで、敵の動きを部屋の主から受けとる側
 
 // ---- ぬる ----------------------------------------------------------
-export function myPaint(yaw, el, r) {     // 自分の色でぬる。ぬった分だけボムがたまる
+export function myPaint(yaw, el, r, free) {     // 自分の色でぬる。ぬった分だけボムがたまる
   const G = S.G;
   if (!domed()) return;
   if (G.w.erase) { field.erase(yaw, el, r); return; }
   if (G.buff.mega > 0) r *= 1.5;
   const gain = field.splat(yaw, el, r, 0);
   if (G.net && (G.kind === 'paint' || G.kind === 'coop')) G.out.push([+yaw.toFixed(3), +el.toFixed(3), +r.toFixed(3)]);
-  if (S.mode === 'play') charge(gain / BOMB.area);
+  if (S.mode === 'play' && !G.special && !free) charge(gain / BOMB.area);
 }
 export function charge(x) {
   const G = S.G;
-  if (G.bomb >= 1 || G.w.erase) return;
+  if (G.w.erase) return;
+  if (G.sp < 1 && (G.sp = Math.min(1, G.sp + x * SPECIAL)) >= 1) { sfx.special(); say('必殺技が使える！', '', 900); }
+  if (G.bomb >= 1) return;
   G.bomb = Math.min(1, G.bomb + x);
   if (G.bomb >= 1) sfx.charged();
 }
 const blobs = [], blobGeo = new THREE.SphereGeometry(1, 10, 8), muzzle = new THREE.Vector3(), tmp = new THREE.Vector3();
 // 飛んでいくインクの玉。着いた所がぬれる。遮蔽物があればそこで止まる
-function throwInk(dir, r, dmg = 0, type = '') {
+export function throwInk(dir, r, dmg = 0, type = '', k = 1) {
   const m = new THREE.Mesh(blobGeo, flat(S.inks[0])), c = coverAt(dir), big = !!type;
   scene.add(m);
-  blobs.push({ m, r, dmg, type, cover: c, dir: dir.clone(), t: 0, len: big ? 0.45 : c ? 0.1 : 0.2, reach: c ? c.dist : 6.5 });
+  blobs.push({ m, r, dmg, type, k, cover: c, dir: dir.clone(), t: 0, len: big ? 0.45 : c ? 0.1 : 0.2, reach: c ? c.dist : 6.5 });
 }
 export function updateBlobs(dt) {
   for (let i = blobs.length; i--;) {
@@ -63,22 +65,22 @@ export function throwBomb() {
   sfx.shot(); $('bomb').blur();
 }
 function explode(b) {
-  const G = S.G, bomb = b.type === 'bomb', at = b.dir.clone().multiplyScalar(b.cover ? b.reach : 5), size = bomb ? BOMB.size : 0.34;
+  const G = S.G, bomb = b.type === 'bomb', at = b.dir.clone().multiplyScalar(b.cover ? b.reach : 5), size = bomb ? BOMB.size : 0.34 * (0.7 + 0.3 * b.k), free = b.type === 'fire';
   burst(at, S.inks[0], bomb ? 40 : 18, bomb ? 6 : 4); ring(at, S.inks[0], bomb ? 3 : 1.8, 0.45); sfx.boom(bomb);
   for (const c of [...G.covers]) if (Math.abs(turn(c.yaw - yawTo(b.dir))) < size) hitCover(c, bomb ? 10 : b.dmg);
   if (G.kind === 'duel') {          // 爆発したとき画面に見えている人がいれば命中
     if (bomb && finder.fresh().some(x => !hiddenBox(x))) sendHit(foe(), BOMB.person);
     return;
   }
-  const y = yawTo(b.dir), e = elOf(b.dir), keep = G.bomb;
+  const y = yawTo(b.dir), e = elOf(b.dir), keep = [G.bomb, G.sp];
   if (!b.cover) {
-    myPaint(y, e, b.r);
+    myPaint(y, e, b.r, free);
     const n = bomb ? 9 : 4;
-    for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rand(0, 0.5), d = b.r * rand(0.8, 1.4); myPaint(y + Math.cos(a) * d / Math.max(0.4, Math.cos(e)), clamp(e + Math.sin(a) * d, -1.2, 1.2), rand(0.12, 0.24) * (bomb ? 1 : 0.75)); }
+    for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rand(0, 0.5), d = b.r * rand(0.8, 1.4); myPaint(y + Math.cos(a) * d / Math.max(0.4, Math.cos(e)), clamp(e + Math.sin(a) * d, -1.2, 1.2), rand(0.12, 0.24) * (bomb ? 1 : 0.75), free); }
   }
-  if (bomb) G.bomb = keep;          // ボム自体ではたまらない
+  if (bomb) [G.bomb, G.sp] = keep;          // ボム自体ではたまらない
   const near = o => o.p.angleTo(b.dir) < size && !(b.cover && o.p.length() > b.cover.dist);
-  strike(targets().filter(near), bomb ? BOMB.dmg : b.dmg, bomb ? BOMB.person : G.w.rival);
+  strike(targets().filter(near), bomb ? BOMB.dmg : b.dmg, bomb ? BOMB.person : free ? 30 : Math.max(1, Math.round(G.w.rival * b.k)));
 }
 export function dirtyScreen(n, sumi) {    // 撃たれると画面にインクが付く
   const box = $('ink');
@@ -235,8 +237,22 @@ export function updateEnemies(dt) {
     o.m.rotation.y += dt * 6;
     const now = o.p.length(), c = coverAt(o.p);
     if (c && was >= c.dist && now < c.dist) { burst(o.p, S.inks[1], 8, 2); removeOrb(o); hurtCover(c, 4); continue; }   // 遮蔽物がまもってくれた
+    if (now < 0.7 && guarding(o.p)) { burst(o.p, S.inks[1], 8, 2); removeOrb(o); guardHit(GUARD.orb); continue; }
     if (now < 0.45) { removeOrb(o); hurt(12); if (S.mode !== 'play') return; }
   }
+}
+// ---- かさで防ぐ ----
+const guarding = p => S.G.w.guard && S.ads && !(S.G.down > 0) && p.angleTo(look3()) < 0.95;
+function guardHit(n) {
+  const G = S.G;
+  sfx.guard(); navigator.vibrate?.(30); ring(look3().clone().multiplyScalar(1.2), '#ffffff', 0.5, 0.2);
+  if ((G.guard -= n) > 0) return;
+  G.guard = 0; G.broke = GUARD.broke; setAds(false); sfx.crack(); say('かさがこわれた！', `${GUARD.broke}秒で直る`, 1300);
+}
+export function takeHit(n, from) {     // ほかの人の攻撃を受けた
+  const f = S.G.foes.get(from);
+  if (S.G.kind === 'duel' ? S.G.w.guard && S.ads : f && guarding(f.p)) return guardHit(n);
+  hurt(n);
 }
 export function hurt(n) {
   const G = S.G;
@@ -248,19 +264,20 @@ export function hurt(n) {
 }
 export function knockedOut(by) {
   const G = S.G, s = DOWN[G.kind] || 3;
-  G.power = 0; G.roll = null; G.downs++; G.down = s; setFiring(false); setAds(false);
+  G.power = 0; G.roll = null; G.special = null; G.downs++; G.down = s; setFiring(false); setAds(false);
   tell({ t: 'down', n: G.downs, by });
   sfx.boom(true); dirtyScreen(4);
   say('やられた！', G.kind === 'duel' ? `${s}秒で復活。遮蔽物にかくれよう` : `${s}秒ぬれない`, s * 1000 - 300);
 }
 
 // ---- 撃つ ----------------------------------------------------------
-export function setAds(v) { S.ads = v = v && !!S.G?.w.zoom; $('ads').setAttribute('aria-pressed', v); }
+export function setAds(v) { S.ads = v = v && !!(S.G?.w.zoom || S.G?.w.guard && !(S.G.broke > 0)); $('ads').setAttribute('aria-pressed', v); }
 export function setFiring(v) { S.firing = v; $('fire').classList.toggle('on', v); }
 export function refill(dt) {
   const G = S.G;
   G.fast = false;
-  if (G.buff.tank > 0) { G.ink = 1; return; }
+  if (G.broke > 0) { if ((G.broke -= dt) <= 0) { G.guard = GUARD.max; sfx.ready(); } } else if (!S.ads) G.guard = Math.min(GUARD.max, G.guard + GUARD.heal * dt);
+  if (G.buff.tank > 0 || G.special?.id === 'blaster') { G.ink = 1; return; }
   if (S.firing && G.ink >= G.w.cost || (G.idle += dt) < 0.3) return;
   look3();
   G.fast = domed() && !G.w.erase && field.teamAt(yawTo(aim), elOf(aim)) === 0;
@@ -278,11 +295,14 @@ export function fireStep(dt) {
     } else if (G.power > 0) { const k = G.power; G.power = 0; if (k > 0.15 && !(G.stun > 0)) snipe(w, k); }
     return;
   }
+  if (w.kind === 'vacuum') return suckStep(w, held, dt);
   if (w.kind === 'roller') return rollStep(w, held);
+  if (held && w.guard && S.ads) setAds(false);      // 撃つときは、かさをとじる
   G.power = w.spin ? clamp(G.power + (held ? dt : -dt * 2) / w.spin, 0, 1) : 0;
   if (!held || G.cool > 0 || w.spin && G.power < 1) return;
   if (G.ink < w.cost) { sfx.empty(); G.cool = 0.4; return; }
-  spend(w); SHOOT[w.kind](w);
+  spend(w); if (G.special?.id === 'blaster') G.cool = w.gap * 0.6;
+  SHOOT[w.kind](w);
 }
 function spend(w, k = 1) {
   const G = S.G;
@@ -326,7 +346,7 @@ const SHOOT = {
     if (w.spin) off();
     if (strike(inSight(d).slice(0, 1), w.dmg, w.rival)) return;
     if (!w.spin) off();
-    throwInk(d, w.size, w.dmg);
+    throwInk(d, w.size * (G.special?.id === 'blaster' ? 1.4 : 1), w.dmg);
   },
   bucket(w) {                         // 下から上へ、たてに広がる
     sfx.slosh();
@@ -339,7 +359,7 @@ const SHOOT = {
   shot(w) {
     sfx.snipe(0.3); sfx.splat();
     const y = yawTo(aim), e = elOf(aim), j = w.spread * (1 - 0.4 * S.adsK);
-    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + rand(0, 0.6), d = j * (i ? rand(0.45, 1) : 0); throwInk(dirOf(y + Math.cos(a) * d / Math.max(0.4, Math.cos(e)), clamp(e + Math.sin(a) * d, -1.4, 1.4)), w.size, 1); }
+    for (let i = 0; i < w.pellets; i++) { const a = i / w.pellets * 6.283 + rand(0, 0.6), d = j * (i ? rand(0.45, 1) : 0); throwInk(dirOf(y + Math.cos(a) * d / Math.max(0.4, Math.cos(e)), clamp(e + Math.sin(a) * d, -1.4, 1.4)), w.size, 1); }
     if (S.G.kind === 'duel') return hitPerson(w);
     strike(inSight(aim, w.reach), w.dmg, w.rival);
   },
@@ -358,6 +378,40 @@ function snipe(w, k) {              // ためた分だけ強く、足もとか�
   if (G.kind === 'duel') return hitPerson(w, k);
   strike(inSight(aim), Math.max(1, Math.round(w.dmg * k)), Math.round(w.rival * k));
 }
+function suckStep(w, held, dt) {     // 押している間すいこみ、離すと吸った分だけ強く撃つ
+  const G = S.G; look3();
+  if (held && G.cool <= 0) {
+    noise(); G.idle = 0;
+    const was = G.power; let got = dt / w.full;
+    if ((G.suck -= dt) <= 0) {
+      G.suck = 0.09; sfx.suck();
+      const y = yawTo(aim), e = elOf(aim), k = domed() ? field.others(y, e, 0.2) : 0, side = rand(0, 6.283);
+      if (k > 0) { got += k * 0.05; for (const [a, b] of [[0, 0], [Math.cos(side) * 0.15, Math.sin(side) * 0.15]]) eraseAt(y + a / Math.max(0.3, Math.cos(e)), clamp(e + b, -1.3, 1.3), 0.13); }
+      ring(aim.clone().multiplyScalar(2.6), S.inks[k > 0 ? 1 : 0], 0.7, 0.16);
+      const c = coverAt(aim), list = c ? [] : targets().filter(o => !o.orb && o.p.angleTo(aim) < 0.14);
+      if (list.length && (G.suckHit = !G.suckHit)) strike(list, 1, 4);
+    }
+    for (const o of [...G.orbs]) if (o.p.angleTo(aim) < w.reach) { got += 0.25; burst(o.p, S.inks[1], 8, 2); removeOrb(o); sfx.hit(); G.score += 50; }
+    G.power = Math.min(1, was + got);
+    if (was < 1 && G.power === 1) sfx.ready();
+  } else if (!held && G.power > 0) {
+    const k = G.power; G.power = 0;
+    if (k < 0.12 || G.stun > 0) return;
+    if (G.ink < w.cost) return sfx.empty();
+    spend(w); S.recoil = 1 + k; sfx.boom(false); sfx.slosh();
+    throwInk(aim, w.size + 0.24 * k, Math.round(2 + w.dmg * k), 'shell', k);
+    if (G.kind === 'duel') hitPerson(w, k);
+  }
+}
+// 自分以外の色があればふき取る（みんなにも伝える）
+export function eraseAt(y, e, r) {
+  if (!domed() || !field.others(y, e, r)) return;
+  field.erase(y, e, r); if (S.G.net) S.G.wiped.push([+y.toFixed(3), +e.toFixed(3), r]);
+}
+// 必殺技の当たり判定
+export const hitNear = (dir, reach, dmg, rival) => strike(targets().filter(o => o.p.angleTo(dir) < reach), dmg, rival);
+export const pierce = (dir, dmg, rival) => { for (const c of [...S.G.covers]) if (Math.abs(turn(c.yaw - yawTo(dir))) < c.half) hitCover(c, dmg); strike(targets().filter(o => o.p.angleTo(dir) < 0.09 + o.size / o.p.length()), dmg, rival); };
+export function hitVisible(n) { const ok = !foe()?.down && finder.fresh().some(x => !hiddenBox(x)); if (ok) sendHit(foe(), n); return ok; }
 function rollStep(w, held) {        // 向きを変えた分だけ、進む向きと直角の帯でぬる（モップならふく）
   look3();
   const G = S.G, y = yawTo(aim), e = elOf(aim), R = G.roll;
@@ -415,7 +469,7 @@ const foe = () => [...S.G.foes.values()][0];
 function sendHit(f, n) {
   if (!f || f.down) return;
   S.G.mark = 0.15; sfx.hit(); charge(n / BOMB.duel);
-  tell({ t: 'hit', n }, f.pid);
+  tell({ t: 'hit', n: Math.round(n) }, f.pid);
 }
 export function hitPerson(w, k = 1) {      // 撃ち合い：照準の先に人がいるか
   const G = S.G, part = coverAt(aim) || foe()?.down ? null : finder.aimed();

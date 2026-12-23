@@ -7,6 +7,7 @@ import { S, $, rand, pick, clamp, turn, tell, say, hush, show } from './state.js
 import { scene, field, gun, room, aim, look3, elOf, yawTo, polar, burst, V, recenter } from './view.js';
 import * as F from './fight.js';
 import { callMama, judge, dropMama } from './mama.js';
+import { updateSpecial, dropProp } from './special.js';
 import { sfx } from './sound.js';
 
 // ---- 色 ------------------------------------------------------------
@@ -33,19 +34,19 @@ export const teamOf = pid => { const me = S.vs?.me ?? 0; return pid === me ? 0 :
 
 // ---- 始まり --------------------------------------------------------
 function fresh(kind) {
-  F.clearThings(); dropMama();
+  F.clearThings(); dropMama(); dropProp();
   if (S.G) for (const f of S.G.foes.values()) dropFoe(f);
   const w = kind === 'clean' ? MOP : WEAPONS[save.weapon];
   S.G = {
-    kind, net: false, w, rule: MODES[kind].rule, time: MODES[kind].time || 0, stage: 2, wait: 2.6, next: 0.3, heavies: MODES[kind].rule?.heavies || 0,
+    kind, net: false, w, wid: kind === 'clean' ? 'mop' : save.weapon, sp: 0, special: null, guard: 100, broke: 0, suck: 0, wiped: [], rule: MODES[kind].rule, time: MODES[kind].time || 0, stage: 2, wait: 2.6, next: 0.3, heavies: MODES[kind].rule?.heavies || 0,
     score: 0, kills: 0, done: 0, shots: 0, hits: 0, safe: 0, caught: 0, items: 0, downs: 0,
     life: 100, ink: 1, idle: 0, bomb: 0, power: 0, cool: 0, down: 0, stun: 0, hurt: 0, mark: 0, roll: null, tick: 0,
     drones: [], orbs: [], covers: [], regrow: [], foes: new Map(), out: [], mess: [], buff: { mega: 0, tank: 0 }, item: null, itemIn: rand(8, 12), mama: null, visits: [], result: null, seen: 0,
   };
   field.clear(); $('ink').replaceChildren();
   F.setAds(false); F.setFiring(false);
-  gun.use(kind === 'clean' ? 'roller' : save.weapon);
-  $('ads').hidden = !w.zoom; $('bomb').hidden = $('oArms').hidden = kind === 'clean'; $('arms').hidden = $('mypage').hidden = true;
+  gun.use(S.G.wid);
+  $('ads').hidden = !w.zoom && !w.guard; $('ads').textContent = w.guard ? 'ひらく' : 'ねらう'; $('bomb').hidden = $('spB').hidden = $('oArms').hidden = kind === 'clean'; $('arms').hidden = $('mypage').hidden = true;
   room.visible = !S.ar;
   show(null); S.mode = 'break';
   return S.G;
@@ -62,7 +63,6 @@ export function startSolo(kind) {
   if (kind === 'paint') { planMama(m.mama); say(m.name, m.about, 2900); }
   if (kind === 'boss') { covers(m.covers, 1); say('ボスバトル', m.about, 2900); }
   if (kind === 'clean') {
-    gun.paint('#e9f2f4');
     for (let i = 0; i < 34; i++) field.splat(rand(-1.7, 1.7), rand(-0.45, 0.7), rand(0.22, 0.44), i % 4);
     G.dirt = dirt();
     say('おかたづけ', m.about, 2900);
@@ -173,6 +173,8 @@ export function step(dt) {
   if (S.mode !== 'play') return;
   F.updateItem(dt); F.fireStep(dt);
   if (S.mode !== 'play') return;
+  updateSpecial(dt);
+  if (S.mode !== 'play') return;
   if (G.net) netStep(dt);
   if (G.kind === 'clean' && cleaned() >= 99.5) return finishClean();
   if (MODES[G.kind].time && G.time <= 0) ({ paint: finishPaint, stage: () => finishStage('時間切れ'), boss: () => finishBoss(false, '時間切れ'), clean: finishClean, race: finishParty })[G.kind]();
@@ -182,7 +184,8 @@ export function step(dt) {
 }
 function netStep(dt) {
   const G = S.G;
-  if (G.out.length) tell({ t: 'ink', l: G.out.splice(0) });
+  if (G.wiped.length) tell({ t: 'wipe', l: G.wiped.splice(0, 40) });
+  if (G.out.length) tell({ t: 'ink', l: G.out.splice(0, 80) });
   for (const f of G.foes.values()) if (f.model) {               // 相手がねらっている場所へ動かす
     const k = 1 - Math.exp(-dt * 12);
     f.yaw += turn(f.ty - f.yaw) * k; f.el += (f.te - f.el) * k; f.flash = Math.max(0, f.flash - dt * 7);
@@ -220,7 +223,7 @@ export function onSim(m) {          // 協力プレイ：部屋の主から届�
 
 // ---- 終わり --------------------------------------------------------
 export function endPlay() {
-  S.mode = 'over'; F.setFiring(false); F.setAds(false); F.finder.stop(); hush(); dropMama(); F.dropItem();
+  S.mode = 'over'; F.setFiring(false); F.setAds(false); F.finder.stop(); hush(); dropMama(); F.dropItem(); dropProp();
   for (const id of ['bar', 'ranks']) $(id).hidden = true;
   $('over').classList.remove('see'); $('gain').replaceChildren();
 }

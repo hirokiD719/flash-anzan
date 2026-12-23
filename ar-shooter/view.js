@@ -1,6 +1,7 @@
 // 画面・カメラ・向きのセンサー・破片などの演出
 import * as THREE from './vendor/three.module.min.js';
-import { makeRoom, makeBlaster } from './models.js';
+import { makeRoom } from './models.js';
+import { makeTools } from './tools.js';
 import { InkField } from './ink.js';
 import { S, $, rand, clamp } from './state.js';
 
@@ -16,7 +17,7 @@ for (const s of [backScene, scene, gunScene, photoScene]) {
   d.position.set(-3, 5, 2);
   s.add(d);
 }
-export const room = makeRoom(), field = new InkField(renderer), gun = makeBlaster();
+export const room = makeRoom(), field = new InkField(renderer), gun = makeTools();
 backScene.add(room, field.mesh);
 gunScene.add(gun.root);
 

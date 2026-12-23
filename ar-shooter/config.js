@@ -1,6 +1,8 @@
 // 遊びの調整はこのファイルと weapons.js でできる
 export const REFILL = { slow: 0.14, own: 0.7, duel: 0.35, clean: 0.6 };  // 1秒に回復するインク（own: 自分の色をねらっている間）
 export const BOMB = { size: 0.5, dmg: 6, person: 30, area: 0.12, duel: 60 };  // area/duel: たまるまでにぬる面積・与えるダメージ
+export const SPECIAL = 0.36;          // 必殺技のゲージ。ボムのたまる速さの何倍か
+export const GUARD = { max: 100, orb: 14, heal: 14, broke: 5 };   // かさ：丈夫さ・弾1発で減る量・1秒に直る量・こわれている秒数
 export const MAX_HIT = 80;           // 相手から1回に受けるダメージの上限
 export const DUEL = { wins: 3, apart: 4.4 };          // 勝ちに必要な回数・向かい合う距離の目安(m)
 export const DOWN = { paint: 3, duel: 5, coop: 4 };   // やられてから復活するまでの秒数
@@ -48,4 +50,16 @@ export const ITEMS = {
   bomb: { name: 'ボム満タン', about: 'すぐ投げられる' },
   sumi: { name: 'まっくら墨', about: '相手の画面を墨だらけにした！', net: true },
   mama: { name: 'ママ召喚', about: '相手の部屋にママを送りこんだ！', net: true },
+};
+// 必殺技  time: 続く秒数
+export const SPECIALS = {
+  blaster: { name: 'ホース全開', about: 'インクが減らず、太く連射！', time: 6, free: true },
+  roller: { name: 'ごろごろ大回転', about: '巨大ローラーが部屋を半周！', time: 2.4 },
+  bucket: { name: '大波ざぶーん', about: '左右に波が広がる！', time: 1.3 },
+  long: { name: 'ものほしビーム', about: '遮蔽物もつらぬく！', time: 2.2 },
+  gatling: { name: 'インクたつまき', about: 'たつまきがぬり広げる！', time: 4.5 },
+  umbrella: { name: 'どしゃぶり', about: 'インクの大雨！', time: 5 },
+  shotgun: { name: 'ケチャマヨ花火', about: 'ばくはつの連発！', time: 1.5 },
+  vacuum: { name: 'まるごと吸いこみ', about: '敵もインクも吸って、大ばくはつ！', time: 2.6 },
+  mortar: { name: 'たきたて三連発', about: '大ばくはつを3つ！', time: 1 },
 };

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>INKROOM ママに怒られる</title>
-<meta name="claude:search" content="INKROOM (インクルーム, subtitle ママに怒られる) is a Japanese first-person ink shooter. The player covers a room in colored ink, shoots down flying drones and picks from seven weapons such as a roller, bucket and gatling. Modes include paint battle, drone defence, boss battle, clean-up and online play for up to four. Played by swiping in a 3D living room, or in AR through the phone camera.">
+<meta name="claude:search" content="INKROOM (インクルーム, subtitle ママに怒られる) is a Japanese first-person ink shooter. The player covers a room in colored ink, shoots down flying drones and picks from nine household tools such as a carpet roller, wash bowl, umbrella and vacuum cleaner, each with a special move. Modes include paint battle, drone defence, boss battle, clean-up and online play for up to four. Played by swiping in a 3D living room, or in AR through the phone camera.">
 <meta name="description" content="部屋じゅうをインクでぬりつぶすARシューティング。一人でも、友だちとの対戦でも遊べます。">
 <meta name="theme-color" content="#17211f">
 <meta name="apple-mobile-web-app-title" content="INKROOM">
@@ -42,14 +42,15 @@ small{font-size:13px;display:block;line-height:1.3}
 #life i{display:block;height:12px;border-radius:6px;background:rgb(246 248 243/.25);overflow:hidden;margin-top:6px}
 #life b{display:block;height:100%;background:var(--paper);transform-origin:0 50%;transition:transform .2s}
 #life.low b{background:var(--foe)}
-#pad{position:absolute;right:var(--r);bottom:var(--b);width:190px;height:190px}
+#pad{position:absolute;right:var(--r);bottom:var(--b);width:190px;height:264px}
 #pad button{position:absolute;border-radius:50%;display:grid;place-items:center;font-size:14px;line-height:1.15}
 #fire{right:0;bottom:0;width:112px;height:112px;background:var(--hot);color:var(--ink)!important;border:6px solid var(--paper)!important}
 #fire svg{width:52px}
 #fire.on{transform:scale(.93);background:var(--sun)}
 #ads{right:118px;bottom:0;width:68px;height:68px;background:rgb(23 33 31/.88)}
 #ads[aria-pressed=true]{background:var(--paper);color:var(--ink)}
-#bomb{right:0;bottom:120px;width:68px;height:68px;background:radial-gradient(closest-side,rgb(23 33 31) 78%,transparent 80%),conic-gradient(var(--hot) calc(var(--c,0)*1%),rgb(246 248 243/.3) 0)}
+#spB{right:0;bottom:196px}#bomb{right:0;bottom:120px}#bomb,#spB{width:68px;height:68px;background:radial-gradient(closest-side,rgb(23 33 31) 78%,transparent 80%),conic-gradient(var(--hot) calc(var(--c,0)*1%),rgb(246 248 243/.3) 0)}
+#spB{font-weight:900}#spB.full{background:var(--sun);color:var(--ink);animation:beat .7s infinite alternate}
 #bomb.full{background:var(--hot);color:var(--ink);animation:beat .7s infinite alternate}
 @keyframes beat{to{transform:scale(1.1)}}
 #ammo{position:absolute;right:76px;bottom:130px;width:106px;padding:7px 12px 10px}
@@ -122,8 +123,9 @@ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}nav a{display:grid;
 #rack,#tlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:8px;width:100%;margin-top:8px}
 #rack button{display:grid;grid-template-columns:88px 1fr;gap:0 12px;align-items:center;text-align:left;background:rgb(246 248 243/.1);border-radius:16px;padding:8px 14px 8px 8px}
 .panel [aria-pressed=true]:not(#tabs *,#mute){background:var(--paper);color:var(--ink)}
-#rack img{width:88px;height:88px;grid-row:1/4;background:rgb(120 140 134/.35);border-radius:10px}#rack :disabled img{filter:brightness(0);opacity:.55}#rack :disabled .m{visibility:hidden}
+#rack img{width:88px;height:88px;grid-row:1/5;background:rgb(120 140 134/.35);border-radius:10px}#rack :disabled img{filter:brightness(0);opacity:.55}#rack :disabled .m{visibility:hidden}
 #rack strong{font-size:19px;line-height:1.2}#rack small,#tlist small{font-weight:500}
+#rack .sp{font-weight:700;margin-top:3px}#rack :disabled .sp{display:none}
 #rack .m{display:flex;gap:10px;font-size:13px;font-weight:600;white-space:nowrap}
 #rack .m i{display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--hot) var(--v),rgb(128 140 136/.45) 0)}#rack .m span{flex:1}
 #skins{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;width:100%;margin-top:8px}
@@ -156,7 +158,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 #title em{margin-top:5vh}.go{min-height:50px;margin-top:8px}#daily{flex-wrap:wrap;gap:2px 8px;font-size:15px}#dailyT{order:3;flex:1 0 100%}#dailyX{margin-left:auto}#menu nav{gap:6px}#menu nav :is(button,a){min-height:46px;font-size:14px}
 #sBox{max-width:760px;display:grid;grid-template-columns:240px 1fr;gap:0 20px;padding-top:0}#sHead{grid-row:1/20;height:100%;border-radius:28px 0 0 0;margin-right:0}#sHead img{height:auto;width:100%}
 #msg{top:16%}#final{font-size:46px;margin:2px}#mid{display:flex;align-items:center;gap:10px;padding:6px 12px}#mid>div{min-width:70px;margin:0}#time{font-size:26px}#tip{top:calc(var(--t) + 58px)}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}#bomb.full,#title em,#title b{animation:none!important}@keyframes slide{0%,55%{opacity:.95}100%{opacity:0}}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}#bomb.full,#spB.full,#title em,#title b{animation:none!important}@keyframes slide{0%,55%{opacity:.95}100%{opacity:0}}}
 </style>
 </head>
 <body>
@@ -177,6 +179,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
   <div id="life" class="chip"><small>ライフ</small><i><b></b></i></div>
   <div id="pad">
     <div id="ammo" class="chip"><small>インク</small><span class="gauge"><b id="am"></b></span></div>
+    <button id="spB" aria-label="必殺技">必殺</button>
     <button id="bomb" aria-label="インクボム">ボム</button>
     <button id="ads" aria-pressed="false">ねらう</button>
     <button id="fire" aria-label="撃つ"><svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="26" cy="26" r="15"/><path d="M26 3v12M26 37v12M3 26h12M37 26h12"/></svg></button>

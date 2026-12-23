@@ -16,7 +16,8 @@
 - `menu.js` モード選択・そうび・マイページ、`progress.js` レベル・称号・今日のおだい（localStorage に保存）
 - `party.js` 友だちとの部屋とやりとり、`net.js` 通信（PeerJS / WebRTC）
 - `guide.html` `guide/` 説明書（遊びの数字やブキを変えたら、ここも直す）
-- `models.js` 3Dモデル、`ink.js` インクの塗りと面積の集計、`sound.js` 効果音
+- `special.js` 必殺技、`tools.js` ブキの3Dモデル
+- `models.js` 部屋・敵・ママなどの3Dモデル、`ink.js` インクの塗りと面積の集計、`sound.js` 効果音
 - `detector.js` `detect-worker.js` `detect-core.js` カメラに映った人の検出（MediaPipe、端末内で処理）
 - `vendor/` three.js 0.180.0（MIT）、PeerJS 1.5.5（MIT）、MediaPipe Tasks Vision 0.10.21 と EfficientDet-Lite0（Apache-2.0）
 
@@ -24,4 +25,4 @@
 
 対戦・協力は最大4人（撃ち合いだけは2人）。部屋を作った人の端末が中心になる。引き合わせに PeerJS の無料公開サーバー（0.peerjs.com）を使い、その後は端末どうしで直接通信する。カメラの映像は送らない。
 
-PCでは、ドラッグか矢印キーで向き、スペースで発射、Fでねらう、Bでボム。
+PCでは、ドラッグか矢印キーで向き、スペースで発射、Fでねらう、Bでボム、Vで必殺技。

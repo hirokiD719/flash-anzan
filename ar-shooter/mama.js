@@ -29,7 +29,7 @@ export function noise() {             // 撃つ・ぬるたびに呼ばれる
   const G = S.G, m = G?.mama;
   if (m?.state !== 'look' || m.t < 0.35 || G.kind === 'clean') return;
   enter('angry');
-  G.caught++; G.bomb = 0; G.power = 0; G.roll = null; G.stun = ANGRY;
+  G.caught++; G.bomb = 0; G.special = null; G.power = 0; G.roll = null; G.stun = ANGRY;
   say('コラーッ！！', '見つかった！ インクをふき取られた', 2200);
   sfx.scold(); navigator.vibrate?.([200, 80, 200]);
   if (G.kind === 'race') { G.score = Math.max(0, G.score - 500); return; }

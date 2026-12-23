@@ -11,16 +11,24 @@ renderer.autoClear = false;
 renderer.setClearColor(0, 0);
 export const backScene = new THREE.Scene(), scene = new THREE.Scene(), gunScene = new THREE.Scene(), photoScene = new THREE.Scene();
 export const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 60), gunCam = new THREE.PerspectiveCamera(50, 1, 0.01, 10);
+const backLight = [];
 for (const s of [backScene, scene, gunScene, photoScene]) {
-  s.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 2.2));
+  const h = new THREE.HemisphereLight(0xffffff, 0x8a8478, 2.2); s.add(h);
   const d = new THREE.DirectionalLight(0xfff2dd, 2.2);
   d.position.set(-3, 5, 2);
-  s.add(d);
+  s.add(d); if (s === backScene) backLight.push(h, d);
 }
 export const room = makeRoom(), field = new InkField(renderer), gun = makeTools();
 backScene.add(room, field.mesh);
 gunScene.add(gun.root);
 
+// 部屋を夜の色にする。null でもとの昼間
+export function mood(sky, ground, k = 1) {
+  const [h, d] = backLight, night = sky !== null;
+  h.color.set(night ? sky : 0xffffff); h.groundColor.set(night ? ground : 0x8a8478); h.intensity = night ? k * 1.5 : 2.2; d.intensity = night ? 0.35 : 2.2; d.color.set(night ? 0x9ab0ff : 0xfff2dd);
+  room.userData.sky.color.set(night ? 0x141a3c : 0x8fd3f0); room.userData.cloud.color.set(night ? 0x3b4478 : 0xffffff);
+  $('night').hidden = !night; if (night) $('night').style.backgroundColor = '#' + new THREE.Color(sky).multiplyScalar(0.35).getHexString();
+}
 // ---- 向き ----
 export const aim = new THREE.Vector3();
 export const look3 = () => aim.set(0, 0, -1).applyQuaternion(camera.quaternion);   // 今ねらっている向き

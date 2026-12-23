@@ -4,6 +4,7 @@ import { S, rand, say, tell, calm } from './state.js';
 import { scene, camera, yawOf, field, burst, polar, dirOf } from './view.js';
 import { sfx } from './sound.js';
 import { charge } from './fight.js';
+import { makeNoise } from './dungeon.js';
 
 let model;
 const STEPS = 2.6, LOOK = 2.8, ANGRY = 2.3, WIPE = 0.35;       // 秒数と、ふき取られる割合
@@ -25,7 +26,8 @@ function enter(state, side = rand(0.12, 0.3) * (Math.random() < 0.5 ? -1 : 1)) {
   }
   Object.assign(G.mama, { state, t: 0, step: 0 });
 }
-export function noise() {             // 撃つ・ぬるたびに呼ばれる
+export function noise(big) {          // 撃つ・ぬるたびに呼ばれる
+  if (S.G?.run) return makeNoise(big);
   const G = S.G, m = G?.mama;
   if (m?.state !== 'look' || m.t < 0.35 || G.kind === 'clean') return;
   enter('angry');

@@ -23,6 +23,7 @@ export function makeRoom() {
       const sky = new THREE.MeshBasicMaterial({ color: 0x8fd3f0 });
       for (const x of [-2.42, -0.78]) s.add(box(1.5, 2, 0.1, sky, x, 0.95, -R + 0.1));
       const cloud = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      g.userData.sky = sky; g.userData.cloud = cloud;
       for (const [x, y, w] of [[-2.6, 1.3, 0.8], [-2.4, 1.42, 0.45], [-0.8, 0.8, 0.9], [-0.95, 0.92, 0.4]]) s.add(box(w, 0.14, 0.11, cloud, x, y, -R + 0.11));
       for (const x of [-4, 0.8]) for (let k = 0; k < 5; k++) s.add(cyl(0.12, 0.14, 3.2, teal, x + (k - 2) * 0.2, 0.55, -R + 0.25, 10));
       s.add(box(6, 0.07, 0.07, dark, -1.6, 2.2, -R + 0.25));

@@ -6,14 +6,14 @@ import { S, $, num, tell, say, show, live } from './state.js';
 import { field, enterAR, burst, ring } from './view.js';
 import * as F from './fight.js';
 import * as R from './rules.js';
-import { COSTUMES } from './costume.js';
+import { COSTUMES, PLAIN } from './costume.js';
 import { callMama } from './mama.js';
 import { goMenu } from './menu.js';
 import { sfx, unlockAudio } from './sound.js';
 
 const text = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').slice(0, n);
 const mine = () => ({ name: save.name || 'ななし', title: titleName(save.title), lv: levelOf().lv, suit: save.suit });
-const suitOf = s => typeof s === 'string' && Object.hasOwn(COSTUMES, s) ? s : 'ghost';
+const suitOf = s => typeof s === 'string' && Object.hasOwn(COSTUMES, s) ? s : PLAIN;
 export function lobby(note = '', bad = false) {
   const vs = S.vs;
   $('lRoom').hidden = !vs?.kind;

@@ -111,12 +111,22 @@ header h1{font-size:28px;flex:1}
 #daily small{background:var(--ink);color:var(--paper);border-radius:8px;padding:4px 8px;white-space:nowrap}#dailyT{flex:1}#dailyX{white-space:nowrap;font-weight:900}#daily.done{background:#c4f52a}
 #tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgb(23 33 31/.9);border-radius:16px;padding:4px}
 #tabs button{background:none;min-height:46px;border-radius:12px;font-size:17px;font-weight:900}#tabs [aria-pressed=true]{background:var(--sun);color:var(--ink)}
-#tiles{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(116px,1fr);gap:10px;flex:1 0 auto;max-height:480px}
+#tiles{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(116px,1fr);gap:10px;flex:1 0 auto;max-height:600px}
 .tile{position:relative;overflow:hidden;border-radius:22px;background:var(--c);color:var(--ink);padding:0;text-align:left;transition:transform .08s;min-width:0}
 .tile svg{position:absolute;width:125%;left:22%;top:-22%;fill:rgb(255 255 255/.3)}
 .tile img{position:absolute;right:-3%;top:0;height:76%;aspect-ratio:1}
 .tile span{position:absolute;left:12px;right:8px;bottom:9px}.tile strong{display:block;font-size:clamp(17px,5vw,24px);font-weight:900;line-height:1.15;white-space:nowrap;-webkit-text-stroke:.28em var(--c);paint-order:stroke fill}.tile small{display:inline-block;font-weight:800;background:var(--ink);color:var(--paper);border-radius:7px;padding:1px 8px;margin-top:4px}
 nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}nav a{display:grid;place-items:center;color:inherit;text-decoration:none}nav a:focus-visible{outline:3px solid var(--sun);outline-offset:3px}nav :is(button,a){min-height:52px;border-radius:16px;background:rgb(23 33 31/.92);font-weight:900;font-size:16px;padding:0 2px;white-space:nowrap;transition:transform .08s}
+/* ダンジョン */
+#night{position:absolute;inset:0;opacity:.62}#fade{position:absolute;inset:0;background:#070a12;opacity:0;pointer-events:none;transition:opacity .3s}#fade.on{opacity:1}
+.tile[data-mode=dungeon]{grid-column:1/-1}.tile[data-mode=dungeon] img{height:128%;top:-10%;right:1%}.tile[data-mode=dungeon] strong{font-size:clamp(21px,6.2vw,32px);white-space:pre-line}.tile[data-mode=dungeon] svg{width:70%;left:48%;top:-60%}
+#pick{background:rgb(12 16 30/.8);align-items:center}#pick::before,#pick::after{content:"";margin:auto}#pick h2{text-align:center}#kSub{color:var(--sun);font-weight:800;margin:2px 0 0}
+#kCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;width:100%;max-width:440px;margin-top:14px}
+.card{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:12px;text-align:left;background:var(--paper);color:var(--ink);border-radius:18px;padding:10px 12px 10px 10px;min-height:86px;transition:transform .08s}.card:active{transform:scale(.97)}.card i{width:64px;height:64px;border-radius:14px;background:var(--hot);display:grid;place-items:center}.card svg{width:42px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.card strong{display:block;font-size:19px;font-weight:900;line-height:1.25}.card small{font-weight:600;color:#3d4a47}.card em{font-style:normal;font-weight:900;font-size:14px;white-space:nowrap;background:var(--ink);color:var(--paper);border-radius:9px;padding:3px 8px;align-self:start}
+.card.rare{background:var(--sun)}.card.rare i{background:var(--ink)}.card.rare svg{stroke:var(--sun)}.card:disabled{opacity:.5}
+#pPerks{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:440px;margin-top:8px}#pPerks div{display:flex;align-items:center;gap:6px;background:rgb(246 248 243/.14);border-radius:10px;padding:4px 10px 4px 6px;font-size:14px}#pPerks svg{width:22px;fill:none;stroke:var(--sun);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#sRun{align-self:stretch;display:grid;grid-template-columns:1.5fr 1fr;gap:4px;background:rgb(246 248 243/.12);border-radius:14px;padding:4px;margin-top:8px}#sRun button{background:none;min-height:46px;border-radius:11px;font-weight:800;font-size:15px}#sRun small{grid-column:1/-1;padding:0 8px 4px}
 /* 始める前 */
 #sheet{background:rgb(23 33 31/.5);padding:0;justify-content:flex-end}
 #sBox{position:relative;width:100%;max-width:520px;margin:auto auto 0;background:var(--ink);border-radius:28px 28px 0 0;padding:0 calc(var(--r) + 6px) calc(var(--b) + 4px) calc(var(--l) + 6px);display:flex;flex-direction:column;align-items:center}
@@ -160,6 +170,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 #tip{position:absolute;left:50%;top:calc(var(--t) + 104px);transform:translateX(-50%);white-space:nowrap;font-weight:900}#tip.warn{background:var(--sun);color:var(--ink);font-size:20px}
 #boxes i{position:absolute;border:3px solid #fff;border-radius:10px;opacity:.8}#boxes i.on{border-color:var(--sun);opacity:1}
 @media(orientation:landscape) and (max-height:520px){
+#tiles:has([data-mode=dungeon]){grid-template-columns:repeat(4,1fr)}.tile[data-mode=dungeon]{grid-column:1/-1}#tiles:has([data-mode=dungeon]) .tile:not([data-mode=dungeon]) strong{font-size:15px}#kCards{max-width:760px}
 #menu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:repeat(5,auto) 1fr;gap:8px 14px;align-content:start}#menu>*{max-width:none}
 #tiles{grid-column:2;grid-row:1/7;grid-auto-rows:minmax(0,1fr);max-height:none;height:calc(100vh - var(--t) - var(--b) - 74px)}#menu:not(.pt) #tiles{height:calc(100vh - var(--t) - var(--b) - 12px)}#joinF{grid-column:2;grid-row:7}#menu>:not(#tiles,#joinF){grid-column:1}header h1{font-size:22px}
 #title em{margin-top:5vh}.go{min-height:50px;margin-top:8px}#daily{flex-wrap:wrap;gap:2px 8px;font-size:15px}#dailyT{order:3;flex:1 0 100%}#dailyX{margin-left:auto}#menu nav{gap:6px}#menu nav :is(button,a){min-height:46px;font-size:14px}
@@ -170,6 +181,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 </head>
 <body>
 <video id="cam" playsinline muted autoplay hidden></video>
+<div id="night" hidden></div>
 <canvas id="gl"></canvas>
 <div id="hurt"></div>
 <div id="sea"><i></i><i></i></div>
@@ -184,7 +196,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
     <button id="pauseB" class="chip" aria-label="一時停止"><svg width="18" height="20" fill="currentColor"><rect width="6" height="20" rx="1"/><rect x="12" width="6" height="20" rx="1"/></svg></button>
   </div>
   <div id="tip" class="chip" role="status" hidden></div>
-  <div id="life" class="chip"><small>ライフ</small><i><b></b></i></div>
+  <div id="life" class="chip"><small id="lifeN">ライフ</small><i><b></b></i></div>
   <button id="diveB" aria-label="インクにもぐる"><svg viewBox="0 0 40 30" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 3v15M13 12l7 7 7-7M3 25q4.5-5 8.5 0t8.5 0 8.5 0 8.5 0"/></svg>もぐる</button>
   <div id="pad">
     <div id="ammo" class="chip"><small>インク</small><span class="gauge"><b id="am"></b></span></div>
@@ -210,6 +222,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
     <div id="sHead"><img id="sArt" alt=""></div>
     <h2 id="sName"></h2><p id="sAbout"></p><p id="sBest"></p>
     <div id="note" class="note" role="alert"></div>
+    <div id="sRun" hidden><button id="sCont" type="button"></button><button id="sNew" type="button">はじめから</button><small id="sRunNote"></small></div>
     <button id="goAR" class="go p">カメラで遊ぶ（AR）</button>
     <button id="goRoom" class="go s">カメラなしで遊ぶ（スワイプ）</button>
     <button id="mkRoom" class="go p">へやを作る</button>
@@ -234,11 +247,18 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 </section>
 <section id="pause" class="panel" hidden>
   <h2 id="pTitle">一時停止</h2>
+  <div id="pPerks"></div>
   <button id="resume" class="go p">つづける</button>
   <button id="center" class="go s">今の向きを正面にする</button>
   <button id="mute" class="go t" aria-pressed="false">音を消す</button>
   <button id="quit" class="go t">モード選択にもどる</button>
+  <p id="pNote" hidden>やめても、この部屋の最初から続けられます。</p>
 </section>
+<section id="pick" class="panel" hidden>
+  <h2 id="kTitle"></h2><p id="kSub"></p><div id="kCards"></div>
+  <button id="kFoot" class="go s" type="button"></button>
+</section>
+<div id="fade"></div>
 <section id="over" class="panel" hidden>
   <h2 id="why"></h2><div id="final" class="num">0</div><div id="bar" class="split" hidden></div><div id="ranks" hidden></div><p id="stat"></p><div id="gain" role="status"></div>
   <button id="again" class="go p">もう一度</button>

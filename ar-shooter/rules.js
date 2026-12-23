@@ -9,6 +9,7 @@ import * as F from './fight.js';
 import { callMama, judge, dropMama } from './mama.js';
 import { updateSpecial, dropProp } from './special.js';
 import { Wearer, COSTUMES, snapView } from './costume.js';
+import * as D from './dungeon.js';
 import { sfx } from './sound.js';
 
 // ---- 色 ------------------------------------------------------------
@@ -25,7 +26,7 @@ function dress(list) {              // 選んだインクの色を、ほかの�
   if (!s?.color || list.slice(1).some(c => apart(c, s.color) < 95)) return setInks(list);
   setInks([s.color, ...list.slice(1)], s.fx || 0);
 }
-function soloInks() {
+export function soloInks() {
   const p = pick(PALETTES), s = SKINS[save.skin]?.color, all = PALETTES.flat();
   if (!s) return setInks([p[0], p[1], p[2], p[3]]);
   const f = all.sort((a, b) => apart(b, s) - apart(a, s));
@@ -34,12 +35,12 @@ function soloInks() {
 export const teamOf = pid => { const me = S.vs?.me ?? 0; return pid === me ? 0 : pid < me ? pid + 1 : pid; };
 
 // ---- 始まり --------------------------------------------------------
-function fresh(kind) {
-  F.clearThings(); dropMama(); dropProp();
+export function fresh(kind, wid = save.weapon) {
+  D.dropDungeon(); F.clearThings(); dropMama(); dropProp();
   if (S.G) for (const f of S.G.foes.values()) dropFoe(f);
-  const w = kind === 'clean' ? MOP : WEAPONS[save.weapon];
+  const w = kind === 'clean' ? MOP : WEAPONS[wid];
   S.G = {
-    kind, net: false, w, wid: kind === 'clean' ? 'mop' : save.weapon, sp: 0, special: null, dive: false, own: false, slip: 9, ripple: 0, hid: 0, guard: 100, broke: 0, suck: 0, wiped: [], rule: MODES[kind].rule, time: MODES[kind].time || 0, stage: 2, wait: 2.6, next: 0.3, heavies: MODES[kind].rule?.heavies || 0,
+    kind, net: false, w, wid: kind === 'clean' ? 'mop' : wid, max: 100, run: null, sp: 0, special: null, dive: false, own: false, slip: 9, ripple: 0, hid: 0, guard: 100, broke: 0, suck: 0, wiped: [], rule: MODES[kind].rule, time: MODES[kind].time || 0, stage: 2, wait: 2.6, next: 0.3, heavies: MODES[kind].rule?.heavies || 0,
     score: 0, kills: 0, done: 0, shots: 0, hits: 0, safe: 0, caught: 0, items: 0, downs: 0,
     life: 100, ink: 1, idle: 0, bomb: 0, power: 0, cool: 0, down: 0, stun: 0, hurt: 0, mark: 0, roll: null, tick: 0,
     drones: [], orbs: [], covers: [], regrow: [], foes: new Map(), out: [], mess: [], buff: { mega: 0, tank: 0 }, item: null, itemIn: rand(8, 12), mama: null, visits: [], result: null, seen: 0,
@@ -56,7 +57,8 @@ export function dropFoe(f) { if (f.wear) { f.wear.drop(); f.wear = null; } if (f
 const covers = (n, spread) => { for (let i = 0; i < n; i++) F.randomCover(i, spread); };
 function planMama(n) { const t = S.G.time; S.G.visits = Array.from({ length: n }, (_, i) => t * (1 - (i + 0.6) / n) + rand(-5, 5) + 6).filter(x => x > 8); }
 
-export function startSolo(kind) {
+export function startSolo(kind, cont) {
+  if (kind === 'dungeon') return D.startDungeon(cont);
   const m = MODES[kind];
   soloInks();
   const G = fresh(kind);
@@ -90,7 +92,7 @@ export function startParty(c, ids) {
     recenter();                     // 向かい合ったこの向きを正面として、遮蔽物の場所を2人でそろえる
     room.visible = false;
     F.finder.mirror = false; F.finder.start(() => ({ ...V, cap: snapView() }));
-    for (const f of G.foes.values()) f.wear = new Wearer(vs.players.get(f.pid)?.suit || 'ghost', S.inks[1]);
+    for (const f of G.foes.values()) f.wear = new Wearer(vs.players.get(f.pid)?.suit || 'spark', S.inks[1]);
     if (me === 0) for (let i = 0; i < m.covers; i++) F.duelCover(i);
     say('相手のほうを向いて！', `先に${DUEL.wins}回たおせば勝ち`, 3200);
   } else { covers(m.covers, 1.4); G.wave = 0; if (me === 0) nextWave(); else say('協力プレイ', m.about, 3000); }
@@ -128,6 +130,7 @@ export function setWave(n) {
 }
 export function onKill(d) {
   const G = S.G;
+  if (G.run) return D.onKill(d);
   if (d.kind === 'pod') {
     const core = G.drones.find(x => x.id === d.core);
     if (core && !F.guest() && !G.drones.some(x => x.kind === 'pod')) { core.armor = false; core.bare = 0; say('コアがむき出し！', '今だ、撃て！', 1500); sfx.charged(); }
@@ -139,6 +142,7 @@ export function onKill(d) {
 }
 export function lifeGone() {
   const G = S.G;
+  if (G.run) return D.lifeOut();
   if (G.kind === 'race') { G.score = Math.max(0, G.score - 300); G.life = 100; return say('−300点', 'ライフがなくなった'); }
   if (G.kind === 'stage') return finishStage('ライフがなくなった');
   if (G.kind === 'boss') return finishBoss(false, 'ライフがなくなった');
@@ -177,7 +181,7 @@ export function step(dt) {
   if (S.mode !== 'play') return;
   F.updateItem(dt); F.fireStep(dt);
   if (S.mode !== 'play') return;
-  updateSpecial(dt);
+  updateSpecial(dt); if (G.run) return S.mode === 'play' && D.update(dt);
   if (S.mode !== 'play') return;
   if (G.net) netStep(dt);
   if (G.kind === 'clean' && cleaned() >= 99.5) return finishClean();
@@ -238,7 +242,7 @@ export function reward(r) {
   const G = S.G;
   if (G.paid) return;
   G.paid = true;
-  const lines = award({ kind: G.kind, party: G.net, weapon: G.w === MOP ? '' : save.weapon, kills: G.kills, safe: G.safe, caught: G.caught, hid: G.hid, items: G.items, win: false, ...r }, unlocks);
+  const lines = award({ kind: G.kind, party: G.net, weapon: G.w === MOP ? '' : G.wid, kills: G.kills, safe: G.safe, caught: G.caught, hid: G.hid, items: G.items, win: false, ...r }, unlocks);
   $('gain').replaceChildren(...lines.map(t => { const d = document.createElement('div'); d.textContent = t; return d; }));
 }
 const acc = () => S.G.shots ? `命中率${Math.min(100, Math.round(S.G.hits / S.G.shots * 100))}%` : '';
@@ -269,6 +273,12 @@ function finishBoss(win, why) {
   if (win) record('boss', lv);
   result(win ? 'ボスをたおした！' : why, `Lv.${lv}`, win ? `残り${Math.ceil(G.time)}秒　次のボスはもっと強い` : `ボスの残り体力 ${Math.max(1, Math.round((G.boss?.hp || 0) / (G.boss?.max || 1) * 100))}%`, win);
   reward({ win });
+}
+export function finishDungeon(win) {
+  const G = S.G, { r } = G.run, floor = r.floor, best = record('dungeon', floor), n = Object.values(r.perks).reduce((a, b) => a + b, 0);
+  D.forget(); D.dropDungeon(); F.clearThings(); endPlay();
+  result(win ? '家をとりもどした！' : '力つきた…', win ? 'クリア' : `${floor}部屋目`, `たおした敵 ${G.kills}体　集めた力 ${n}こ　${best ? '自己ベスト更新！' : ''}`, win);
+  reward({ floor, win });
 }
 function finishClean() {            // ママが帰ってきて部屋を見る
   const c = cleaned(), [face, why] = c >= 97 ? ['smile', 'ママ公認！ピカピカ'] : c >= 85 ? ['smile', 'まあ合格'] : c >= 60 ? ['look', 'おこづかい減額'] : ['shout', '大目玉！'];

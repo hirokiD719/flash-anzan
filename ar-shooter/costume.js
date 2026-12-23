@@ -1,109 +1,129 @@
 // 着ぐるみ。カメラに映った人の体の動きに合わせて、3Dのキャラを上に重ねる
 import * as THREE from './vendor/three.module.min.js';
+import { kit, outline, NAVY, SPH, BOX, CYL, CONE, LIMB, STAR, BOLT, torus, taper } from './toon.js';
 import { S } from './state.js';
 import { scene, camera } from './view.js';
 
 export const COSTUMES = {
-  ghost: { name: 'インクおばけ', level: 1 }, frog: { name: 'かえる', level: 1 }, robot: { name: 'ロボット', level: 2 }, cat: { name: 'ねこ', level: 3 },
-  kaiju: { name: '段ボール怪獣', level: 4 }, snow: { name: '雪だるま', level: 5 }, shrimp: { name: 'エビフライ', level: 6 }, mama: { name: 'ママ', level: 7 },
+  spark: { name: 'スパーク', level: 1 }, beat: { name: 'ビート', level: 1 }, cap: { name: 'ストリート', level: 2 }, cyber: { name: 'サイバー', level: 3 },
+  punk: { name: 'パンク', level: 4 }, ninja: { name: 'シノビ', level: 5 }, rider: { name: 'ライダー', level: 6 }, phantom: { name: 'ファントム', level: 7 },
 };
+export const PLAIN = 'spark';            // 最初の衣装
 const FAR = 3.6;                        // 重ねる距離(m)。遮蔽物より奥に置いて、かくれている間は見えないようにする
 const WIDE = 1.14;                       // 服がはみ出さないよう、手足を少し太くする
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
+// ---- 顔の絵 ----------------------------------------------------------
+const faceGeo = new THREE.SphereGeometry(1, 24, 18, Math.PI / 2 - 0.85, 1.7, Math.PI / 2 - 0.72, 1.44);
+function faceTex({ iris, mouth = 'smirk', mark = '', brow = '#1b2033', cute = false, eyes = true }) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 256;
+  const path = (f, fill, stroke, w) => { x.beginPath(); f(); if (fill) { x.fillStyle = fill; x.fill(); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.stroke(); } };
+  if (mark === 'stripe') { x.save(); x.globalAlpha = 0.95; for (const s of [-1, 1]) path(() => { x.moveTo(128 + s * 98, 150); x.lineTo(128 + s * 52, 168); x.moveTo(128 + s * 98, 170); x.lineTo(128 + s * 60, 184); }, null, iris, 9); x.restore(); }
+  if (eyes) for (const s of [-1, 1]) {
+    x.save(); x.translate(128 + s * 50, 122); x.scale(s, 1);      // 外側が右
+    const lid = () => { x.moveTo(-31, 6); x.quadraticCurveTo(-8, -30, 36, -20); x.quadraticCurveTo(36, 14, 14, 25); x.quadraticCurveTo(-16, 30, -31, 6); };
+    path(lid, '#fff'); x.save(); x.beginPath(); lid(); x.clip();
+    path(() => x.ellipse(3, 2, 18, 25, 0, 0, 7), iris); path(() => x.ellipse(3, 2, 18, 25, 0, Math.PI, 0), 'rgb(10 14 30/.35)'); path(() => x.ellipse(3, 4, 8, 14, 0, 0, 7), '#0d1119'); path(() => x.arc(11 * s, -8, 6, 0, 7), '#fff'); path(() => x.arc(-5 * s, 13, 3, 0, 7), '#fff'); x.restore();
+    path(() => { x.moveTo(-34, 8); x.quadraticCurveTo(-8, -33, 38, -23); }, null, '#0d1119', cute ? 9 : 11); path(() => { x.moveTo(34, -24); x.lineTo(47, -34); }, null, '#0d1119', 8); if (cute) path(() => { x.moveTo(37, -14); x.lineTo(50, -18); }, null, '#0d1119', 6);
+    path(() => { x.moveTo(-26, cute ? -40 : -31); x.lineTo(33, cute ? -52 : -50); }, null, brow, cute ? 8 : 12); x.restore();
+  }
+  const m = { smirk: () => path(() => { x.moveTo(104, 192); x.quadraticCurveTo(134, 206, 158, 184); }, null, '#0d1119', 8), grin: () => { path(() => { x.moveTo(98, 182); x.quadraticCurveTo(130, 192, 162, 176); x.quadraticCurveTo(154, 214, 124, 212); x.quadraticCurveTo(104, 208, 98, 182); }, '#6b1022', '#0d1119', 6); path(() => { x.moveTo(104, 187); x.quadraticCurveTo(130, 194, 156, 183); x.lineTo(150, 194); x.quadraticCurveTo(128, 202, 109, 196); }, '#fff'); }, cool: () => path(() => { x.moveTo(110, 194); x.lineTo(148, 190); }, null, '#0d1119', 8), none() {} }; m[mouth]();
+  if (mark === 'tape') { x.save(); x.translate(184, 172); x.rotate(-0.35); x.fillStyle = '#f6f7fb'; x.fillRect(-23, -8, 46, 16); x.fillStyle = iris; x.fillRect(-7, -8, 14, 16); x.restore(); }
+  if (mark === 'star') path(() => { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 9 : 21; x.lineTo(72 + Math.cos(a) * r, 176 + Math.sin(a) * r); } x.closePath(); }, iris);
+  if (mark === 'led') { x.shadowColor = iris; x.shadowBlur = 16; for (const s of [-1, 1]) path(() => { x.moveTo(128 + s * 24, 128); x.lineTo(128 + s * 82, 96); x.lineTo(128 + s * 74, 134); x.closePath(); }, iris); path(() => { x.moveTo(66, 180); for (let i = 0; i < 9; i++) x.lineTo(66 + i * 15.5, 180 + (i % 2 ? 16 : 0)); }, null, iris, 9); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 // ---- 形 ------------------------------------------------------------
 // 大きさは身長170cmくらいの人が基準。頭と胴の原点は頭の中心と胸の下、正面は +Z
-const SPH = new THREE.SphereGeometry(1, 24, 18), BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(1, 1, 1, 18), CONE = new THREE.ConeGeometry(1, 1, 18), LIMB = new THREE.CylinderGeometry(1, 1, 1, 14, 1);
 export function makeCostume(id, color) {
-  const root = new THREE.Group(), head = new THREE.Group(), body = new THREE.Group(), mats = [];
-  const M = (c, o = {}) => { const m = new THREE.MeshLambertMaterial({ color: c, ...o }); mats.push(m); return m; };
-  const add = (g, geo, mat, x, y, z, sx, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(rx, ry, rz); g.add(m); return m; };
-  const hot = M(color), dark = M(0x26332f), white = M(0xf8f8f4), pink = M(0xf58a8a);
-  const eyes = (x, y, z, r, w = white) => { for (const s of [-1, 1]) { add(head, SPH, w, x * s, y, z, r, r * 1.1, r * 0.6); add(head, SPH, dark, x * s * 0.92, y, z + r * 0.42, r * 0.5, r * 0.55, r * 0.35); add(head, SPH, white, x * s * 0.92 + r * 0.16, y + r * 0.2, z + r * 0.72, r * 0.14); } };
-  // 手足: [太もも・腕の太さと色, 手, 足]
-  let arm = [0.1, hot], fore = [0.09, hot], thigh = [0.14, hot], shin = [0.115, hot], hand = [SPH, hot, 0.115, 0.115, 0.115], foot = [SPH, dark, 0.13, 0.1, 0.2], skirt = null;
-  const D = {
-    ghost() {
-      add(head, SPH, hot, 0, 0.04, 0, 0.27, 0.32, 0.25); add(head, CONE, hot, 0.05, 0.37, -0.02, 0.1, 0.2, 0.1, 0, 0, -0.5);
-      eyes(0.1, 0.06, 0.2, 0.085); add(head, SPH, dark, 0, -0.1, 0.235, 0.05, 0.07, 0.03); add(head, SPH, pink, 0, -0.13, 0.25, 0.03, 0.035, 0.025);
-      add(body, SPH, hot, 0, 0.06, 0, 0.33, 0.44, 0.27); add(body, SPH, white, -0.13, 0.22, 0.2, 0.05, 0.08, 0.03, 0, 0, 0.4);
-      skirt = [hot, 0.34, 0.42, 9]; arm = fore = [0.09, hot]; thigh = shin = [0.1, hot]; foot = [SPH, hot, 0.13, 0.09, 0.17];
+  const root = new THREE.Group(), head = new THREE.Group(), body = new THREE.Group(), K = kit(), { M, L, add, two, mats, group } = K; let tex = null;
+  const hot = M(color), navy = M(NAVY), white = M(0xf6f7fb), steel = M(0xb9c4d2), gold = M(0xffcf33), neon = L(0x72f5ff), ink = '#' + new THREE.Color(color).getHexString();
+  const face = (skin, o) => { const s = M(skin); add(head, SPH, s, 0, 0, 0, 0.255, 0.265, 0.245); add(head, SPH, s, 0, -0.21, -0.02, 0.1, 0.12, 0.1); two(k => add(head, SPH, s, 0.25 * k, -0.02, -0.01, 0.045, 0.06, 0.035)); tex = faceTex({ iris: ink, ...o }); const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }); mats.push(m); add(head, faceGeo, m, 0, 0, 0, 0.262, 0.272, 0.252).renderOrder = 2; return s; };
+  const lock = (m, x, y, z, w, h, rz = 0, rx = 0) => add(head, SPH, m, x, y, z, w, h, w * 0.72, rx, 0, rz);        // 髪の房
+  const spikeHair = (m, x, y, z, w, h, rz = 0, rx = 0) => add(head, CONE, m, x, y, z, w, h, w * 0.7, rx, 0, rz);
+  // 上着: 前を開けて着る。inner は中のシャツ
+  const jacket = (m, inner, trim) => { add(body, taper(0.285, 0.25), m, 0, 0.0, 0, 1, 0.64, 0.8); add(body, SPH, m, 0, 0.27, 0, 0.27, 0.13, 0.19); if (inner) { add(body, BOX, inner, 0, 0.02, 0.192, 0.17, 0.6, 0.06, 0.04); two(k => add(body, BOX, trim, 0.095 * k, 0.02, 0.206, 0.022, 0.6, 0.05, 0.04)); } add(body, torus(0.14), trim, 0, -0.29, 0, 0.255, 0.205, 0.32, Math.PI / 2); };
+  const hoodDown = m => { add(body, torus(0.34), m, 0, 0.34, -0.03, 0.18, 0.16, 0.19, Math.PI / 2 - 0.3); add(body, SPH, m, 0, 0.27, -0.2, 0.19, 0.14, 0.11); };
+  const sneaker = (a, b, c) => { const g = new THREE.Group(); add(g, SPH, b, 0, -0.045, 0.045, 0.115, 0.05, 0.21); add(g, SPH, a, 0, 0.0, 0.04, 0.105, 0.085, 0.18); add(g, CYL, a, 0, 0.075, -0.045, 0.098, 0.12, 0.105); add(g, torus(0.2), c, 0, 0.13, -0.045, 0.092, 0.095, 0.1, Math.PI / 2); add(g, SPH, b, 0, -0.02, 0.2, 0.08, 0.045, 0.06); for (let i = 0; i < 2; i++) add(g, BOX, b, 0, 0.075 - i * 0.022, 0.07 + i * 0.05, 0.11, 0.018, 0.025, 0.4); two(k => add(g, BOLT, c, 0.107 * k, 0.01, 0.0, 0.055, 0.055, 0.055, 0, k * Math.PI / 2).material.side = THREE.DoubleSide); return g; };
+  const glove = (a, b) => { const g = new THREE.Group(); add(g, SPH, a, 0, 0.015, 0, 0.085, 0.1, 0.075); add(g, CYL, b, 0, -0.075, 0, 0.085, 0.05, 0.085); add(g, SPH, a, 0.06, 0.03, 0.045, 0.035, 0.06, 0.035); return g; };
+  const phones = (m, pad) => { add(head, torus(0.1, Math.PI), m, 0, 0.0, 0, 0.3, 0.345, 0.38); two(k => { add(head, CYL, m, 0.3 * k, -0.01, 0, 0.115, 0.09, 0.115, 0, 0, Math.PI / 2); add(head, CYL, pad, 0.35 * k, -0.01, 0, 0.075, 0.03, 0.075, 0, 0, Math.PI / 2); }); };
+  let arm = [0.095, navy], fore = [0.09, navy], thigh = [0.125, navy], shin = [0.105, navy], hands = () => glove(white, hot), feet = () => sneaker(white, white, hot), cuff = hot;
+  ({
+    // 逆立つインクの髪とゴーグル
+    spark() {
+      face(0xf7c9a4, { mark: 'tape', mouth: 'grin' }); add(head, SPH, hot, 0, 0.075, -0.045, 0.285, 0.255, 0.265);
+      for (const [x, y, z, w, h, rz, rx] of [[0, 0.36, 0.02, 0.12, 0.34, -0.1, 0.12], [-0.13, 0.32, 0.03, 0.11, 0.3, 0.45, 0.1], [0.14, 0.32, 0.02, 0.11, 0.32, -0.5, 0.1], [-0.25, 0.19, -0.03, 0.1, 0.28, 0.95, 0], [0.26, 0.19, -0.03, 0.1, 0.28, -0.95, 0], [0, 0.32, -0.17, 0.14, 0.34, 0, -0.6], [-0.18, 0.2, -0.2, 0.12, 0.3, 0.7, -0.8], [0.18, 0.2, -0.2, 0.12, 0.3, -0.7, -0.8]]) spikeHair(hot, x, y, z, w, h, rz, rx);
+      for (const [x, r] of [[-0.14, 0.35], [0.04, -0.2], [0.17, -0.5]]) spikeHair(hot, x, 0.155, 0.21, 0.07, 0.17, Math.PI + r, 0.25);
+      add(head, torus(0.1), navy, 0, 0.15, -0.02, 0.27, 0.27, 0.3, Math.PI / 2 - 0.12); two(k => { add(head, CYL, navy, 0.1 * k, 0.215, 0.235, 0.09, 0.08, 0.075, Math.PI / 2 - 0.35, 0, 0); add(head, CYL, neon, 0.1 * k, 0.228, 0.272, 0.068, 0.02, 0.055, Math.PI / 2 - 0.35); });
+      jacket(navy, white, hot); hoodDown(hot); add(body, BOLT, hot, 0, 0.06, 0.245, 0.07); shin = [0.1, navy];
     },
-    frog() {
-      const g = M(0x55b948), b = M(0xe9f5c0); add(head, SPH, g, 0, 0, 0, 0.29, 0.24, 0.26);
-      for (const s of [-1, 1]) { add(head, SPH, g, 0.15 * s, 0.2, 0.04, 0.105); add(head, SPH, white, 0.155 * s, 0.215, 0.1, 0.078, 0.082, 0.06); add(head, SPH, dark, 0.15 * s, 0.215, 0.15, 0.036, 0.05, 0.02); add(head, SPH, pink, 0.2 * s, -0.05, 0.17, 0.04, 0.03, 0.03); }
-      add(head, new THREE.TorusGeometry(1, 0.07, 8, 24, Math.PI), dark, 0, -0.05, 0.25, 0.11, 0.065, 0.25, 0.12, 0, Math.PI);
-      add(body, SPH, g, 0, 0, 0, 0.3, 0.42, 0.26); add(body, SPH, b, 0, -0.03, 0.09, 0.23, 0.34, 0.2); add(body, BOX, hot, 0, 0.27, 0.23, 0.2, 0.09, 0.05); add(body, SPH, dark, 0, 0.27, 0.26, 0.03);
-      arm = [0.09, g]; fore = [0.085, g]; thigh = [0.14, g]; shin = [0.1, g]; hand = [SPH, b, 0.13, 0.12, 0.1]; foot = [SPH, b, 0.16, 0.08, 0.24];
+    // 大きなヘッドホンとボブの髪
+    beat() {
+      face(0xffd9bd, { cute: true, mouth: 'smirk', mark: 'star' }); add(head, SPH, hot, 0, 0.06, -0.05, 0.29, 0.27, 0.26); two(k => { lock(hot, 0.235 * k, -0.08, 0.05, 0.075, 0.21, 0.1 * k); lock(hot, 0.2 * k, -0.12, -0.1, 0.11, 0.2); }); lock(hot, 0, -0.1, -0.17, 0.2, 0.2);
+      for (const [x, r] of [[-0.15, 0.5], [-0.05, 0.25], [0.07, -0.1], [0.17, -0.5]]) lock(hot, x, 0.165, 0.2, 0.065, 0.095, r); add(head, SPH, white, -0.1, 0.27, 0.12, 0.06, 0.02, 0.03, 0.6, 0, 0.3); phones(white, neon);
+      const h = M(0xf6f7fb); jacket(h, null, hot); hoodDown(hot); add(body, BOLT, hot, 0, 0.05, 0.232, 0.13); add(body, BOX, h, 0, -0.16, 0.21, 0.3, 0.16, 0.08); two(k => add(body, CYL, navy, 0.06 * k, 0.17, 0.225, 0.009, 0.16, 0.009)); arm = [0.11, h]; fore = [0.11, h]; shin = [0.085, navy]; thigh = [0.105, navy]; hands = () => glove(navy, hot); feet = () => sneaker(hot, white, navy);
     },
-    robot() {
-      const m = M(0xc9d3d6), k = M(0x5a6b70), glow = new THREE.MeshBasicMaterial({ color: 0x7ff3ff }); mats.push(glow);
-      add(head, BOX, m, 0, 0.02, 0, 0.46, 0.4, 0.38); add(head, BOX, dark, 0, 0.05, 0.18, 0.38, 0.17, 0.04); for (const s of [-1, 1]) { add(head, SPH, glow, 0.09 * s, 0.05, 0.2, 0.05, 0.05, 0.03); add(head, CYL, hot, 0.25 * s, 0.03, 0, 0.09, 0.07, 0.09, 0, 0, Math.PI / 2); }
-      for (let i = -2; i <= 2; i++) add(head, BOX, k, i * 0.05, -0.1, 0.19, 0.03, 0.07, 0.02); add(head, CYL, k, 0, 0.29, 0, 0.018, 0.16, 0.018); add(head, SPH, hot, 0, 0.39, 0, 0.055);
-      add(body, BOX, m, 0, 0.02, 0, 0.6, 0.62, 0.42); add(body, BOX, dark, 0, 0.1, 0.21, 0.4, 0.26, 0.03); add(body, BOX, hot, -0.1, 0.1, 0.23, 0.12, 0.16, 0.03); add(body, BOX, glow, 0.08, 0.14, 0.23, 0.14, 0.05, 0.03); add(body, BOX, white, 0.08, 0.05, 0.23, 0.14, 0.04, 0.03); add(body, BOX, hot, 0, -0.22, 0.02, 0.56, 0.08, 0.42);
-      arm = [0.08, k]; fore = [0.11, m]; thigh = [0.1, k]; shin = [0.14, m]; hand = [BOX, hot, 0.2, 0.18, 0.18]; foot = [BOX, hot, 0.25, 0.15, 0.4];
+    // うしろ向きのキャップとサングラス
+    cap() {
+      face(0xa9704a, { eyes: false, mouth: 'grin' }); const h = M(0x23201f); add(head, SPH, h, 0, 0.02, -0.05, 0.27, 0.22, 0.24); add(head, SPH, hot, 0, 0.1, -0.01, 0.285, 0.225, 0.275); add(head, torus(0.12), navy, 0, 0.1, -0.01, 0.275, 0.27, 0.35, Math.PI / 2); add(head, SPH, hot, 0, 0.07, -0.3, 0.19, 0.03, 0.17, 0.25); add(head, SPH, navy, 0, 0.325, -0.01, 0.03); add(head, STAR, white, 0, 0.2, 0.243, 0.06, 0.06, 0.06, -0.55);
+      two(k => { add(head, SPH, navy, 0.105 * k, 0.015, 0.2, 0.1, 0.068, 0.07, 0, 0.35 * k); add(head, SPH, neon, 0.12 * k, 0.035, 0.255, 0.035, 0.012, 0.02, 0, 0.3 * k, 0.4); add(head, BOX, navy, 0.225 * k, 0.03, 0.1, 0.02, 0.025, 0.2); }); add(head, BOX, navy, 0, 0.03, 0.26, 0.08, 0.02, 0.02);
+      jacket(hot, navy, white); add(body, torus(0.12), gold, 0, 0.2, 0.17, 0.11, 0.13, 0.14, 0.25); add(body, STAR, gold, 0, 0.05, 0.26, 0.06); arm = [0.1, white]; fore = [0.098, white]; const p = M(0x3c4668); thigh = [0.14, p]; shin = [0.13, p]; hands = () => glove(navy, gold); feet = () => sneaker(navy, white, hot);
     },
-    cat() {
-      const o = M(0xf0a24a), s2 = M(0xc97528), c = M(0xfdf0d8); add(head, SPH, o, 0, 0, 0, 0.28, 0.25, 0.24);
-      for (const s of [-1, 1]) { add(head, CONE, o, 0.17 * s, 0.24, 0, 0.1, 0.2, 0.06, 0, 0, -0.35 * s); add(head, CONE, pink, 0.17 * s, 0.23, 0.035, 0.06, 0.13, 0.04, 0, 0, -0.35 * s); add(head, SPH, c, 0.055 * s, -0.08, 0.2, 0.075, 0.06, 0.06); for (const e of [-0.02, 0.05]) add(head, BOX, dark, 0.21 * s, -0.07 + e, 0.21, 0.16, 0.008, 0.008, 0, 0, e * 4 * s); }
-      eyes(0.115, 0.05, 0.19, 0.065, M(0xd8f06a)); add(head, SPH, pink, 0, -0.03, 0.255, 0.03, 0.022, 0.02); for (const x of [-0.06, 0, 0.06]) add(head, BOX, s2, x, 0.19, 0.17, 0.025, 0.09, 0.03, -0.7);
-      add(body, SPH, o, 0, 0, 0, 0.29, 0.42, 0.25); add(body, SPH, c, 0, -0.02, 0.08, 0.2, 0.33, 0.2); add(body, new THREE.TorusGeometry(1, 0.16, 10, 28), hot, 0, 0.32, 0, 0.17, 0.17, 0.22, Math.PI / 2); add(body, SPH, M(0xffd400), 0, 0.25, 0.22, 0.055);
-      add(body, CYL, o, 0.2, -0.22, -0.26, 0.05, 0.5, 0.05, 0.3, 0, -0.7); add(body, SPH, c, 0.38, -0.02, -0.2, 0.06);
-      arm = [0.09, o]; fore = [0.085, o]; thigh = [0.13, o]; shin = [0.105, o]; hand = [SPH, c, 0.12, 0.11, 0.11]; foot = [SPH, c, 0.13, 0.09, 0.2];
+    // 光るバイザーとツインテール
+    cyber() {
+      face(0xffe0c9, { cute: true, eyes: false, mouth: 'smirk' }); add(head, SPH, hot, 0, 0.06, -0.045, 0.288, 0.268, 0.262); for (const [x, r] of [[-0.17, 0.6], [-0.06, 0.2], [0.06, -0.2], [0.17, -0.6]]) lock(hot, x, 0.165, 0.2, 0.06, 0.085, r);
+      two(k => { add(head, torus(0.35), neon, 0.27 * k, 0.17, -0.08, 0.06, 0.06, 0.1, 0, 0.9 * k); lock(hot, 0.36 * k, 0.13, -0.1, 0.1, 0.14, 0.7 * k); lock(hot, 0.42 * k, -0.06, -0.1, 0.1, 0.21, 0.12 * k); lock(hot, 0.42 * k, -0.27, -0.09, 0.07, 0.18, -0.16 * k); lock(hot, 0.2 * k, -0.06, 0.08, 0.045, 0.16); });
+      add(head, SPH, navy, 0, 0.012, 0.07, 0.262, 0.088, 0.225); add(head, SPH, neon, 0, 0.014, 0.09, 0.225, 0.045, 0.215);
+      const j = M(0x2b3350); jacket(j, white, neon); add(body, torus(0.3), j, 0, 0.33, 0, 0.16, 0.14, 0.2, Math.PI / 2); two(k => add(body, BOX, neon, 0.17 * k, 0.05, 0.205, 0.02, 0.3, 0.02, 0, 0.35 * k, 0.12 * k)); arm = [0.095, white]; fore = [0.105, j]; thigh = [0.1, navy]; shin = [0.115, white]; cuff = neon; hands = () => glove(navy, neon); feet = () => sneaker(navy, neon, hot);
     },
-    kaiju() {
-      const a = M(0xc99a5f), b = M(0xa9783f), t = M(0xf0dcae); add(head, BOX, a, 0, 0.08, -0.02, 0.44, 0.3, 0.4); add(head, BOX, a, 0, -0.03, 0.2, 0.36, 0.16, 0.26); add(head, BOX, b, 0, -0.19, 0.14, 0.34, 0.08, 0.34, 0.16);
-      for (let i = -2; i <= 2; i++) add(head, CONE, white, i * 0.07, -0.13, 0.31, 0.03, 0.07, 0.03, Math.PI); eyes(0.13, 0.13, 0.17, 0.07); for (const s of [-1, 1]) add(head, BOX, dark, 0.13 * s, 0.225, 0.2, 0.15, 0.035, 0.04, 0, 0, 0.35 * s);
-      for (let i = 0; i < 3; i++) add(head, CONE, hot, 0, 0.3 - i * 0.02, 0.1 - i * 0.14, 0.05, 0.15, 0.09);
-      add(body, BOX, a, 0, 0, 0, 0.58, 0.64, 0.42); add(body, BOX, t, 0, 0, 0.005, 0.1, 0.65, 0.42); for (let i = 0; i < 3; i++) { add(body, BOX, b, 0, 0.12 - i * 0.16, 0.212, 0.36, 0.025, 0.02); add(body, CONE, hot, 0, 0.26 - i * 0.24, -0.27, 0.07, 0.2, 0.11, -Math.PI / 2); }
-      add(body, BOX, b, 0.1, -0.35, -0.42, 0.18, 0.16, 0.55, -0.35, -0.3); arm = [0.095, b]; fore = [0.115, a]; thigh = [0.15, a]; shin = [0.13, b]; hand = [BOX, a, 0.2, 0.19, 0.2]; foot = [BOX, a, 0.26, 0.15, 0.4];
+    // インクのモヒカンと革ジャン
+    punk() {
+      face(0xf0bd98, { mouth: 'grin', mark: 'stripe' }); const h = M(0x2a2433); add(head, SPH, h, 0, 0.045, -0.035, 0.265, 0.24, 0.25); for (let i = 0; i < 6; i++) { const a = 0.75 - i * 0.46; spikeHair(hot, 0, 0.05 + Math.cos(a) * 0.34, Math.sin(a) * 0.32, 0.1, 0.3, 0, a).scale.x = 0.055; }
+      two(k => { add(head, torus(0.3), gold, 0.275 * k, -0.07, 0.0, 0.026, 0.032, 0.03, 0, Math.PI / 2); add(head, BOX, h, 0.225 * k, -0.02, 0.07, 0.05, 0.16, 0.05); }); add(body, torus(0.2), navy, 0, 0.36, 0, 0.115, 0.115, 0.15, Math.PI / 2); for (let i = 0; i < 7; i++) { const a = -1.3 + i * 0.43; add(body, CONE, steel, Math.sin(a) * 0.135, 0.36, Math.cos(a) * 0.135, 0.02, 0.05, 0.02, Math.PI / 2, 0, -a); }
+      const l = M(0x20222e); jacket(l, hot, steel); two(k => { add(body, BOX, l, 0.13 * k, 0.24, 0.2, 0.13, 0.13, 0.05, 0, 0, 0.6 * k); for (let i = 0; i < 3; i++) add(body, CONE, steel, (0.17 + i * 0.045) * k, 0.37 - i * 0.03, 0, 0.022, 0.06, 0.022, 0, 0, -0.5 * k); }); add(body, STAR, white, -0.17, 0.08, 0.215, 0.05, 0.05, 0.05, 0, -0.4); arm = [0.1, l]; fore = [0.092, l]; const p = M(0x7b2f4f); thigh = [0.118, p]; shin = [0.1, p]; cuff = steel; hands = () => glove(l, steel); feet = () => sneaker(l, hot, white);
     },
-    snow() {
-      const w = M(0xf2f8fb), st = M(0x7a5230); add(head, SPH, w, 0, 0, 0, 0.28); for (const s of [-1, 1]) add(head, SPH, dark, 0.09 * s, 0.05, 0.25, 0.034); add(head, CONE, M(0xff8a2a), 0, -0.03, 0.36, 0.04, 0.22, 0.04, Math.PI / 2); for (let i = -2; i <= 2; i++) add(head, SPH, dark, i * 0.05, -0.12 - Math.abs(i) * -0.018, 0.24, 0.018);
-      add(head, CYL, hot, 0, 0.2, 0, 0.215, 0.05, 0.215); add(head, SPH, hot, 0, 0.23, 0, 0.2, 0.2, 0.2); add(head, SPH, white, 0, 0.44, 0, 0.07);
-      add(body, SPH, w, 0, 0, 0, 0.36, 0.42, 0.31); add(body, new THREE.TorusGeometry(1, 0.3, 10, 28), hot, 0, 0.34, 0, 0.18, 0.18, 0.17, Math.PI / 2); add(body, BOX, hot, 0.14, 0.14, 0.27, 0.1, 0.3, 0.05, -0.25, 0, 0.15); for (let i = 0; i < 3; i++) add(body, SPH, dark, 0, 0.16 - i * 0.16, 0.3 - Math.abs(i - 1) * 0.02, 0.03);
-      arm = [0.06, st]; fore = [0.055, st]; thigh = [0.15, w]; shin = [0.13, w]; hand = [SPH, hot, 0.13, 0.13, 0.12]; foot = [SPH, w, 0.17, 0.12, 0.22];
+    // フードと口あて、長いマフラー
+    ninja() {
+      face(0xf3c6a2, { mouth: 'none' }); const h = M(0x2a3150); add(head, SPH, h, 0, 0.045, -0.05, 0.295, 0.29, 0.268); add(head, torus(0.2), h, 0, 0.035, 0.1, 0.232, 0.235, 0.3, 0.05); add(head, SPH, h, 0, -0.125, 0.05, 0.235, 0.135, 0.215); add(head, BOLT, hot, 0.15, 0.2, 0.215, 0.06, 0.06, 0.06, -0.5, 0.5); spikeHair(hot, -0.07, 0.115, 0.24, 0.045, 0.13, Math.PI + 0.5, 0.2); spikeHair(hot, 0.06, 0.12, 0.24, 0.05, 0.15, Math.PI - 0.4, 0.2);
+      jacket(h, navy, hot); add(body, torus(0.45), hot, 0, 0.345, 0, 0.17, 0.155, 0.2, Math.PI / 2); const s1 = group(body, 0.12, 0.34, -0.17); for (let i = 0; i < 5; i++) add(s1, SPH, hot, 0.1 + i * 0.12, 0.02 + Math.sin(i * 1.3) * 0.05, -0.05 - i * 0.05, 0.1, 0.075 - i * 0.004, 0.03, 0, 0.3, Math.sin(i * 1.3 + 1) * 0.3); two(k => add(body, BOX, hot, 0, 0.0, 0.235, 0.045, 0.66, 0.03, 0, 0, 0.62 * k)); add(body, CYL, steel, 0.02, 0.1, -0.27, 0.075, 0.52, 0.075, 0, 0, 0.6);
+      arm = [0.092, h]; fore = [0.1, navy]; thigh = [0.135, h]; shin = [0.1, navy]; hands = () => glove(navy, steel); feet = () => sneaker(navy, navy, hot);
     },
-    shrimp() {
-      const f = M(0xe0a03c), f2 = M(0xc47f22), r = M(0xff6a3c); for (const s of [-1, 1]) { add(head, SPH, r, 0.17 * s, 0.39, -0.02, 0.125, 0.23, 0.045, 0, 0, -0.8 * s); add(head, SPH, white, 0.225 * s, 0.44, 0.018, 0.02, 0.11, 0.015, 0, 0, -0.8 * s); add(head, CONE, r, 0, 0.32, -0.02, 0.07, 0.2, 0.06); }
-      add(head, SPH, f, 0, 0, 0, 0.27, 0.29, 0.25); add(body, SPH, f, 0, 0, 0, 0.32, 0.46, 0.28); eyes(0.1, 0.03, 0.2, 0.075); add(head, new THREE.TorusGeometry(1, 0.16, 8, 20, Math.PI), dark, 0, -0.07, 0.245, 0.05, 0.04, 0.06, 0.1, 0, Math.PI); for (const s of [-1, 1]) add(head, SPH, pink, 0.19 * s, -0.06, 0.18, 0.04, 0.03, 0.03);
-      let q = 7; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 130; i++) { const g = i % 3 ? body : head, u = rnd() * 6.28, h = rnd() * 1.7 - 0.85, w = Math.sqrt(1 - h * h), [x, y, z] = g === body ? [0.32, 0.46, 0.28] : [0.27, 0.29, 0.25], fx = Math.sin(u) * w, fz = Math.cos(u) * w; if (fz > (g === head ? 0.3 : 0.8)) continue; add(g, BOX, i % 2 ? f2 : f, fx * x, h * y, fz * z, 0.05, 0.05, 0.05, u, h * 3, u * 2); }
-      add(body, SPH, hot, 0, 0.3, 0.12, 0.24, 0.11, 0.2); add(body, SPH, hot, 0.1, 0.17, 0.24, 0.05, 0.12, 0.04); add(body, SPH, hot, -0.07, 0.2, 0.25, 0.04, 0.09, 0.04);
-      arm = [0.09, f]; fore = [0.085, f]; thigh = [0.13, f]; shin = [0.11, f]; hand = [SPH, r, 0.12, 0.11, 0.1]; foot = [SPH, r, 0.14, 0.09, 0.22];
+    // フルフェイスのヘルメット
+    rider() {
+      add(head, SPH, white, 0, 0.02, -0.02, 0.3, 0.305, 0.3); add(head, SPH, white, 0, -0.14, 0.06, 0.235, 0.15, 0.225); add(head, SPH, hot, 0, -0.17, 0.13, 0.13, 0.07, 0.17); add(head, SPH, navy, 0, 0.035, 0.05, 0.27, 0.13, 0.262); add(head, SPH, neon, -0.02, 0.05, 0.075, 0.225, 0.045, 0.25); add(head, SPH, navy, 0, 0.0, 0.082, 0.24, 0.075, 0.245);
+      for (const [x, w] of [[0, 0.5], [-0.1, 0.2], [0.1, 0.2]]) add(head, torus(0.1, Math.PI), hot, x, 0.03, -0.02, 0.295 - Math.abs(x) * 0.12, 0.292 - Math.abs(x) * 0.12, w, 0, Math.PI / 2); two(k => { add(head, CONE, hot, 0.17 * k, 0.29, -0.12, 0.05, 0.22, 0.09, -0.6, 0, -0.35 * k); add(head, CYL, hot, 0.29 * k, 0.03, -0.01, 0.06, 0.05, 0.06, 0, 0, Math.PI / 2); add(head, BOX, navy, 0.15 * k, -0.15, 0.225, 0.07, 0.03, 0.05, 0, 0.6 * k, 0.4 * k); });
+      jacket(hot, white, navy); add(body, torus(0.35), navy, 0, 0.34, 0, 0.135, 0.13, 0.17, Math.PI / 2); add(body, BOLT, navy, 0, 0.1, 0.245, 0.09); two(k => { add(body, SPH, white, 0.245 * k, 0.27, 0, 0.11, 0.075, 0.12); add(body, BOX, white, 0.19 * k, 0.0, 0.18, 0.035, 0.5, 0.05, 0, 0.5 * k); }); arm = [0.1, hot]; fore = [0.1, white]; thigh = [0.128, navy]; shin = [0.122, hot]; cuff = navy; hands = () => glove(navy, white); feet = () => sneaker(hot, navy, white);
     },
-    mama() {
-      const sk = M(0xf5c7a0), h = M(0x4a2a1c), dr = M(0xd9486e), ap = M(0xfbf7ee); add(head, SPH, h, 0, 0.05, -0.05, 0.29, 0.28, 0.26); add(head, SPH, sk, 0, -0.01, 0.02, 0.255, 0.26, 0.24); add(head, SPH, h, 0, 0.33, -0.05, 0.14); add(head, SPH, h, 0, 0.16, 0.12, 0.22, 0.1, 0.13);
-      eyes(0.1, 0.0, 0.215, 0.062); for (const s of [-1, 1]) { add(head, BOX, dark, 0.1 * s, 0.095, 0.25, 0.13, 0.032, 0.03, 0, 0, 0.4 * s); add(head, SPH, pink, 0.17 * s, -0.09, 0.19, 0.045, 0.03, 0.03); } add(head, SPH, M(0x7a1520), 0, -0.135, 0.225, 0.07, 0.065, 0.03);
-      add(body, SPH, dr, 0, 0.04, 0, 0.3, 0.4, 0.25); add(body, SPH, ap, 0, 0.05, 0.06, 0.21, 0.27, 0.215); add(body, new THREE.CylinderGeometry(0.312, 0.432, 0.44, 20, 1, true, -0.75, 1.5), ap, 0, -0.38, 0, 1); add(body, SPH, hot, 0, 0.3, 0.2, 0.05); add(body, BOX, hot, 0, -0.42, 0.385, 0.2, 0.13, 0.03, -0.22); skirt = [dr, 0.3, 0.42, 20];
-      arm = [0.095, dr]; fore = [0.075, sk]; thigh = [0.12, dr]; shin = [0.09, sk]; hand = [SPH, hot, 0.12, 0.13, 0.11]; foot = [SPH, dark, 0.12, 0.09, 0.2];
+    // 深いフードと光るマスク
+    phantom() {
+      const d = M(0x23263a); add(head, SPH, d, 0, 0.045, -0.05, 0.31, 0.315, 0.28); add(head, torus(0.2), hot, 0, 0.0, 0.1, 0.24, 0.27, 0.3, 0.04); add(head, SPH, L(0x07090f), 0, -0.01, 0.03, 0.235, 0.255, 0.215); tex = faceTex({ iris: ink, eyes: false, mouth: 'none', mark: 'led' }); const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }); mats.push(m); add(head, faceGeo, m, 0, -0.01, 0.035, 0.25, 0.265, 0.23).renderOrder = 2; two(k => { add(head, CONE, d, 0.17 * k, 0.33, -0.05, 0.095, 0.24, 0.08, 0, 0, -0.35 * k); add(head, CONE, hot, 0.17 * k, 0.32, -0.005, 0.055, 0.16, 0.04, 0, 0, -0.35 * k); });
+      jacket(d, navy, hot); add(body, torus(0.4), d, 0, 0.33, 0, 0.18, 0.15, 0.2, Math.PI / 2); two(k => { add(body, SPH, steel, 0.26 * k, 0.25, 0, 0.1, 0.08, 0.13, 0, 0, -0.3 * k); add(body, BOX, neon, 0.17 * k, -0.02, 0.21, 0.018, 0.36, 0.02, 0, 0.35 * k); }); add(body, taper(0.3, 0.37), d, 0, -0.43, -0.03, 1, 0.3, 0.78); add(body, torus(0.05), hot, 0, -0.57, -0.03, 0.37, 0.285, 0.4, Math.PI / 2); add(body, BOLT, neon, 0, 0.1, 0.245, 0.08); arm = [0.1, d]; fore = [0.105, d]; thigh = [0.115, navy]; shin = [0.112, navy]; hands = () => glove(navy, neon); feet = () => sneaker(navy, hot, neon);
     },
-  };
-  D[id]();
+  })[id]();
   const seg = ([r, m], a, b) => { const o = new THREE.Mesh(LIMB, m); o.userData = { r, a, b }; root.add(o); return o; };
   const bulb = ([r, m], a) => { const o = new THREE.Mesh(SPH, m); o.userData = { r, a }; root.add(o); return o; };
   const limbs = [], bulbs = [], ends = [];
   for (const s of [0, 1]) {                         // 体の点の番号: 肩11 ひじ13 手首15 腰23 ひざ25 足首27（右は+1）
     limbs.push(seg(arm, 11 + s, 13 + s), seg(fore, 13 + s, 15 + s), seg(thigh, 23 + s, 25 + s), seg(shin, 25 + s, 27 + s));
-    bulbs.push(bulb([arm[0] * 1.15, arm[1]], 11 + s), bulb([Math.max(arm[0], fore[0]) * 1.03, fore[1]], 13 + s), bulb([Math.max(thigh[0], shin[0]) * 1.02, shin[1]], 25 + s));
-    for (const [[g, m, x, y, z], a, from] of [[hand, 15 + s, 13 + s], [foot, 27 + s, 0]]) { const o = new THREE.Mesh(g, m); o.userData = { a, from, s: [x, y, z] }; root.add(o); ends.push(o); }
+    bulbs.push(bulb([arm[0] * 1.1, arm[1]], 11 + s), bulb([Math.max(arm[0], fore[0]) * 1.02, fore[1]], 13 + s), bulb([Math.max(thigh[0], shin[0]) * 1.01, shin[1]], 25 + s), bulb([fore[0] * 1.06, cuff], 15 + s));
+    for (const [f, a, from] of [[hands, 15 + s, 13 + s], [feet, 27 + s, 0]]) { const o = f(); o.userData = { a, from }; root.add(o); ends.push(o); }
   }
-  let sk = null; if (skirt) { sk = new THREE.Mesh(new THREE.CylinderGeometry(skirt[1], skirt[2], 0.52, skirt[3], 1), skirt[0]); sk.position.y = -0.42; body.add(sk); }
-  root.add(head, body);
+  root.add(head, body); outline(root);
 
   // ---- 体に合わせる ----
   const X = V3(), Y = V3(), Z = V3(), basis = new THREE.Matrix4(), t = V3(), q = new THREE.Quaternion(), UP = V3(0, 1, 0), blobs = [], chest = V3();
-  const face = (g, right, up) => { X.copy(right).normalize(); Z.crossVectors(X, up).normalize(); Y.crossVectors(Z, X); g.quaternion.setFromRotationMatrix(basis.makeBasis(X, Y, Z)); };
+  const orient = (g, right, up) => { X.copy(right).normalize(); Z.crossVectors(X, up).normalize(); Y.crossVectors(Z, X); g.quaternion.setFromRotationMatrix(basis.makeBasis(X, Y, Z)); };
   return {
     id, color, root,
     // p: 33か所の位置（ワールド座標） k: 大きさ up: 画面の上向き flat: 0〜1 つぶれ具合
     pose(p, k, up, near, flat = 0) {
       const c = t.addVectors(p[23], p[24]).multiplyScalar(0.5).clone(), n = V3().addVectors(p[11], p[12]).multiplyScalar(0.5);
       const spine = V3().subVectors(n, c), sh = V3().subVectors(p[11], p[12]);
-      chest.copy(c).lerp(n, 0.5); body.position.copy(chest); body.scale.set(k * 1.08, Math.max(k * 0.75, spine.length() / 0.52), k * 1.05); face(body, sh, spine);
-      const ear = V3().subVectors(p[7], p[8]); head.position.addVectors(p[7], p[8]).multiplyScalar(0.5).addScaledVector(up, 0.03 * k); head.scale.setScalar(k); face(head, ear, up);
+      chest.copy(c).lerp(n, 0.5); body.position.copy(chest); body.scale.set(k * 1.08, Math.max(k * 0.75, spine.length() / 0.52), k * 1.05); orient(body, sh, spine);
+      const ear = V3().subVectors(p[7], p[8]); head.position.addVectors(p[7], p[8]).multiplyScalar(0.5).addScaledVector(up, 0.03 * k); head.scale.setScalar(k); orient(head, ear, up);
       for (const o of limbs) { const { r, a, b } = o.userData, d = t.subVectors(p[b], p[a]), l = d.length() || 0.01; o.position.copy(p[a]).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(UP, d.divideScalar(l)); o.scale.set(r * k * WIDE, l, r * k * WIDE); }
       for (const o of bulbs) { o.position.copy(p[o.userData.a]); o.scale.setScalar(o.userData.r * k * WIDE); }
-      for (const o of ends) { const { a, from, s } = o.userData; o.position.copy(p[a]); if (from) { o.position.addScaledVector(t.subVectors(p[a], p[from]).normalize(), 0.06 * k); o.quaternion.setFromUnitVectors(UP, t); } else { o.quaternion.copy(body.quaternion); o.position.addScaledVector(up, -0.05 * k).addScaledVector(near, 0.06 * k); } o.scale.set(s[0] * k, s[1] * k, s[2] * k); }
+      for (const o of ends) { const { a, from } = o.userData; o.position.copy(p[a]); if (from) { o.position.addScaledVector(t.subVectors(p[a], p[from]).normalize(), 0.075 * k); o.quaternion.setFromUnitVectors(UP, t); } else { o.quaternion.copy(body.quaternion); o.position.addScaledVector(up, -0.05 * k).addScaledVector(near, 0.06 * k); } o.scale.setScalar(k * WIDE); }
       if (flat) { const low = Math.min(...[27, 28].map(i => p[i].dot(up))); for (const o of root.children) { const h = o.position.dot(up) - low; o.position.addScaledVector(up, -h * flat * 0.86); o.scale.y *= 1 - flat * 0.7; } }
     },
     flash(v) { for (const m of mats) if (m.emissive) m.emissive.setScalar(v * 0.45); },
@@ -114,7 +134,7 @@ export function makeCostume(id, color) {
       for (let i = 0; i < 3; i++) { const r = (i ? 0.03 : 0.075) * (0.8 + Math.random() * 0.5), m = new THREE.Mesh(SPH, new THREE.MeshLambertMaterial({ color: c })); m.position.set(Math.sin(a) * x * w + (i ? (Math.random() - 0.5) * 0.18 : 0), h * y + (i ? (Math.random() - 0.5) * 0.18 : 0), Math.cos(a) * z * w); m.scale.set(r, r, r * 0.55); m.rotation.y = a; g.add(m); blobs.push(m); }
     },
     clean() { for (const o of blobs.splice(0)) { o.removeFromParent(); o.material.dispose(); } },
-    dispose() { this.clean(); mats.forEach(m => m.dispose()); root.traverse(o => { if (o.isMesh && ![SPH, BOX, CYL, CONE, LIMB].includes(o.geometry)) o.geometry.dispose(); }); },
+    dispose() { this.clean(); mats.forEach(m => m.dispose()); tex?.dispose(); },
   };
 }
 

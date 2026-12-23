@@ -9,6 +9,8 @@ import { S, $, rand, pick, clamp, turn, tell, say, live } from './state.js';
 import { scene, camera, field, gun, aim, look3, elOf, yawTo, yawOf, polar, dirOf, burst, ring, flat, screenDir, V } from './view.js';
 import { onKill, lifeGone } from './rules.js';
 import { noise, callMama } from './mama.js';
+import { makeMonster } from './monsters.js';
+import * as D from './dungeon.js';
 
 export const finder = new PersonFinder($('cam'));
 const me = () => S.vs?.me ?? 0;
@@ -28,9 +30,9 @@ export function myPaint(yaw, el, r, free) {     // 自分の色でぬる。ぬ�
 export function charge(x) {
   const G = S.G;
   if (G.w.erase) return;
-  if (G.sp < 1 && (G.sp = Math.min(1, G.sp + x * SPECIAL)) >= 1) { sfx.special(); say('必殺技が使える！', '', 900); }
+  if (G.sp < 1 && (G.sp = Math.min(1, G.sp + x * SPECIAL * (1 + 0.5 * (G.run?.r.perks.sp || 0)))) >= 1) { sfx.special(); say('必殺技が使える！', '', 900); }
   if (G.bomb >= 1) return;
-  G.bomb = Math.min(1, G.bomb + x);
+  G.bomb = Math.min(1, G.bomb + x * (1 + 0.6 * (G.run?.r.perks.bomb || 0)));
   if (G.bomb >= 1) sfx.charged();
 }
 const blobs = [], blobGeo = new THREE.SphereGeometry(1, 10, 8), muzzle = new THREE.Vector3(), tmp = new THREE.Vector3();
@@ -59,7 +61,7 @@ export function throwBomb() {
   const G = S.G;
   if (S.mode !== 'play' || G.down > 0 || G.stun > 0) return;
   if (G.bomb < 1) return sfx.empty();
-  setDive(false); noise();
+  setDive(false); noise(true);
   G.bomb = 0; S.recoil = 1.6;
   throwInk(look3(), BOMB.size, 0, 'bomb');
   sfx.shot(); $('bomb').blur();
@@ -80,7 +82,7 @@ function explode(b) {
   }
   if (bomb) [G.bomb, G.sp] = keep;          // ボム自体ではたまらない
   const near = o => o.p.angleTo(b.dir) < size && !(b.cover && o.p.length() > b.cover.dist);
-  strike(targets().filter(near), bomb ? BOMB.dmg : b.dmg, bomb ? BOMB.person : free ? 30 : Math.max(1, Math.round(G.w.rival * b.k)));
+  strike(targets().filter(near), bomb ? BOMB.dmg * (1 + 0.5 * (G.run?.r.perks.bomb || 0)) : b.dmg, bomb ? BOMB.person : free ? 30 : Math.max(1, Math.round(G.w.rival * b.k)));
 }
 export function dirtyScreen(n, sumi) {    // 撃たれると画面にインクが付く
   const box = $('ink');
@@ -145,8 +147,8 @@ export const hiddenBox = ([x, y, w, h]) => !!coverAt(screenDir(x + w / 2, y + h 
 
 // ---- 敵 ------------------------------------------------------------
 let serial = 1;
-export function addDrone(kind, o = {}) {
-  const G = S.G, k = KINDS[kind], model = makeDrone(kind, k.size, S.inks[1]);
+export function addDrone(kind, o = {}, color = S.inks[1]) {
+  const G = S.G, k = KINDS[kind], model = (k.mon ? makeMonster : makeDrone)(kind, k.size, color);
   const d = {
     ...k, id: serial++, kind, model, p: model.root.position, max: k.hp, t: rand(0, 9), age: 0, flash: 0,
     yaw: yawOf(camera.quaternion) + rand(-1, 1) * (G.rule?.spread ?? 1), el: rand(-0.05, 0.4),
@@ -202,6 +204,7 @@ export function updateEnemies(dt) {
     if (!frozen) {
       d.t += dt;
       if (puppet) { const k = 1 - Math.exp(-dt * 10); d.yaw += turn(d.ty - d.yaw) * k; d.el += (d.te - d.el) * k; d.dist += (d.td - d.dist) * k; polar(d.p, d.yaw, d.el, d.dist); }
+      else if (d.mon) { D.think(d, dt); if (S.mode !== 'play') return; if (!G.drones.includes(d)) continue; }
       else if (d.kind === 'core') { d.yaw = d.home + Math.sin(d.age * 0.4) * 0.5; polar(d.p, d.yaw, d.el + Math.sin(d.t * 0.9) * 0.08, d.dist); }
       else if (d.kind === 'pod') {
         const c = G.drones.find(x => x.id === d.core), a = d.slot + d.t * 0.7;
@@ -214,12 +217,12 @@ export function updateEnemies(dt) {
       }
     }
     d.model.root.lookAt(0, 0, 0);
-    if (d.kind !== 'core') d.model.root.rotateZ(Math.sin(d.t * 1.3 + 1) * 0.25 * d.dir);
+    if (d.kind !== 'core' && !d.mon) d.model.root.rotateZ(Math.sin(d.t * 1.3 + 1) * 0.25 * d.dir);
     d.model.root.scale.setScalar(Math.min(1, 0.01 + d.age * 2.5));
-    d.model.tick(dt, d.flash, d.kind === 'core' ? (d.armor ? 0 : 1) : d.shoot ? 1 - d.cool / d.shoot : 0);
+    d.model.tick(dt, d.flash, d.kind === 'core' ? (d.armor ? 0 : 1) : d.shoot ? 1 - d.cool / d.shoot : 0, d);
     if (frozen || puppet) continue;
-    if ((G.kind === 'paint' || G.kind === 'coop' || G.kind === 'clean' || d.kind === 'core') && d.kind !== 'pod' && (d.spray -= dt) <= 0) {     // 敵も自分の色をぬってくる
-      d.spray = G.kind === 'clean' ? rand(2.5, 4) : G.kind === 'coop' ? rand(1.2, 2) : rand(0.8, 1.4);
+    if ((G.kind === 'paint' || G.kind === 'coop' || G.kind === 'clean' || G.run && !G.run.bed && d.kind !== 'fake' || d.kind === 'core') && d.kind !== 'pod' && (d.spray -= dt) <= 0) {     // 敵も自分の色をぬってくる
+      d.spray = G.kind === 'clean' ? rand(2.5, 4) : G.run ? rand(2.4, 4) : G.kind === 'coop' ? rand(1.2, 2) : rand(0.8, 1.4);
       enemyInk(yawTo(d.p) + rand(-0.12, 0.12), elOf(d.p) + rand(-0.25, 0.1), d.kind === 'core' ? 0.4 : d.kind === 'heavy' ? 0.36 : 0.23, G.kind === 'clean' ? pick([0, 1, 2, 3]) : 1);
       burst(d.p, S.inks[1], 2, 1.5);
     }
@@ -239,7 +242,7 @@ export function updateEnemies(dt) {
     if (c && was >= c.dist && now < c.dist) { burst(o.p, S.inks[1], 8, 2); removeOrb(o); hurtCover(c, 4); continue; }   // 遮蔽物がまもってくれた
     if (now < 0.7 && guarding(o.p)) { burst(o.p, S.inks[1], 8, 2); removeOrb(o); guardHit(GUARD.orb); continue; }
     if (now < 0.45 && G.dive) { burst(o.p, S.inks[1], 6, 2); removeOrb(o); continue; }
-    if (now < 0.45) { removeOrb(o); hurt(12); if (S.mode !== 'play') return; }
+    if (now < 0.45) { removeOrb(o); hurt(G.run ? D.orbHit() : 12); if (S.mode !== 'play') return; }
   }
 }
 // ---- インクにもぐる ----
@@ -262,13 +265,13 @@ export function diveStep(dt) {
     burst(aim.clone().multiplyScalar(4.5), S.inks[0], v ? 14 : 10, 2.5);
   }
   if (!v) return;
-  G.idle = 1; G.life = Math.min(100, G.life + DIVE.life * dt);
+  G.idle = 1; if (!G.run) G.life = Math.min(100, G.life + DIVE.life * dt);      // ダンジョンでは、もぐっても回復しない
   if ((G.ripple -= dt) <= 0) { G.ripple = 0.55; ring(aim.clone().multiplyScalar(5), '#ffffff', 0.9, 0.6); }
 }
 
 // ---- かさで防ぐ ----
-const guarding = p => S.G.w.guard && S.ads && !(S.G.down > 0) && p.angleTo(look3()) < 0.95;
-function guardHit(n) {
+export const guarding = p => S.G.w.guard && S.ads && !(S.G.down > 0) && p.angleTo(look3()) < 0.95;
+export function guardHit(n) {
   const G = S.G;
   sfx.guard(); navigator.vibrate?.(30); ring(look3().clone().multiplyScalar(1.2), '#ffffff', 0.5, 0.2);
   if ((G.guard -= n) > 0) return;
@@ -282,7 +285,7 @@ export function takeHit(n, from) {     // ほかの人の攻撃を受けた
 }
 export function hurt(n) {
   const G = S.G;
-  if (G.down > 0) return;
+  if (G.down > 0 || G.run && D.absorb()) return;
   G.life = Math.max(0, G.life - n); G.hurt = 1;
   dirtyScreen(n > 10 ? 2 : 1);
   sfx.hurt(); navigator.vibrate?.(120);
@@ -335,16 +338,18 @@ function spend(w, k = 1) {
   const G = S.G;
   G.ink = Math.max(0, G.ink - w.cost * k); G.idle = 0; G.cool = w.gap; G.shots++;
   S.recoil = 1; S.flash = 1; navigator.vibrate?.(12); look3(); noise();
+  if (G.run) D.onFire(w, k);
 }
 // ねらえるもの全部。どれも p:位置 size:半径 を持つ
 export function targets() {
   const G = S.G, list = [...G.drones, ...G.orbs];
   if (G.item) list.push(G.item);
+  if (G.run) list.push(...D.choices());
   for (const f of G.foes.values()) if (f.model && !f.down && !f.dive) list.push(f);
   return list;
 }
 // dir の先にいる敵を近い順に返す。reach を付けると広い範囲に当たる。遮蔽物の後ろには当たらない
-function inSight(dir, reach = 0) {
+export function inSight(dir, reach = 0) {
   const list = [], c = coverAt(dir);
   for (const x of targets()) {
     const t = x.p.dot(dir);
@@ -352,11 +357,14 @@ function inSight(dir, reach = 0) {
   }
   return list.sort((a, b) => a[0] - b[0]).map(e => e[1]);
 }
-function strike(list, dmg, rival) {
+export function strike(list, dmg, rival, side) {       // side: 左右に飛んだおまけの弾
   const G = S.G;
   if (!list.length) return false;
+  if (G.run && list.some(x => x.choice)) { const all = list; list = all.filter(x => !x.choice); D.choose(all); if (!list.length) return true; }
   G.hits++; G.mark = 0.12; sfx.hit();
+  if (G.run && !side) D.onHit(list);
   for (const x of list) {
+    if (x.kind && !G.drones.includes(x)) continue;       // 先にほかの効果でたおれた
     if (x.orb) { G.score += 50; burst(x.p, S.inks[1], 8, 2); removeOrb(x); continue; }
     if (x.gift) { openItem(); continue; }
     burst(x.p.clone().multiplyScalar(1 - 0.2 / x.p.length()), S.inks[0], 4, 2);
@@ -462,19 +470,21 @@ function rollStep(w, held) {        // 向きを変えた分だけ、進む向�
   if (c) { G.cool = w.gap; hitCover(c, w.dmg); }
   if (G.kind === 'duel') {          // すぐ近くの相手だけに当たる
     if (finder.fresh().some(b => b[3] > 0.55)) { G.cool = w.gap; hitPerson(w); }
-  } else if (strike(inSight(aim, 0.16), w.dmg, w.rival)) G.cool = w.gap;
+  } else if (strike(inSight(aim, 0.16 + 0.12 * (G.run?.r.perks.triple || 0)), w.dmg, w.rival)) G.cool = w.gap;
 }
 function band(w, y, e, px, py) {
   if (!domed()) return;
-  for (const o of [-0.21, -0.07, 0.07, 0.21]) {
+  const wide = S.G.run?.r.perks.triple || 0;
+  for (const o of [[-0.21, -0.07, 0.07, 0.21], [-0.35, -0.21, -0.07, 0.07, 0.21, 0.35], [-0.49, -0.35, -0.21, -0.07, 0.07, 0.21, 0.35, 0.49]][wide]) {
     const a = y + px * o / Math.max(0.3, Math.cos(e)), b = clamp(e + py * o, -1.4, 1.4);
     if (!coverAt(dirOf(a, b))) myPaint(a, b, w.size * rand(0.9, 1.1));
   }
 }
 // ---- 当たった後 ----------------------------------------------------
-export function damage(d, n, by) {
+export function damage(d, n, by, soft) {      // soft: 力や味方による追加のダメージ。盾もすりぬける
   d.flash = 1;
-  if (d.armor) { if (by === me()) { sfx.clank(); ring(d.p, 0xffffff, d.size, 0.2); } return; }
+  if (S.G.run && !soft) n = D.power(n, d);
+  if (d.armor && !(soft && d.kind === 'nabe')) { if (by === me()) { sfx.clank(); ring(d.p, 0xffffff, d.size, 0.2); } return; }
   if (guest()) return tell({ t: 'dh', i: d.id, n }, 0);
   d.hp -= n;
   if (d.hp > 0) return;
@@ -482,7 +492,7 @@ export function damage(d, n, by) {
   kill(d, by);
 }
 export function kill(d, by) {
-  const G = S.G, p = d.p.clone(), big = d.kind === 'heavy' || d.kind === 'core';
+  const G = S.G, p = d.p.clone(), big = d.kind === 'heavy' || d.kind === 'core' || d.kind === 'washer' || d.kind === 'king';
   burst(p, S.inks[0], big ? 40 : 16, big ? 5 : 3.2);
   burst(p, '#2b3533', big ? 20 : 8, 2.5);
   ring(p, S.inks[0], d.size * 4, 0.4);

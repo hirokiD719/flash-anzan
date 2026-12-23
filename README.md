@@ -16,6 +16,7 @@
 - `menu.js` モード選択・そうび・マイページ、`progress.js` レベル・称号・今日のおだい（localStorage に保存）
 - `party.js` 友だちとの部屋とやりとり、`net.js` 通信（PeerJS / WebRTC）
 - `guide.html` `guide/` 説明書（遊びの数字やブキを変えたら、ここも直す）
+- `dungeon.js` ダンジョン「まよなかの大そうじ」、`perks.js` ごほうびと部屋と難しさの数字、`monsters.js` 敵とドアなどのモデル、`toon.js` アニメ風の絵柄
 - `costume.js` 着ぐるみ（体の動きに合わせて相手に重ねる衣装）
 - `special.js` 必殺技、`tools.js` ブキの3Dモデル
 - `models.js` 部屋・敵・ママなどの3Dモデル、`ink.js` インクの塗りと面積の集計、`sound.js` 効果音

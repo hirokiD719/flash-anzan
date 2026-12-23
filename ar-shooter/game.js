@@ -6,6 +6,7 @@ import { finder, setAds, setFiring, setDive, throwBomb, updateBlobs, hiddenBox, 
 import { step, splitBar, cleaned, teamOf, startSolo } from './rules.js';
 import { updateMama, mamaDir } from './mama.js';
 import { startSpecial } from './special.js';
+import * as D from './dungeon.js';
 import { COOP, SPECIALS } from './config.js';
 import { goMenu, initMenu, updateDemo, updateFit, invited } from './menu.js';
 import { ready, setReady, share, begin } from './party.js';
@@ -54,6 +55,7 @@ function pause() {
   setFiring(false); setDive(false); S.G.power = 0;
   $('pTitle').textContent = S.G.net ? '対戦は続いています' : '一時停止';
   if (S.G.net) return show('pause');               // 対戦は止められない
+  $('pPerks').replaceChildren(...(S.G.run ? D.perkList() : [])); $('pNote').hidden = !S.G.run;
   S.back = S.mode; S.mode = 'pause'; hush();
   show('pause');
 }
@@ -95,6 +97,7 @@ function drawBoxes(list) {          // 見つけた人を枠でかこむ
 function meters(G, foes) {          // 画面上の数字: [左の見出し, 左, 真ん中, 真ん中の下, 横棒(0〜1)]
   const time = String(Math.ceil(G.time)), core = G.drones.find(d => d.kind === 'core'), hp = core ? core.hp / core.max : null;
   switch (G.kind) {
+    case 'dungeon': return D.meters();
     case 'paint': { const p = field.percent(), top = foes.sort((a, b) => p[teamOf(b.pid)] - p[teamOf(a.pid)])[0]; return ['ぬった広さ', p[0] + '%', time, top ? `${top.name} ${p[teamOf(top.pid)]}%` : `敵 ${p[1]}%`]; }
     case 'stage': return ['スコア', G.score.toLocaleString(), time, `あと${Math.max(0, G.rule.goal - G.done)}機`];
     case 'boss': return ['ポッド', String(G.drones.filter(d => d.kind === 'pod').length), time, core?.armor === false ? 'コアをねらえ！' : 'ポッドをこわせ', hp];
@@ -108,7 +111,7 @@ function updateHud() {
   const G = S.G, foes = [...G.foes.values()], duel = G.kind === 'duel', [a, b, c, d, bar = null] = meters(G, foes);
   put('scoreL', a); put('score', b); put('time', c); put('goal', d);
   $('scoreBox').style.visibility = duel ? 'hidden' : '';
-  $('time').classList.toggle('low', !duel && G.kind !== 'coop' && G.time <= 10);
+  $('time').classList.toggle('low', !duel && G.kind !== 'coop' && !G.run && G.time <= 10);
   $('area').hidden = G.kind !== 'paint';
   if (G.kind === 'paint') splitBar('area', field.percent());
   $('foe').hidden = bar === null;
@@ -119,7 +122,8 @@ function updateHud() {
   const m = G.mama?.state, buff = G.buff.mega > 0 ? `ビッグインク ${Math.ceil(G.buff.mega)}` : G.buff.tank > 0 ? `使いほうだい ${Math.ceil(G.buff.tank)}` : '';
   const guard = !G.w.guard ? '' : G.broke > 0 ? `かさ修理中 ${Math.ceil(G.broke)}` : S.ads ? `かさ ${Math.ceil(G.guard)}` : '';
   const tip = m === 'look' ? '見てる！ 撃っちゃダメ' : m === 'warn' ? 'ママが来る！' : S.mode === 'play' && duel && !(G.down > 0) ? G.w.guard && (S.ads || G.broke > 0) ? guard : ['', 'かくれている', '見つかっている！'][G.seen] : buff || guard;
-  put('tip', tip); $('tip').className = 'chip' + (m === 'look' || m === 'warn' || duel && G.seen === 2 ? ' warn' : ''); $('tip').hidden = !tip;
+  const dt = G.run && D.tip();
+  put('tip', dt ? dt[0] : tip); $('tip').className = 'chip' + (m === 'look' || m === 'warn' || duel && G.seen === 2 || dt && dt[1] ? ' warn' : ''); $('tip').hidden = !(dt ? dt[0] || tip : tip); if (dt && !dt[0]) put('tip', tip);
   $('am').style.transform = `scaleX(${G.ink})`;
   $('ammo').classList.toggle('fast', !!G.fast && G.ink < 1 || G.buff.tank > 0);
   $('bomb').style.setProperty('--c', Math.round(G.bomb * 100));
@@ -128,7 +132,7 @@ function updateHud() {
   $('spB').classList.toggle('full', G.sp >= 1);
   $('diveB').classList.toggle('can', G.own && !(G.down > 0) && !(G.stun > 0));
   $('life').hidden = G.kind === 'clean';
-  $('life').querySelector('b').style.transform = `scaleX(${G.life / 100})`;
+  $('life').querySelector('b').style.transform = `scaleX(${G.life / G.max})`; put('lifeN', G.run ? `ライフ ${Math.ceil(G.life)}` : 'ライフ');
   $('life').classList.toggle('low', G.life <= 30);
   $('cross').classList.toggle('h', G.mark > 0);
   $('cross').classList.toggle('a', S.ads);
@@ -137,7 +141,7 @@ function updateHud() {
   qInv.copy(camera.quaternion).invert();
   let i = 0;
   const ty = Math.tan(camera.fov * Math.PI / 360), tx = ty * camera.aspect, mp = mamaDir();
-  for (const [p, col] of [...(mp ? [[mp, '#fff']] : []), ...(G.item ? [[G.item.p, '#ffd400']] : []), ...G.orbs.map(o => [o.p]), ...G.drones.map(x => [x.p]), ...foes.filter(f => f.model && !f.down && !f.dive).map(f => [f.p, f.ink])]) {
+  for (const [p, col] of [...(mp ? [[mp, '#fff']] : []), ...(G.item ? [[G.item.p, '#ffd400']] : []), ...G.orbs.map(o => [o.p]), ...G.drones.filter(x => !(x.fade < 0.5)).map(x => [x.p]), ...(G.run ? D.choices().map(o => [o.p, '#fff']) : []), ...foes.filter(f => f.model && !f.down && !f.dive).map(f => [f.p, f.ink])]) {
     if (i >= arrows.length) break;
     v3.copy(p).applyQuaternion(qInv);
     if (v3.z < 0 && Math.abs(v3.x / -v3.z) < tx && Math.abs(v3.y / -v3.z) < ty * (p === mp ? 2 : 1)) continue;
@@ -195,8 +199,8 @@ gun.root.visible = false;
 renderer.setAnimationLoop(frame);
 const query = new URLSearchParams(location.search);
 // ?debug を付けて開いたときだけ、動作確認用に中身を見せる
-if (query.has('debug')) Promise.all(['fight', 'rules', 'mama', 'progress', 'view'].map(f => import(`./${f}.js`))).then(([F, R, M, P, view]) => {
-  window.debugGame = { get G() { return S.G; }, get mode() { return S.mode; }, get vs() { return S.vs; }, look, camera, yawOf, finder, field, F, R, M, P, view, S };
+if (query.has('debug')) Promise.all(['fight', 'rules', 'mama', 'progress', 'view', 'dungeon'].map(f => import(`./${f}.js`))).then(([F, R, M, P, view, D]) => {
+  window.debugGame = { get G() { return S.G; }, get mode() { return S.mode; }, get vs() { return S.vs; }, look, camera, yawOf, finder, field, F, R, M, P, view, D, S };
 });
 { // 招待リンクから来たとき
   const c = cleanCode(query.get('room'));

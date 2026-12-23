@@ -14,7 +14,7 @@ export function startSpecial() {
   const G = S.G;
   if (S.mode !== 'play' || G.down > 0 || G.stun > 0 || G.special || G.w.erase) return;
   if (G.sp < 1) return sfx.empty();
-  setDive(false); noise(); if (G.stun > 0) return;
+  setDive(false); noise(true); if (G.stun > 0) return;
   const d = look3(), sp = SPECIALS[G.wid];
   G.sp = 0; G.special = { id: G.wid, t: 0, n: 0, yaw: yawTo(d), el: clamp(elOf(d), -0.35, 0.45), hit: false };
   if (sp.free) G.ink = 1;

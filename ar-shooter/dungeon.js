@@ -1,0 +1,430 @@
+// ダンジョン「まよなかの大そうじ」。部屋 → ごほうび → ドアをえらぶ、をくり返して10部屋目の大ボスをめざす
+import * as THREE from './vendor/three.module.min.js';
+import { WEAPONS } from './weapons.js';
+import { PERKS, ROOMS, LAST, MID, PRICE, COIN, lineup, crowd, tough, hits } from './perks.js';
+import { save, store } from './progress.js';
+import { S, $, rand, pick, clamp, turn, say, show, hush } from './state.js';
+import { scene, camera, field, aim, look3, elOf, yawTo, yawOf, polar, dirOf, burst, ring, mood } from './view.js';
+import * as F from './fight.js';
+import { fresh, soloInks, finishDungeon } from './rules.js';
+import { makeDoor, makeChest, makeBed, makeDuck, makeBuddy } from './monsters.js';
+import { dropProp } from './special.js';
+import { sfx } from './sound.js';
+
+const SVG = 'http://www.w3.org/2000/svg';
+const lvl = id => S.G?.run?.r.perks[id] || 0;
+export const on = () => !!S.G?.run;
+const el = (tag, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+export function icon(d) { const s = document.createElementNS(SVG, 'svg'), p = document.createElementNS(SVG, 'path'); s.setAttribute('viewBox', '0 0 24 24'); p.setAttribute('d', d); s.append(p); return s; }
+
+// ---- 始まり・続き ----------------------------------------------------
+export const saved = () => save.run?.floor > 0 && WEAPONS[save.run.weapon] && ROOMS[save.run.type] ? save.run : null;
+export function startDungeon(cont) {
+  const old = cont && saved();
+  const r = old ? JSON.parse(JSON.stringify(old)) : { floor: 1, type: 'fight', at: 'room', life: 100, max: 100, coins: 0, perks: {}, weapon: save.weapon, kills: 0, doors: null };
+  soloInks();
+  const G = fresh('dungeon', r.weapon);
+  G.run = { r, phase: '', objs: [], queue: [], next: 0, t: 0, allies: [], buddyT: 0, bub: 0, proc: 0, loud: 0, wake: 0 };
+  $('diveB').hidden = false; G.kills = r.kills || 0;
+  tune(); G.life = r.life;
+  allies();
+  if (r.at === 'doors' && Array.isArray(r.doors) && r.doors.every(d => ROOMS[d])) { atmosphere(); G.wait = 0.3; say('つづきから', 'ドアを撃って、次の部屋へ', 1800); doorsUp(r.doors); }
+  else enterRoom();
+}
+function keep() { const G = S.G, { r } = G.run; r.life = Math.round(G.life); r.kills = G.kills; save.run = JSON.parse(JSON.stringify(r)); store(); }
+export function forget() { save.run = {}; store(); }
+// 力に合わせてブキの数字を作り直す
+function tune() {
+  const G = S.G, { r } = G.run, w = WEAPONS[r.weapon], q = 0.83 ** lvl('rapid'), b = 1 + 0.25 * lvl('big');
+  G.w = { ...w, cost: w.cost * 0.75 ** lvl('tank'), gap: w.gap * q, size: Math.min(0.42, w.size * b) };
+  if (w.full) G.w.full = w.full * q;
+  if (w.spin) G.w.spin = w.spin * q;
+  if (w.kind === 'roller') G.w.dmg = w.dmg / Math.sqrt(q);
+  G.max = r.max;
+}
+function gain(id) {
+  const G = S.G, { r } = G.run;
+  r.perks[id] = lvl(id) + 1;
+  if (id === 'heart') { r.max += 25; G.life += 25; }
+  tune(); allies(); G.life = Math.min(G.max, G.life);
+}
+function allies() {
+  const R = S.G.run, n = lvl('duck');
+  while (R.allies.length < n) { const m = makeDuck(); m.root.scale.setScalar(0.17); scene.add(m.root); R.allies.push({ m, cool: rand(0, 1), at: [[0.42, 0.42], [-0.42, 0.5], [0, 0.66]][R.allies.length] }); }
+}
+export function dropDungeon() {
+  const R = S.G?.run; mood(null); $('fade').classList.remove('on');
+  if (!R) return;
+  R.dead = true; clearObjs(); R.allies.forEach(a => a.m.dispose()); R.allies.length = 0; R.buddy?.dispose(); R.buddy = null;
+}
+const clearObjs = () => { const R = S.G.run; R.objs.forEach(o => o.m.dispose()); R.objs.length = 0; R.bed?.dispose(); R.bed = null; };
+const AREAS = [[3, '子ども部屋', 0x5a63c8, 0x2a2450, 1.5], [5, '台所', 0x3fa0a8, 0x20303c, 1.45], [8, 'おふろ場', 0x4f86e0, 0x1b2c58, 1.45], [10, '屋根裏', 0x9a5ac0, 0x33204a, 1.4]];
+const area = () => AREAS.find(a => S.G.run.r.floor <= a[0]) || AREAS[3];
+function atmosphere() { const a = area(); mood(a[2], a[3], S.G.run.r.type === 'mid' || S.G.run.r.type === 'last' ? a[4] * 0.85 : a[4]); }
+
+// ---- 部屋 ----------------------------------------------------------
+const later = (sec, f) => { const R = S.G.run; R.jobs ||= []; R.jobs.push([sec, f]); };       // 時間がたったら実行（一時停止中は止まる）
+function enterRoom() {
+  const G = S.G, R = G.run, { r } = R, t = ROOMS[r.type];
+  F.clearThings(); clearObjs(); field.clear(); $('ink').replaceChildren(); G.special = null; dropProp(); F.setFiring(false);
+  Object.assign(R, { phase: 'room', queue: [], boss: null, next: 0.4, loud: 0, wake: 0, t: 0, danger: r.type === 'danger' });
+  r.at = 'room'; r.doors = null; keep(); atmosphere();
+  G.stage = 1 + r.floor * 0.3; G.ink = 1;
+  S.mode = 'break'; G.wait = 1.9; show(null);
+  say(`${r.floor}部屋目　${t.name}`, r.floor === 1 ? `${area()[1]}：敵を全部たおそう。ライフは、もぐっても回復しない` : `${area()[1]}：${t.about}`, 2300);
+  if (r.type === 'fight' || r.type === 'danger') { R.queue = lineup(r.floor, R.danger); R.all = R.queue.length; covers(2); }
+  if (r.type === 'mid') { covers(2); R.boss = 'washer'; }
+  if (r.type === 'last') { covers(3); R.boss = 'king'; }
+  if (r.type === 'chest') chests();
+  if (r.type === 'bath') { stage('duck'); later(0.5, bath); }
+  if (r.type === 'shop') { stage('duck'); later(0.5, shop); }
+  if (r.type === 'bed') bedroom();
+}
+const covers = n => { for (let i = 0; i < n; i++) F.randomCover(i, 1.1); };
+function stage() { const R = S.G.run, m = makeDuck(), y = yawOf(camera.quaternion); m.root.scale.setScalar(1.15); polar(m.root.position, y, -0.08, 4.4); m.root.lookAt(0, m.root.position.y, 0); scene.add(m.root); R.objs.push({ m, prop: true, base: m.root.position.y }); }
+
+export function update(dt) {
+  const G = S.G, R = G.run;
+  R.t += dt; R.proc -= dt;
+  if (R.jobs) for (const j of [...R.jobs]) if ((j[0] -= dt) <= 0) { R.jobs.splice(R.jobs.indexOf(j), 1); j[1](); if (S.G !== G || S.mode !== 'play') return; }
+  if (lvl('bubble') && R.bub < lvl('bubble') && (R.bubT = (R.bubT || 0) + dt) > 12) { R.bub++; R.bubT = 0; sfx.ready(); }
+  props(dt); helpers(dt);
+  if (S.mode !== 'play') return;
+  if (R.phase !== 'room') return;
+  const t = R.r.type;
+  if (lvl('melt') && (R.meltT = (R.meltT || 0) - dt) <= 0) {
+    R.meltT = 0.25;
+    for (const d of [...G.drones]) if (!d.armor && field.teamAt(yawTo(d.p), elOf(d.p)) === 0) { burst(d.p, S.inks[0], 1, 1); F.damage(d, 0.4 * lvl('melt'), 0, true); if (S.mode !== 'play' || R.phase !== 'room') return; }
+  }
+  if (t === 'bed') return bedStep(dt);
+  if (R.boss && typeof R.boss === 'string') { R.boss = spawn(R.boss, { yaw: yawOf(camera.quaternion), el: 0.14, dist: 7, near: R.boss === 'king' ? 5.4 : 5 }); R.boss.home = R.boss.yaw; sfx.boom(true); say(R.r.type === 'mid' ? 'ぐるぐるウォッシャー' : 'インク大王', R.r.type === 'mid' ? 'フタが閉じている間は、攻撃が効かない' : '', 1900); return; }
+  if (R.queue.length && (R.next -= dt) <= 0 && G.drones.length < crowd(R.r.floor)) { spawn(R.queue.shift()); R.next = rand(0.5, 1.2); }
+  if ((t === 'fight' || t === 'danger') && !R.queue.length && !G.drones.length) clear();
+}
+export function spawn(kind, o = {}) {
+  const G = S.G, R = G.run, boss = kind === 'washer' || kind === 'king', d = F.addDrone(kind, { yaw: yawOf(camera.quaternion) + rand(-0.95, 0.95), ...o }, R.danger && !boss ? '#ffd400' : S.inks[1]);
+  d.hp = d.max = d.hp * (boss ? 1 : tough(R.r.floor) * (R.danger ? 1.5 : 1)) * (o.hpk || 1);
+  d.slow = 0; if (d.mon) Object.assign(d, { st: 'roam', wait: rand(1.5, 3), fuse: 9 }, kind === 'nabe' || kind === 'washer' ? { armor: true } : {}, kind === 'ghost' ? { fade: 1 } : {});
+  return d;
+}
+export const left = () => { const R = S.G.run; return R.queue.length + S.G.drones.length; };
+function clear() {
+  const G = S.G, R = G.run, { r } = R;
+  R.phase = 'clear'; F.setFiring(false); F.setAds(false); G.special = null; dropProp();
+  for (const o of [...G.orbs]) { burst(o.p, S.inks[0], 4, 2); F.removeOrb(o); }
+  coins(r.type === 'mid' ? COIN.mid : COIN.clear + (R.danger ? 8 : 0));
+  sfx.clear(); say('部屋クリア！', '', 1300);
+  later(1.3, () => reward(R.danger || r.type === 'mid'));
+}
+export function coins(n) { const { r } = S.G.run; r.coins += Math.round(n * (1 + 0.5 * lvl('coin'))); }
+
+// ---- えらぶ画面 ------------------------------------------------------
+// cards: { icon, name, about, tag, price, off, pick }  pick が true を返したら画面を開いたままにする
+function ask({ title, sub, cards, foot }) {
+  const G = S.G; S.mode = 'pick'; F.setFiring(false); F.setAds(false); F.setDive(false); G.dive = false; hush();
+  const draw = () => {
+    $('kTitle').textContent = title; $('kSub').textContent = typeof sub === 'function' ? sub() : sub || ''; $('kSub').hidden = !$('kSub').textContent;
+    $('kCards').replaceChildren(...cards().map(c => {
+      const b = el('button', '', 'card' + (c.rare ? ' rare' : '')), i = el('i'), t = el('span'); b.type = 'button'; b.disabled = !!c.off; i.append(icon(c.icon));
+      t.append(el('strong', c.name), el('small', c.about)); b.append(i, t); if (c.tag) b.append(el('em', c.tag));
+      b.onclick = () => { if (performance.now() - opened < 350) return; if (c.pick()) draw(); else done(); };
+      return b;
+    }));
+    $('kFoot').hidden = !foot; $('kFoot').textContent = foot || '';
+  };
+  const opened = performance.now(), done = () => { if (S.G !== G || S.mode !== 'pick') return; show(null); S.mode = 'play'; sfx.tap(); doorsUp(); };
+  $('kFoot').onclick = done; draw(); show('pick'); $('pick').scrollTop = 0; sfx.charged();
+}
+const perkCard = (id, o = {}) => { const p = PERKS[id], n = lvl(id); return { icon: p.icon, name: p.name, about: p.about, rare: p.rare, tag: n ? `Lv.${n + 1}` : 'NEW', pick() { gain(id); sfx.gift(); }, ...o }; };
+function draws(n, rare) {               // ごほうびの候補。同じものは出ない
+  const ids = Object.keys(PERKS).filter(id => lvl(id) < PERKS[id].max), out = [];
+  while (out.length < n && ids.length) {
+    const want = Math.random() < (rare ? 0.75 : 0.24), l = ids.filter(id => !!PERKS[id].rare === want), id = pick(l.length ? l : ids);
+    out.push(id); ids.splice(ids.indexOf(id), 1);
+  }
+  return out;
+}
+function reward(rare) {
+  const ids = draws(3, rare);
+  if (!ids.length) return doorsUp();
+  ask({ title: 'ごほうびをえらぼう', sub: rare ? 'レアが出やすい！' : '', cards: () => ids.map(id => perkCard(id)) });
+}
+function bath() {
+  const G = S.G, { r } = G.run;
+  ask({ title: 'いい湯だな', sub: () => `ライフ ${Math.ceil(G.life)} / ${G.max}`, cards: () => [
+    { icon: PERKS.vamp.icon, name: 'ゆっくりつかる', about: 'ライフを60回復する', pick() { G.life = Math.min(G.max, G.life + 60); sfx.dive(); } },
+    { icon: PERKS.heart.icon, name: '100まで数える', about: '最大ライフ+15。ライフも15回復する', pick() { r.max += 15; tune(); G.life += 15; sfx.dive(); } },
+    { icon: PERKS.coin.icon, name: '湯ぶねの底をさらう', about: 'コインを35枚ひろう', pick() { r.coins += 35; sfx.coin(); } },
+  ] });
+}
+function shop() {
+  const G = S.G, { r } = G.run, ids = draws(4, false), sold = new Set(); let pots = 0;
+  const buy = (price, f) => () => { if (r.coins < price) { sfx.empty(); return true; } r.coins -= price; f(); sfx.coin(); return true; };
+  ask({ title: 'アヒル商店', sub: () => `コイン ${r.coins}枚`, foot: '店を出る', cards: () => [
+    ...ids.map(id => { const price = PERKS[id].rare ? PRICE.rare : PRICE.perk, s = sold.has(id); return perkCard(id, { tag: s ? '売り切れ' : `${price}枚`, off: s || r.coins < price, pick: buy(price, () => { sold.add(id); gain(id); }) }); }),
+    { icon: PERKS.vamp.icon, name: '回復ドリンク', about: `ライフを30回復（今 ${Math.ceil(G.life)} / ${G.max}）`, tag: pots > 2 ? '売り切れ' : `${PRICE.heal}枚`, off: pots > 2 || r.coins < PRICE.heal || G.life >= G.max, pick: buy(PRICE.heal, () => { pots++; G.life = Math.min(G.max, G.life + 30); }) },
+  ] });
+}
+
+// ---- ドアと宝箱（撃ってえらぶ） ----------------------------------------
+function rollDoors() {
+  const { r } = S.G.run, n = r.floor + 1;
+  if (n === MID) return ['mid'];
+  if (n === LAST) return ['last'];
+  const out = ['fight'], pool = ['danger', 'danger', 'chest', 'chest', 'bed'];
+  const calm = ['bath', 'shop', 'chest', 'bed'].includes(r.type);      // 戦わない部屋が続きすぎないように
+  if (!calm && r.coins >= PRICE.heal * 2) pool.push('shop', 'shop');
+  if (!calm && n > 2) pool.push('bath');
+  if (!calm && (n === LAST - 1 || n === MID - 1)) out.push('bath');
+  const extra = pool.filter(t => t !== r.type && !out.includes(t));
+  while (out.length < 3 && extra.length) { const t = pick(extra); if (!out.includes(t)) out.push(t); extra.splice(extra.indexOf(t), 1); }
+  return out.sort(() => Math.random() - 0.5);
+}
+function doorsUp(list) {
+  const G = S.G, R = G.run, { r } = R;
+  F.clearThings(); clearObjs(); G.special = null; F.setFiring(false);
+  R.phase = 'doors'; list ||= rollDoors(); r.at = 'doors'; r.doors = list; keep();
+  const y = yawOf(camera.quaternion), gap = 0.235;
+  list.forEach((id, i) => {
+    const m = makeDoor(ROOMS[id], id === 'mid' || id === 'last' ? '' : `${r.floor + 1}部屋目`), a = y - (i - (list.length - 1) / 2) * gap;
+    polar(m.root.position, a, 0, 6.4); m.root.position.y = -0.3; m.root.lookAt(0, -0.3, 0); m.root.scale.setScalar(0.01); scene.add(m.root);
+    R.objs.push({ choice: true, id, m, p: m.root.position, size: 0.75, t: -i * 0.12, act: () => goDoor(id) });
+  });
+  if (S.mode === 'play') say('つぎはどこへ？', 'ドアを撃ってえらぼう', 1800);
+}
+function goDoor(id) {
+  const R = S.G.run, o = R.objs.find(x => x.id === id);
+  R.phase = 'go'; o.opening = 0.01; sfx.door(); ring(o.p, ROOMS[id].color, 2.5, 0.5); hush();
+  later(0.45, () => $('fade').classList.add('on'));
+  later(0.85, () => { R.r.floor++; R.r.type = id; enterRoom(); setTimeout(() => $('fade').classList.remove('on'), 120); });
+}
+function chests() {
+  const R = S.G.run, y = yawOf(camera.quaternion), real = Math.floor(Math.random() * 3);
+  for (let i = 0; i < 3; i++) {
+    const m = makeChest(), o = { choice: true, m, p: m.root.position, size: 0.42, t: -i * 0.15, real: i === real, twitch: rand(1, 2.4), box: true };
+    polar(m.root.position, y - (i - 1) * 0.2, -0.14, 6); m.root.lookAt(0, m.root.position.y, 0); m.root.scale.setScalar(0.01); scene.add(m.root);
+    o.act = () => openChest(o); R.objs.push(o);
+  }
+}
+function openChest(o) {
+  const R = S.G.run, yaw = yawTo(o.p), e = elOf(o.p);
+  F.setFiring(false);
+  if (o.real) {
+    o.opening = 0.01; o.choice = false; R.phase = 'clear'; for (const x of R.objs) x.choice = false;
+    burst(o.p, '#ffd400', 40, 5); ring(o.p, '#ffd400', 3, 0.6); sfx.gift(); coins(15); say('本物だ！', 'コインも入っていた', 1300);
+    for (const d of [...S.G.drones]) F.removeDrone(d);
+    return later(1.3, () => reward(true));
+  }
+  R.objs.splice(R.objs.indexOf(o), 1); o.m.dispose(); sfx.crack(); say('ニセモノだ！', 'かみつかれる前にたおせ', 1200);
+  spawn('mimic', { yaw, el: e, dist: 4.3, near: 4 }).wait = 0.8;
+}
+// 撃ったものの中に、えらべる物があれば決める
+export function choose(list) {
+  const R = S.G.run, l = list.filter(x => x.choice && x.t > 0.5 && !x.opening); if (!l.length) return;
+  const a = look3().clone(); l.sort((x, y) => x.p.angleTo(a) - y.p.angleTo(a));
+  if (R.phase === 'doors' || R.phase === 'room') { S.G.mark = 0.12; sfx.hit(); burst(l[0].p.clone().multiplyScalar(0.92), S.inks[0], 10, 3); l[0].act(); }
+}
+export const choices = () => S.G.run.objs.filter(o => o.choice);
+function props(dt) {
+  const R = S.G.run;
+  for (const o of R.objs) {
+    if (o.prop) { o.m.root.position.y = o.base + Math.sin(R.t * 2.4) * 0.06; o.m.root.rotation.z = Math.sin(R.t * 1.8) * 0.06; continue; }
+    o.t += dt; const k = clamp(o.t * 3.2, 0.01, 1), s = 1 + Math.sin(k * Math.PI) * 0.18; o.m.root.scale.setScalar(k * s);
+    if (o.opening) { o.opening = Math.min(1, o.opening + dt * 3); o.m.open(o.opening); }
+    if (o.box && !o.real && o.choice) { o.twitch -= dt; o.m.root.rotation.z = o.twitch < 0.22 ? Math.sin(o.twitch * 55) * 0.05 : 0; if (o.twitch < 0) o.twitch = rand(1.3, 2.8); }      // ニセモノは時々動く
+  }
+}
+
+// ---- ママの寝室 ------------------------------------------------------
+function bedroom() {
+  const R = S.G.run, m = R.bed = makeBed(), y = yawOf(camera.quaternion);
+  polar(m.root.position, y, 0, 5); m.root.position.y = -1.05; m.root.rotation.y = y + 0.5; scene.add(m.root); m.pose(0, false, false);
+  R.snore = { on: false, t: 1.6 }; R.angry = 0;
+  for (let i = 0; i < 6; i++) spawn('dust', { yaw: y + (i - 2.5) * 0.24, el: rand(0.08, 0.42), dist: 5, near: 4.6 });
+}
+export function makeNoise(big) { const R = S.G.run; if (R.bed) R.loud = Math.max(R.loud, big ? 0.6 : 0.16); }
+function bedStep(dt) {
+  const G = S.G, R = G.run, z = R.snore;
+  R.angry = Math.max(0, R.angry - dt);
+  if ((z.t -= dt) <= 0) { z.on = !z.on; z.t = z.on ? rand(2.4, 3.4) : rand(1.5, 2.4); if (z.on) sfx.snore(); }
+  if (z.on && z.t % 1.1 < dt) sfx.snore();
+  R.loud = Math.max(0, R.loud - dt);
+  if (!R.angry) R.wake = clamp(R.wake + (R.loud > 0 ? z.on ? 0.03 : 1.05 : G.dive ? -0.8 : -0.22) * dt, 0, 1);
+  R.bed.pose(R.t, z.on && !R.angry, R.angry > 0);
+  if (R.wake >= 1) {
+    R.wake = 0; R.angry = 2.2; R.loud = 0; z.on = false; z.t = 2.4; G.stun = 1.6; F.setFiring(false); G.power = 0; G.roll = null;
+    sfx.scold(); navigator.vibrate?.([200, 80, 200]); say('うるさーい！！', 'ママが起きてしまった', 1700); F.hurt(Math.round(16 * hits(R.r.floor)));
+    if (S.mode !== 'play') return;
+  }
+  if (!G.drones.length && !R.angry) { R.phase = 'clear'; F.setFiring(false); coins(10); sfx.safe(); say('そーっと…', 'ぬけ出し成功！', 1300); later(1.3, () => reward(true)); }
+}
+
+// ---- 味方 ----------------------------------------------------------
+const foes = () => S.G.drones.filter(d => !d.armor && d.age > 0.4 && d.fade !== 0.12);
+function helpers(dt) {
+  const G = S.G, R = G.run, fight = R.phase === 'room' && !R.bed;
+  const place = (m, x, y, z, dir) => { m.position.set(x, y, z).applyQuaternion(camera.quaternion); m.quaternion.copy(camera.quaternion); m.rotateY(Math.PI + dir); };
+  R.allies.forEach((a, i) => {
+    place(a.m.root, a.at[0] * Math.min(1, camera.aspect * 1.9), a.at[1] + Math.sin(R.t * 3 + i) * 0.03, -2.1, a.at[0] * 0.4);
+    if (!fight || (a.cool -= dt) > 0) return;
+    const t = foes().sort((x, y) => x.p.angleTo(aim) - y.p.angleTo(aim))[0]; if (!t) return;
+    a.cool = 1.1; shootAt(t, 1.8, 0.1);
+  });
+  if (lvl('clone')) {
+    if (G.dive) R.buddyT = 3 + 2 * lvl('clone');
+    R.buddyT = Math.max(0, R.buddyT - dt);
+    if (R.buddyT > 0 && !R.buddy) { R.buddy = makeBuddy(S.inks[0]); scene.add(R.buddy.root); R.buddyC = 0; sfx.rise(); }
+    if (R.buddy) {
+      const k = Math.min(1, R.buddyT * 2); R.buddy.root.scale.setScalar(0.28 * k); place(R.buddy.root, -0.44 * Math.min(1, camera.aspect * 1.9), -0.3 + Math.sin(R.t * 5) * 0.03, -2, 0);
+      if (R.buddyT <= 0) { R.buddy.dispose(); R.buddy = null; }
+      else if (fight && (R.buddyC -= dt) <= 0) { const t = foes()[0]; if (t) { R.buddyC = 0.28; shootAt(t, 0.9 * lvl('clone'), 0.13); } }
+    }
+  }
+}
+function shootAt(t, dmg, r) { const d = t.p.clone().normalize(); F.throwInk(d, r); F.damage(t, dmg, 0, true); }
+
+// ---- 力の働き（fight.js から呼ばれる） ----------------------------------
+export function onFire(w, k) {                // 左右にも飛ばす
+  const n = lvl('triple'); if (!n || w.kind === 'roller' || S.G.run.bed) return;
+  const y = yawTo(aim), e = elOf(aim), size = Math.min(w.size, 0.2) * 0.8;
+  for (let i = 1; i <= n; i++) for (const s of [-1, 1]) { const d = dirOf(y + s * i * 0.19 / Math.max(0.4, Math.cos(e)), e); F.throwInk(d, size); const t = F.inSight(d, w.reach || 0.02).filter(x => !x.choice).slice(0, 1); if (t.length) F.strike(t, w.dmg * 0.55 * k, 0, true); }
+}
+export function power(n, d) {
+  const G = S.G; n *= 1 + 0.25 * lvl('power');
+  if (lvl('ice')) d.slow = 2;
+  if (lvl('crit') && Math.random() < 0.15 * lvl('crit')) { n *= 3; ring(d.p, '#ffd400', d.size * 3, 0.3); burst(d.p, '#ffd400', 6, 3); sfx.charged(); }
+  return n;
+}
+export function onHit(list) {
+  const R = S.G.run, n = lvl('burst'), t = list.find(x => x.kind); if (!n || !t || R.proc > 0 || Math.random() > 0.3 + 0.12 * n) return;
+  R.proc = 0.45; const p = t.p.clone(), dir = p.clone().normalize();
+  burst(p, S.inks[0], 18, 4); ring(p, S.inks[0], 1.8, 0.35); sfx.boom(false); F.myPaint(yawTo(p), elOf(p), 0.3);
+  for (const d of [...S.G.drones]) if (S.G.drones.includes(d) && d.p.angleTo(dir) < 0.34) F.damage(d, 1.5 + 1.5 * n, 0, true);
+}
+export function onKill(d) {
+  const G = S.G, R = G.run, { r } = R;
+  if (d.kind === 'fake') return;
+  if (d.kind !== 'dust') coins(R.danger ? COIN.danger : COIN.kill); sfx.coin(); burst(d.p, '#ffd400', 5, 2.4);
+  if (lvl('vamp')) G.life = Math.min(G.max, G.life + 3 * lvl('vamp'));
+  if (d.kind === 'slime' && !d.small) for (const s of [-1, 1]) { const c = spawn('slime', { yaw: yawTo(d.p) + s * 0.16, el: d.el, dist: d.dist, near: 4, small: true, hpk: 0.4 }); c.size *= 0.62; c.model.root.children[0].scale.multiplyScalar(0.62); c.age = 0.3; }
+  if (d.kind === 'clock') blast(d.p, 0.42, 7);
+  if (lvl('chain') && !R.chaining) {
+    R.chaining = true;
+    const l = G.drones.filter(x => !x.armor).sort((a, b) => a.p.distanceTo(d.p) - b.p.distanceTo(d.p)).slice(0, 2);
+    for (const x of l) { for (let i = 1; i < 6; i++) burst(d.p.clone().lerp(x.p, i / 6), '#ffd400', 2, 0.8); ring(x.p, '#ffd400', x.size * 2.5, 0.25); F.damage(x, 3 * lvl('chain'), 0, true); }
+    if (l.length) sfx.beam(); R.chaining = false;
+  }
+  if (d === R.boss) {
+    for (const x of [...G.drones]) { burst(x.p, S.inks[0], 10, 3); F.removeDrone(x); }
+    ring(d.p, '#ffffff', 6, 0.8); burst(d.p, '#ffd400', 50, 6); R.boss = null; F.myPaint(yawTo(d.p), elOf(d.p), 0.7);
+    if (r.type === 'last') { R.phase = 'end'; for (const o of [...G.orbs]) F.removeOrb(o); say('大王をたおした！', 'ママが起きる前に、部屋にもどろう', 2400); sfx.clear(); later(2.4, () => finishDungeon(true)); } else clear();
+  }
+}
+function blast(p, r, dmg) { const dir = p.clone().normalize(); burst(p, '#ff7a1a', 26, 5); ring(p, '#ffd400', 2.6, 0.4); sfx.boom(true); for (const x of [...S.G.drones]) if (S.G.drones.includes(x) && x.p.angleTo(dir) < r) F.damage(x, dmg, 0, true); }
+// ダメージを受けるとき。防いだら true
+export function absorb() {
+  const G = S.G, R = G.run;
+  if (R.phase !== 'room') return true;
+  if (R.bub > 0 && !R.angry) { R.bub--; R.bubT = 0; sfx.guard(); ring(look3().clone().multiplyScalar(1.4), '#9dfcff', 1, 0.35); say('バリア！', '', 500); return true; }
+  if (lvl('thorns') && !R.angry) { ring(look3().clone().multiplyScalar(2), S.inks[0], 2, 0.4); for (const d of [...G.drones]) if (G.drones.includes(d) && d.p.length() < 5.5) F.damage(d, 3 * lvl('thorns'), 0, true); }
+  return false;
+}
+export function lifeOut() {
+  const G = S.G, R = G.run;
+  if (lvl('revive')) { delete R.r.perks.revive; G.life = Math.round(G.max / 2); R.bub++; burst(look3().clone().multiplyScalar(2), '#ffd400', 30, 4); sfx.gift(); return say('おまもりが光った！', 'ライフ半分で復活', 1700); }
+  finishDungeon(false);
+}
+const touch = (d, n) => {                     // 体当たり
+  if (S.G.dive || !(S.G.drones.includes(d))) return false;
+  if (F.guarding(d.p)) { F.guardHit(18); return false; }
+  F.hurt(Math.round(n * hits(S.G.run.r.floor))); return true;
+};
+
+// ---- 敵の動き --------------------------------------------------------
+const gone = d => S.mode !== 'play' || !S.G.drones.includes(d);
+const approach = (d, to, sp, dt) => { d.dist += clamp(to - d.dist, -sp * dt, sp * dt); };
+const drift = (d, dt, k = 1) => { d.yaw += d.dir * d.speed * 0.28 * k * dt; if (Math.random() < dt * 0.2 || Math.abs(turn(d.yaw - d.home)) > 1.3) d.dir = turn(d.home - d.yaw) > 0 ? 1 : -1; };
+const blocked = d => { const c = F.coverAt(d.p); return c && d.dist > c.dist && d.dist < c.dist + 0.35 ? c : null; };       // 遮蔽物にぶつかる所か
+const THINK = {
+  sneaker(d, dt) {
+    if (d.st === 'roam') { drift(d, dt, 1.6); approach(d, d.near, 1.4, dt); if (d.age > 1 && (d.wait -= dt) <= 0) { d.st = 'wind'; d.wait = 0.8; sfx.ready(); } }
+    else if (d.st === 'wind') { if ((d.wait -= dt) <= 0) { d.st = 'dash'; sfx.snipe(0.2); } }
+    else if (d.st === 'dash') {
+      d.dist -= 9 * dt; d.el += (-0.04 - d.el) * dt * 6; const c = blocked(d);
+      if (c) { d.st = 'back'; d.wait = 1.3; F.hurtCover(c, 5); sfx.boom(false); ring(d.p, '#ffffff', 1.2, 0.3); }
+      else if (d.dist < 0.7) { d.st = 'back'; d.wait = 0.4; touch(d, 13); }
+    } else { approach(d, 5, 4.5, dt); d.el += (0.05 - d.el) * dt * 2; if (d.dist > 4.8 && (d.wait -= dt) <= 0) { d.st = 'roam'; d.wait = rand(2, 3.6); } }
+  },
+  slime(d, dt) {
+    drift(d, dt); d.bob = Math.abs(Math.sin(d.t * 4)) * 0.1;
+    if (d.st === 'back') { approach(d, 4.6, 5, dt); if (d.dist > 4.4) d.st = 'roam'; return; }
+    if (!blocked(d)) d.dist -= (d.kind === 'mimic' ? 1.7 : d.small ? 0.95 : 0.68) * dt; else if ((d.gnaw = (d.gnaw || 0) - dt) <= 0) { d.gnaw = 0.8; F.hurtCover(F.coverAt(d.p), 2); }
+    d.el += (-0.05 - d.el) * dt * 0.5;
+    if (d.dist < 1) { d.st = 'back'; touch(d, d.kind === 'mimic' ? 14 : d.small ? 5 : 9); }
+  },
+  nabe(d, dt) {
+    drift(d, dt, 0.7); approach(d, d.near, 0.8, dt); d.el += (-0.06 - d.el) * dt; if ((d.wait -= dt) > 0) return;
+    d.armor = !d.armor; d.wait = d.armor ? 2.6 : 2; if (!d.armor) d.shot = 0.7;
+  },
+  ghost(d, dt) {
+    drift(d, dt, 1.4); approach(d, d.near, 1, dt); d.wait -= dt;
+    if (d.st === 'roam' && d.wait <= 0) { d.st = 'show'; d.wait = 0.9; d.shot = 0.6; } else if (d.st === 'show' && d.wait <= 0 && !(d.seen > 0)) { d.st = 'roam'; d.wait = rand(1.8, 3); d.yaw += rand(-0.5, 0.5); }
+    if (d.flash > 0.9) d.seen = 1.3; d.seen = Math.max(0, (d.seen || 0) - dt);
+    d.fade += ((d.st === 'show' || d.seen > 0 || d.age < 1.2 ? 1 : 0.12) - d.fade) * (1 - Math.exp(-dt * 8)); if (Math.abs(d.fade - 0.12) < 0.02) d.fade = 0.12;
+  },
+  clock(d, dt) {
+    drift(d, dt, 0.8); const c = blocked(d); if (!c) approach(d, 1.5, 0.55, dt); d.fuse -= dt;
+    if ((d.tick = (d.tick || 0) - dt) <= 0) { d.tick = Math.max(0.12, d.fuse * 0.1); sfx.tick(); }
+    if (d.fuse > 0) return;
+    const p = d.p.clone(); ring(p, '#ff2a3d', 4, 0.4); burst(p, '#ff7a1a', 30, 5); sfx.boom(true); if (c) F.hurtCover(c, 12); else touch(d, 18); if (!gone(d)) F.removeDrone(d);
+  },
+  lamp(d, dt) {
+    drift(d, dt); approach(d, 6.4, 1, dt); if ((d.wait -= dt) > 0) return; d.wait = 2.6;
+    const l = S.G.drones.filter(x => x !== d && x.hp < x.max && x.kind !== 'lamp'); if (!l.length) return;
+    ring(d.p, '#fff3a0', 1.6, 0.5); sfx.safe(); for (const x of l) { x.hp = Math.min(x.max, x.hp + 2 + S.G.run.r.floor * 0.3); ring(x.p, '#fff3a0', x.size * 2.4, 0.5); }
+  },
+  dust(d, dt) { drift(d, dt, 1); approach(d, d.near, 1, dt); },
+  washer(d, dt) {
+    approach(d, d.near, 1.6, dt); d.yaw = d.home + Math.sin(d.age * 0.5) * 0.24; if (d.age < 1.6) return;
+    d.wait -= dt; d.cool -= dt;
+    if (d.armor) { if (d.cool <= 0) { d.cool = d.hp < d.max / 2 ? 1.7 : 1.9; for (const o of d.hp < d.max / 2 ? [-0.24, 0, 0.24] : [-0.16, 0.16]) F.shootOrb(d, o); } if (d.wait <= 0) { d.armor = false; d.wait = 5.5; d.cool = 1.2; say('フタが開いた！', '今だ、撃て！', 1000); sfx.charged(); } }
+    else { if (d.cool <= 0 && S.G.drones.length < 4) { d.cool = 2.6; spawn(Math.random() < 0.5 ? 'sneaker' : 'slime', { yaw: d.yaw + rand(-0.3, 0.3), dist: d.dist, el: 0, small: true, hpk: 0.6 }); } if (d.wait <= 0) { d.armor = true; d.wait = 4.6; d.cool = 0.9; sfx.clank(); } }
+  },
+  king(d, dt) {
+    approach(d, d.near, 1.6, dt); d.cast = Math.max(0, (d.cast || 0) - dt); d.cool -= dt; d.sum = (d.sum ?? 5) - dt;
+    const k = d.hp / d.max, G = S.G; d.rage = k < 0.34; if (d.age < 2) return;
+    if (d.rage && !d.raged) { d.raged = true; unite(d); say('大王が本気を出した！', '', 1200); sfx.scold(); }
+    if (!d.rage && k < 0.67) {                 // 3体に分かれる。本物は目が金色に光る
+      d.split = (d.split ?? 0) - dt;
+      if (!d.fakes && d.split <= 0) {
+        d.fakes = [-1, 0, 1].sort(() => Math.random() - 0.5); burst(d.p, S.inks[1], 40, 5); sfx.dive(); d.lane = d.fakes[0];
+        for (const l of d.fakes.slice(1)) { const f = spawn('fake', { yaw: d.home, el: d.el, dist: d.dist, near: d.near }); f.hp = f.max = 9; f.lane = l; f.home = d.home; f.age = 1; }
+        d.taken = d.hp; d.split = 14; say('どれが本物？', '目が光るのを見のがすな', 1500);
+      } else if (d.fakes && (d.taken - d.hp > d.max * 0.11 || d.split <= 0)) { unite(d); d.split = 6; }
+      d.wink = d.fakes && d.t % 2.2 < 0.5;
+    } else d.wink = false;
+    d.yaw += turn(d.home + (d.fakes ? d.lane * 0.42 : Math.sin(d.age * 0.45) * 0.36) - d.yaw) * Math.min(1, dt * 4);
+    if (d.cool <= 0) { d.cool = d.rage ? 2 : d.fakes ? 2.6 : 2.3; d.cast = 0.4; for (const o of d.rage ? [-0.36, -0.12, 0.12, 0.36] : [-0.24, 0, 0.24]) F.shootOrb(d, o); }
+    if (d.sum <= 0 && G.drones.length < 4) { d.sum = d.rage ? 6 : 9; d.cast = 0.6; spawn(d.rage ? 'clock' : pick(['slime', 'sneaker']), { yaw: d.yaw + rand(-0.5, 0.5), dist: d.dist, el: 0, hpk: 0.6 }); }
+  },
+  fake(d, dt) { d.yaw += turn(d.home + d.lane * 0.42 - d.yaw) * Math.min(1, dt * 4); if ((d.cool -= dt) <= 0) { d.cool = 3.2; d.cast = 0.4; F.shootOrb(d); } d.cast = Math.max(0, (d.cast || 0) - dt); },
+};
+THINK.mimic = THINK.slime;
+function unite(d) { d.fakes = null; for (const f of S.G.drones.filter(x => x.kind === 'fake')) { burst(f.p, S.inks[1], 16, 3); F.removeDrone(f); } }
+export function think(d, dt) {
+  if (d.slow > 0) { d.slow -= dt; dt *= 0.45; }
+  THINK[d.kind](d, dt);
+  if (gone(d)) return;
+  if (d.shot > 0 && (d.shot -= dt) <= 0) F.shootOrb(d);
+  polar(d.p, d.yaw, d.el + (d.bob || 0) + (d.st === 'dash' ? 0 : Math.sin(d.t * 1.9) * 0.04), Math.max(0.5, d.dist));
+}
+export const orbHit = () => Math.round(10 * hits(S.G.run.r.floor));
+
+// ---- 画面表示 --------------------------------------------------------
+export function meters() {
+  const G = S.G, R = G.run, { r } = R, b = typeof R.boss === 'object' && R.boss, t = r.type;
+  const sub = R.phase === 'doors' ? 'ドアをえらぼう' : R.phase !== 'room' ? 'クリア！' : t === 'chest' ? G.drones.length ? 'ニセモノをたおせ' : '本物はどれ？' : t === 'bed' ? `ほこり あと${G.drones.length}` : b ? b.armor ? 'フタが開くのを待て' : b.fakes ? '本物をさがせ' : '撃て！' : R.queue.length || G.drones.length ? `あと${left()}体` : '';
+  return ['コイン', String(r.coins), `${r.floor}/${LAST}`, sub, b ? b.hp / b.max : t === 'bed' && R.phase === 'room' ? R.wake : null];
+}
+export function tip() { const R = S.G.run; return R.bed && R.phase === 'room' ? R.angry ? ['おこられた…', true] : R.snore.on ? ['ぐおー…　今だ、撃て！', false] : [R.wake > 0.6 ? '起きそう！！' : 'しずかに…', true] : R.bub > 0 ? [`バリア ×${R.bub}`, false] : ['', false]; }
+export function perkList() { return Object.entries(S.G.run.r.perks).filter(([id]) => PERKS[id]).map(([id, n]) => { const d = el('div'); d.append(icon(PERKS[id].icon), el('span', PERKS[id].name + (n > 1 ? ` ×${n}` : ''))); return d; }); }

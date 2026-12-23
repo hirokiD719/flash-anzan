@@ -11,8 +11,11 @@ import { finder, setAds, setFiring, setDive, clearThings } from './fight.js';
 import { setInks, startSolo, dropFoe } from './rules.js';
 import { dropMama } from './mama.js';
 import { dropProp } from './special.js';
+import { saved, dropDungeon } from './dungeon.js';
+import { makeMonster, makeDoor } from './monsters.js';
+import { ROOMS } from './perks.js';
 import { endVs, openRoom } from './party.js';
-import { COSTUMES, makeCostume, standing, Wearer, snapView } from './costume.js';
+import { COSTUMES, PLAIN, makeCostume, standing, Wearer, snapView } from './costume.js';
 import { newCode, cleanCode } from './net.js';
 import { sfx, unlockAudio } from './sound.js';
 
@@ -37,6 +40,9 @@ function drawArt() {
   const D = (kind, color, x, y, z, ry = 0) => { const m = makeDrone(kind, KINDS[kind].size, color); m.root.position.set(x, y, z); m.root.rotation.set(0.15, ry, 0.08); if (kind === 'core') m.tick(0, 0, 1); return m.root; };
   const at = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; return o; };
   const set = (id, span, parts, from = [0, 0.12, 1], mid = [0, 0, 0]) => { const g = new THREE.Group(); g.add(...parts); art[id] = photo(g, photoScene, from, mid, span); };
+  const mon = (k, z, x, y, d, ry) => { const m = makeMonster(k, z, '#ff5fa8'); m.tick(0.02, 0, 0, { armor: true, fuse: 9 }); return at(m.root, x, y, d, ry); };
+  const door = makeDoor({ ...ROOMS.last, name: 'まよなか', color: '#ffd400' }); door.open(0.25);
+  set('dungeon', 2.35, [at(door.root, 0.05, 0.05, -0.8, 0.1), mon('king', 0.62, 0.02, 0.1, 0.2, 0.12), mon('sneaker', 0.34, -0.72, -0.62, 0.9, 0.5), mon('ghost', 0.34, 0.76, -0.5, 0.8, -0.4)]);
   set('stage', 1.9, [D('gunner', '#ffd21a', -0.12, 0.12, 0.3, 0.35), D('scout', '#ff5fa8', 0.55, -0.42, 0, -0.4), D('scout', '#b6ec1b', -0.6, -0.5, 0, 0.3)]);
   set('boss', 3.1, [D('core', '#ff5fa8', 0, 0.02, 0, 0.12), D('pod', '#ffd21a', -1.05, 0.95, -0.3, 0.3), D('pod', '#ffd21a', 1.1, -0.85, 0.3, -0.3)]);
   set('race', 2.1, [D('heavy', '#ff5fa8', 0.05, 0.2, 0, -0.35), D('scout', '#4d8dff', -0.6, -0.65, 0.6, 0.4)]);
@@ -51,7 +57,7 @@ function tile(id) {
   b.type = 'button'; b.dataset.mode = id; b.style.setProperty('--c', m.color);
   svg.setAttribute('viewBox', '0 0 100 100'); p.setAttribute('d', blobPath()); svg.append(p);
   const img = make('img'); img.alt = ''; img.src = art[id];
-  const s = make('span'); s.append(make('strong', tab === 'party' ? m.party || m.name : m.name), make('small', { paint: tab === 'party' ? '2〜4人' : '90秒', stage: 'ステージ制', boss: `Lv.${save.best.boss + 1}`, clean: '60秒', duel: '2人・カメラ', race: '2〜4人', coop: '2〜4人' }[id]));
+  const s = make('span'); s.append(make('strong', tab === 'party' ? m.party || m.name : id === 'dungeon' && innerHeight > innerWidth ? 'まよなかの\n大そうじ' : m.name), make('small', { dungeon: saved() ? `つづき ${saved().floor}部屋目` : '全10部屋', paint: tab === 'party' ? '2〜4人' : '90秒', stage: 'ステージ制', boss: `Lv.${save.best.boss + 1}`, clean: '60秒', duel: '2人・カメラ', race: '2〜4人', coop: '2〜4人' }[id]));
   b.append(svg, img, s);
   return b;
 }
@@ -67,7 +73,7 @@ function drawHub() {
 }
 // stay: 続けて別の画面（ロビーなど）を出すとき
 export function goMenu(stay) {
-  endVs(); endFit(); clearThings(); dropMama(); dropProp();
+  endVs(); endFit(); dropDungeon(); clearThings(); dropMama(); dropProp();
   if (S.G) for (const f of S.G.foes.values()) dropFoe(f);
   S.G = null; S.mode = 'menu';
   leaveAR(); setAds(false); setFiring(false); setDive(false); finder.stop();
@@ -78,14 +84,17 @@ export function goMenu(stay) {
 }
 
 // ---- 始める前の画面 --------------------------------------------------
-let chosen = 'paint';
+let chosen = 'paint', cont = false;
+const drawRun = () => { $('sCont').setAttribute('aria-pressed', cont); $('sNew').setAttribute('aria-pressed', !cont); $('sRunNote').textContent = cont ? `ブキ：${WEAPONS[saved().weapon].name}` : '今の続きは消えます'; };
+$('sCont').onclick = () => { cont = true; sfx.tap(); drawRun(); }; $('sNew').onclick = () => { cont = false; sfx.tap(); drawRun(); };
 function openSheet(id) {
   chosen = id;
   const m = MODES[id], party = tab === 'party', best = !party && save.best[id];
   $('sheet').style.setProperty('--c', m.color);
   $('sArt').src = art[id]; $('sName').textContent = party ? m.party || m.name : m.name; $('sAbout').textContent = m.about;
-  $('sBest').textContent = best ? { paint: `自己ベスト ${best}%`, stage: `自己ベスト ${best.toLocaleString()}点`, boss: `Lv.${best}までクリア`, clean: `自己ベスト ${best}%` }[id] : '';
+  $('sBest').textContent = best ? { paint: `自己ベスト ${best}%`, stage: `自己ベスト ${best.toLocaleString()}点`, boss: `Lv.${best}までクリア`, dungeon: best >= 10 ? 'クリアずみ！' : `最高 ${best}部屋目`, clean: `自己ベスト ${best}%` }[id] : '';
   $('goAR').hidden = $('goRoom').hidden = $('sNote').hidden = party; $('mkRoom').hidden = !party;
+  const run = id === 'dungeon' && !party && saved(); $('sRun').hidden = !run; cont = !!run; if (run) { $('sCont').textContent = `つづきから（${run.floor}部屋目）`; drawRun(); }
   $('sArms').hidden = id === 'clean'; $('note').textContent = '';
   show('sheet');
 }
@@ -98,10 +107,10 @@ async function startAR() {
   b.disabled = false; b.textContent = old;
   if (S.mode !== 'menu' || $('sheet').hidden) return leaveAR();
   if (err) $('note').textContent = err + '「カメラなしで遊ぶ」は今すぐ遊べます。';
-  else startSolo(chosen);
+  else startSolo(chosen, cont);
 }
 $('goAR').onclick = startAR;
-$('goRoom').onclick = () => { unlockAudio(); startSolo(chosen); };
+$('goRoom').onclick = () => { unlockAudio(); startSolo(chosen, cont); };
 $('mkRoom').onclick = () => { unlockAudio(); openRoom(chosen, newCode()); };
 $('sBack').onclick = () => { sfx.tap(); show('menu'); };
 $('tiles').onclick = e => { const b = e.target.closest('button'); if (b) { unlockAudio(); sfx.tap(); openSheet(b.dataset.mode); } };
@@ -189,7 +198,7 @@ function openMe() {
     const has = save.titles.includes(id), x = make('button'); x.type = 'button'; x.dataset.id = id; x.disabled = !has; x.setAttribute('aria-pressed', save.title === id);
     x.append(make('strong', has ? name : '？？？'), make('small', how)); return x;
   }));
-  $('recs').replaceChildren(...[['ぬりバトル', b.paint + '%'], ['ドローン防衛', b.stage.toLocaleString() + '点'], ['ボス', b.boss ? `Lv.${b.boss}` : '--'], ['おかたづけ', b.clean + '%'], ['撃墜した数', n.kills + '機'], ['ママに見つかった', n.caught + '回']].map(([k, v]) => { const d = make('div'); d.append(make('small', k), make('b', v)); return d; }));
+  $('recs').replaceChildren(...[['ぬりバトル', b.paint + '%'], ['ドローン防衛', b.stage.toLocaleString() + '点'], ['ボス', b.boss ? `Lv.${b.boss}` : '--'], ['おかたづけ', b.clean + '%'], ['ダンジョン', b.dungeon ? n.dungeon ? `クリア${n.dungeon}回` : `${b.dungeon}部屋目` : '--'], ['撃墜した数', n.kills + '機'], ['ママに見つかった', n.caught + '回']].map(([k, v]) => { const d = make('div'); d.append(make('small', k), make('b', v)); return d; }));
   $('mypage').hidden = false; $('mypage').scrollTop = 0;
 }
 $('meB').onclick = $('navMe').onclick = openMe;
@@ -214,6 +223,6 @@ export function initMenu() {
   $('navHow').hidden = !PARTY;            // 試遊ページには説明書を置いていない
   if (!Object.hasOwn(WEAPONS, save.weapon) || !open(WEAPONS[save.weapon])) save.weapon = 'blaster';
   if (!Object.hasOwn(SKINS, save.skin) || !open(SKINS[save.skin])) save.skin = '';
-  if (!Object.hasOwn(COSTUMES, save.suit) || !open(COSTUMES[save.suit])) save.suit = 'ghost';
+  if (!Object.hasOwn(COSTUMES, save.suit) || !open(COSTUMES[save.suit])) save.suit = PLAIN;
   drawArt(); label(); goMenu();
 }

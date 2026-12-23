@@ -75,6 +75,15 @@ h2{margin:0;font-size:32px;font-weight:800}
 #menu>div:last-child{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#menu p{grid-column:1/-1}#menu .go{max-width:none}.go{min-height:50px}
 h1{font-size:40px}h1 br{display:none}#msg{top:16%}#final{font-size:52px;margin:4px}#mid{display:flex;align-items:center;gap:10px;padding:6px 12px}#time{font-size:26px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.row{display:flex;gap:8px;width:100%;max-width:400px;margin-top:10px}.row .go{margin:0;flex:1}
+input{font:800 24px/1 inherit;font-family:inherit;width:100%;min-width:0;flex:1.2;border:0;border-radius:14px;padding:0 14px;min-height:58px;background:var(--paper);color:var(--ink);text-transform:uppercase;letter-spacing:.12em;touch-action:manipulation;user-select:text;-webkit-user-select:text}
+input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-visible{outline:3px solid var(--sun)}
+#lobby{background:var(--ink);align-items:center}#lobby::before,#lobby::after{content:"";margin:auto}
+#lobby>*{flex:none;width:100%;max-width:400px}#lobby .go small{font-weight:500}
+#code{font-size:52px;letter-spacing:.1em;color:var(--sun);margin:10px 0}
+#lnote{min-height:1.5em}#lnote.bad{color:var(--sun)}
+#foe{margin-top:6px;height:8px;border-radius:4px;background:rgb(246 248 243/.25);overflow:hidden}#foe b{display:block;height:100%;background:var(--hot);transform-origin:0 50%}
+#boxes i{position:absolute;border:3px solid #fff;border-radius:10px;opacity:.8}#boxes i.on{border-color:var(--sun);opacity:1}
 </style>
 </head>
 <body>
@@ -82,11 +91,12 @@ h1{font-size:40px}h1 br{display:none}#msg{top:16%}#final{font-size:52px;margin:4
 <canvas id="gl"></canvas>
 <div id="hurt"></div>
 <div id="hud" hidden>
+  <div id="boxes"></div>
   <div id="arrows"></div>
   <svg id="cross" viewBox="0 0 44 44" fill="none"><path class="n" d="M22 4v9M22 31v9M4 22h9M31 22h9"/><path class="hit" d="M8 8l8 8M36 8l-8 8M8 36l8-8M36 36l-8-8"/></svg>
   <div id="top">
     <div id="scoreBox" class="chip"><small>スコア</small><span id="score" class="num">0</span></div>
-    <div id="mid" class="chip"><span id="time" class="num">45</span><small id="goal"></small></div>
+    <div id="mid" class="chip"><span id="time" class="num">45</span><small id="goal"></small><div id="foe" hidden><b></b></div></div>
     <button id="pauseB" class="chip" aria-label="一時停止"><svg width="18" height="20" fill="currentColor"><rect width="6" height="20" rx="1"/><rect x="12" width="6" height="20" rx="1"/></svg></button>
   </div>
   <div id="life" class="chip"><small>ライフ</small><i><b></b></i></div>
@@ -104,11 +114,32 @@ h1{font-size:40px}h1 br{display:none}#msg{top:16%}#final{font-size:52px;margin:4
     <p id="note" role="alert"></p>
     <button id="goAR" class="go p">カメラで遊ぶ（AR）</button>
     <button id="goRoom" class="go s">カメラなしで遊ぶ（スワイプ）</button>
+    <button id="goVs" class="go t">友だちと対戦</button>
     <p class="f">ARは体ごと回って遊びます。まわりの人や家具に気をつけてください。カメラの映像は保存も送信もしません。</p>
   </div>
 </section>
+<section id="lobby" class="panel" hidden>
+  <div id="lPick">
+    <h2>友だちと対戦</h2><p>へやを作って、友だちをよぼう。2人で遊べます。</p>
+    <button id="mkDuel" class="go p">撃ち合い<small>同じ場所で、カメラに映った相手をねらう</small></button>
+    <button id="mkRace" class="go s">スコア対決<small>離れていてもOK。90秒でドローンを多く落とす</small></button>
+    <p>よばれた人は、コードを入れてください。</p>
+    <form id="joinF" class="row"><input id="codeIn" aria-label="へやのコード" placeholder="6文字のコード" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go s">入る</button></form>
+  </div>
+  <div id="lWait" hidden>
+    <h2 id="lTitle"></h2><div id="code" class="num"></div>
+    <button id="share" class="go p">招待リンクを送る</button>
+  </div>
+  <div id="lReady" hidden>
+    <h2 id="rTitle"></h2><p id="rText"></p>
+    <button id="rdyAR" class="go p">カメラで準備する</button>
+    <button id="rdyRoom" class="go s">カメラなしで準備する</button>
+  </div>
+  <p id="lnote" role="status"></p>
+  <button id="lBack" class="go t">やめる</button>
+</section>
 <section id="pause" class="panel" hidden>
-  <h2>一時停止</h2>
+  <h2 id="pTitle">一時停止</h2>
   <button id="resume" class="go p">つづける</button>
   <button id="center" class="go s">今の向きを正面にする</button>
   <button id="mute" class="go t" aria-pressed="false">音を消す</button>

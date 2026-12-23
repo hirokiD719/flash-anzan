@@ -1,5 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { makeRoom, makeBlaster, makeDrone } from './models.js';
+import { Link, newCode, cleanCode } from './net.js';
+import { PersonFinder } from './detector.js';
 import { sfx, unlockAudio, setMuted } from './sound.js';
 
 // ---- 調整用の数値 -------------------------------------------------
@@ -10,6 +12,8 @@ const KINDS = {
   gunner: { hp: 4,  size: 0.42, pts: 200, speed: 0.6, shoot: 3.6 },
   heavy:  { hp: 16, size: 0.75, pts: 800, speed: 0.35, shoot: 2.2 },
 };
+const RACE = { goal: Infinity, time: 90, max: 5, spread: 2.1, gunners: 0.35, heavies: 2 };
+const DUEL = { body: 4, head: 8, wins: 3, down: 5 };     // ダメージ・勝ちに必要な回数・復活までの秒数
 const stageRule = n => ({
   goal: 6 + n * 2, time: 45, max: Math.min(2 + n, 6),
   spread: Math.min(50 + n * 25, 180) * Math.PI / 180,   // 出現する左右の範囲
@@ -208,7 +212,10 @@ function updateEnemies(dt) {
 function hurt(n) {
   G.life = Math.max(0, G.life - n); G.hurt = 1;
   sfx.hurt(); navigator.vibrate?.(120);
-  if (G.life <= 0) finish('ライフがなくなった');
+  if (G.life > 0) return;
+  if (G.vs === 'race') { G.score = Math.max(0, G.score - 300); G.life = 100; say('−300点', 'ライフがなくなった'); }
+  else if (G.vs === 'duel') knockedOut();
+  else finish('ライフがなくなった');
 }
 
 // ---- 撃つ・装填 ----------------------------------------------------
@@ -225,6 +232,7 @@ function shoot() {
   recoil = 1; flash = 1;
   sfx.shot(); navigator.vibrate?.(12);
   aim.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  if (G.vs === 'duel') return shootPerson();
   let best = null, bestT = Infinity;
   for (const x of [...G.drones, ...G.orbs]) {
     const c = (x.m || x.model.root).position, t = c.dot(aim);
@@ -264,14 +272,14 @@ function clearField() {
   [...G.drones].forEach(removeDrone);
   [...G.orbs].forEach(removeOrb);
 }
-function show(id) { for (const p of ['menu', 'pause', 'over']) $(p).hidden = p !== id; $('hud').hidden = !!id; }
-function newGame() {
+function show(id) { for (const p of ['menu', 'pause', 'over', 'lobby']) $(p).hidden = p !== id; $('hud').hidden = !!id; }
+function freshGame() {
   clearField();
   G = { stage: 0, score: 0, kills: 0, shots: 0, hits: 0, life: 100, ammo: MAG, reload: 0, cool: 0, hurt: 0, mark: 0, drones: [], orbs: [] };
   setAds(false); setFiring(false);
   show(null);
-  nextStage();
 }
+function newGame() { freshGame(); nextStage(); }
 function nextStage() {
   G.stage++;
   G.rule = stageRule(G.stage);
@@ -298,16 +306,21 @@ function finish(why) {
   $('final').textContent = G.score.toLocaleString();
   $('stat').textContent = `ステージ${G.stage}　撃墜${G.kills}機　命中率${G.shots ? Math.round(G.hits / G.shots * 100) : 0}%　` + (rec ? '自己ベスト更新！' : `自己ベスト ${best.toLocaleString()}`);
   sfx.over();
+  $('again').disabled = false; $('again').textContent = 'もう一度';
   show('over');
 }
 function loadBest() { try { return +localStorage.getItem('arshooter.best') || 0; } catch { return 0; } }
 function pause() {
   if (mode !== 'play' && mode !== 'break') return;
-  resumeMode = mode; mode = 'pause'; setFiring(false);
+  setFiring(false);
+  $('pTitle').textContent = G.vs ? '対戦は続いています' : '一時停止';
+  if (G.vs) return show('pause');                 // 対戦は止められない
+  resumeMode = mode; mode = 'pause';
   $('msg').classList.remove('on');
   show('pause');
 }
 function goMenu() {
+  endVs();
   clearField(); G = null; mode = 'menu'; ar = false;
   stopCam(); setAds(false);
   removeEventListener('deviceorientation', onOrient);
@@ -332,10 +345,9 @@ async function openCam() {
   await v.play().catch(() => {});
 }
 const askLock = () => navigator.wakeLock?.request('screen').catch(() => {});
-async function startAR() {
-  unlockAudio();
-  $('note').textContent = '';
-  $('goAR').disabled = $('goRoom').disabled = true;
+// カメラとセンサーを使えるようにする。失敗したら理由の文を返す
+async function enterAR() {
+  if (ar) return '';
   try {
     // iPhoneではセンサーの許可を、タップ直後の最初に求める必要がある
     // 結果にかかわらず登録し、実際に値が届いたらセンサー操作に切り替える
@@ -346,15 +358,209 @@ async function startAR() {
     addEventListener('deviceorientation', onOrient);
     await new Promise(r => setTimeout(r, 500));
     askLock();
-    newGame();
-    if (!look.sensor) say('スワイプで向きを変えよう', '向きのセンサーが使えません', 3000);
+    return '';
   } catch (e) {
     stopCam(); ar = false; room.visible = true;
-    $('note').textContent = e.name === 'NotAllowedError'
-      ? 'カメラを使えませんでした。ブラウザの設定でこのサイトのカメラを許可するか、カメラなしで遊んでください。'
-      : 'この環境ではカメラが使えません。カメラなしで遊べます。';
-  } finally { $('goAR').disabled = $('goRoom').disabled = false; }
+    return e.name === 'NotAllowedError'
+      ? 'カメラを使えませんでした。ブラウザの設定でこのサイトのカメラを許可してください。'
+      : 'この環境ではカメラが使えません。';
+  }
 }
+async function startAR() {
+  unlockAudio();
+  $('note').textContent = '';
+  const btns = ['goAR', 'goRoom', 'goVs'].map($);
+  btns.forEach(b => b.disabled = true);
+  const err = await enterAR();
+  btns.forEach(b => b.disabled = false);
+  if (err) { $('note').textContent = err + 'カメラなしでも遊べます。'; return; }
+  newGame();
+  if (!look.sensor) say('スワイプで向きを変えよう', '向きのセンサーが使えません', 3000);
+}
+
+// ---- 対戦 ----------------------------------------------------------
+// 当たりは撃った側が判定し、ライフと「やられた回数」は撃たれた側が管理する
+let vs = null;                     // { kind, link, me, foe }  me/foe: 準備できたか
+const finder = new PersonFinder($('cam'));
+const VS_NAME = { duel: '撃ち合い', race: 'スコア対決' };
+const num = (x, lo, hi) => clamp(Number(x) || 0, lo, hi);  // 相手から届く数字は範囲を確かめる
+
+function lobby(part, note = '', bad = false) {
+  for (const p of ['lPick', 'lWait', 'lReady']) $(p).hidden = p !== part;
+  $('lnote').textContent = note; $('lnote').classList.toggle('bad', bad);
+  if ($('lobby').hidden) show('lobby');
+}
+function endVs() {
+  finder.stop();
+  vs?.link.send({ t: 'bye' });
+  vs?.link.close();
+  vs = null;
+}
+function openRoom(kind, code) {     // kind があれば部屋を作る側
+  endVs();
+  const me = vs = { kind, me: false, foe: false };
+  const mine = fn => (...a) => { if (vs === me) fn(...a); };
+  vs.link = new Link(code, !!kind, {
+    open: mine(() => { if (kind) { vs.link.send({ t: 'hello', kind }); toReady(); } }),
+    message: mine(onPeer),
+    lost: mine(() => foeGone('相手との接続が切れました。')),
+    error: mine(t => { vs = null; lobby('lPick', t, true); }),
+  });
+  if (kind) {
+    $('lTitle').textContent = VS_NAME[kind] + 'のへや';
+    $('code').textContent = code;
+    lobby('lWait', '友だちが入るのを待っています…');
+  } else lobby('', `へや ${code} につないでいます…`);
+  vs.link.start();
+}
+function toReady() {
+  vs.me = vs.foe = false;
+  $('rTitle').textContent = VS_NAME[vs.kind];
+  $('rText').textContent = vs.kind === 'duel'
+    ? `カメラに映った人をねらって撃とう。先に${DUEL.wins}回たおした方の勝ち。家具のかげに隠れるのもOK。走らず、まわりに人がいない広い場所で遊んでください（映った人はだれでも相手と判定されます）。`
+    : `${RACE.time}秒間に、ドローンを撃って多く点をとった方の勝ち。`;
+  $('rdyRoom').hidden = vs.kind === 'duel';
+  $('rdyAR').disabled = $('rdyRoom').disabled = false;
+  lobby('lReady', 'つながりました！');
+}
+async function ready(cam) {
+  const v = vs;
+  if (!v) return;
+  unlockAudio();
+  $('rdyAR').disabled = $('rdyRoom').disabled = true;
+  lobby('lReady', '準備しています…');
+  let err = cam ? await enterAR() : '';
+  if (!err && v.kind === 'duel') {
+    if (vs === v) lobby('lReady', '人を見つけるAIを読みこんでいます…（はじめは約14MB）');
+    try { await finder.load(); } catch { err = 'AIを読みこめませんでした。電波のよい所でもう一度ためしてください。'; }
+  }
+  if (vs !== v) { if (cam && !vs && mode === 'menu') goMenuKeepLobby(); return; }
+  if (err) { $('rdyAR').disabled = $('rdyRoom').disabled = false; return lobby('lReady', err, true); }
+  setReady();
+}
+function goMenuKeepLobby() {        // 準備中に相手が抜けたとき、カメラだけ片づける
+  const note = $('lnote').textContent, inLobby = !$('lobby').hidden;
+  goMenu();
+  if (inLobby) lobby('lPick', note, true);
+}
+function setReady() {
+  vs.me = true; vs.link.send({ t: 'ready' });
+  if (mode !== 'over') lobby('lReady', '相手の準備を待っています…');
+  tryStart();
+}
+function tryStart() {
+  if (vs.me && vs.foe && vs.link.host) { vs.link.send({ t: 'start' }); startVs(); }
+}
+function startVs() {
+  vs.me = vs.foe = false;
+  freshGame();
+  Object.assign(G, { vs: vs.kind, foe: { score: 0, life: 100, downs: 0, down: false, final: null }, downs: 0, down: 0, tick: 0, stage: 2, done: 0, next: 0, heavies: RACE.heavies, rule: RACE, time: RACE.time });
+  G.startAt = performance.now() + 3500;
+  mode = 'break';
+  if (vs.kind === 'duel') { room.visible = false; finder.start(() => ({ W, H, zoom })); say('相手からはなれて！', `先に${DUEL.wins}回たおせば勝ち`, 3200); }
+  else say('よーい…', `${RACE.time}秒で多く撃ち落とせ`, 3200);
+}
+function onPeer(m) {
+  const F = G?.foe;
+  switch (m.t) {
+    case 'hello': if (!vs.link.host && VS_NAME[m.kind]) { vs.kind = m.kind; toReady(); } break;
+    case 'full': vs.link.close(); vs = null; lobby('lPick', 'このへやは、もう2人います。', true); break;
+    case 'bye': vs.link.close(); foeGone('相手がやめました。'); break;
+    case 'ready':
+      vs.foe = true;
+      if (mode === 'over') $('stat').textContent = '相手がもう一度やりたがっています';
+      else if (!vs.me && vs.kind) $('lnote').textContent = '相手は準備OKです';
+      tryStart(); break;
+    case 'start': if (!vs.link.host && vs.me) startVs(); break;
+    case 'score': if (F) F.score = num(m.v, 0, 1e6); break;
+    case 'final': if (F) { F.score = num(m.v, 0, 1e6); F.final = F.score; if (mode === 'over') showVs(); } break;
+    case 'hit':
+      if (G?.vs === 'duel' && mode === 'play' && !(G.down > 0)) { hurt(num(m.n, 1, DUEL.head)); vs.link.send({ t: 'life', v: G.life }); }
+      break;
+    case 'life': if (F) F.life = num(m.v, 0, 100); break;
+    case 'down':
+      if (!F) break;
+      F.downs = num(m.n, 0, DUEL.wins); F.down = true; F.life = 0; G.kills = F.downs;
+      if (mode === 'over') showVs();
+      else if (F.downs >= DUEL.wins) finishVs();
+      else { say('たおした！', '相手はすぐ復活する', 1800); sfx.boom(true); }
+      break;
+    case 'up': if (F) { F.down = false; F.life = 100; } break;
+  }
+}
+function foeGone(text) {
+  vs = null; finder.stop();
+  if (mode === 'play' || mode === 'break') { mode = 'over'; setFiring(false); setAds(false); $('msg').classList.remove('on'); $('final').textContent = '--'; }
+  if (mode === 'over') {
+    if (G.vs === 'race' && G.foe.final == null || $('final').textContent === '--') $('why').textContent = '対戦終了';
+    $('stat').textContent = text; $('again').textContent = 'もう一度'; $('again').disabled = true;
+    return show('over');
+  }
+  if (ar) goMenu();
+  lobby('lPick', text, true);
+}
+function knockedOut() {
+  G.downs++; G.down = DUEL.down; setFiring(false); setAds(false);
+  vs.link.send({ t: 'down', n: G.downs });
+  sfx.boom(true);
+  if (G.downs >= DUEL.wins) finishVs();
+  else say('やられた！', `${DUEL.down}秒で復活。相手からはなれよう`, DUEL.down * 1000 - 300);
+}
+function shootPerson() {
+  const at = aim.clone().multiplyScalar(3), part = G.foe.down ? null : finder.aimed();
+  if (!part) return;
+  const n = DUEL[part];
+  G.hits++; G.mark = 0.12;
+  burst(at, part === 'head' ? 0xff5a1f : 0xffd400, part === 'head' ? 8 : 4, 2);
+  sfx.hit();
+  vs.link.send({ t: 'hit', n });
+}
+function stepVs(dt) {
+  const now = performance.now();
+  if (mode === 'break') {
+    if (now < G.startAt) return;
+    mode = 'play'; say('スタート！', '', 700);
+  }
+  if (G.vs === 'duel') {
+    if (G.down > 0 && (G.down -= dt) <= 0) { G.down = 0; G.life = 100; G.ammo = MAG; G.reload = 0; vs.link.send({ t: 'up' }); say('復活！', '', 700); }
+    return;
+  }
+  G.time = Math.max(0, RACE.time - (now - G.startAt) / 1000);   // 2人の時計がずれないよう実時間で数える
+  if ((G.tick -= dt) <= 0) { G.tick = 0.4; vs.link.send({ t: 'score', v: G.score }); }
+}
+function finishVs() {
+  mode = 'over'; setFiring(false); setAds(false); finder.stop();
+  $('msg').classList.remove('on');
+  if (G.vs === 'race') vs.link.send({ t: 'final', v: G.score });
+  $('again').disabled = false; $('again').textContent = 'もう一度対戦';
+  showVs(); sfx.over(); show('over');
+}
+function showVs() {
+  const F = G.foe, duel = G.vs === 'duel', a = duel ? F.downs : G.score, b = duel ? G.downs : F.score;
+  const wait = !duel && F.final == null;
+  $('why').textContent = wait ? '相手の結果を待っています…' : a > b ? 'あなたの勝ち！' : a < b ? 'あなたの負け' : '引き分け';
+  $('final').textContent = duel ? `${a} - ${b}` : a.toLocaleString();
+  $('stat').textContent = (duel ? '' : `相手 ${b.toLocaleString()}点　`) + `命中率${G.shots ? Math.round(G.hits / G.shots * 100) : 0}%`;
+}
+$('goVs').onclick = () => { $('note').textContent = ''; lobby('lPick'); };
+$('mkDuel').onclick = () => openRoom('duel', newCode());
+$('mkRace').onclick = () => openRoom('race', newCode());
+$('joinF').onsubmit = e => {
+  e.preventDefault();
+  const c = cleanCode($('codeIn').value);
+  if (c.length < 6) return lobby('lPick', '6文字のコードを入れてください。', true);
+  $('codeIn').blur(); openRoom(null, c);
+};
+$('share').onclick = async () => {
+  const url = `${location.origin}${location.pathname}?room=${vs.link.code}`;
+  try {
+    if (navigator.share) await navigator.share({ title: 'おへやドローン防衛隊', text: `${VS_NAME[vs.kind]}しよう！`, url });
+    else { await navigator.clipboard.writeText(url); $('lnote').textContent = 'リンクをコピーしました。友だちに送ってください。'; }
+  } catch (e) { if (e.name !== 'AbortError') $('lnote').textContent = '送れませんでした。上のコードを友だちに伝えてください。'; }
+};
+$('rdyAR').onclick = () => ready(true);
+$('rdyRoom').onclick = () => ready(false);
+$('lBack').onclick = () => goMenu();
 
 // ---- 入力 ----------------------------------------------------------
 const keys = {};
@@ -375,7 +581,7 @@ $('fire').addEventListener('pointerdown', e => { e.preventDefault(); firePtr = e
 $('ads').addEventListener('pointerdown', e => { e.preventDefault(); setAds(!ads); });
 $('rel').addEventListener('pointerdown', e => { e.preventDefault(); reload(); });
 addEventListener('keydown', e => {
-  if (mode !== 'play' && mode !== 'break') return;
+  if (mode !== 'play' && mode !== 'break' || $('hud').hidden) return;
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
   keys[e.code] = true;
   if (e.repeat) return;
@@ -394,24 +600,45 @@ document.addEventListener('visibilitychange', () => {
 $('goAR').onclick = startAR;
 $('goRoom').onclick = () => { unlockAudio(); $('note').textContent = ''; newGame(); };
 $('pauseB').onclick = pause;
-$('resume').onclick = () => { unlockAudio(); show(null); mode = resumeMode; };
+$('resume').onclick = () => { unlockAudio(); show(null); if (!G.vs) mode = resumeMode; };
 $('center').onclick = recenter;
 $('mute').onclick = () => {
   const m = $('mute').getAttribute('aria-pressed') !== 'true';
   setMuted(m); $('mute').setAttribute('aria-pressed', m); $('mute').textContent = m ? '音を出す' : '音を消す';
 };
 $('quit').onclick = $('home').onclick = goMenu;
-$('again').onclick = () => { unlockAudio(); newGame(); };
+$('again').onclick = () => {
+  unlockAudio();
+  if (!vs) return newGame();
+  $('again').disabled = true; $('again').textContent = '相手を待っています…';
+  setReady();
+};
 
 // ---- 画面表示 ------------------------------------------------------
 const arrows = Array.from({ length: 5 }, () => { const a = document.createElement('div'); a.className = 'arr'; $('arrows').append(a); return a; });
 const v3 = new THREE.Vector3(), qInv = new THREE.Quaternion();
 const put = (id, t) => { const el = $(id); if (el.textContent !== t) el.textContent = t; };
+const frames = Array.from({ length: 4 }, () => $('boxes').appendChild(document.createElement('i')));
+function drawBoxes(list) {          // 見つけた人を枠でかこむ
+  const on = list.length && finder.aimed();
+  frames.forEach((f, i) => {
+    const b = list[i];
+    f.style.display = b ? '' : 'none';
+    if (!b) return;
+    const [x, y, w, h] = b;
+    f.style.cssText = `left:${x * W}px;top:${y * H}px;width:${w * W}px;height:${h * H}px`;
+    f.className = on && x < 0.5 && x + w > 0.5 ? 'on' : '';
+  });
+}
 function updateHud() {
   put('score', G.score.toLocaleString());
-  put('time', String(Math.ceil(G.time)));
-  $('time').classList.toggle('low', G.time <= 10);
-  put('goal', `あと${Math.max(0, G.rule.goal - G.done)}機`);
+  const duel = G.vs === 'duel';
+  put('time', duel ? `${G.foe.downs} - ${G.downs}` : String(Math.ceil(G.time)));
+  $('time').classList.toggle('low', !duel && G.time <= 10);
+  put('goal', duel ? '相手のライフ' : G.vs ? `相手 ${G.foe.score.toLocaleString()}` : `あと${Math.max(0, G.rule.goal - G.done)}機`);
+  $('scoreBox').style.visibility = duel ? 'hidden' : ''; $('foe').hidden = !duel;
+  if (duel) $('foe').firstElementChild.style.transform = `scaleX(${G.foe.life / 100})`;
+  drawBoxes(duel && mode === 'play' ? finder.fresh() : []);
   put('am', G.reload > 0 ? '--' : String(G.ammo));
   $('rel').classList.toggle('need', G.ammo <= 8 && !(G.reload > 0));
   $('life').querySelector('b').style.transform = `scaleX(${G.life / 100})`;
@@ -468,23 +695,24 @@ function updateDemo(dt) {
 
 // ---- 毎フレーム ----------------------------------------------------
 function step(dt) {
-  if (G.wait > 0 && mode === 'break' && (G.wait -= dt) <= 0) {
+  if (G.vs) stepVs(dt);
+  else if (G.wait > 0 && mode === 'break' && (G.wait -= dt) <= 0) {
     if (G.cleared) { G.cleared = false; nextStage(); } else mode = 'play';
   }
   G.cool -= dt; G.mark -= dt; G.hurt = Math.max(0, G.hurt - dt * 2);
   if (G.reload > 0 && (G.reload -= dt) <= 0) { G.reload = 0; G.ammo = MAG; }
   if (mode !== 'play') return;
-  G.time = Math.max(0, G.time - dt);
-  if ((G.next -= dt) <= 0 && G.drones.length < G.rule.max) {
-    const heavy = G.heavies > 0 && G.done >= G.rule.goal / 3;
+  if (!G.vs) G.time = Math.max(0, G.time - dt);
+  if (G.vs !== 'duel' && (G.next -= dt) <= 0 && G.drones.length < G.rule.max) {
+    const heavy = G.heavies > 0 && (G.vs ? G.time < (G.heavies > 1 ? 60 : 25) : G.done >= G.rule.goal / 3);
     if (heavy) G.heavies--;
     spawn(heavy ? 'heavy' : Math.random() < G.rule.gunners ? 'gunner' : 'scout');
     G.next = rand(0.5, 1.3);
   }
   updateEnemies(dt);
   if (mode !== 'play') return;
-  if (firing && G.cool <= 0 && !(G.reload > 0)) { if (G.ammo > 0) shoot(); else reload(); }
-  if (mode === 'play' && G.time <= 0) finish('時間切れ');
+  if (firing && !(G.down > 0) && G.cool <= 0 && !(G.reload > 0)) { if (G.ammo > 0) shoot(); else reload(); }
+  if (mode === 'play' && G.vs !== 'duel' && G.time <= 0) G.vs ? finishVs() : finish('時間切れ');
 }
 let last = performance.now();
 renderer.setAnimationLoop(now => {
@@ -496,7 +724,7 @@ renderer.setAnimationLoop(now => {
     updateFx(dt); updateDemo(dt); updateGun(dt); applyZoom();
   } else updateLook(dt);
   if (G) updateHud();
-  $('hurt').style.opacity = G && mode !== 'over' ? G.hurt * 0.75 : 0;
+  $('hurt').style.opacity = G && mode !== 'over' ? Math.max(G.hurt * 0.75, G.down > 0 ? 0.6 : 0) : 0;
   gun.root.visible = mode !== 'over' && mode !== 'menu';
   renderer.clear();
   renderer.render(scene, camera);
@@ -504,6 +732,10 @@ renderer.setAnimationLoop(now => {
   renderer.render(gunScene, gunCam);
 });
 goMenu();
-
 // ?debug を付けて開いたときだけ、動作確認用に中身を見せる
-if (new URLSearchParams(location.search).has('debug')) window.debugGame = { get G() { return G; }, get mode() { return mode; }, look, camera, yawOf };
+if (new URLSearchParams(location.search).has('debug')) window.debugGame = { get G() { return G; }, get mode() { return mode; }, look, camera, yawOf, finder, get vs() { return vs; } };
+
+{ // 招待リンクから来たとき
+  const c = cleanCode(new URLSearchParams(location.search).get('room'));
+  if (c.length === 6) { history.replaceState(null, '', location.pathname); openRoom(null, c); }
+}

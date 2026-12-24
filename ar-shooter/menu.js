@@ -16,6 +16,7 @@ import { dropProp } from './special.js';
 import { saved, dropDungeon } from './dungeon.js';
 import { dropMatch, makeWagon } from './match.js';
 import { loadKing, kingReady } from './king.js';
+import { loadDrones, loadAll } from './beast.js';
 import { drawBase } from './base.js';
 import { makeMonster, makeDoor } from './monsters.js';
 import { ROOMS } from './perks.js';
@@ -46,20 +47,24 @@ function weaponPhoto(id, px = 208) {
 // 読みこみが終わったら、出ている絵をさしかえる
 function swapArt(id) { const i = document.querySelector(`[data-mode=${id}] img`); if (i) i.src = art[id]; if (chosen === id) $('sArt').src = art[id]; }
 function drawArt() {
-  const D = (kind, color, x, y, z, ry = 0) => { const m = makeDrone(kind, KINDS[kind].size, color); m.root.position.set(x, y, z); m.root.rotation.set(0.15, ry, 0.08); if (kind === 'core') m.tick(0, 0, 1); return m.root; };
+  const D = (kind, color, x, y, z, ry = 0) => { const m = makeDrone(kind, KINDS[kind].size, color); m.root.position.set(x, y, z); m.root.rotation.set(0.15, ry, 0.08); m.tick(0, 0, kind === 'core' ? 1 : 0); return m.root; };
   const at = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; return o; };
   const set = (id, span, parts, from = [0, 0.12, 1], mid = [0, 0, 0]) => { const g = new THREE.Group(); g.add(...parts); art[id] = photo(g, photoScene, from, mid, span); };
   const mon = (k, z, x, y, d, ry) => { const m = makeMonster(k, z, '#ff5fa8'); m.tick(0.02, 0, 0, { armor: true, fuse: 9 }); return at(m.root, x, y, d, ry); };
   const king = () => { const door = makeDoor({ ...ROOMS.last, name: 'まよなか', color: '#ffd400' }); door.open(0.25);
     set('dungeon', 2.35, [at(door.root, 0.05, 0.05, -0.8, 0.1), mon('king', 0.62, 0.02, 0.1, 0.2, 0.12), mon('sneaker', 0.34, -0.72, -0.62, 0.9, 0.5), mon('ghost', 0.34, 0.76, -0.5, 0.8, -0.4)]); };
-  king(); loadKing().then(() => { if (!kingReady()) return; king(); swapArt('dungeon'); });
-  set('stage', 2.35, [D('gunner', '#ffd21a', -0.12, 0.12, 0.3, 0.35), D('scout', '#ff5fa8', 0.55, -0.42, 0, -0.4), D('scout', '#b6ec1b', -0.6, -0.5, 0, 0.3)]);
-  set('boss', 3.4, [D('core', '#ff5fa8', 0, 0.02, 0, 0.12), D('pod', '#ffd21a', -1.05, 0.95, -0.3, 0.3), D('pod', '#ffd21a', 1.1, -0.85, 0.3, -0.3)]);
-  set('race', 2.6, [D('heavy', '#ff5fa8', 0.05, 0.2, 0, -0.35), D('scout', '#4d8dff', -0.6, -0.65, 0.6, 0.4)]);
+  const fly = () => {
+    set('stage', 1.95, [D('gunner', '#ffd21a', -0.12, 0.12, 0.3, 0.35), D('scout', '#ff5fa8', 0.55, -0.42, 0, -0.4), D('scout', '#b6ec1b', -0.6, -0.5, 0, 0.3)]);
+    set('boss', 3.4, [D('core', '#ff5fa8', 0, 0.02, 0, 0.12), D('pod', '#ffd21a', -1.05, 0.95, -0.3, 0.3), D('pod', '#ffd21a', 1.1, -0.85, 0.3, -0.3)]);
+    set('race', 2.6, [D('heavy', '#ff5fa8', 0.05, 0.2, 0, -0.35), D('scout', '#4d8dff', -0.6, -0.65, 0.6, 0.4)]);
+    set('coop', 2.6, [at(makeItem(), 0, 0.45, 0.4, 0.6), at(makeCover('shelf', 1, 1.3).root, 0, 0.12, 0, 0.2), D('scout', '#ff5fa8', -0.8, 0.4, 0.2, 0.5), D('scout', '#4d8dff', 0.82, 0.5, 0.2, -0.5)], [0, 0.25, 1]);
+    { const f = [0.8, -0.8].map(x => box(0.1, 1.5, 0.1, flat('#ffffff'), x, 0, 0)).concat([0.7, -0.7].map(y => box(1.7, 0.1, 0.1, flat('#ffffff'), 0, y, 0))); set('zone', 2.5, [...f, D('gunner', '#ffd21a', 0.62, 0.5, 0.4, -0.4), D('scout', '#ff5fa8', -0.45, -0.3, 0.5, 0.4)], [0.35, 0.15, 1]); }
+  };
+  king(); fly();
   set('duel', 1.75, [at(makeCover('box', 0.95, 1.2).root, -0.32, 0.45, 0, 0.35), at(makeCover('drum', 0.62, 0.95).root, 0.5, 0.2, 0.2)], [0.1, 0.35, 1]);
-  set('coop', 2.6, [at(makeItem(), 0, 0.45, 0.4, 0.6), at(makeCover('shelf', 1, 1.3).root, 0, 0.12, 0, 0.2), D('scout', '#ff5fa8', -0.8, 0.4, 0.2, 0.5), D('scout', '#4d8dff', 0.82, 0.5, 0.2, -0.5)], [0, 0.25, 1]);
   { const w = makeWagon(['#ff5fa8', '#4d8dff']); w.root.rotation.y = 0.45; w.root.position.y = -0.3; set('cart', 1.95, [w.root], [0, 0.3, 1], [0, 0.02, 0]); }
-  { const f = [0.8, -0.8].map(x => box(0.1, 1.5, 0.1, flat('#ffffff'), x, 0, 0)).concat([0.7, -0.7].map(y => box(1.7, 0.1, 0.1, flat('#ffffff'), 0, y, 0))); set('zone', 2.5, [...f, D('gunner', '#ffd21a', 0.62, 0.5, 0.4, -0.4), D('scout', '#ff5fa8', -0.45, -0.3, 0.5, 0.4)], [0.35, 0.15, 1]); }
+  loadKing().then(() => { if (!kingReady()) return; king(); swapArt('dungeon'); });
+  loadDrones().then(() => { fly(); ['stage', 'boss', 'race', 'coop', 'zone'].forEach(swapArt); newDemo(); return loadAll(); }).then(() => { king(); swapArt('dungeon'); });
   const mom = () => { const mama = makeMama(); mama.pose(1, 1, 'shout', 0.1); mama.frame.visible = false; mama.root.rotation.y = -0.25;
     set('clean', 1.45, [mama.root], [0, 0.05, 1], [0.02, 1.5, 0]); };
   mom(); loadMama().then(() => { if (figureReady('mama')) { mom(); swapArt('clean'); } });
@@ -230,7 +235,9 @@ $('tlist').onclick = e => { const b = e.target.closest('button'); if (b) { save.
 $('mBack').onclick = () => { $('nameIn').blur(); $('mypage').hidden = true; };
 
 // ---- うしろで飛んでいるドローン ----------------------------------------
-const demo = ['gunner', 'scout', 'scout'].map((k, i) => { const m = makeDrone(k, KINDS[k].size, ['#4d8dff', '#ff5fa8', '#b6ec1b'][i]); scene.add(m.root); return m; });
+const DEMO = ['gunner', 'scout', 'scout'], fresh = () => DEMO.map((k, i) => { const m = makeDrone(k, KINDS[k].size, ['#4d8dff', '#ff5fa8', '#b6ec1b'][i]); scene.add(m.root); return m; });
+let demo = fresh();
+function newDemo() { demo.forEach(m => { scene.remove(m.root); m.dispose(); }); demo = fresh(); }
 export function updateDemo(dt) {
   const on = S.mode === 'menu', wide = V.W > V.H;
   demo.forEach((m, i) => {

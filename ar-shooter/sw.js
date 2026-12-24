@@ -1,13 +1,13 @@
 // INKROOM のオフライン対応。
 // ファイルを変えたら VERSION を上げる（上げないとスマホに新しい版が届かない）。
-const VERSION = 'v13';
+const VERSION = 'v14';
 const CACHE = 'inkroom-' + VERSION;
 const AI = 'inkroom-ai-1';          // 撃ち合い用AI（約20MB）。初めて使ったときに保存する。vendor/vision を変えたら番号を上げる
 const FILES = [
   './', './guide.html', './guide/areas.webp', './guide/boss.webp', './guide/clean.webp', './guide/coop.webp', './guide/zone.webp', './guide/cart.webp', './guide/duel.webp', './guide/dungeon.webp', './guide/paint.webp', './guide/play.webp', './guide/race.webp', './guide/s-beat.webp', './guide/s-cap.webp', './guide/s-cyber.webp', './guide/s-ninja.webp', './guide/s-phantom.webp', './guide/s-punk.webp', './guide/s-rider.webp', './guide/s-spark.webp', './guide/stage.webp', './guide/w-blaster.webp', './guide/w-bucket.webp', './guide/w-gatling.webp', './guide/w-long.webp', './guide/w-mortar.webp', './guide/w-roller.webp', './guide/w-shotgun.webp', './guide/w-umbrella.webp', './guide/w-vacuum.webp',
   './manifest.webmanifest',
   './game.js', './config.js', './state.js', './view.js', './fight.js', './rules.js', './mama.js', './party.js', './menu.js', './progress.js',
-  './models.js', './tools.js', './special.js', './costume.js', './toon.js', './crew.js', './monsters.js', './perks.js', './dungeon.js', './areas.js', './base.js', './qr.js', './squad.js', './match.js', './king.js', './figure.js', './face.js', './mamafig.js', './models/king.bin', './models/spark.bin', './models/beat.bin', './models/cap.bin', './models/cyber.bin', './models/punk.bin', './models/ninja.bin', './models/rider.bin', './models/phantom.bin', './models/mama.bin', './sound.js', './bgm.js', './tunes.js', './ink.js', './weapons.js', './net.js',
+  './models.js', './tools.js', './special.js', './costume.js', './toon.js', './crew.js', './monsters.js', './perks.js', './dungeon.js', './areas.js', './base.js', './qr.js', './squad.js', './match.js', './king.js', './figure.js', './face.js', './mamafig.js', './beast.js', './models/king.bin', './models/spark.bin', './models/beat.bin', './models/cap.bin', './models/cyber.bin', './models/punk.bin', './models/ninja.bin', './models/rider.bin', './models/phantom.bin', './models/mama.bin', './models/scout.bin', './models/gunner.bin', './models/heavy.bin', './models/pod.bin', './models/core.bin', './models/slime.bin', './models/sneaker.bin', './models/ghost.bin', './models/nabe.bin', './models/clock.bin', './models/lamp.bin', './models/mimic.bin', './models/dust.bin', './models/chest.bin', './models/washer.bin', './models/remote.bin', './models/woofer.bin', './models/fridge.bin', './models/duck.bin', './models/buddy.bin', './sound.js', './bgm.js', './tunes.js', './ink.js', './weapons.js', './net.js',
   './detector.js', './detect-core.js', './detect-worker.js',
   './vendor/three.module.min.js', './vendor/three.core.min.js', './vendor/peerjs.min.js', './vendor/jsqr.min.js', './vendor/qrcode.min.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'

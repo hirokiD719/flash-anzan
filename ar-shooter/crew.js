@@ -1,5 +1,6 @@
 // ママとドローンのモデル。ダンジョンの敵と同じ、アニメのような絵柄。正面は +Z
 import * as THREE from './vendor/three.module.min.js';
+import { beastReady, makeBeast } from './beast.js';
 import { figureReady, loadFigure } from './figure.js';
 import { makeMamaFigure } from './mamafig.js';
 import { kit, outline, NAVY, SPH, BOX, CYL, CONE, STAR, BOLT, EYE, torus, taper } from './toon.js';
@@ -60,7 +61,9 @@ const DRONE = {
 };
 const calmEye = new THREE.Color(0x9dfcff), hotEye = new THREE.Color(RED), hotGun = new THREE.Color(GOLD);
 // lookAt で正面（+Z）がプレイヤーを向く。size は当たり判定の半径
-export function makeDrone(kind, size, color) {
+export const makeDrone = (kind, size, color) => beastReady(kind) ? makeBeast(kind, size, color) : makeOldDrone(kind, size, color);
+// 読みこめるまでの簡単な形
+function makeOldDrone(kind, size, color) {
   const root = new THREE.Group(), g = new THREE.Group(), body = new THREE.Group(), k = kit(), fans = [], spin = [], eye = k.L(calmEye), gun = k.L(calmEye);
   root.add(g); g.add(body); g.scale.setScalar(size * 1.15);
   const u = DRONE[kind](k, body, color, fans, eye, gun), dark = k.L(NAVY);

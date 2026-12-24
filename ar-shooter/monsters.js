@@ -1,5 +1,6 @@
 // ダンジョンの敵とボス、ドア・宝箱などのモデル。正面は +Z、大きさは半径1くらい
-import { kingReady, makeKing } from './king.js';
+import { kingReady, makeKing, studio } from './king.js';
+import { beastReady, makeBeast, makeThing } from './beast.js';
 import * as THREE from './vendor/three.module.min.js';
 import { kit, outline, NAVY, SPH, BOX, CYL, CONE, STAR, BOLT, torus, taper, toon, glow } from './toon.js';
 
@@ -116,10 +117,11 @@ function chestBody(k, g) {
 }
 // 強敵の目じるし。モデルに乗せる（材料は使い回す）
 let gold;
-export function addCrown(root, y) { gold ||= toon(0xffd400); const g = new THREE.Group(); g.position.y = y; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283, m = new THREE.Mesh(CONE, gold); m.position.set(Math.sin(a) * 0.3, 0.2, Math.cos(a) * 0.3); m.scale.set(0.13, 0.42, 0.13); g.add(m); } const b = new THREE.Mesh(torus(0.2), gold); b.rotation.x = PI / 2; b.scale.setScalar(0.32); g.add(b); outline(g); root.children[0].add(g); }
+export function addCrown(root, y) { gold ||= new THREE.MeshStandardMaterial({ color: 0xffc22e, metalness: 1, roughness: 0.22, envMap: studio() }); const g = new THREE.Group(); g.position.y = y; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283, m = new THREE.Mesh(CONE, gold); m.position.set(Math.sin(a) * 0.3, 0.2, Math.cos(a) * 0.3); m.scale.set(0.13, 0.42, 0.13); g.add(m); } const b = new THREE.Mesh(torus(0.2), gold); b.rotation.x = PI / 2; b.scale.setScalar(0.32); g.add(b); root.children[0].add(g); }
 // 敵1体。makeDrone と同じ使い方
 export function makeMonster(kind, size, color) {
   if ((kind === 'king' || kind === 'fake') && kingReady()) return makeKing(size, color);
+  if (beastReady(kind)) return makeBeast(kind, size, color);
   const root = new THREE.Group(), g = new THREE.Group(), body = new THREE.Group(), k = kit(); root.add(g); g.add(body); g.scale.setScalar(size * 1.15);
   const move = MAKE[kind](k, body, color), lines = outline(g); let t = Math.random() * 9, seen = 1;
   return {
@@ -147,6 +149,7 @@ export function makeDoor(room, note = '') {
   return { root, open(v) { hinge.rotation.y = -v * 1.9; }, dispose: free(root, k.mats, tex) };
 }
 export function makeChest() {
+  if (beastReady('chest')) { const m = makeThing('chest'); m.root.children[0].scale.setScalar(0.42); return { root: m.root, open(v) { m.by.lid.rotation.x = -v * 1.9; }, dispose: m.dispose }; }
   const root = new THREE.Group(), k = kit(), g = k.group(root), lid = chestBody(k, g), shine = k.add(g, SPH, k.L(0xfff3a0), 0, 0.15, 0, 0.6, 0.2, 0.38); g.scale.setScalar(0.42); shine.visible = false; outline(root);
   return { root, open(v) { lid.rotation.x = -v * 1.9; shine.visible = v > 0.1; }, dispose: free(root, k.mats) };
 }
@@ -160,6 +163,7 @@ export function makeBed() {
 }
 // 味方：グラサンのアヒルと、インクの分身
 export function makeDuck() {
+  if (beastReady('duck')) return makeThing('duck');
   const root = new THREE.Group(), k = kit(), y = k.M(0xffd21a), o = k.M(0xff7a1a), n = k.M(NAVY); k.add(root, SPH, y, 0, -0.1, 0, 0.6, 0.45, 0.72); k.add(root, CONE, y, 0, 0.12, -0.72, 0.2, 0.42, 0.2, -1); k.add(root, SPH, y, 0, 0.5, 0.28, 0.4); k.add(root, SPH, o, 0, 0.42, 0.7, 0.2, 0.09, 0.2); k.two(s => { k.add(root, SPH, y, 0.55 * s, -0.05, -0.05, 0.14, 0.26, 0.42); k.add(root, SPH, n, 0.17 * s, 0.58, 0.58, 0.17, 0.12, 0.1); }); k.add(root, BOX, n, 0, 0.61, 0.62, 0.3, 0.05, 0.05); outline(root);
   return { root, dispose: free(root, k.mats) };
 }
@@ -175,6 +179,7 @@ export function makeBubble(color) {
   add(b, 0, 0.1, -0.1, 1.07); add(a, 0, 0.1, 0, 1); add(w, -0.42, 0.62, 0.62, 0.13, 0.08); return { root, dispose: free(root, [a, b, w]) };
 }
 export function makeBuddy(color) {
+  if (beastReady('buddy')) return makeThing('buddy', color);
   const root = new THREE.Group(), k = kit(), u = k.M(color), n = k.M(NAVY), w = k.L(0xffffff); k.add(root, SPH, u, 0, 0.35, 0, 0.42); k.add(root, taper(0.26, 0.42), u, 0, -0.25, 0, 1, 0.8, 0.8); for (let i = 0; i < 6; i++) k.add(root, CONE, u, (i - 2.5) * 0.14, 0.8 - Math.abs(i - 2.5) * 0.07, -0.1, 0.14, 0.42, 0.14, -0.3, 0, (2.5 - i) * 0.26); k.add(root, SPH, n, 0, 0.36, 0.2, 0.38, 0.15, 0.24); k.eyes(root, w, 0.15, 0.36, 0.45, 0.12); outline(root);
   return { root, dispose: free(root, k.mats) };
 }

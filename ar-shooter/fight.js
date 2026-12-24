@@ -4,7 +4,7 @@ import { makeCover, makeItem } from './goods.js';
 import { makeDrone } from './crew.js';
 import { blobPath } from './ink.js';
 import { PersonFinder } from './detector.js';
-import { REFILL, BOMB, SPECIAL, GUARD, DIVE, DUEL, DOWN, KINDS, MODES, COVERS, ITEMS } from './config.js';
+import { REFILL, BOMB, SPECIAL, GUARD, DIVE, DUEL, DOWN, KINDS, MODES, COVERS, TALL, ITEMS } from './config.js';
 import { sfx } from './sound.js';
 import { S, $, rand, pick, clamp, turn, tell, say, live } from './state.js';
 import { scene, camera, field, gun, aim, look3, elOf, yawTo, yawOf, polar, dirOf, burst, ring, flat, screenDir, V } from './view.js';
@@ -102,7 +102,7 @@ export function dirtyScreen(n, sumi) {    // 撃たれると画面にインク�
 // ---- 遮蔽物 --------------------------------------------------------
 // 遮蔽物は x,z（目の位置が原点、-z が正面。単位m）に立つ
 export function addCover(id, type, x, z, hp = COVERS[type].hp) {
-  const c = COVERS[type], dist = Math.hypot(x, z), model = makeCover(type, c.w, c.y + 1.55);
+  const c = COVERS[type], dist = Math.hypot(x, z), model = makeCover(c.look || type, c.w, c.y + 1.55);
   const o = { id, type, x, z, hp, max: c.hp, dist, yaw: Math.atan2(-x, -z), half: Math.atan(c.w / 2 / dist), top: Math.atan(c.y / dist), low: Math.atan(-1.55 / dist), model, flash: 0, age: 0 };
   model.root.position.set(x, c.y, z); model.root.rotation.y = Math.atan2(-x, -z);
   model.root.scale.setScalar(0.01);
@@ -119,7 +119,7 @@ export function syncCovers(list) {
 export function randomCover(id, spread = 1.3) {
   for (let i = 0; i < 12; i++) {
     const o = rand(-spread, spread), y = o + (Q.online() ? Q.base() : 0), d = rand(2.3, 3);
-    if (S.G.covers.every(c => Math.abs(turn(c.yaw - y)) > 0.65) && (i > 6 || Math.abs(o) > 0.3)) return addCover(id, pick(Object.keys(COVERS)), -Math.sin(y) * d, -Math.cos(y) * d);
+    if (S.G.covers.every(c => Math.abs(turn(c.yaw - y)) > 0.65) && (i > 6 || Math.abs(o) > 0.3)) return addCover(id, pick(TALL), -Math.sin(y) * d, -Math.cos(y) * d);
   }
 }
 export function coverAt(dir) {
@@ -141,16 +141,16 @@ export function hurtCover(c, n) {
   const p = c.model.root.position.clone(); p.y -= 0.4;
   burst(p, '#c99a5f', 14, 3); burst(p, '#2b3533', 8, 2.5); sfx.crack();
   dropCover(c);
-  if (G.kind !== 'duel' || me() === 0) G.regrow.push({ id: c.id, t: 10 });
+  if (G.kind !== 'duel' || me() === 0) G.regrow.push({ id: c.id, t: G.kind === 'duel' ? DUEL.regrow : 10 });
 }
 export function updateCovers(dt) {
   const G = S.G;
   for (const c of G.covers) { c.age += dt; c.flash = Math.max(0, c.flash - dt * 6); c.model.tick(c.flash); c.model.root.scale.setScalar(Math.min(1, 0.01 + c.age * 3)); }
   for (const r of [...G.regrow]) if ((r.t -= dt) <= 0) { G.regrow.splice(G.regrow.indexOf(r), 1); G.kind === 'duel' ? duelCover(r.id) : randomCover(r.id); }
 }
-// 撃ち合いの遮蔽物は、向かい合った2人のちょうど中間に置き、相手には左右前後を逆にして伝える
+// 撃ち合いの遮蔽物は、向かい合った2人の間に置き、相手には左右前後を逆にして伝える
 export function duelCover(id) {
-  const x = [-2, -0.85, 0.85, 2][id % 4] + rand(-0.15, 0.15), z = -DUEL.apart / 2 + rand(-0.3, 0.3), type = pick(Object.keys(COVERS));
+  const [sx, sz] = DUEL.spots[id % DUEL.spots.length], x = sx + rand(-0.1, 0.1), z = sz + rand(-0.12, 0.12), type = id ? pick(TALL) : 'crate';
   addCover(id, type, x, z);
   tell({ t: 'cov', i: id, k: type, x: +(-x).toFixed(2), z: +(-DUEL.apart - z).toFixed(2) });
 }

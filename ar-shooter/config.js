@@ -5,7 +5,9 @@ export const SPECIAL = 0.36;          // 必殺技のゲージ。ボムのたま
 export const GUARD = { max: 100, orb: 14, heal: 14, broke: 5 };   // かさ：丈夫さ・弾1発で減る量・1秒に直る量・こわれている秒数
 export const DIVE = { ink: 1.6, life: 18, slip: 0.25 };   // もぐる：1秒に回復するインクとライフ・色から外れても浮かばない秒数
 export const MAX_HIT = 80;           // 相手から1回に受けるダメージの上限
-export const DUEL = { wins: 3, apart: 4.4 };          // 勝ちに必要な回数・向かい合う距離の目安(m)
+export const DUEL = { wins: 3, apart: 4.4, regrow: 6,
+  // 遮蔽物を置く所 [x, z]。2人から見て同じ並びになるよう、点対称にする。衣装(3.6m)より手前に置く。間のすき間からのぞいて撃つ
+  spots: [[0, -2.2], [-1, -2.2], [1, -2.2], [-1.95, -2.7], [1.95, -1.7], [1.95, -2.7], [-1.95, -1.7]] };          // 勝ちに必要な回数・向かい合う距離の目安(m)
 export const DOWN = { paint: 3, zone: 4, cart: 4, duel: 5, coop: 4 };   // やられてから復活するまでの秒数
 
 // 人数分の色。上に乗る文字が読めるよう明るい色だけにする
@@ -41,7 +43,7 @@ export const MODES = {
     rule: { goal: Infinity, max: 2, spread: 1.2, gunners: 0.2, heavies: 0 } },
   clean: { name: 'おかたづけ', about: 'ママが帰ってくるまで60秒。モップでインクをふき取ろう', time: 60, solo: true, color: '#1fd6c4',
     rule: { goal: Infinity, max: 2, spread: 1.5, gunners: 0, heavies: 0 } },
-  duel: { name: '撃ち合い', about: '同じ場所で、カメラに映った相手をねらう。遮蔽物にかくれよう', max: 2, covers: 4, camera: true, color: '#ff6a5a' },
+  duel: { name: '撃ち合い', about: '同じ場所で、カメラに映った相手をねらう。遮蔽物にかくれよう', max: 2, covers: 7, camera: true, color: '#ff6a5a' },
   zone: { name: 'エリアバトル', about: 'わくの中のエリアを70%ぬると、カウントが進む。先に0にしたチームの勝ち', time: 120, solo: true, max: 4, mama: 1, items: true, color: '#22c3ff',
     team: 'わくの中のエリアを70%ぬると、カウントが進む。先に0にしたチームの勝ち。3人以上は、くじ引きで2チームに分かれる' },
   cart: { name: 'おやつワゴン', about: 'ワゴンを撃って自分の色に染めると、ゴールへ進む。遠くまで運んだチームの勝ち', time: 120, solo: true, max: 4, mama: 1, items: true, color: '#ff8ac6',
@@ -57,7 +59,8 @@ export const stageRule = n => ({
   gunners: Math.min(0.15 * n, 0.6), heavies: n % 3 === 0 ? 1 : 0,
 });
 // 遮蔽物  w/h: 大きさ  y: 上の端の高さ（目の高さが0）
-export const COVERS = { box: { w: 0.95, y: -0.1, hp: 14 }, shelf: { w: 1.0, y: 0.4, hp: 24 }, drum: { w: 0.62, y: 0.12, hp: 18 } };
+export const COVERS = { box: { w: 0.95, y: -0.1, hp: 14 }, shelf: { w: 1.0, y: 0.4, hp: 24 }, drum: { w: 0.62, y: 0.12, hp: 18 }, crate: { w: 0.8, y: -0.4, hp: 14, look: 'box' } };     // crate: 撃ち合いのまん中の低い箱
+export const TALL = ['box', 'shelf', 'drum'];
 export const ITEMS = {
   mega: { name: 'ビッグインク', about: '8秒間、大きくぬれる', time: 8 },
   tank: { name: 'インク使いほうだい', about: '8秒間、インクが減らない', time: 8 },

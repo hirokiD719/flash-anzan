@@ -101,7 +101,7 @@ p{margin:8px 0 0;max-width:34em}
 #menu{gap:10px;background:rgb(23 33 31/.45)}
 #menu>*{width:100%;max-width:640px;margin-inline:auto}
 header{display:flex;align-items:center;gap:10px}
-header h1{font-size:28px;flex:1}
+header h1{font-size:28px;flex:1}header:has(#install:not([hidden])){flex-wrap:wrap}header:has(#install:not([hidden])) h1{font-size:19px}
 #install{min-height:44px;padding:6px 12px;border-radius:22px;background:var(--paper);color:var(--ink);font-size:13px}
 #meB{display:grid;grid-template-columns:52px 1fr;gap:0 12px;align-items:center;text-align:left;background:rgb(23 33 31/.9);border-radius:18px;padding:8px 14px 8px 8px}
 #lvB{grid-row:1/3;width:52px;height:52px;border-radius:14px;background:var(--sun);color:var(--ink);display:grid;place-content:center;text-align:center;font-size:11px;line-height:1.1;transform:rotate(-4deg)}#lvB b{font-size:24px;font-weight:900;display:block;line-height:1}
@@ -168,6 +168,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 #nameIn{max-width:400px;margin-top:6px;align-self:flex-start}
 #lobby{background:var(--ink);align-items:center}#lobby>*{width:100%;max-width:400px}
 #lRoom>p{font-size:15px;font-weight:500}
+#scanTop{display:flex;align-items:center;gap:6px;min-height:44px;margin-left:auto;padding:0 14px;border-radius:12px;background:var(--sun);color:var(--ink);font-weight:900;white-space:nowrap}#scanTop[hidden]{display:none}#scanTop svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#appNote{background:rgb(246 248 243/.14);border-radius:12px;padding:10px 14px;font-weight:700;line-height:1.6}
 #invite{display:flex;align-items:center;gap:14px;margin-top:12px}#invite[hidden]{display:none}#qr{flex:none;width:172px;height:172px;border-radius:14px;background:#fff;overflow:hidden}#qr canvas{display:block;width:100%;height:100%;image-rendering:pixelated}#qrNote{margin:0;font-weight:700;line-height:1.6}
 #scan{background:#0d1311;align-items:center;justify-content:space-between;overflow:hidden}#qCam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#qAim{position:absolute;left:50%;top:50%;width:min(68vw,56vh);aspect-ratio:1;transform:translate(-50%,-50%);border:5px solid var(--sun);border-radius:28px;box-shadow:0 0 0 100vmax rgb(13 19 17/.5)}#qNote{position:relative;z-index:1;order:-1;margin:0;font-weight:900;font-size:17px;text-align:center}#qBack{position:relative;max-width:400px}
 #code{font-size:46px;letter-spacing:.1em;color:var(--sun);margin:12px 0 4px}
@@ -217,13 +218,13 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 <div id="msg" role="status"></div>
 <div id="toast" role="status"></div>
 <section id="menu" class="panel" hidden>
-  <header><h1 aria-label="インクルーム">INKROOM</h1><button id="install" type="button" hidden>アプリにする</button></header>
+  <header><h1 aria-label="インクルーム">INKROOM</h1><button id="install" type="button" hidden>アプリにする</button><button id="scanTop" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M8 8h3v3H8zM13 8h3v3h-3zM8 13h3v3H8zM13 13h3v3h-3z"/></svg>QRで入る</button></header>
   <button id="meB" type="button" aria-label="マイページ"><span id="lvB">レベル<b id="lvN"></b></span><span id="meL"><span id="meN"></span><span id="meT"></span></span><span class="xp"><b id="lvBar"></b></span></button>
   <div id="daily"><small>今日のおだい</small><span id="dailyT"></span><span id="dailyX"></span></div>
   <div id="tabs" role="group" aria-label="あそぶ人数"><button type="button" data-tab="solo">ひとりで</button><button type="button" data-tab="party">みんなで</button></div>
   <div id="note2" class="note" role="alert"></div>
   <div id="tiles"></div>
-  <form id="joinF" hidden><input id="codeIn" aria-label="へやのコード" placeholder="もらったコード" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go s">へやに入る</button><button id="scanB" class="go p" type="button">QRコードで入る</button></form>
+  <form id="joinF" hidden><input id="codeIn" aria-label="へやのコード" placeholder="もらったコード" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go s">へやに入る</button><button id="scanB" class="go p" type="button">QRコードをカメラで読み取る</button></form>
   <nav><button id="navArms" type="button">そうび</button><button id="navMe" type="button">マイページ</button><a id="navHow" href="guide.html">あそびかた</a></nav>
 </section>
 <section id="sheet" class="panel" hidden>
@@ -245,7 +246,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 <section id="lobby" class="panel" hidden>
   <div id="lRoom" hidden>
     <h2 id="lTitle"></h2><p id="rText"></p>
-    <div id="invite"><div id="qr"></div><p id="qrNote">友だちのスマホのカメラで読み取ると、このへやに入れます</p></div>
+    <div id="invite"><div id="qr"></div><p id="qrNote">友だちは、INKROOMを開いて右上の「QRで入る」で読み取ってください</p></div>
     <div id="code" class="num"></div>
     <button id="share" class="go s">招待リンクを送る</button>
     <ul id="who"></ul>
@@ -254,6 +255,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
     <button id="rdyRoom" class="go s">カメラなしで準備する</button>
     <button id="startB" class="go p" hidden></button>
   </div>
+  <p id="appNote" hidden>ホーム画面のアプリで遊ぶなら、アプリを開いて右上の「QRで入る」で、もう一度読み取ってください。このままブラウザでも遊べます。</p>
   <p id="lnote" role="status"></p>
   <button id="lBack" class="go t">やめる</button>
 </section>

@@ -77,6 +77,7 @@ function drawHub() {
 }
 // stay: 続けて別の画面（ロビーなど）を出すとき
 export function goMenu(stay) {
+  $('appNote').hidden = true;
   endVs(); endFit(); dropDungeon(); clearThings(); dropMama(); dropProp();
   if (S.G) for (const f of S.G.foes.values()) dropFoe(f);
   S.G = null; S.mode = 'menu';
@@ -119,7 +120,7 @@ $('mkRoom').onclick = () => { unlockAudio(); openRoom(chosen, newCode()); };
 $('sBack').onclick = () => { sfx.tap(); show('menu'); };
 $('tiles').onclick = e => { const b = e.target.closest('button'); if (b) { unlockAudio(); sfx.tap(); openSheet(b.dataset.mode); } };
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { unlockAudio(); sfx.tap(); tab = b.dataset.tab; if (tab === 'party') warmUp().catch(() => {}); $('note2').textContent = ''; drawHub(); } };
-$('tabs').hidden = !PARTY;
+$('tabs').hidden = $('scanTop').hidden = !PARTY;
 $('joinF').onsubmit = e => {
   e.preventDefault(); unlockAudio();
   const c = cleanCode($('codeIn').value);
@@ -127,14 +128,15 @@ $('joinF').onsubmit = e => {
   if (c.length === 6) { $('codeIn').blur(); openRoom(null, c); }
 };
 // 招待QRコードをカメラで読み取って、そのまま入る
-$('scanB').onclick = async () => {
+$('scanB').onclick = $('scanTop').onclick = async () => {
   unlockAudio(); sfx.tap(); $('codeIn').blur(); $('note2').textContent = ''; $('scan').hidden = false; $('qNote').textContent = 'カメラを準備しています…';
   const err = await startScan(code => { $('scan').hidden = true; sfx.ready(); navigator.vibrate?.(60); openRoom(null, code); }, t => { $('qNote').textContent = t; });
   if (err) { stopScan(); $('scan').hidden = true; $('note2').textContent = err; } else if (!$('scan').hidden) $('qNote').textContent = '友だちの画面のQRコードを、わくに入れてください';
 };
 $('qBack').onclick = () => { stopScan(); $('scan').hidden = true; };
 $('title').onclick = () => { unlockAudio(); sfx.splat(); $('title').hidden = true; show('menu'); };
-export const invited = code => { $('title').hidden = true; openRoom(null, code); };
+// リンクから来た人。スマホのブラウザで開いたときは、アプリで入る方法も伝える
+export const invited = code => { $('title').hidden = true; $('appNote').hidden = matchMedia('(display-mode: standalone)').matches || !!navigator.standalone || !navigator.maxTouchPoints; openRoom(null, code); };
 
 // ---- そうび（ブキとインクの色） ----------------------------------------
 function drawArms() {

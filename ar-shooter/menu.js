@@ -66,8 +66,8 @@ function drawArt() {
   };
   king(); fly();
   const things = () => {
-  set('duel', 1.75, [at(makeCover('box', 0.95, 1.2).root, -0.32, 0.5, 0, 0.35), at(makeCover('drum', 0.62, 1.2).root, 0.42, 0.42, 0.3, -0.2)], [0.1, 0.35, 1]);
-  { const w = makeWagon(['#ff5fa8', '#4d8dff']); w.root.rotation.y = 0.45; w.root.position.y = -0.3; set('cart', 1.95, [w.root], [0, 0.3, 1], [0, 0.02, 0]); }
+  set('duel', 1.75, [at(makeCover('box', 0.95, 1.2).root, -0.32, 0.5, 0, 0.35), at(makeCover('drum', 0.62, 1.2).root, 0.42, 0.58, 0.3, -0.2)], [0.1, 0.35, 1]);
+  { const w = makeWagon(['#ff5fa8', '#4d8dff']); w.ink(0.4); w.root.rotation.y = 0.45; w.root.position.y = -0.3; set('cart', 1.95, [w.root], [0, 0.3, 1], [0, 0.02, 0]); }
   };
   things();
   loadPano('living').then(ok => { if (ok) { for (const o of [...room.children]) { o.traverse(x => x.geometry?.dispose()); room.remove(o); } room.add(pano('living').root); } });

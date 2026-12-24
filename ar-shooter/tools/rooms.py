@@ -146,8 +146,8 @@ def shell(walls,floor,ceil,holes={},skirt=0xfff8ec,crown=True,sh=.22):
 def sky(top,low,e=1.,z=-R-6):          # 窓の外
     m=bpy.data.materials.new('sky');m.use_nodes=True;N=m.node_tree.nodes;L=m.node_tree.links.new;N.clear();o=N.new('ShaderNodeOutputMaterial');em=N.new('ShaderNodeEmission');tc=N.new('ShaderNodeTexCoord');s=N.new('ShaderNodeSeparateXYZ');mr=N.new('ShaderNodeMapRange');r=N.new('ShaderNodeValToRGB');L(tc.outputs['Object'],s.inputs[0]);L(s.outputs[1],mr.inputs[0]);mr.inputs[1].default_value=-3;mr.inputs[2].default_value=6;L(mr.outputs[0],r.inputs[0]);r.color_ramp.elements[0].color=(*lin(low),1);r.color_ramp.elements[1].color=(*lin(top),1);L(r.outputs[0],em.inputs[0]);em.inputs[1].default_value=e;L(em.outputs[0],o.inputs[0]);q=put([(-14,-6,z),(14,-6,z),(14,9,z),(-14,9,z)],[(0,1,2,3)],m);q.visible_shadow=False;return q
 def window(x,y,w,h,m,mul=1,cross=True):         # 木わく
-    for s in(-1,1):B(m,x+s*(w/2+.05),y,-R+.02,.16,h+.26,.2);B(m,x,y+s*(h/2+.05),-R+.02,w+.26,.16,.2)
-    B(m,x,y-h/2-.13,-R+.14,w+.44,.08,.34)
+    for s in(-1,1):B(m,x+s*(w/2+.05),y,-R+.02,.16,h+.26,.2);B(m,x,y+s*(h/2+.05),-R+.02,w+.27,.16,.212)
+    B(m,x,y-h/2-.13,-R+.12,w+.3,.08,.24)
     for i in range(1,mul+1):B(m,x-w/2+w*i/(mul+1),y,-R-.02,.1,h,.09)
     if cross:B(m,x,y+h*.18,-R-.02,w,.07,.07)
 def moon(x,y,z,r,c=0xfff2b8,e=2.2):S(M(c,.9,0,0,e),x,y,z,r)
@@ -207,7 +207,10 @@ def R_kids():
     for i in range(4):
         W(i)
         for a in range(12):
-            for b in range(4):E(pat[(a*2+b+i)%3],STAR,-6.8+a*1.24+(b%2)*.6,-.6+b*.95,-R+.012,(.13,.085,.1)[(a*2+b)%3],.016,rz=a*.7+b,r=.004)
+            for b in range(4):
+                X_,Y_=-6.8+a*1.24+(b%2)*.6,-.6+b*.95
+                if i==0 and -3.7<X_<.3 and -.5<Y_<2.5:continue
+                E(pat[(a*2+b+i)%3],STAR,X_,Y_,-R+.012,(.13,.085,.1)[(a*2+b)%3],.016,rz=a*.7+b,r=.004)
     W(0);sky(0x141a58,0x4a4ac0,1.1);moon(-1.05,1.5,-R-5,.95,e=1.8);stars(26,-7,3,-.8,4.5,-R-5.6);window(-1.7,1.02,3.2,2.35,M(WHT,.35,0,.4))
     ct=M(0xff5a72,.8,kind='cloth');cloth(ct,-4.4,-3.1,-1.0,2.5,-R+.3,5,tie=.62);cloth(ct,-.3,1.0,-1.0,2.5,-R+.3,5,tie=.62);tube(gold(),[(-4.6,2.56,-R+.3),(1.2,2.56,-R+.3)],.035);[S(gold(),x,2.56,-R+.3,.085) for x in(-4.62,1.22)]
     cs=[0x4d8dff,0xffcf33,0xff5a6a,0x3fd9b0,0xff8fc0,WHT];B(('w',0xe0a05c),3.4,F+1.36,-R+.45,3.1,.1,.72);[B(('w',0xe0a05c),3.4+s*1.5,F+.68,-R+.45,.1,1.36,.7) for s in(-1,1)];B(('w',0xc98a50),3.4,F+.68,-R+.13,3,1.3,.05);B(('w',0xe0a05c),3.4,F+.1,-R+.45,3,.08,.68)

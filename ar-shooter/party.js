@@ -8,6 +8,7 @@ import { field, enterAR, burst, ring } from './view.js';
 import * as F from './fight.js';
 import * as R from './rules.js';
 import * as Q from './squad.js';
+import * as M from './match.js';
 import { openNight } from './dungeon.js';
 import { COSTUMES, PLAIN } from './costume.js';
 import { callMama } from './mama.js';
@@ -86,6 +87,7 @@ export function setReady() {
 }
 export function begin() {                  // 部屋の主が始める
   const vs = S.vs, ids = [...vs.players.keys()];
+  if (ids.length > 2) for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }      // チーム戦の組み分けは、くじ引き
   if (!vs.link.host || ids.length < 2 || [...vs.players.values()].some(p => !p.ready)) return;
   vs.link.locked = true;
   const c = Math.floor(Math.random() * PALETTES.length);
@@ -111,9 +113,9 @@ function onMsg(m, from) {
     case 'bye': if (host) vs.link.drop(from); else if (chief) { vs.link.close(); lost(0, '部屋の主がやめました。'); } break;
     case 'left': if (!host && chief) gone(num(m.i, 0, 3)); break;
     // ぬる
-    case 'ink': if (G && !G.result && Array.isArray(m.l)) for (const s of m.l.slice(0, 80)) if (Array.isArray(s)) field.splat((G.run?.base || 0) + num(s[0], -99, 99), num(s[1], -1.5, 1.5), num(s[2], 0.02, 0.7), G.kind === 'coop' || G.run ? 0 : R.teamOf(from)); break;
-    case 'wipe': if (G && !G.result && Array.isArray(m.l)) for (const s of m.l.slice(0, 40)) if (Array.isArray(s)) field.erase((G.run?.base || 0) + num(s[0], -99, 99), num(s[1], -1.5, 1.5), num(s[2], 0.02, 0.5)); break;
-    case 'aim': if (f) { f.ty = num(m.y, -4, 4); f.te = num(m.e, -1.5, 1.5); } break;
+    case 'ink': if (G && !G.result && Array.isArray(m.l)) for (const s of m.l.slice(0, 80)) if (Array.isArray(s)) field.splat((G.run?.base || 0) + M.flip(from) * num(s[0], -99, 99), num(s[1], -1.5, 1.5), num(s[2], 0.02, 0.7), G.kind === 'coop' || G.run ? 0 : R.teamOf(from)); break;
+    case 'wipe': if (G && !G.result && Array.isArray(m.l)) for (const s of m.l.slice(0, 40)) if (Array.isArray(s)) field.erase((G.run?.base || 0) + M.flip(from) * num(s[0], -99, 99), num(s[1], -1.5, 1.5), num(s[2], 0.02, 0.5)); break;
+    case 'aim': if (f) { f.ty = M.flip(from) * num(m.y, -4, 4); f.te = num(m.e, -1.5, 1.5); } break;
     case 'area': if (G?.kind === 'paint' && !host && chief && Array.isArray(m.l)) { G.result = m.l.slice(0, 4).map(a => [num(a[0], 0, 3), num(a[1], 0, 100)]); if (S.mode === 'over') R.showParty(); } break;
     // 点・ライフ
     case 'score': if (f) f.score = num(m.v, 0, 1e6); break;
@@ -139,7 +141,7 @@ function onMsg(m, from) {
     case 'dk': { const d = G?.drones.find(x => x.id === m.i); if (d && chief) F.kill(d, m.by); break; }
     case 'wave': if (G?.kind === 'coop' && chief) R.setWave(num(m.n, 1, 9)); break;
     case 'end': if (G?.kind === 'coop' && chief) R.endCoop(!!m.win); else if (G?.run) Q.onNet(m, from); break;
-    default: if (G?.run) Q.onNet(m, from);
+    default: if (G?.run) Q.onNet(m, from); else if (G?.mt) M.onNet(m, from);
   }
 }
 function foeDown(G, f, m) {
@@ -149,19 +151,20 @@ function foeDown(G, f, m) {
     if (f.downs >= DUEL.wins) return R.finishParty();
     G.kills++; say('たおした！', '相手はすぐ復活する', 1800); return sfx.boom(true);
   }
-  if (G.kind !== 'paint' || S.mode !== 'play') return;
-  burst(f.p, S.inks[0], 30, 4); sfx.boom(true);
+  if (G.kind !== 'paint' && !M.on() || S.mode !== 'play') return;
+  burst(f.p, S.inks[f.ally ? 1 : 0], 30, 4); sfx.boom(true);
+  if (f.ally) return say(`${f.name}がやられた！`, '4秒で復活', 1100);
   if (m.by !== S.vs.me) return;
   G.kills++; ring(f.p, S.inks[0], 2, 0.4);
   F.myPaint(f.yaw, Math.max(-1.2, Math.min(1.2, f.el)), 0.5);
-  say(`${f.name}をたおした！`, '3秒ぬれない', 1300);
+  say(`${f.name}をたおした！`, `${M.on() ? 4 : 3}秒ぬれない`, 1300);
 }
 function gone(id) {                        // だれかが抜けた。まだ2人以上いれば続ける
   const vs = S.vs, name = vs.players.get(id)?.name || '友だち', G = S.G?.net ? S.G : null;
   vs.players.delete(id);
   const f = G?.foes.get(id);
   if (f) { R.dropFoe(f); if (S.mode !== 'over') G.foes.delete(id); else f.final ??= f.score; }
-  if (S.mode === 'over') R.showParty();
+  if (S.mode === 'over') R.showParty(); else M.left();
   if (vs.players.size >= 2) { if (live()) say(`${name}が抜けました`, '', 1500); return drawRoom(); }
   if (G?.run && vs.link.host && S.mode !== 'over') return say(`${name}が抜けました`, 'ここからは1人で進もう', 2000);
   if (G || !vs.link.host) return lost(0, '友だちがいなくなりました。');

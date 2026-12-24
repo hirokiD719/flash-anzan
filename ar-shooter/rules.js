@@ -12,6 +12,7 @@ import { Wearer, COSTUMES, snapView } from './costume.js';
 import * as D from './dungeon.js';
 import { banked } from './perks.js';
 import { dropPal } from './squad.js';
+import * as M from './match.js';
 import { sfx } from './sound.js';
 
 // ---- 色 ------------------------------------------------------------
@@ -34,11 +35,11 @@ export function soloInks() {
   const f = all.sort((a, b) => apart(b, s) - apart(a, s));
   setInks([s, pick(f.slice(0, 3)), p[2], p[3]], SKINS[save.skin].fx || 0);
 }
-export const teamOf = pid => { const me = S.vs?.me ?? 0; return pid === me ? 0 : pid < me ? pid + 1 : pid; };
+export const teamOf = pid => { if (M.on()) return M.sideTeam(pid); const me = S.vs?.me ?? 0; return pid === me ? 0 : pid < me ? pid + 1 : pid; };
 
 // ---- 始まり --------------------------------------------------------
 export function fresh(kind, wid = save.weapon) {
-  D.dropDungeon(); F.clearThings(); dropMama(); dropProp();
+  M.dropMatch(); D.dropDungeon(); F.clearThings(); dropMama(); dropProp();
   if (S.G) for (const f of S.G.foes.values()) dropFoe(f);
   const w = kind === 'clean' ? MOP : WEAPONS[wid];
   S.G = {
@@ -66,6 +67,7 @@ export function startSolo(kind, cont) {
   const G = fresh(kind);
   if (kind === 'stage') { G.stage = 0; nextStage(); covers(m.covers, 1.2); return; }
   if (kind === 'paint') { planMama(m.mama); say(m.name, m.about, 2900); }
+  if (M.on()) { recenter(); planMama(m.mama); M.begin(); }
   if (kind === 'boss') { covers(m.covers, 1); say('ボスバトル', m.about, 2900); }
   if (kind === 'clean') {
     for (let i = 0; i < 34; i++) field.splat(rand(-1.7, 1.7), rand(-0.45, 0.7), rand(0.22, 0.44), i % 4);
@@ -78,14 +80,15 @@ export const cleaned = () => clamp(Math.round((1 - dirt() / S.G.dirt) * 1000) / 
 
 export function startParty(c, ids, night = 1) {
   const vs = S.vs, kind = vs.kind, m = MODES[kind], pal = PALETTES[c], me = vs.me;
-  const G = fresh(kind);
+  const G = fresh(kind), duo = kind === 'zone' || kind === 'cart', my = ids.indexOf(me) % 2;
   G.net = true;
-  const list = [0, 1, 2, 3].map(t => pal[kind === 'coop' || kind === 'dungeon' ? t : [0, 1, 2, 3].find(p => teamOf(p) === t)]);
+  const list = [0, 1, 2, 3].map(t => pal[duo ? t < 2 ? my ? 1 - t : t : t : kind === 'coop' || kind === 'dungeon' ? t : [0, 1, 2, 3].find(p => teamOf(p) === t)]);
   dress(list);
   gun.paint(S.inks[0]);
   for (const pid of ids) if (pid !== me) G.foes.set(pid, { pid, name: vs.players.get(pid)?.name || '相手', score: 0, life: 100, downs: 0, down: false, final: null, p: new THREE.Vector3(), size: 0.45, flash: 0, yaw: Math.PI, el: 0, ty: Math.PI, te: 0 });
   G.startAt = performance.now() + 3500;
   if (kind === 'dungeon') return D.startNet(night);
+  if (duo) { recenter(); if (me === 0) planMama(m.mama); M.begin(ids); return; }
   if (kind === 'paint') {
     if (me === 0) planMama(m.mama);
     F.addRivals();
@@ -154,18 +157,19 @@ export function lifeGone() {
 }
 function spawnStep(dt) {
   const G = S.G;
-  if (F.guest() || G.kind === 'duel' || G.kind === 'paint' && G.net || !G.rule || G.mama) return;
+  if (F.guest() || G.kind === 'duel' || (G.kind === 'paint' || M.on()) && G.net || !G.rule || G.mama) return;
   if (G.kind === 'boss' && !G.boss) { G.boss = F.addBoss(1 + 0.25 * save.best.boss); G.next = 8; }
   const n = G.drones.filter(d => d.kind !== 'pod' && d.kind !== 'core').length;
   if ((G.next -= dt) > 0 || n >= G.rule.max) return;
   const heavy = G.heavies > 0 && (G.rule.goal === Infinity ? G.time < (G.heavies > 1 ? 60 : 25) : G.done >= G.rule.goal / 3);
   if (heavy) G.heavies--;
-  F.addDrone(heavy ? 'heavy' : Math.random() < G.rule.gunners ? 'gunner' : 'scout');
-  G.next = G.kind === 'paint' || G.kind === 'coop' ? rand(1, 2) : G.kind === 'boss' || G.kind === 'clean' ? rand(5, 9) : rand(0.5, 1.3);
+  F.addDrone(heavy ? 'heavy' : Math.random() < G.rule.gunners ? 'gunner' : 'scout', M.on() ? M.spawnAt() : {});
+  G.next = G.kind === 'paint' || G.kind === 'coop' ? rand(1, 2) : M.on() ? rand(1.8, 3) / (1 + Math.min(12, G.level) * 0.13) : G.kind === 'boss' || G.kind === 'clean' ? rand(5, 9) : rand(0.5, 1.3);
 }
 export function step(dt) {
   const G = S.G;
   if (G.kind === 'duel') for (const f of G.foes.values()) f.wear?.update(dt, F.finder, f.down);
+  if (M.on()) M.animate(dt);
   if (S.mode === 'break') {
     if (G.net ? performance.now() >= G.startAt : (G.wait -= dt) <= 0) {
       if (G.cleared) { G.cleared = false; nextStage(); }
@@ -187,6 +191,7 @@ export function step(dt) {
   updateSpecial(dt); if (G.run) return S.mode === 'play' && D.update(dt);
   if (S.mode !== 'play') return;
   if (G.net) netStep(dt);
+  if (M.on()) return M.step(dt);
   if (G.kind === 'clean' && cleaned() >= 99.5) return finishClean();
   if (MODES[G.kind].time && G.time <= 0) ({ paint: finishPaint, stage: () => finishStage('時間切れ'), boss: () => finishBoss(false, '時間切れ'), clean: finishClean, race: finishParty })[G.kind]();
   function updateMama() {
@@ -207,7 +212,7 @@ function netStep(dt) {
   }
   if ((G.tick -= dt) > 0) return;
   G.tick = 0.12;
-  if (G.kind === 'paint') { look3(); tell({ t: 'aim', y: +yawTo(aim).toFixed(3), e: +elOf(aim).toFixed(3) }); }
+  if (G.kind === 'paint' || M.on()) { look3(); tell({ t: 'aim', y: +yawTo(aim).toFixed(3), e: +elOf(aim).toFixed(3) }); }
   if (G.kind === 'race') { G.tick = 0.4; tell({ t: 'score', v: G.score }); }
   if (G.kind === 'duel') { G.tick = 0.4; const b = F.finder.fresh(); tell({ t: 'seen', v: !b.length ? 0 : b.some(x => !F.hiddenBox(x)) ? 2 : 1 }); }
   if (G.kind === 'coop' && S.vs.me === 0) {
@@ -249,7 +254,7 @@ export function reward(r) {
   $('gain').replaceChildren(...lines.map(t => { const d = document.createElement('div'); d.textContent = t; return d; }));
 }
 const acc = () => S.G.shots ? `命中率${Math.min(100, Math.round(S.G.hits / S.G.shots * 100))}%` : '';
-function result(why, final, stat, win) {
+export function result(why, final, stat, win) {
   $('why').textContent = why; $('final').textContent = final; $('stat').textContent = stat;
   $('again').disabled = false; $('again').textContent = S.G.net ? 'もう一度あそぶ' : 'もう一度';
   win ? sfx.clear() : sfx.over();
@@ -327,6 +332,7 @@ export function finishParty() {
   show('over'); showParty();
 }
 export function showParty() {
+  if (M.on()) return;
   const G = S.G, me = S.vs?.me ?? 0; let rows, unit = '';
   if (G.kind === 'duel') {
     const f = [...G.foes.values()][0], a = f?.downs || 0, b = G.downs, win = a > b;

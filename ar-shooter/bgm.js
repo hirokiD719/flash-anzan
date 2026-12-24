@@ -25,7 +25,7 @@ async function work() {
   }
   busy = false;
 }
-const modeTune = k => ({ boss: 'boss', clean: 'clean', duel: 'clash', coop: 'clash', dungeon: 'dungeon' })[k] || 'battle';
+const modeTune = k => ({ boss: 'boss', clean: 'clean', duel: 'clash', coop: 'clash', zone: 'clash', cart: 'battle', dungeon: 'dungeon' })[k] || 'battle';
 export const prepareMode = k => prepare(modeTune(k));
 // いま流す曲。undefined はそのまま続ける、null は無音
 function scene() {
@@ -73,7 +73,7 @@ export function followBgm() {                 // 毎フレーム呼ばれる
   const c = dive ? 550 : paused ? 800 : warn ? 1100 : 11000, v = (LEVELS[save.bgm] || LEVELS[2])[1] * (paused ? 0.5 : warn ? 0.45 : 1), t = ac.currentTime;
   if (c !== cut) { cut = c; master.f.frequency.setTargetAtTime(c, t, 0.08); }
   if (v !== vol) { vol = v; master.g.gain.setTargetAtTime(v, t, 0.08); }
-  const hurry = G && S.mode === 'play' && ['paint', 'race', 'clean', 'stage'].includes(G.kind) && G.time <= 10 && cur?.id !== 'mama';
+  const hurry = G && S.mode === 'play' && ['paint', 'race', 'clean', 'stage', 'zone', 'cart'].includes(G.kind) && G.time <= 10 && cur?.id !== 'mama';
   if (cur) { const r = hurry ? 1.12 : 1; if (cur.src.playbackRate.value !== r) { place(); cur.src.playbackRate.value = r; } }
 }
 export const bgmState = () => ({ id: cur?.id || null, rate: cur?.src.playbackRate.value, pos: cur && place(), vol, cut, ready: [...ready.keys()], failed: [...failed], state: ac?.state });

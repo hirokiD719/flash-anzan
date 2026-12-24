@@ -13,6 +13,7 @@ import { noise, callMama } from './mama.js';
 import { makeMonster } from './monsters.js';
 import * as D from './dungeon.js';
 import * as Q from './squad.js';
+import * as M from './match.js';
 
 export const finder = new PersonFinder($('cam'));
 const me = () => S.vs?.me ?? 0;
@@ -25,8 +26,9 @@ export function myPaint(yaw, el, r, free) {     // 自分の色でぬる。ぬ�
   if (!domed()) return;
   if (G.w.erase) { field.erase(yaw, el, r); return; }
   if (G.buff.mega > 0) r *= 1.5;
+  if (G.boost > 1) r *= G.boost;
   const gain = field.splat(yaw, el, r, 0);
-  if (G.net && (G.kind === 'paint' || G.kind === 'coop' || G.run)) G.out.push([+yaw.toFixed(3), +el.toFixed(3), +r.toFixed(3)]);
+  if (G.net && (G.kind === 'paint' || G.kind === 'coop' || M.on() || G.run)) G.out.push([+yaw.toFixed(3), +el.toFixed(3), +r.toFixed(3)]);
   if (S.mode === 'play' && !G.special && !free) charge(gain / BOMB.area);
 }
 export function charge(x) {
@@ -231,6 +233,7 @@ export function updateEnemies(dt) {
     d.model.root.scale.setScalar(Math.min(1, 0.01 + d.age * 2.5));
     d.model.tick(dt, d.flash, d.kind === 'core' ? (d.armor ? 0 : 1) : d.shoot ? 1 - d.cool / d.shoot : 0, d);
     if (frozen || puppet) continue;
+    if (M.on() && (d.spray -= dt) <= 0) { const [y, e, r] = M.cpuSpray(d); enemyInk(y, e, r); burst(d.p, S.inks[1], 2, 1.5); }
     if ((G.kind === 'paint' || G.kind === 'coop' || G.kind === 'clean' || G.run && !G.run.bed && d.kind !== 'fake' || d.kind === 'core') && d.kind !== 'pod' && (d.spray -= dt) <= 0) {     // 敵も自分の色をぬってくる
       d.spray = G.kind === 'clean' ? rand(2.5, 4) : G.run ? rand(2.4, 4) : G.kind === 'coop' ? rand(1.2, 2) : rand(0.8, 1.4);
       enemyInk(yawTo(d.p) + rand(-0.12, 0.12), elOf(d.p) + rand(-0.25, 0.1), d.kind === 'core' ? 0.4 : d.kind === 'heavy' ? 0.36 : 0.23, G.kind === 'clean' ? pick([0, 1, 2, 3]) : 1);
@@ -355,7 +358,8 @@ export function targets() {
   const G = S.G, list = [...G.drones, ...G.orbs];
   if (G.item) list.push(G.item);
   if (G.run) list.push(...D.choices(), ...Q.bubbles());
-  for (const f of G.foes.values()) if (f.model && !f.down && !f.dive) list.push(f);
+  if (M.on()) list.push(...M.targets());
+  for (const f of G.foes.values()) if (f.model && !f.ally && !f.down && !f.dive) list.push(f);
   return list;
 }
 // dir の先にいる敵を近い順に返す。reach を付けると広い範囲に当たる。遮蔽物の後ろには当たらない
@@ -377,6 +381,7 @@ export function strike(list, dmg, rival, side) {       // side: 左右に飛ん�
     if (x.kind && !G.drones.includes(x)) continue;       // 先にほかの効果でたおれた
     if (x.orb) { G.score += 50; burst(x.p, S.inks[1], 8, 2); removeOrb(x); continue; }
     if (x.gift) { openItem(); continue; }
+    if (x.wagon) { burst(x.p.clone().multiplyScalar(0.92), S.inks[0], 4, 2); M.hitCart(dmg); continue; }
     if (x.res) { Q.rescue(x, dmg); continue; }
     burst(x.p.clone().multiplyScalar(1 - 0.2 / x.p.length()), S.inks[0], 4, 2);
     if (x.model && x.pid !== undefined) { x.flash = 1; tell({ t: 'hit', n: rival }, x.pid); } else damage(x, dmg, me());
@@ -548,11 +553,11 @@ export function updateItem(dt) {
 }
 export function dropItem() { const G = S.G; if (G?.item) { scene.remove(G.item.m); G.item.m.traverse(o => o.geometry?.dispose()); G.item = null; } if (G) G.itemIn = rand(9, 15); }
 function openItem() {
-  const G = S.G, id = pick(Object.keys(ITEMS).filter(k => G.net || !ITEMS[k].net)), it = ITEMS[id], others = [...G.foes.keys()];
+  const G = S.G, id = pick(Object.keys(ITEMS).filter(k => G.net || !ITEMS[k].net)), it = ITEMS[id], others = [...G.foes.values()].filter(f => !f.ally).map(f => f.pid);
   burst(G.item.p, '#ffd400', 20, 3.5); dropItem(); G.items++; sfx.gift();
   if (it.time) G.buff[id] = it.time;
   if (id === 'bomb') G.bomb = 1;
-  if (it.net && others.length) tell({ t: 'item', k: id }, id === 'mama' ? pick(others) : undefined);
+  if (it.net) for (const to of id === 'mama' ? others.length ? [pick(others)] : [] : others) tell({ t: 'item', k: id }, to);
   say(it.name, it.about, 1700);
 }
 export function gotItem(k) {          // 相手のアイテムを受けた

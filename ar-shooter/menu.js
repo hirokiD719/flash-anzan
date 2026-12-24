@@ -4,8 +4,8 @@ import { WEAPONS, METERS } from './weapons.js';
 import { MODES, KINDS, SPECIALS } from './config.js';
 import { save, store, levelOf, SKINS, TITLES, today, titleName } from './progress.js';
 import { S, $, show, calm } from './state.js';
-import { scene, photoScene, gunScene, gun, field, photo, enterAR, leaveAR, V } from './view.js';
-import { makeCover, makeItem } from './models.js';
+import { scene, photoScene, gunScene, gun, field, photo, enterAR, leaveAR, V, flat } from './view.js';
+import { makeCover, makeItem, box } from './models.js';
 import { makeDrone, makeMama } from './crew.js';
 import { blobPath } from './ink.js';
 import { finder, setAds, setFiring, setDive, clearThings } from './fight.js';
@@ -13,6 +13,7 @@ import { setInks, startSolo, dropFoe } from './rules.js';
 import { dropMama } from './mama.js';
 import { dropProp } from './special.js';
 import { saved, dropDungeon } from './dungeon.js';
+import { dropMatch, makeWagon } from './match.js';
 import { drawBase } from './base.js';
 import { makeMonster, makeDoor } from './monsters.js';
 import { ROOMS } from './perks.js';
@@ -52,6 +53,8 @@ function drawArt() {
   set('race', 2.6, [D('heavy', '#ff5fa8', 0.05, 0.2, 0, -0.35), D('scout', '#4d8dff', -0.6, -0.65, 0.6, 0.4)]);
   set('duel', 1.75, [at(makeCover('box', 0.95, 1.2).root, -0.32, 0.45, 0, 0.35), at(makeCover('drum', 0.62, 0.95).root, 0.5, 0.2, 0.2)], [0.1, 0.35, 1]);
   set('coop', 2.6, [at(makeItem(), 0, 0.45, 0.4, 0.6), at(makeCover('shelf', 1, 1.3).root, 0, 0.12, 0, 0.2), D('scout', '#ff5fa8', -0.8, 0.4, 0.2, 0.5), D('scout', '#4d8dff', 0.82, 0.5, 0.2, -0.5)], [0, 0.25, 1]);
+  { const w = makeWagon(['#ff5fa8', '#4d8dff']); w.root.rotation.y = 0.45; w.root.position.y = -0.3; set('cart', 1.95, [w.root], [0, 0.3, 1], [0, 0.02, 0]); }
+  { const f = [0.8, -0.8].map(x => box(0.1, 1.5, 0.1, flat('#ffffff'), x, 0, 0)).concat([0.7, -0.7].map(y => box(1.7, 0.1, 0.1, flat('#ffffff'), 0, y, 0))); set('zone', 2.5, [...f, D('gunner', '#ffd21a', 0.62, 0.5, 0.4, -0.4), D('scout', '#ff5fa8', -0.45, -0.3, 0.5, 0.4)], [0.35, 0.15, 1]); }
   const mama = makeMama(); mama.pose(1, 1, 'shout', 0.1); mama.frame.visible = false; mama.root.rotation.y = -0.25;
   set('clean', 1.45, [mama.root], [0, 0.05, 1], [0.02, 1.5, 0]);
   gun.paint('#ff5fa8'); art.paint = weaponPhoto('blaster', 300); gun.paint(S.inks[0]);
@@ -61,7 +64,7 @@ function tile(id) {
   b.type = 'button'; b.dataset.mode = id; b.style.setProperty('--c', m.color);
   svg.setAttribute('viewBox', '0 0 100 100'); p.setAttribute('d', blobPath()); svg.append(p);
   const img = make('img'); img.alt = ''; img.src = art[id];
-  const s = make('span'); s.append(make('strong', tab === 'party' ? id === 'dungeon' && innerHeight > innerWidth ? '協力\nダンジョン' : m.party || m.name : id === 'dungeon' && innerHeight > innerWidth ? 'まよなかの\n大そうじ' : m.name), make('small', { dungeon: tab === 'party' ? '2〜4人・全10部屋' : saved() ? `つづき ${saved().floor}部屋目` : '全10部屋', paint: tab === 'party' ? '2〜4人' : '90秒', stage: 'ステージ制', boss: `Lv.${save.best.boss + 1}`, clean: '60秒', duel: '2人・カメラ', race: '2〜4人', coop: '2〜4人' }[id]));
+  const s = make('span'); s.append(make('strong', tab === 'party' ? id === 'dungeon' && innerHeight > innerWidth ? '協力\nダンジョン' : m.party || m.name : id === 'dungeon' && innerHeight > innerWidth ? 'まよなかの\n大そうじ' : m.name), make('small', { dungeon: tab === 'party' ? '2〜4人・全10部屋' : saved() ? `つづき ${saved().floor}部屋目` : '全10部屋', paint: tab === 'party' ? '2〜4人' : '90秒', stage: 'ステージ制', boss: `Lv.${save.best.boss + 1}`, clean: '60秒', duel: '2人・カメラ', race: '2〜4人', zone: tab === 'party' ? '2〜4人・チーム' : `Lv.${save.best.zone + 1}`, cart: tab === 'party' ? '2〜4人・チーム' : `Lv.${save.best.cart + 1}`, coop: '2〜4人' }[id]));
   b.append(svg, img, s);
   return b;
 }
@@ -78,7 +81,7 @@ function drawHub() {
 // stay: 続けて別の画面（ロビーなど）を出すとき
 export function goMenu(stay) {
   $('appNote').hidden = true;
-  endVs(); endFit(); dropDungeon(); clearThings(); dropMama(); dropProp();
+  endVs(); endFit(); dropMatch(); dropDungeon(); clearThings(); dropMama(); dropProp();
   if (S.G) for (const f of S.G.foes.values()) dropFoe(f);
   S.G = null; S.mode = 'menu';
   leaveAR(); setAds(false); setFiring(false); setDive(false); finder.stop();
@@ -97,7 +100,7 @@ function openSheet(id) {
   const m = MODES[id], party = tab === 'party', best = !party && save.best[id];
   $('sheet').style.setProperty('--c', m.color);
   $('sArt').src = art[id]; $('sName').textContent = party ? m.party || m.name : m.name; $('sAbout').textContent = party && m.team || m.about;
-  $('sBest').textContent = best ? { paint: `自己ベスト ${best}%`, stage: `自己ベスト ${best.toLocaleString()}点`, boss: `Lv.${best}までクリア`, dungeon: best >= 10 ? 'クリアずみ！' : `最高 ${best}部屋目`, clean: `自己ベスト ${best}%` }[id] : '';
+  $('sBest').textContent = best ? { paint: `自己ベスト ${best}%`, stage: `自己ベスト ${best.toLocaleString()}点`, boss: `Lv.${best}までクリア`, zone: `Lv.${best}までクリア`, cart: `Lv.${best}までクリア`, dungeon: best >= 10 ? 'クリアずみ！' : `最高 ${best}部屋目`, clean: `自己ベスト ${best}%` }[id] : '';
   $('goAR').hidden = $('goRoom').hidden = $('sNote').hidden = party; $('mkRoom').hidden = !party;
   const run = id === 'dungeon' && !party && saved(); $('sRun').hidden = !run; cont = !!run; if (run) { $('sCont').textContent = `つづきから（${run.floor}部屋目）`; drawRun(); }
   drawBase(id === 'dungeon', cont); $('sArms').hidden = id === 'clean'; $('note').textContent = '';

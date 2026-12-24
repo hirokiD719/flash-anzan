@@ -6,7 +6,7 @@ export const GUARD = { max: 100, orb: 14, heal: 14, broke: 5 };   // かさ：�
 export const DIVE = { ink: 1.6, life: 18, slip: 0.25 };   // もぐる：1秒に回復するインクとライフ・色から外れても浮かばない秒数
 export const MAX_HIT = 80;           // 相手から1回に受けるダメージの上限
 export const DUEL = { wins: 3, apart: 4.4 };          // 勝ちに必要な回数・向かい合う距離の目安(m)
-export const DOWN = { paint: 3, duel: 5, coop: 4 };   // やられてから復活するまでの秒数
+export const DOWN = { paint: 3, zone: 4, cart: 4, duel: 5, coop: 4 };   // やられてから復活するまでの秒数
 
 // 人数分の色。上に乗る文字が読めるよう明るい色だけにする
 export const PALETTES = [
@@ -42,6 +42,10 @@ export const MODES = {
   clean: { name: 'おかたづけ', about: 'ママが帰ってくるまで60秒。モップでインクをふき取ろう', time: 60, solo: true, color: '#1fd6c4',
     rule: { goal: Infinity, max: 2, spread: 1.5, gunners: 0, heavies: 0 } },
   duel: { name: '撃ち合い', about: '同じ場所で、カメラに映った相手をねらう。遮蔽物にかくれよう', max: 2, covers: 4, camera: true, color: '#ff6a5a' },
+  zone: { name: 'エリアバトル', about: 'わくの中のエリアを70%ぬると、カウントが進む。先に0にしたチームの勝ち', time: 120, solo: true, max: 4, mama: 1, items: true, color: '#22c3ff',
+    team: 'わくの中のエリアを70%ぬると、カウントが進む。先に0にしたチームの勝ち。3人以上は、くじ引きで2チームに分かれる' },
+  cart: { name: 'おやつワゴン', about: 'ワゴンを撃って自分の色に染めると、ゴールへ進む。遠くまで運んだチームの勝ち', time: 120, solo: true, max: 4, mama: 1, items: true, color: '#ff8ac6',
+    team: 'ワゴンを撃って自分の色に染めると、自分のゴールへ進む。遠くまで運んだチームの勝ち。3人以上は、くじ引きで2チームに分かれる' },
   race: { name: 'スコア対決', about: '離れていてもOK。90秒でドローンを多く落とす', time: 90, max: 4, covers: 2, items: true, color: '#ffd21a',
     rule: { goal: Infinity, max: 5, spread: 2.1, gunners: 0.35, heavies: 2 } },
   coop: { name: '協力プレイ', about: 'みんなで部屋を守る。3回の波をしのいで、ボスをたおせ', max: 4, covers: 3, color: '#b6ec1b' },

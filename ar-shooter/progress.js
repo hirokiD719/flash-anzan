@@ -3,7 +3,7 @@ import { DEX } from './perks.js';
 const KEY = 'inkroom.save';
 const old = k => { try { return Number(localStorage.getItem(k)) || 0; } catch { return 0; } };
 const fresh = () => ({
-  xp: 0, name: '', title: '', titles: [], skin: '', suit: 'spark', bgm: 2, weapon: 'blaster', daily: '', run: {}, bank: 0, up: {}, dex: {}, deep: 1,
+  xp: 0, name: '', title: '', titles: [], skin: '', suit: 'spark', bgm: 2, auto: 0, weapon: 'blaster', daily: '', run: {}, bank: 0, up: {}, dex: {}, deep: 1,
   best: { paint: old('arshooter.paint'), stage: old('arshooter.best'), boss: 0, clean: 0, dungeon: 0, zone: 0, cart: 0 },
   n: { plays: 0, kills: 0, safe: 0, caught: 0, wins: 0, items: 0, boss: 0, coop: 0, team: 0, zone: 0, cart: 0, praised: 0, hid: 0, dungeon: 0, night: 0 },
 });

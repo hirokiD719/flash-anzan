@@ -10,6 +10,7 @@ import { callMama, judge, dropMama } from './mama.js';
 import { updateSpecial, dropProp } from './special.js';
 import { Wearer, COSTUMES, snapView } from './costume.js';
 import * as D from './dungeon.js';
+import { autoStep } from './auto.js';
 import { banked } from './perks.js';
 import { dropPal } from './squad.js';
 import * as M from './match.js';
@@ -180,7 +181,7 @@ export function step(dt) {
   F.updateCovers(dt);
   if (S.mode === 'play' && G.down > 0 && (G.down -= dt) <= 0) { G.down = 0; G.life = 100; G.ink = 1; tell({ t: 'up' }); say('復活！', '', 700); }
   if (S.mode === 'play') F.diveStep(dt);
-  F.refill(dt);
+  autoStep(dt); F.refill(dt);
   if (S.mode !== 'play') return;
   if (MODES[G.kind].time) G.time = Math.max(0, G.net ? MODES[G.kind].time - (performance.now() - G.startAt) / 1000 : G.time - dt);   // 対戦では時計がずれないよう実時間で数える
   updateMama();

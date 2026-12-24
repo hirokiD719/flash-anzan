@@ -321,14 +321,14 @@ export function refill(dt) {
   if (G.broke > 0) { if ((G.broke -= dt) <= 0) { G.guard = GUARD.max; sfx.ready(); } } else if (!S.ads) G.guard = Math.min(GUARD.max, G.guard + GUARD.heal * dt);
   if (G.buff.tank > 0 || G.special?.id === 'blaster') { G.ink = 1; return; }
   if (G.dive) { G.fast = true; G.ink = Math.min(1, G.ink + dt * DIVE.ink); return; }
-  if (S.firing && G.ink >= G.w.cost || (G.idle += dt) < 0.3) return;
+  if ((S.firing || S.auto) && G.ink >= G.w.cost || (G.idle += dt) < 0.3) return;
   look3();
   G.fast = domed() && !G.w.erase && field.teamAt(yawTo(aim), elOf(aim)) === 0;
   G.ink = Math.min(1, G.ink + dt * (G.w.erase ? REFILL.clean : !domed() ? REFILL.duel : G.fast ? REFILL.own : REFILL.slow));
 }
 // ブキの種類ごとの動き。毎フレーム呼ばれる
 export function fireStep(dt) {
-  const G = S.G, w = G.w, held = S.firing && !(G.down > 0) && !(G.stun > 0);
+  const G = S.G, w = G.w, held = (S.firing || S.auto) && !(G.down > 0) && !(G.stun > 0);
   if (w.kind === 'charge') {
     if (held) {
       if (G.ink < w.cost) { if (G.cool <= 0) { sfx.empty(); G.cool = 0.4; } return; }
@@ -521,7 +521,7 @@ export function kill(d, by) {
   G.done++;
   onKill(d, by);
 }
-const foe = () => [...S.G.foes.values()][0];
+export const foe = () => [...S.G.foes.values()][0];
 function sendHit(f, n) {
   if (!f || f.down) return;
   S.G.mark = 0.15; sfx.hit(); charge(n / BOMB.duel);

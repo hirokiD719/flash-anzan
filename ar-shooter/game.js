@@ -172,9 +172,9 @@ function updateGun(dt) {
     -0.62 + recoil * 0.035);
   r.rotation.set(recoil * 0.03 * (1 - S.adsK * 0.8) - rl * 0.35, L(0.1, 0, S.adsK), rl * 0.5);
   if (G?.w.guard) { r.position.set(L(Math.min(0.2, hw * 0.5), 0.03, S.adsK), L(-0.23, -0.16, S.adsK) + sway - rl * 0.13, -0.62 + recoil * 0.035); r.rotation.y = L(0.1, 0, S.adsK); gun.open(S.adsK); }
-  if (kind === 'vacuum' && S.firing && !rl) { r.position.x += (Math.random() - 0.5) * 0.006; r.position.y += (Math.random() - 0.5) * 0.006; }
+  if (kind === 'vacuum' && (S.firing || S.auto) && !rl) { r.position.x += (Math.random() - 0.5) * 0.006; r.position.y += (Math.random() - 0.5) * 0.006; }
   if (kind === 'bucket') { const s = Math.sin(recoil * Math.PI); r.rotation.x = -s * 0.9; r.position.z -= s * 0.12; r.position.y += s * 0.1; }
-  if (kind === 'roller' && S.firing && !rl) { r.rotation.x = -0.06; r.position.z -= 0.05; }
+  if (kind === 'roller' && (S.firing || S.auto) && !rl) { r.rotation.x = -0.06; r.position.z -= 0.05; }
   if (kind === 'auto') gun.barrels.rotation.z += dt * 26 * (G.power || 0);
   gun.sight(S.adsK); gun.level(G ? G.ink : 1);
   gun.flash.visible = S.flash > 0.05 && !tool;
@@ -206,7 +206,7 @@ gun.root.visible = false;
 renderer.setAnimationLoop(frame);
 const query = new URLSearchParams(location.search);
 // ?debug を付けて開いたときだけ、動作確認用に中身を見せる
-if (query.has('debug')) Promise.all(['fight', 'rules', 'mama', 'progress', 'view', 'dungeon', 'bgm'].map(f => import(`./${f}.js`))).then(([F, R, M, P, view, D, B]) => {
+if (query.has('debug')) Promise.all(['fight', 'rules', 'mama', 'progress', 'view', 'dungeon', 'bgm', 'auto'].map(f => import(`./${f}.js`))).then(([F, R, M, P, view, D, B]) => {
   window.debugGame = { get G() { return S.G; }, get mode() { return S.mode; }, get vs() { return S.vs; }, look, camera, yawOf, finder, field, F, R, M, P, view, D, S, B, M2 };
 });
 { // 招待リンクから来たとき

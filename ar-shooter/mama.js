@@ -4,6 +4,7 @@ import { figureReady } from './figure.js';
 import { S, rand, say, tell, calm } from './state.js';
 import { scene, camera, yawOf, field, burst, polar, dirOf } from './view.js';
 import { sfx } from './sound.js';
+import { save } from './progress.js';
 import { charge } from './fight.js';
 import { makeNoise } from './dungeon.js';
 
@@ -13,7 +14,7 @@ export function callMama(sent) {
   const G = S.G;
   if (!G || G.mama || S.mode !== 'play') return;
   enter('warn');
-  say(sent ? 'ママを送りこまれた！' : 'ドスドスドス…', 'ママが来る！ 撃つのをやめて！', 2500);
+  say(sent ? 'ママを送りこまれた！' : 'ドスドスドス…', save.auto === 1 ? 'ママが来る！ 自動で止まるよ。ボムは投げないで！' : save.auto === 2 ? 'ママが来る！ もぐって止めて！' : 'ママが来る！ 撃つのをやめて！', 2500);
 }
 function enter(state, side = rand(0.12, 0.3) * (Math.random() < 0.5 ? -1 : 1)) {
   const G = S.G;

@@ -15,6 +15,7 @@ import { ready, setReady, share, begin } from './party.js';
 import { cleanCode } from './net.js';
 import { sfx, unlockAudio, setMuted } from './sound.js';
 import { followBgm } from './bgm.js';
+import { pollPad } from './pad.js';
 
 // ---- 入力 ----------------------------------------------------------
 let drag = null, firePtr = null, divePtr = null;
@@ -185,7 +186,7 @@ function updateGun(dt) {
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
-  updateLook(dt);
+  pollPad(dt); updateLook(dt);
   if (S.mode !== 'pause') {
     S.clock += dt;
     if (live()) step(dt);

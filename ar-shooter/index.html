@@ -157,6 +157,10 @@ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}nav a{display:grid;
 #fit{justify-content:flex-end;align-items:center}#fNote:not(:empty){position:absolute;top:calc(var(--t) + 8px);background:rgb(23 33 31/.9);border-radius:12px;padding:10px 16px;margin:0;max-width:calc(100% - 28px)}#fBox{width:100%;max-width:440px;background:rgb(23 33 31/.86);border-radius:22px;padding:12px}#fRow{display:flex;align-items:center;gap:8px}#fRow strong{flex:1;text-align:center;font-size:22px}#fRow button{width:56px;height:52px;border-radius:14px;background:var(--paper);color:var(--ink);font-size:18px}.two{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}.two .go{font-size:15px}#pause .two{width:min(100%,400px);grid-template-columns:1fr 1fr}
 #tlist button{background:rgb(246 248 243/.1);border-radius:14px;padding:10px 14px;text-align:left}#tlist strong{font-size:17px}#tlist :disabled{color:#b9c2be}
 #recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px 16px;width:100%;margin-top:8px}#recs b{font-size:22px;font-weight:900}
+#joy{background:var(--ink);align-items:center;gap:14px}#joy>*{max-width:820px;width:100%}#jState{font-weight:900;color:var(--sun);margin:0}#jHow{margin:0;padding-left:1.4em;display:grid;gap:8px}#jHow[hidden]{display:none}
+#jAsk{background:var(--paper);color:var(--ink);border-radius:18px;padding:18px;text-align:center}#jAsk small{display:block;font-weight:800}#jAsk strong{display:block;font-size:30px;font-weight:900;line-height:1.3}#jAsk p{min-height:3em;margin:6px 0 10px;color:inherit}#jAsk .go{color:var(--ink);border-color:currentColor}#jDone{font-size:20px;font-weight:900;margin:0}
+#jList{display:flex;flex-wrap:wrap;gap:8px}#jList span{padding:8px 12px;border-radius:99px;background:rgb(255 255 255/.14);font-weight:800;font-size:14px}#jList .on{background:var(--hot);color:var(--ink)}
+.pad #fire,.pad #ads,.pad #diveB{opacity:.18}
 .close{position:sticky;bottom:0;box-shadow:0 30px 0 24px var(--ink)}
 /* 一時停止・結果・ロビー */
 #pause,#over{background:rgb(23 33 31/.9);align-items:center;text-align:center}#over.see{background:rgb(23 33 31/.62)}
@@ -269,6 +273,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
   <button id="resume" class="go p">つづける</button>
   <button id="center" class="go s">今の向きを正面にする</button>
   <div class="two"><button id="bgm" class="go t" type="button"></button><button id="mute" class="go t" aria-pressed="false">音を消す</button></div>
+  <button class="go t joyB" type="button">コントローラー</button>
   <button id="quit" class="go t">モード選択にもどる</button>
   <p id="pNote" hidden>やめても、この部屋の最初から続けられます。</p>
 </section>
@@ -318,7 +323,19 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
   <h3>記録</h3><div id="recs"></div>
   <h3>称号（えらんで名前につけよう）</h3><div id="tlist"></div>
   <h3>音楽</h3><button id="bgmMe" class="go s" type="button"></button>
+  <h3>コントローラー</h3><button class="go s joyB" type="button">コントローラーのボタンを決める</button>
   <button id="mBack" class="go p close" type="button">とじる</button>
+</section>
+<section id="joy" class="panel" hidden role="dialog" aria-label="コントローラー">
+  <h2>コントローラー</h2>
+  <p id="jState" role="status"></p>
+  <ol id="jHow"><li>Joy-Conの横にある小さな丸いボタンを、ランプが流れるまで長押しします。</li><li>iPhoneの「設定」→「Bluetooth」で「Joy-Con」をえらびます。</li><li>この画面にもどって、ボタンを何か押します。</li></ol>
+  <div id="jAsk" hidden><small id="jN"></small><strong id="jName"></strong><p id="jTip"></p><button id="jSkip" class="go t" type="button">これは使わない</button></div>
+  <p id="jDone" hidden></p>
+  <div id="jList"></div>
+  <p class="uLead">スマホを片手で持って動かすとねらえます。もう片方の手のコントローラーで撃ちます。Switchで使うときは、Joy-Conを本体にさし直してください。</p>
+  <button id="jAgain" class="go s" type="button">はじめからやり直す</button>
+  <button id="jBack" class="go p close" type="button">とじる</button>
 </section>
 <button id="title" type="button" aria-label="INKROOM ママに怒られる。タップしてスタート"><h1><b style="--i:0">I</b><b style="--i:1">N</b><b style="--i:2">K</b><b style="--i:3">R</b><b style="--i:4">O</b><b style="--i:5">O</b><b style="--i:6">M</b></h1><span>〜ママに怒られる〜</span><em>タップしてスタート</em></button>
 <script type="module" src="game.js"></script>

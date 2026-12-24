@@ -287,6 +287,6 @@ buf=[np.round(V_/Rm*32767).astype('<i2').tobytes(),np.round(np.c_[N_,0*N_[:,:1]]
 assert len(V_)<65536
 head=json.dumps(dict(n=len(V_),i=T.size,scale=Rm,bones=[[a,[round(float(x),4) for x in p],q] for a,p,q in BN])).encode();head+=b' '*(-len(head)%4)
 if len(V_)*6%4:buf[0]+=b'\0\0'
-open(OUT,'wb').write(struct.pack('<I',len(head))+head+b''.join(buf))
+import gzip;open(OUT,'wb').write(gzip.compress(struct.pack('<I',len(head))+head+b''.join(buf),9,mtime=0))
 log('verts',len(V_),'tris',len(T),'bytes',os.path.getsize(OUT),{P['name']:P['n'] for P in parts})
 if len(sys.argv)>2:bpy.ops.wm.save_as_mainfile(filepath=sys.argv[2])

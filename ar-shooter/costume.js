@@ -2,6 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { kit, outline, NAVY, SPH, BOX, CYL, CONE, LIMB, STAR, BOLT, torus, taper } from './toon.js';
 import { S } from './state.js';
+import { figureReady, loadFigure, makeFigure } from './figure.js';
 import { scene, camera } from './view.js';
 
 export const COSTUMES = {
@@ -35,7 +36,9 @@ function faceTex({ iris, mouth = 'smirk', mark = '', brow = '#1b2033', cute = fa
 }
 // ---- 形 ------------------------------------------------------------
 // 大きさは身長170cmくらいの人が基準。頭と胴の原点は頭の中心と胸の下、正面は +Z
-export function makeCostume(id, color) {
+export const makeCostume = (id, color) => figureReady(id) ? makeFigure(id, color) : makeOldCostume(id, color);
+// 読みこめるまでの簡単な形
+function makeOldCostume(id, color) {
   const root = new THREE.Group(), head = new THREE.Group(), body = new THREE.Group(), K = kit(), { M, L, add, two, mats, group } = K; let tex = null;
   const hot = M(color), navy = M(NAVY), white = M(0xf6f7fb), steel = M(0xb9c4d2), gold = M(0xffcf33), neon = L(0x72f5ff), ink = '#' + new THREE.Color(color).getHexString();
   const face = (skin, o) => { const s = M(skin); add(head, SPH, s, 0, 0, 0, 0.255, 0.265, 0.245); add(head, SPH, s, 0, -0.21, -0.02, 0.1, 0.12, 0.1); two(k => add(head, SPH, s, 0.25 * k, -0.02, -0.01, 0.045, 0.06, 0.035)); tex = faceTex({ iris: ink, ...o }); const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }); mats.push(m); add(head, faceGeo, m, 0, 0, 0, 0.262, 0.272, 0.252).renderOrder = 2; return s; };
@@ -166,7 +169,7 @@ function fromBox([x, y, w, h], cap, time) {           // 枠しかわからな�
 
 // 1人分の着ぐるみを動かす。finder が見つけた人に重ねる
 export class Wearer {
-  constructor(id, color) { this.suit = makeCostume(id, color); this.p = null; this.k = 1; this.glow = 0; this.flat = 0; this.up = V3(0, 1, 0); this.near = V3(0, 0, 1); this.suit.root.visible = false; scene.add(this.suit.root); }
+  constructor(id, color) { this.suit = makeCostume(id, color); if (!figureReady(id)) loadFigure(id).then(() => { if (this.gone || !figureReady(id)) return; const v = this.suit.root.visible; scene.remove(this.suit.root); this.suit.dispose(); this.suit = makeCostume(id, color); this.suit.root.visible = v; scene.add(this.suit.root); }); this.p = null; this.k = 1; this.glow = 0; this.flat = 0; this.up = V3(0, 1, 0); this.near = V3(0, 0, 1); this.suit.root.visible = false; scene.add(this.suit.root); }
   hit(color, onHead) { this.glow = 1; this.suit.stain(color, onHead); }
   update(dt, finder, down) {
     const root = this.suit.root, body = finder.body, now = performance.now();
@@ -182,7 +185,7 @@ export class Wearer {
     this.flat += ((down ? 1 : 0) - this.flat) * (1 - Math.exp(-dt * 9)); this.glow = Math.max(0, this.glow - dt * 6);
     this.suit.pose(this.p, this.k, this.up, this.near, this.flat < 0.02 ? 0 : this.flat); this.suit.flash(this.glow); root.visible = true;
   }
-  drop() { scene.remove(this.suit.root); this.suit.dispose(); }
+  drop() { this.gone = true; scene.remove(this.suit.root); this.suit.dispose(); }
 }
 // 今の向きと画角を覚えておく（検出には時間がかかるので、結果は撮ったときの向きに置く）
 export const snapView = () => ({ q: camera.quaternion.clone(), fov: camera.fov, aspect: camera.aspect });

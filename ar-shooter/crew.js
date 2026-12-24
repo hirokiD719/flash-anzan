@@ -1,5 +1,7 @@
 // ママとドローンのモデル。ダンジョンの敵と同じ、アニメのような絵柄。正面は +Z
 import * as THREE from './vendor/three.module.min.js';
+import { figureReady, loadFigure } from './figure.js';
+import { makeMamaFigure } from './mamafig.js';
 import { kit, outline, NAVY, SPH, BOX, CYL, CONE, STAR, BOLT, EYE, torus, taper } from './toon.js';
 
 const PI = Math.PI, STEEL = 0xc9d3de, WHITE = 0xf6f7fb, GOLD = 0xffd400, RED = 0xff2a3d;
@@ -80,7 +82,10 @@ export function makeDrone(kind, size, color) {
 
 // ---- ママ ----------------------------------------------------------
 // 原点は床。ドアが開いて出てくる
-export function makeMama() {
+export const loadMama = () => loadFigure('mama');
+export const makeMama = () => { const m = makeOldMama(); if (figureReady('mama')) { m.root.add(m.mark); return makeMamaFigure(m); } return m; };
+// 読みこめるまでの簡単な形
+function makeOldMama() {
   const root = new THREE.Group(), k = kit(), { add, two, group } = k;
   const skin = k.M(0xf3bd95), hair = k.M(0x5a2438), coat = k.M(0xff4d6d), n = k.M(NAVY), w = k.M(WHITE), cream = k.M(0xfff3d6), gold = k.M(GOLD), st = k.M(STEEL), sole = k.M(0x1fd6c4), wood = k.M(0x7c5cff), panel = k.M(0x9a80ff), dark = k.L(0x07090f), ink = k.L(0x141826), eyeW = k.L(0xffffff), iris = k.L(0x12b5a6), red = k.L(RED), mouthM = k.L(0x7a1530);
   // ドア
@@ -116,7 +121,7 @@ export function makeMama() {
   add(ladle, CYL, st, 0, -0.2, 0, 0.02, 0.56, 0.02); add(ladle, CYL, coat, 0, 0.02, 0, 0.032, 0.2, 0.032); add(ladle, SPH, st, 0, -0.54, 0.05, 0.13, 0.12, 0.1); add(ladle, SPH, n, 0, -0.54, 0.1, 0.1, 0.09, 0.07);
   outline(root);
   return {
-    root, frame,
+    root, frame, door, mama, mark,
     // open: 0〜1 ドアと登場  angry: 0〜1  mood: 'look' | 'shout' | 'smile'
     pose(open, angry, mood, t) {
       const look = mood === 'look', mad = mood === 'shout', happy = mood === 'smile', sway = Math.sin(t * 2.6);

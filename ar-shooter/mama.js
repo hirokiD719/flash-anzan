@@ -1,12 +1,13 @@
 // ママが来る！ 足音 → のぞきこむ → 見つかると怒られてインクをふき取られる
-import { makeMama } from './crew.js';
+import { makeMama, loadMama } from './crew.js';
+import { figureReady } from './figure.js';
 import { S, rand, say, tell, calm } from './state.js';
 import { scene, camera, yawOf, field, burst, polar, dirOf } from './view.js';
 import { sfx } from './sound.js';
 import { charge } from './fight.js';
 import { makeNoise } from './dungeon.js';
 
-let model;
+let model, fine = false;
 const STEPS = 2.6, LOOK = 2.8, ANGRY = 2.3, WIPE = 0.35;       // 秒数と、ふき取られる割合
 export function callMama(sent) {
   const G = S.G;
@@ -17,7 +18,7 @@ export function callMama(sent) {
 function enter(state, side = rand(0.12, 0.3) * (Math.random() < 0.5 ? -1 : 1)) {
   const G = S.G;
   if (!G.mama) {
-    model ||= makeMama();
+    if (!model || (!fine && figureReady('mama'))) { fine = figureReady('mama'); model = makeMama(); } loadMama();
     const y = yawOf(camera.quaternion) + side, d = 4.6;
     model.root.position.set(-Math.sin(y) * d, -1.6, -Math.cos(y) * d);
     model.root.rotation.y = y; model.root.scale.setScalar(0.01);

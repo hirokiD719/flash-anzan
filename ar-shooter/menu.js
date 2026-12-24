@@ -6,7 +6,8 @@ import { save, store, levelOf, SKINS, TITLES, today, titleName } from './progres
 import { S, $, show, calm } from './state.js';
 import { scene, photoScene, gunScene, gun, field, photo, enterAR, leaveAR, V, flat } from './view.js';
 import { makeCover, makeItem, box } from './models.js';
-import { makeDrone, makeMama } from './crew.js';
+import { figureReady, loadFigure } from './figure.js';
+import { makeDrone, makeMama, loadMama } from './crew.js';
 import { blobPath } from './ink.js';
 import { finder, setAds, setFiring, setDive, clearThings } from './fight.js';
 import { setInks, startSolo, dropFoe } from './rules.js';
@@ -42,6 +43,8 @@ function weaponPhoto(id, px = 208) {
   gun.use(save.weapon);
   return url;
 }
+// 読みこみが終わったら、出ている絵をさしかえる
+function swapArt(id) { const i = document.querySelector(`[data-mode=${id}] img`); if (i) i.src = art[id]; if (chosen === id) $('sArt').src = art[id]; }
 function drawArt() {
   const D = (kind, color, x, y, z, ry = 0) => { const m = makeDrone(kind, KINDS[kind].size, color); m.root.position.set(x, y, z); m.root.rotation.set(0.15, ry, 0.08); if (kind === 'core') m.tick(0, 0, 1); return m.root; };
   const at = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; return o; };
@@ -49,7 +52,7 @@ function drawArt() {
   const mon = (k, z, x, y, d, ry) => { const m = makeMonster(k, z, '#ff5fa8'); m.tick(0.02, 0, 0, { armor: true, fuse: 9 }); return at(m.root, x, y, d, ry); };
   const king = () => { const door = makeDoor({ ...ROOMS.last, name: 'まよなか', color: '#ffd400' }); door.open(0.25);
     set('dungeon', 2.35, [at(door.root, 0.05, 0.05, -0.8, 0.1), mon('king', 0.62, 0.02, 0.1, 0.2, 0.12), mon('sneaker', 0.34, -0.72, -0.62, 0.9, 0.5), mon('ghost', 0.34, 0.76, -0.5, 0.8, -0.4)]); };
-  king(); loadKing().then(() => { if (!kingReady()) return; king(); const i = document.querySelector('[data-mode=dungeon] img'); if (i) i.src = art.dungeon; if (chosen === 'dungeon') $('sArt').src = art.dungeon; });
+  king(); loadKing().then(() => { if (!kingReady()) return; king(); swapArt('dungeon'); });
   set('stage', 2.35, [D('gunner', '#ffd21a', -0.12, 0.12, 0.3, 0.35), D('scout', '#ff5fa8', 0.55, -0.42, 0, -0.4), D('scout', '#b6ec1b', -0.6, -0.5, 0, 0.3)]);
   set('boss', 3.4, [D('core', '#ff5fa8', 0, 0.02, 0, 0.12), D('pod', '#ffd21a', -1.05, 0.95, -0.3, 0.3), D('pod', '#ffd21a', 1.1, -0.85, 0.3, -0.3)]);
   set('race', 2.6, [D('heavy', '#ff5fa8', 0.05, 0.2, 0, -0.35), D('scout', '#4d8dff', -0.6, -0.65, 0.6, 0.4)]);
@@ -57,8 +60,9 @@ function drawArt() {
   set('coop', 2.6, [at(makeItem(), 0, 0.45, 0.4, 0.6), at(makeCover('shelf', 1, 1.3).root, 0, 0.12, 0, 0.2), D('scout', '#ff5fa8', -0.8, 0.4, 0.2, 0.5), D('scout', '#4d8dff', 0.82, 0.5, 0.2, -0.5)], [0, 0.25, 1]);
   { const w = makeWagon(['#ff5fa8', '#4d8dff']); w.root.rotation.y = 0.45; w.root.position.y = -0.3; set('cart', 1.95, [w.root], [0, 0.3, 1], [0, 0.02, 0]); }
   { const f = [0.8, -0.8].map(x => box(0.1, 1.5, 0.1, flat('#ffffff'), x, 0, 0)).concat([0.7, -0.7].map(y => box(1.7, 0.1, 0.1, flat('#ffffff'), 0, y, 0))); set('zone', 2.5, [...f, D('gunner', '#ffd21a', 0.62, 0.5, 0.4, -0.4), D('scout', '#ff5fa8', -0.45, -0.3, 0.5, 0.4)], [0.35, 0.15, 1]); }
-  const mama = makeMama(); mama.pose(1, 1, 'shout', 0.1); mama.frame.visible = false; mama.root.rotation.y = -0.25;
-  set('clean', 1.45, [mama.root], [0, 0.05, 1], [0.02, 1.5, 0]);
+  const mom = () => { const mama = makeMama(); mama.pose(1, 1, 'shout', 0.1); mama.frame.visible = false; mama.root.rotation.y = -0.25;
+    set('clean', 1.45, [mama.root], [0, 0.05, 1], [0.02, 1.5, 0]); };
+  mom(); loadMama().then(() => { if (figureReady('mama')) { mom(); swapArt('clean'); } });
   gun.paint('#ff5fa8'); art.paint = weaponPhoto('blaster', 300); gun.paint(S.inks[0]);
 }
 function tile(id) {
@@ -168,11 +172,12 @@ function suitPhoto(id) {
   p[16].set(-0.42, 0.12, 0.1); p[14].set(-0.4, -0.14, 0.04); c.pose(p, 1, new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)); g.add(c.root); g.rotation.y = -0.3;
   const url = photo(g, photoScene, [0, 0.12, 1], [0, -0.34, 0], 2.5, 240); c.dispose(); return url;
 }
+const suitArt = id => art[`s-${id}-${figureReady(id)}`] ||= suitPhoto(id);
 function drawSuits() {
   $('suits').replaceChildren(...Object.entries(COSTUMES).map(([id, s]) => {
     const b = make('button'), ok = open(s), img = make('img');
     b.type = 'button'; b.dataset.id = id; b.disabled = !ok; b.setAttribute('aria-pressed', id === save.suit);
-    img.alt = ''; img.src = art['s-' + id] ||= suitPhoto(id);
+    img.alt = ''; img.src = suitArt(id); if (!figureReady(id)) loadFigure(id).then(() => { if (figureReady(id)) img.src = suitArt(id); });
     b.append(img, make('strong', s.name), make('small', ok ? '' : `Lv.${s.level}`)); return b;
   }));
 }

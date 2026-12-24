@@ -1,6 +1,6 @@
 // 撃つ・ぬる・敵・遮蔽物・アイテム
 import * as THREE from './vendor/three.module.min.js';
-import { makeCover, makeItem } from './models.js';
+import { makeCover, makeItem } from './goods.js';
 import { makeDrone } from './crew.js';
 import { blobPath } from './ink.js';
 import { PersonFinder } from './detector.js';
@@ -551,7 +551,7 @@ export function updateItem(dt) {
     polar(m.position, yaw, G.item.el, 4.2); m.scale.setScalar(0.01); scene.add(m); sfx.ready();
   }
 }
-export function dropItem() { const G = S.G; if (G?.item) { scene.remove(G.item.m); G.item.m.traverse(o => o.geometry?.dispose()); G.item = null; } if (G) G.itemIn = rand(9, 15); }
+export function dropItem() { const G = S.G; if (G?.item) { const m = G.item.m; scene.remove(m); m.userData.dispose ? m.userData.dispose() : m.traverse(o => o.geometry?.dispose()); G.item = null; } if (G) G.itemIn = rand(9, 15); }
 function openItem() {
   const G = S.G, id = pick(Object.keys(ITEMS).filter(k => G.net || !ITEMS[k].net)), it = ITEMS[id], others = [...G.foes.values()].filter(f => !f.ally).map(f => f.pid);
   burst(G.item.p, '#ffd400', 20, 3.5); dropItem(); G.items++; sfx.gift();

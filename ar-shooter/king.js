@@ -13,7 +13,7 @@ export async function loadModel(url) {
   const n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let o = 4 + n;
   const take = (T, c) => { const a = new T(b, o, c); o += a.byteLength; return a; }, g = new THREE.BufferGeometry(), at = (name, T, k, norm) => g.setAttribute(name, new THREE.BufferAttribute(take(T, h.n * k), k, norm));
   at('position', Int16Array, 3, true); if (h.n * 6 % 4) o += 2; at('normal', Int8Array, 4, true); at('paint', Uint8Array, 4, true); at('surf', Uint8Array, 4, true); at('skinIndex', Uint8Array, 4, false); at('skinWeight', Uint8Array, 4, true);
-  g.setIndex(new THREE.BufferAttribute(take(Uint16Array, h.i), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2); return { g, h };
+  g.setIndex(new THREE.BufferAttribute(take(Uint16Array, h.i), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2); g.keep = true; return { g, h };
 }
 // つやの写りこみ用の、小さなスタジオ
 let env;

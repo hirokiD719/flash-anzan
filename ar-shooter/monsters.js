@@ -6,7 +6,7 @@ import { makeSleeper } from './mamafig.js';
 import * as THREE from './vendor/three.module.min.js';
 import { kit, outline, NAVY, SPH, BOX, CYL, CONE, STAR, BOLT, torus, taper, toon, glow } from './toon.js';
 
-const PI = Math.PI, STEEL = 0xc9d3de;
+const PI = Math.PI, STEEL = 0xc9d3de, PIC = new THREE.PlaneGeometry(0.98, 1.715);
 const MAKE = {
   // 暴走スニーカー：ためてから突っこんでくる
   sneaker(k, g, c) {
@@ -141,11 +141,15 @@ export function makeMonster(kind, size, color) {
 function free(root, mats, tex) { return () => { root.removeFromParent(); mats.forEach(m => m.dispose()); tex?.dispose(); }; }
 // 行き先の書かれたドア
 export function makeDoor(room, note = '') {
-  const root = new THREE.Group(), k = kit(), n = k.M(NAVY), gold = k.M(0xffd400), dark = k.L(0x07090f), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 320; c.height = 560;
-  x.fillStyle = room.color; x.fillRect(0, 0, 320, 560); x.fillStyle = 'rgb(255 255 255/.22)'; x.beginPath(); x.moveTo(0, 0); x.lineTo(210, 0); x.lineTo(0, 330); x.fill(); x.fillStyle = '#141a2a'; x.beginPath(); x.roundRect(22, 296, 276, note ? 134 : 96, 22); x.fill();
+  const fine = beastReady('door'), root = new THREE.Group(), k = kit(), n = k.M(NAVY), gold = k.M(0xffd400), dark = k.L(0x07090f), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 320; c.height = 560;
+  if (!fine) { x.fillStyle = room.color; x.fillRect(0, 0, 320, 560); } x.fillStyle = 'rgb(255 255 255/.22)'; x.beginPath(); x.moveTo(0, 0); x.lineTo(210, 0); x.lineTo(0, 330); if (!fine) x.fill(); x.fillStyle = '#141a2a'; x.beginPath(); x.roundRect(22, 296, 276, note ? 134 : 96, 22); x.fill();
   x.save(); x.translate(64, 62); x.scale(8, 8); x.lineWidth = 2.4; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#141a2a'; x.stroke(new Path2D(room.icon)); x.restore();
   x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = `900 ${room.name.length > 4 ? 50 : 62}px "Hiragino Sans","Noto Sans JP",sans-serif`; x.fillText(room.name, 160, 364); if (note) { x.font = '800 30px "Hiragino Sans","Noto Sans JP",sans-serif'; x.fillStyle = '#ffd400'; x.fillText(note, 160, 412); }
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; const face = new THREE.MeshBasicMaterial({ map: tex }); k.mats.push(face);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; const face = new THREE.MeshBasicMaterial({ map: tex, transparent: fine }); k.mats.push(face);
+  if (fine) {
+    const m = makeThing('door', room.color), pic = new THREE.Mesh(PIC, face); pic.position.set(0.53, -0.055, 0.052); m.by.leaf.add(pic); root.add(m.root); const end = free(root, k.mats, tex);
+    return { root, open(v) { m.by.leaf.rotation.y = -v * 1.9; }, dispose() { m.dispose(); end(); } };
+  }
   k.add(root, BOX, dark, 0, 0, -0.1, 1.06, 1.9, 0.04); k.two(s => k.add(root, BOX, n, 0.6 * s, 0, 0, 0.14, 2.1, 0.2)); k.add(root, BOX, n, 0, 1.02, 0, 1.34, 0.16, 0.24); k.add(root, STAR, gold, 0, 1.04, 0.13, 0.13);
   const hinge = k.group(root, -0.53, 0, 0); k.add(hinge, BOX, face, 0.53, 0, 0, 1.06, 1.88, 0.08); k.add(hinge, SPH, gold, 0.96, -0.12, 0.09, 0.06); outline(root);
   return { root, open(v) { hinge.rotation.y = -v * 1.9; }, dispose: free(root, k.mats, tex) };

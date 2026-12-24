@@ -7,6 +7,8 @@ import { S, $, num, clamp, rand, tell, say, calm } from './state.js';
 import { scene, field, polar, burst, ring, yawTo, elOf } from './view.js';
 import { kit, outline, BOX, CYL, SPH, torus, isShared } from './toon.js';
 import { makeDrone } from './crew.js';
+import { beastReady, makeThing } from './beast.js';
+import { studio } from './king.js';
 import { makeDuck, makeTag } from './monsters.js';
 import { record, save } from './progress.js';
 import { endPlay, result, reward } from './rules.js';
@@ -68,6 +70,14 @@ function buildZone() {
 }
 // お菓子を積んだワゴン。グラサンのアヒルが運転する
 export function makeWagon(inks) {
+  if (beastReady('wagon')) {
+    const r = new THREE.Group(), b = new THREE.Group(), m = makeThing('wagon'), duck = makeDuck(), tint = new THREE.Color(), white = new THREE.Color('#ffffff'); r.add(b); b.add(m.root, duck.root);
+    duck.root.scale.setScalar(0.33); duck.root.position.set(0.35, 0.42, 0.05); duck.root.rotation.y = 0.5;
+    return { root: r, body: b,
+      ink(q) { tint.set(inks[q >= 0 ? 0 : 1]); m.u.ink.value.copy(white).lerp(tint, clamp(Math.abs(q) * 1.6, 0, 1)); },
+      roll(d) { for (let i = 0; i < 4; i++) m.by[`w${i}`].rotation.z -= d * 34; duck.root.position.y = 0.42 + (calm ? 0 : Math.abs(Math.sin(S.clock * 6)) * 0.03); },
+      dispose() { duck.dispose(); m.dispose(); r.removeFromParent(); } };
+  }
   const r = new THREE.Group(), b = new THREE.Group(), w = kit(), A = w.M('#ffffff'), B = w.M('#fff4dc'), gold = w.M('#ffc428'), pink = w.M('#ff7ac2'), choco = w.M('#6b3a22'), mint = w.M('#7ff0c8'), navy = w.M('#1b2033'), wheel = []; r.add(b);
   w.add(b, BOX, A, 0, 0, 0, 1.15, 0.36, 0.66); w.add(b, BOX, gold, 0, 0.2, 0, 1.24, 0.07, 0.74); w.add(b, BOX, navy, 0, -0.2, 0, 1.0, 0.08, 0.56);
   for (const x of [-0.38, 0.38]) for (const z of [-0.36, 0.36]) { const g = w.group(b, x, -0.26, z); w.add(g, CYL, navy, 0, 0, 0, 0.17, 0.08, 0.17, Math.PI / 2); w.add(g, CYL, gold, 0, 0, z > 0 ? 0.03 : -0.03, 0.08, 0.07, 0.08, Math.PI / 2); w.add(g, BOX, B, 0, 0, z > 0 ? 0.05 : -0.05, 0.26, 0.035, 0.03); wheel.push(g); }
@@ -84,17 +94,20 @@ export function makeWagon(inks) {
 }
 const spot = (x, el = CART.el, d = CART.dist) => polar(new THREE.Vector3(), -x * CART.w, el, d);      // x: 画面での位置。右のゴールが1
 function buildCart() {
-  const m = S.G.mt, k = kit(), rail = new THREE.Group(), cream = k.M('#fff4dc'), wood = k.M('#8a5a34'), dark = k.M('#1b2033');
+  const m = S.G.mt, k = kit(), fine = beastReady('goal') && beastReady('gate'), things = [], shiny = (c, metalness, roughness) => { const x = new THREE.MeshStandardMaterial({ color: c, metalness, roughness, envMap: studio(), envMapIntensity: 0.8 }); k.mats.push(x); return x; };
+  const rail = new THREE.Group(), cream = k.M('#fff4dc'), wood = fine ? shiny('#8a5a34', 0, 0.45) : k.M('#8a5a34'), dark = k.M('#1b2033');
   const curve = new THREE.CatmullRomCurve3(Array.from({ length: 21 }, (_, i) => spot((i - 10) / 10 * 1.08, CART.el - 0.085, CART.dist)));
-  for (const o of [-0.13, 0.13]) { const t = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.03, 6), k.L('#e9eef8')); t.scale.set(1 + o / CART.dist, 1, 1 + o / CART.dist); rail.add(t); }
+  const bar = fine ? shiny('#ffd27a', 1, 0.25) : k.L('#e9eef8');
+  for (const o of [-0.13, 0.13]) { const t = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.03, fine ? 10 : 6), bar); t.scale.set(1 + o / CART.dist, 1, 1 + o / CART.dist); rail.add(t); }
   for (let i = -13; i <= 13; i++) { const b = k.add(rail, BOX, wood, 0, 0, 0, 0.1, 0.05, 0.5); b.position.copy(spot(i / 13 * 1.05, CART.el - 0.093)); b.lookAt(0, b.position.y, 0); }
   m.arch = [];
   for (const s of [1, -1]) {                             // ゴール（右が自分、左が相手）
     const g = new THREE.Group(), c = k.M(S.inks[s > 0 ? 0 : 1]), l = k.L(S.inks[s > 0 ? 0 : 1]); g.position.copy(spot(s * 1.04, CART.el + 0.02, CART.dist + 0.25)); g.lookAt(0, g.position.y, 0);
-    k.two(x => k.add(g, CYL, c, 0.62 * x, 0.1, 0, 0.07, 1.5, 0.07)); k.add(g, BOX, c, 0, 0.95, 0, 1.5, 0.3, 0.16); for (let i = 0; i < 5; i++) k.add(g, BOX, i % 2 ? cream : dark, -0.5 + i * 0.25, 0.95, 0.09, 0.2, 0.2, 0.04); k.add(g, SPH, l, 0, 1.24, 0, 0.15); rail.add(g);
-    CART.gates.forEach((x, i) => { const q = new THREE.Group(); q.position.copy(spot(s * x, CART.el - 0.02)); q.lookAt(0, q.position.y, 0); k.two(z => { k.add(q, CYL, c, 0, 0.12, 0.36 * z, 0.05, 0.62, 0.05); k.add(q, SPH, l, 0, 0.5, 0.36 * z, 0.09); }); rail.add(q); m.arch.push({ q, s, i }); });
+    if (fine) { const t = makeThing('goal', S.inks[s > 0 ? 0 : 1]); things.push(t); g.add(t.root); rail.add(g); } else {
+    k.two(x => k.add(g, CYL, c, 0.62 * x, 0.1, 0, 0.07, 1.5, 0.07)); k.add(g, BOX, c, 0, 0.95, 0, 1.5, 0.3, 0.16); for (let i = 0; i < 5; i++) k.add(g, BOX, i % 2 ? cream : dark, -0.5 + i * 0.25, 0.95, 0.09, 0.2, 0.2, 0.04); k.add(g, SPH, l, 0, 1.24, 0, 0.15); rail.add(g); }
+    CART.gates.forEach((x, i) => { const q = new THREE.Group(); q.position.copy(spot(s * x, CART.el - 0.02)); q.lookAt(0, q.position.y, 0); if (fine) { const t = makeThing('gate', S.inks[s > 0 ? 0 : 1]); things.push(t); q.add(t.root); } else k.two(z => { k.add(q, CYL, c, 0, 0.12, 0.36 * z, 0.05, 0.62, 0.05); k.add(q, SPH, l, 0, 0.5, 0.36 * z, 0.09); }); rail.add(q); m.arch.push({ q, s, i }); });
   }
-  outline(rail); put({ root: rail, dispose() { drop(rail); k.mats.forEach(x => x.dispose()); } });
+  outline(rail); put({ root: rail, dispose() { things.forEach(t => t.dispose()); drop(rail); k.mats.forEach(x => x.dispose()); } });
   const w = put(makeWagon(S.inks)), r = w.root, b = w.body;
   m.cart = { wagon: true, p: r.position, size: 0.62, flash: 0 };
   w.tick = dt => {

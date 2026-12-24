@@ -62,4 +62,4 @@ function droneMove(kind) {
 function droneDisc(kind) { return by => { for (let i = 0; by[`fan${i}`]; i++) { const m = new THREE.Mesh(DISC, blur), n = new THREE.Vector3(0, 1, 0).applyAxisAngle(AX.set(0, 0, 1), (kind === 'heavy' && i > 1 ? 0.2 : TILT[kind]) * (i % 2 ? -1 : 1)).applyQuaternion(qx); m.quaternion.setFromUnitVectors(AX.set(0, 0, 1), n); m.scale.setScalar(SIZE[kind][0]); by[`fan${i}`].add(m); } }; }
 export const makeBeast = (kind, size, color) => DRONES.includes(kind) ? makeRig(got[kind], size, color, droneMove(kind), droneDisc(kind)) : makeRig(got[kind], size, color, MOVE[kind](), SETUP[kind]);
 // 部屋の物と味方。動きは呼ぶ側でつける
-export const makeThing = (kind, color = '#ffffff') => { const r = makeRig(got[kind], 1 / 1.15, color, () => {}); return { root: r.root, by: r.by, dispose() { r.root.removeFromParent(); r.dispose(); } }; };
+export const makeThing = (kind, color = '#ffffff') => { const r = makeRig(got[kind], 1 / 1.15, color, () => {}); return { root: r.root, by: r.by, u: r.u, dispose() { r.root.removeFromParent(); r.dispose(); } }; };

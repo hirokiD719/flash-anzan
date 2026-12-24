@@ -4,8 +4,10 @@ import { WEAPONS, METERS } from './weapons.js';
 import { MODES, KINDS, SPECIALS } from './config.js';
 import { save, store, levelOf, SKINS, TITLES, today, titleName } from './progress.js';
 import { S, $, show, calm } from './state.js';
-import { scene, photoScene, gunScene, gun, field, photo, enterAR, leaveAR, V, flat } from './view.js';
-import { makeCover, makeItem, box } from './models.js';
+import { room, scene, photoScene, gunScene, gun, field, photo, enterAR, leaveAR, V, flat } from './view.js';
+import { box } from './models.js';
+import { makeCover, makeItem, loadGoods } from './goods.js';
+import { loadPano, pano } from './pano.js';
 import { figureReady, loadFigure } from './figure.js';
 import { makeDrone, makeMama, loadMama } from './crew.js';
 import { blobPath } from './ink.js';
@@ -14,6 +16,7 @@ import { setInks, startSolo, dropFoe } from './rules.js';
 import { dropMama } from './mama.js';
 import { dropProp } from './special.js';
 import { saved, dropDungeon } from './dungeon.js';
+import { warm } from './areas.js';
 import { dropMatch, makeWagon } from './match.js';
 import { loadKing, kingReady } from './king.js';
 import { loadDrones, loadAll } from './beast.js';
@@ -62,10 +65,14 @@ function drawArt() {
     { const f = [0.8, -0.8].map(x => box(0.1, 1.5, 0.1, flat('#ffffff'), x, 0, 0)).concat([0.7, -0.7].map(y => box(1.7, 0.1, 0.1, flat('#ffffff'), 0, y, 0))); set('zone', 2.5, [...f, D('gunner', '#ffd21a', 0.62, 0.5, 0.4, -0.4), D('scout', '#ff5fa8', -0.45, -0.3, 0.5, 0.4)], [0.35, 0.15, 1]); }
   };
   king(); fly();
-  set('duel', 1.75, [at(makeCover('box', 0.95, 1.2).root, -0.32, 0.45, 0, 0.35), at(makeCover('drum', 0.62, 0.95).root, 0.5, 0.2, 0.2)], [0.1, 0.35, 1]);
+  const things = () => {
+  set('duel', 1.75, [at(makeCover('box', 0.95, 1.2).root, -0.32, 0.5, 0, 0.35), at(makeCover('drum', 0.62, 1.2).root, 0.42, 0.42, 0.3, -0.2)], [0.1, 0.35, 1]);
   { const w = makeWagon(['#ff5fa8', '#4d8dff']); w.root.rotation.y = 0.45; w.root.position.y = -0.3; set('cart', 1.95, [w.root], [0, 0.3, 1], [0, 0.02, 0]); }
+  };
+  things();
+  loadPano('living').then(ok => { if (ok) { for (const o of [...room.children]) { o.traverse(x => x.geometry?.dispose()); room.remove(o); } room.add(pano('living').root); } });
   loadKing().then(() => { if (!kingReady()) return; king(); swapArt('dungeon'); });
-  loadDrones().then(() => { fly(); ['stage', 'boss', 'race', 'coop', 'zone'].forEach(swapArt); newDemo(); return loadAll(); }).then(() => { king(); swapArt('dungeon'); });
+  loadDrones().then(() => { fly(); ['stage', 'boss', 'race', 'coop', 'zone'].forEach(swapArt); newDemo(); return loadGoods(); }).then(() => { fly(); things(); king(); ['coop', 'duel', 'cart', 'dungeon'].forEach(swapArt); return loadAll(); }).then(() => { things(); king(); ['cart', 'dungeon'].forEach(swapArt); });
   const mom = () => { const mama = makeMama(); mama.pose(1, 1, 'shout', 0.1); mama.frame.visible = false; mama.root.rotation.y = -0.25;
     set('clean', 1.45, [mama.root], [0, 0.05, 1], [0.02, 1.5, 0]); };
   mom(); loadMama().then(() => { if (figureReady('mama')) { mom(); swapArt('clean'); } });
@@ -119,6 +126,7 @@ function openSheet(id) {
   $('sBest').textContent = best ? { paint: `自己ベスト ${best}%`, stage: `自己ベスト ${best.toLocaleString()}点`, boss: `Lv.${best}までクリア`, zone: `Lv.${best}までクリア`, cart: `Lv.${best}までクリア`, dungeon: best >= 10 ? 'クリアずみ！' : `最高 ${best}部屋目`, clean: `自己ベスト ${best}%` }[id] : '';
   $('goAR').hidden = $('goRoom').hidden = $('sNote').hidden = party; $('mkRoom').hidden = !party;
   const run = id === 'dungeon' && !party && saved(); $('sRun').hidden = !run; cont = !!run; if (run) { $('sCont').textContent = `つづきから（${run.floor}部屋目）`; drawRun(); }
+  if (id === 'dungeon') warm(run?.floor || 1);
   drawBase(id === 'dungeon', cont); $('sArms').hidden = id === 'clean'; $('note').textContent = '';
   show('sheet'); prepareMode(id);
 }

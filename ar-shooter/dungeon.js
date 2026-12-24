@@ -8,7 +8,7 @@ import { scene, camera, field, aim, look3, elOf, yawTo, yawOf, polar, dirOf, bur
 import * as F from './fight.js';
 import { fresh, soloInks, finishDungeon } from './rules.js';
 import { makeDoor, makeChest, makeBed, makeDuck, makeBuddy, addCrown } from './monsters.js';
-import { setArea, areaOf, drift as drifting } from './areas.js';
+import { setArea, areaOf, drift as drifting, dim } from './areas.js';
 import { dropProp } from './special.js';
 import * as Q from './squad.js';
 import { sfx } from './sound.js';
@@ -77,7 +77,7 @@ export function dropDungeon() {
 }
 const clearObjs = () => { const R = S.G.run; R.objs.forEach(o => o.m.dispose()); R.objs.length = 0; R.bed?.dispose(); R.bed = null; };
 const area = () => areaOf(S.G.run.r.floor);
-function atmosphere() { const a = area(), t = S.G.run.r.type; setArea(a); mood(a.sky, a.ground, t === 'mid' || t === 'last' ? a.k * 0.85 : a.k); }
+function atmosphere() { const a = area(), t = S.G.run.r.type; setArea(a); mood(a.sky, a.ground, t === 'mid' || t === 'last' ? a.k * 0.85 : a.k); dim(t === 'mid' || t === 'last' ? 0.8 : 1); }
 
 // ---- 部屋 ----------------------------------------------------------
 const later = (sec, f) => { const R = S.G.run; R.jobs ||= []; R.jobs.push([sec, f]); };       // 時間がたったら実行（一時停止中は止まる）

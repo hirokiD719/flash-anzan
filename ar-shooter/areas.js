@@ -3,6 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { kit, outline, NAVY, SPH, BOX, CYL, CONE, STAR, BOLT, torus, taper, toon } from './toon.js';
 import { backScene, scene, room } from './view.js';
 import { S, rand } from './state.js';
+import { loadPano, pano, keepOnly } from './pano.js';
 
 const F = -1.6, C = 3.2, R = 7.5, PI = Math.PI;
 // to: この部屋数まで  sky/ground/k: 明かりの色と強さ  air: ただよう物
@@ -12,6 +13,9 @@ export const AREAS = [
   { id: 'bath', to: 8, name: 'おふろ場', sky: 0xb4cdfc, ground: 0x24407c, k: 1.5, air: ['bubble', '#bfeaff'] },
   { id: 'attic', to: 10, name: '屋根裏', sky: 0xdcaef0, ground: 0x452c60, k: 1.4, air: ['dust', '#ff9ad8'] },
 ];
+// 部屋の絵を先に読みこんでおく。k: 明るさ
+export const warm = floor => S.ar || loadPano(areaOf(floor).id);
+let level = 1; export const dim = k => { level = k; pano(now)?.shade(k); };
 export const areaOf = floor => AREAS.find(a => floor <= a.to) || AREAS[3];
 
 // かべと床の模様
@@ -135,11 +139,15 @@ const N = 26, bitGeo = { star: STAR, dust: new THREE.CircleGeometry(1, 8), steam
 let bits = null, spots = [], now = null, kind = '', t = 0; const M4 = new THREE.Matrix4(), P = new THREE.Vector3(), Z = new THREE.Vector3(), Q = new THREE.Quaternion(), O = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), SC = new THREE.Vector3();
 export function setArea(a) {
   if (now === (a?.id || null)) return;
-  if (now) made[now].visible = false;
+  if (made[now]) made[now].visible = false; if (pano(now)) pano(now).root.visible = false;
   now = a?.id || null; bits?.removeFromParent(); bits?.dispose(); bits = null;
-  if (!a) { room.visible = !S.ar; return; }
-  if (!made[now]) backScene.add(made[now] = build(now));
-  made[now].visible = !S.ar; room.visible = false;
+  if (!a) { room.visible = !S.ar; keepOnly('living'); return; }
+  room.visible = false; const id = now, next = AREAS[AREAS.indexOf(a) + 1]?.id;
+  if (!S.ar) {
+    const ok = () => { const p = pano(id); if (!p || now !== id) return false; backScene.add(p.root); p.shade(level); p.root.visible = !S.ar; if (made[id]) made[id].visible = false; return true; };
+    if (!ok()) { made[id] ||= backScene.add(build(id)).children.at(-1); made[id].visible = true; }       // 絵が読みこめるまでは簡単な形
+    loadPano(id).then(() => { if (!ok()) return; keepOnly('living', id, next); setTimeout(() => { if (now === id && next) loadPano(next); }, 4000); });
+  }
   kind = a.air[0]; bitMat.color.set(a.air[1]); bitMat.opacity = { steam: 0.13, dust: 0.5 }[kind] || 0.6;
   bits = new THREE.InstancedMesh(bitGeo[kind], bitMat, N); bits.frustumCulled = false; scene.add(bits);
   spots = Array.from({ length: N }, () => ({ y: rand(-PI, PI), h: rand(-1.4, 2.8), d: rand(5.6, 7), s: { steam: 0.3, dust: 0.025, bubble: 0.09 }[kind] || 0.07, k: rand(0.5, 1.3), p: rand(0, 9) })); drift(0);

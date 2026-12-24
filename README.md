@@ -17,13 +17,14 @@
 - `party.js` 友だちとの部屋とやりとり、`net.js` 通信（PeerJS / WebRTC）
 - `guide.html` `guide/` 説明書（遊びの数字やブキを変えたら、ここも直す）
 - `dungeon.js` ダンジョン「まよなかの大そうじ」、`perks.js` ごほうびと部屋と難しさの数字、`monsters.js` 敵とドアなどのモデル、`toon.js` アニメ風の絵柄
+- `crew.js` ママとドローンのモデル、`qr.js` 招待QRコードの表示と読み取り
 - `areas.js` ダンジョンの4つのエリアの部屋、`base.js` 貯金での「きょうか」と図鑑の画面（数字と文は `perks.js`）
 - `costume.js` 着ぐるみ（体の動きに合わせて相手に重ねる衣装）
 - `bgm.js` 場面に合わせたBGMの切りかえ、`tunes.js` BGMの譜面とシンセ（音声ファイルは使わない）
 - `special.js` 必殺技、`tools.js` ブキの3Dモデル
 - `models.js` 部屋・敵・ママなどの3Dモデル、`ink.js` インクの塗りと面積の集計、`sound.js` 効果音
 - `detector.js` `detect-worker.js` `detect-core.js` カメラに映った人の検出と体の動きの読み取り（MediaPipe、端末内で処理）
-- `vendor/` three.js 0.180.0（MIT）、PeerJS 1.5.5（MIT）、MediaPipe Tasks Vision 0.10.21 と EfficientDet-Lite0（Apache-2.0）
+- `vendor/` three.js 0.180.0（MIT）、PeerJS 1.5.5（MIT）、jsQR 1.4.0（Apache-2.0）、qrcode-generator 2.0.4（MIT）、MediaPipe Tasks Vision 0.10.21 と EfficientDet-Lite0（Apache-2.0）
 
 ホーム画面に追加でき、一人用はオフラインでも遊べます。`ar-shooter/` の中を変えたときは `ar-shooter/sw.js` の `VERSION` を上げ、ファイルを増やしたら `FILES` にも足してください。
 

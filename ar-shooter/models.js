@@ -49,46 +49,7 @@ export function makeRoom() {
   return g;
 }
 
-const inkM = lam(0x2b3533), rotorM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
-const G = {
-  body: new THREE.SphereGeometry(0.5, 24, 16), belt: new THREE.TorusGeometry(0.47, 0.06, 8, 32), socket: new THREE.SphereGeometry(0.25, 20, 14), eye: new THREE.SphereGeometry(0.15, 16, 12),
-  arm: new THREE.BoxGeometry(0.62, 0.07, 0.1), hub: new THREE.CylinderGeometry(0.08, 0.1, 0.2, 12), disc: new THREE.CircleGeometry(0.33, 24), blade: new THREE.BoxGeometry(0.62, 0.015, 0.05), guard: new THREE.TorusGeometry(0.35, 0.025, 6, 28), gun: new THREE.CylinderGeometry(0.06, 0.08, 0.4, 12),
-};
-const spike = new THREE.ConeGeometry(0.09, 0.34, 10), browG = new THREE.BoxGeometry(0.34, 0.09, 0.1);
-// lookAt で正面（+Z）がプレイヤーを向く。size は当たり判定の半径
-export function makeDrone(kind, size, color) {
-  const root = new THREE.Group(), g = new THREE.Group();
-  root.add(g); g.scale.setScalar(size * 1.15);
-  const bodyM = lam(color), eyeM = new THREE.MeshBasicMaterial({ color: 0x7ff3ff });
-  const body = mesh(G.body, bodyM); body.scale.set(1, 0.72, 1);
-  const belt = mesh(G.belt, inkM); belt.rotation.x = Math.PI / 2;
-  g.add(body, belt, mesh(G.socket, inkM, 0, 0, 0.36), mesh(G.eye, eyeM, 0, 0, 0.52));
-  const blades = [];
-  for (let i = 0; i < 4; i++) {
-    const a = Math.PI / 4 + i * Math.PI / 2, x = Math.cos(a), z = Math.sin(a);
-    const arm = mesh(G.arm, inkM, x * 0.6, 0.12, z * 0.6); arm.rotation.y = -a;
-    const disc = mesh(G.disc, rotorM, x * 0.85, 0.27, z * 0.85); disc.rotation.x = -Math.PI / 2;
-    const guard = mesh(G.guard, bodyM, x * 0.85, 0.25, z * 0.85); guard.rotation.x = Math.PI / 2;
-    const bl = mesh(G.blade, inkM, x * 0.85, 0.28, z * 0.85);
-    blades.push(bl);
-    g.add(arm, disc, guard, bl, mesh(G.hub, inkM, x * 0.85, 0.17, z * 0.85));
-  }
-  if (kind !== 'scout') for (const x of kind === 'heavy' ? [-0.42, -0.2, 0.2, 0.42] : [-0.3, 0.3]) { const c = mesh(G.gun, inkM, x, -0.32, 0.25); c.rotation.x = Math.PI / 2; g.add(c); }
-  if (kind === 'core') {                             // ボス：角と怒ったまゆ
-    for (const [x, r] of [[-0.3, 0.5], [0, 0], [0.3, -0.5]]) { const s = mesh(spike, inkM, x, 0.42, 0.05); s.rotation.z = r; g.add(s); }
-    for (const x of [-1, 1]) { const b = mesh(browG, inkM, x * 0.17, 0.2, 0.52); b.rotation.z = x * 0.5; g.add(b); }
-  }
-  const calmEye = new THREE.Color(0x7ff3ff), hotEye = new THREE.Color(0xff2a10);
-  return {
-    root, color,
-    tick(dt, flash, charge) {                        // charge: 発射が近いと目が赤くなる
-      for (const b of blades) b.rotation.y += dt * 28;
-      bodyM.emissive.setScalar(flash * 0.8);
-      eyeM.color.copy(calmEye).lerp(hotEye, charge > 0.65 ? 1 : 0);
-    },
-    dispose() { bodyM.dispose(); eyeM.dispose(); },
-  };
-}
+const inkM = lam(0x2b3533);
 
 // 遮蔽物。原点は上の面の高さ。大きさは config.js の COVERS と合わせる
 export function makeCover(type, w, h) {
@@ -120,47 +81,4 @@ export function makeItem() {
   g.add(box(0.44, 0.44, 0.44, a), box(0.46, 0.46, 0.1, b), box(0.1, 0.46, 0.46, b));
   for (const x of [-1, 1]) { const t = mesh(new THREE.TorusGeometry(0.1, 0.035, 8, 18), b, x * 0.1, 0.3, 0); t.rotation.z = x * 0.5; g.add(t); }
   return g;
-}
-
-// ママ。原点は床。ドアが開いて出てくる
-export function makeMama() {
-  const root = new THREE.Group(), skin = lam(0xf5c7a0), hair = lam(0x4a2a1c), dress = lam(0xd9486e), apron = lam(0xfbf7ee), wood = lam(0xa9683c), white = lam(0xf6f2e8), dark = new THREE.MeshBasicMaterial({ color: 0x2a1f1c }), eyeW = new THREE.MeshBasicMaterial({ color: 0xffffff }), black = new THREE.MeshBasicMaterial({ color: 0x17211f }), red = lam(0xc22f3a), cheek = new THREE.MeshBasicMaterial({ color: 0xf08a80 });
-  root.add(box(1.24, 2.16, 0.04, dark, 0, 1.08, -0.5), box(0.12, 2.22, 0.16, white, -0.66, 1.11, 0), box(0.12, 2.22, 0.16, white, 0.66, 1.11, 0), box(1.44, 0.14, 0.16, white, 0, 2.2, 0));
-  const door = new THREE.Group(); door.position.set(-0.6, 0, 0.02);
-  door.add(box(1.2, 2.12, 0.07, wood, 0.6, 1.07, 0), box(0.86, 0.72, 0.09, lam(0xc07f4e), 0.6, 1.6, 0), box(0.86, 0.86, 0.09, lam(0xc07f4e), 0.6, 0.62, 0), mesh(new THREE.SphereGeometry(0.055, 14, 10), lam(0xffd400), 1.08, 1.05, 0.08));
-  root.add(door);
-  const mama = new THREE.Group(), head = new THREE.Group(), ball = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = mesh(new THREE.SphereGeometry(r, 24, 18), m, x, y, z); o.scale.set(sx, sy, sz); return o; };
-  mama.add(cyl(0.2, 0.44, 0.95, dress, 0, 0.62, 0, 28), ball(0.27, dress, 0, 1.12, 0, 1, 0.95, 0.8), box(0.42, 0.72, 0.05, apron, 0, 0.72, 0.31), box(0.34, 0.3, 0.05, apron, 0, 1.14, 0.2));
-  mama.children[2].rotation.x = -0.22;
-  for (const x of [-0.13, 0.13]) mama.add(cyl(0.06, 0.06, 0.2, skin, x, 0.1, 0), ball(0.1, red, x, 0.04, 0.05, 1, 0.6, 1.5));
-  head.add(ball(0.3, skin, 0, 0, 0, 1, 1.02, 0.95), ball(0.325, hair, 0, 0.07, -0.06, 1, 1, 0.95), ball(0.17, hair, 0, 0.4, -0.05), ball(0.05, cheek, -0.18, -0.08, 0.215, 1, 0.7, 0.5), ball(0.05, cheek, 0.18, -0.08, 0.215, 1, 0.7, 0.5), ball(0.04, skin, 0, -0.03, 0.3));
-  const eyes = [], brows = [];
-  for (const x of [-0.11, 0.11]) {
-    head.add(ball(0.075, eyeW, x, 0.045, 0.235, 1, 1.1, 0.6));
-    const e = ball(0.036, black, x, 0.04, 0.275, 1, 1, 0.6); e.userData.x = x; eyes.push(e); head.add(e);
-    const b = box(0.15, 0.036, 0.04, black, x, 0.16, 0.285); b.userData.s = Math.sign(x); brows.push(b); head.add(b);
-  }
-  const frown = mesh(new THREE.TorusGeometry(0.075, 0.017, 8, 20, Math.PI), black, 0, -0.18, 0.265);
-  const shout = ball(0.09, lam(0x7a1520), 0, -0.155, 0.235, 1, 1.05, 0.5); shout.visible = false;
-  head.add(frown, shout); head.position.y = 1.56; mama.add(head);
-  const arm = x => { const a = new THREE.Group(); a.add(cyl(0.065, 0.055, 0.5, dress, 0, -0.24, 0, 14), ball(0.075, skin, 0, -0.53, 0)); a.position.set(x * 0.27, 1.26, 0.02); mama.add(a); return a; };
-  const left = arm(-1), right = arm(1);
-  const ladle = new THREE.Group(); ladle.add(cyl(0.016, 0.016, 0.42, lam(0xbfc7c9), 0, -0.7, 0.05, 10), ball(0.075, lam(0xbfc7c9), 0, -0.93, 0.05, 1, 0.7, 1)); right.add(ladle);
-  root.add(mama);
-  return {
-    root,
-    // open: 0〜1 ドアと登場  angry: 0〜1  mood: 'look' | 'shout' | 'smile'
-    pose(open, angry, mood, t) {
-      door.rotation.y = -open * 1.9;
-      mama.position.set(0, 0, -0.42 + open * 0.75); mama.visible = open > 0.02;
-      head.rotation.y = mood === 'look' ? Math.sin(t * 2.6) * 0.5 : 0;
-      for (const e of eyes) e.position.x = e.userData.x + (mood === 'look' ? Math.sin(t * 2.6) * 0.03 : 0);
-      for (const b of brows) { b.rotation.z = b.userData.s * (mood === 'smile' ? -0.25 : 0.15 + angry * 0.4); b.position.y = mood === 'smile' ? 0.19 : 0.17 - angry * 0.02; }
-      shout.visible = mood === 'shout'; frown.visible = !shout.visible;
-      frown.rotation.z = mood === 'smile' ? Math.PI : 0; frown.position.y = mood === 'smile' ? -0.13 : -0.18;
-      left.rotation.z = mood === 'smile' ? -0.3 : -0.55; left.rotation.x = -0.2;
-      right.rotation.x = mood === 'shout' ? -2.3 + Math.sin(t * 18) * 0.35 : -0.9; right.rotation.z = 0.25;
-      if (mood === 'shout') mama.position.y = Math.abs(Math.sin(t * 12)) * 0.05;
-    },
-  };
 }

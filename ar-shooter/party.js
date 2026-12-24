@@ -1,4 +1,5 @@
 // 友だちとの部屋（ロビー）と、対戦中のやりとり
+import { drawQR, inviteURL } from './qr.js';
 import { MODES, PALETTES, DUEL, COVERS, MAX_HIT, ITEMS, SPECIALS } from './config.js';
 import { Link } from './net.js';
 import { save, levelOf, titleName } from './progress.js';
@@ -45,7 +46,7 @@ function spread() {                        // 部屋の主が、全員のよう�
 function drawRoom() {
   const vs = S.vs, m = MODES[vs.kind], host = vs.link.host, all = [...vs.players], ready = vs.players.get(vs.me)?.ready;
   $('lTitle').textContent = m.party || m.name; $('rText').textContent = m.about + (m.camera ? `。先に${DUEL.wins}回たおした方の勝ち。まわりに人がいない広い場所で、走らずに遊んでください（映った人はだれでも相手と判定されます）。始まるときは、4歩ほどはなれて向かい合ってください。` : '');
-  $('code').textContent = vs.link.code; $('share').hidden = all.length >= m.max;
+  $('code').textContent = vs.link.code; $('share').hidden = $('invite').hidden = all.length >= m.max; drawQR($('qr'), vs.link.code).catch(() => { $('invite').hidden = true; });
   $('who').replaceChildren(...Array.from({ length: m.max }, (_, i) => {
     const li = document.createElement('li'), e = all[i];
     if (!e) { li.textContent = '募集中'; li.className = 'none'; return li; }
@@ -174,7 +175,7 @@ function lost(id, why = '友だちとの接続が切れました。') {
   goMenu(true); lobby(why, true);
 }
 export async function share() {
-  const vs = S.vs, m = MODES[vs.kind], url = `${location.origin}${location.pathname}?room=${vs.link.code}`;
+  const vs = S.vs, m = MODES[vs.kind], url = inviteURL(vs.link.code);
   try {
     if (navigator.share) await navigator.share({ title: 'INKROOM 〜ママに怒られる〜', text: `INKROOMで${m.party || m.name}しよう！`, url });
     else { await navigator.clipboard.writeText(url); $('lnote').textContent = 'リンクをコピーしました。友だちに送ってください。'; }

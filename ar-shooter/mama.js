@@ -1,5 +1,5 @@
 // ママが来る！ 足音 → のぞきこむ → 見つかると怒られてインクをふき取られる
-import { makeMama } from './models.js';
+import { makeMama } from './crew.js';
 import { S, rand, say, tell, calm } from './state.js';
 import { scene, camera, yawOf, field, burst, polar, dirOf } from './view.js';
 import { sfx } from './sound.js';

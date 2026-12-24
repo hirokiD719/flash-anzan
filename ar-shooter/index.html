@@ -164,10 +164,12 @@ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}nav a{display:grid;
 #ranks{width:100%;max-width:400px;display:grid;gap:4px;margin:4px 0}#ranks div{display:flex;align-items:center;gap:10px;background:rgb(23 33 31/.92);border-radius:10px;padding:7px 14px}#ranks span{flex:1;text-align:left}#ranks i{width:18px;height:18px;border-radius:50%}#ranks .me{background:var(--paper);color:var(--ink)}
 input{font:800 22px/1 inherit;font-family:inherit;width:100%;min-width:0;border:0;border-radius:14px;padding:0 14px;min-height:54px;background:var(--paper);color:var(--ink);touch-action:manipulation;user-select:text;-webkit-user-select:text}
 input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-visible{outline:3px solid var(--sun)}
-#joinF{display:flex;gap:8px}#codeIn{flex:1.4;text-transform:uppercase;letter-spacing:.12em}#joinF .go{flex:1;margin:0;min-height:54px}
+#joinF{display:flex;flex-wrap:wrap;gap:8px}#joinF #scanB{flex:1 0 100%}#codeIn{flex:1.4;text-transform:uppercase;letter-spacing:.12em}#joinF .go{flex:1;margin:0;min-height:54px}
 #nameIn{max-width:400px;margin-top:6px;align-self:flex-start}
 #lobby{background:var(--ink);align-items:center}#lobby>*{width:100%;max-width:400px}
 #lRoom>p{font-size:15px;font-weight:500}
+#invite{display:flex;align-items:center;gap:14px;margin-top:12px}#invite[hidden]{display:none}#qr{flex:none;width:172px;height:172px;border-radius:14px;background:#fff;overflow:hidden}#qr canvas{display:block;width:100%;height:100%;image-rendering:pixelated}#qrNote{margin:0;font-weight:700;line-height:1.6}
+#scan{background:#0d1311;align-items:center;justify-content:space-between;overflow:hidden}#qCam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#qAim{position:absolute;left:50%;top:50%;width:min(68vw,56vh);aspect-ratio:1;transform:translate(-50%,-50%);border:5px solid var(--sun);border-radius:28px;box-shadow:0 0 0 100vmax rgb(13 19 17/.5)}#qNote{position:relative;z-index:1;order:-1;margin:0;font-weight:900;font-size:17px;text-align:center}#qBack{position:relative;max-width:400px}
 #code{font-size:46px;letter-spacing:.1em;color:var(--sun);margin:12px 0 4px}
 #who{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
 #who li{display:grid;grid-template-columns:1fr auto;background:rgb(246 248 243/.12);border-radius:14px;padding:8px 14px}#who li.none{color:#b9c2be;font-weight:500}#who small{grid-column:1}#who span{grid-row:1/3;grid-column:2;align-self:center}#who .ok{background:#c4f52a;color:var(--ink)}
@@ -178,7 +180,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 @media(orientation:landscape) and (max-height:520px){
 #tiles:has([data-mode=dungeon]){grid-template-columns:repeat(4,1fr)}.tile[data-mode=dungeon]{grid-column:1/-1}#tiles:has([data-mode=dungeon]) .tile:not([data-mode=dungeon]) strong{font-size:15px}#kCards{max-width:760px}
 #menu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:repeat(5,auto) 1fr;gap:8px 14px;align-content:start}#menu>*{max-width:none}
-#tiles{grid-column:2;grid-row:1/7;grid-auto-rows:minmax(0,1fr);max-height:none;height:calc(100vh - var(--t) - var(--b) - 74px)}#menu:not(.pt) #tiles{height:calc(100vh - var(--t) - var(--b) - 12px)}#joinF{grid-column:2;grid-row:7}#menu>:not(#tiles,#joinF){grid-column:1}header h1{font-size:22px}
+#tiles{grid-column:2;grid-row:1/7;grid-auto-rows:minmax(0,1fr);max-height:none;height:calc(100vh - var(--t) - var(--b) - 74px)}#menu:not(.pt) #tiles{height:calc(100vh - var(--t) - var(--b) - 12px)}#joinF{grid-column:2;grid-row:7;flex-wrap:nowrap}#joinF #scanB{flex:1.5}#joinF .go{font-size:15px;padding:0 6px}#codeIn{min-width:0}#menu>:not(#tiles,#joinF){grid-column:1}header h1{font-size:22px}
 #title em{margin-top:5vh}.go{min-height:50px;margin-top:8px}#daily{flex-wrap:wrap;gap:2px 8px;font-size:15px}#dailyT{order:3;flex:1 0 100%}#dailyX{margin-left:auto}#menu nav{gap:6px}#menu nav :is(button,a){min-height:46px;font-size:14px}
 #sBox{max-width:760px;display:grid;grid-template-columns:240px 1fr;gap:0 20px;padding-top:0}#sHead{grid-row:1/20;height:100%;border-radius:28px 0 0 0;margin-right:0}#sHead img{height:auto;width:100%}
 #msg{top:16%}#final{font-size:46px;margin:2px}#mid{display:flex;align-items:center;gap:10px;padding:6px 12px}#mid>div{min-width:70px;margin:0}#time{font-size:26px}#tip{top:calc(var(--t) + 58px)}}
@@ -221,7 +223,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
   <div id="tabs" role="group" aria-label="あそぶ人数"><button type="button" data-tab="solo">ひとりで</button><button type="button" data-tab="party">みんなで</button></div>
   <div id="note2" class="note" role="alert"></div>
   <div id="tiles"></div>
-  <form id="joinF" hidden><input id="codeIn" aria-label="へやのコード" placeholder="もらったコード" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go s">へやに入る</button></form>
+  <form id="joinF" hidden><input id="codeIn" aria-label="へやのコード" placeholder="もらったコード" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go s">へやに入る</button><button id="scanB" class="go p" type="button">QRコードで入る</button></form>
   <nav><button id="navArms" type="button">そうび</button><button id="navMe" type="button">マイページ</button><a id="navHow" href="guide.html">あそびかた</a></nav>
 </section>
 <section id="sheet" class="panel" hidden>
@@ -243,6 +245,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 <section id="lobby" class="panel" hidden>
   <div id="lRoom" hidden>
     <h2 id="lTitle"></h2><p id="rText"></p>
+    <div id="invite"><div id="qr"></div><p id="qrNote">友だちのスマホのカメラで読み取ると、このへやに入れます</p></div>
     <div id="code" class="num"></div>
     <button id="share" class="go s">招待リンクを送る</button>
     <ul id="who"></ul>
@@ -292,6 +295,11 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
   <h2>図鑑</h2><p id="xN"></p><p class="uLead">同じ敵を10体（ボスは2体）たおすと★がつき、その敵への攻撃が10%強くなります。</p>
   <div id="xList"></div>
   <button id="xBack" class="go p close" type="button">とじる</button>
+</section>
+<section id="scan" class="panel" hidden role="dialog" aria-label="招待QRコードの読み取り">
+  <video id="qCam" playsinline muted autoplay></video><div id="qAim"></div>
+  <p id="qNote" role="status"></p>
+  <button id="qBack" class="go s" type="button">やめる</button>
 </section>
 <section id="fit" class="panel" hidden>
   <p id="fNote" role="status"></p>

@@ -5,7 +5,7 @@ import { KINDS } from './config.js';
 import { UPS, DEX, NIGHTS, starAt } from './perks.js';
 import { S, $, clamp } from './state.js';
 import { photo, photoScene } from './view.js';
-import { makeDrone } from './models.js';
+import { makeDrone } from './crew.js';
 import { makeMonster } from './monsters.js';
 import { up, openNight, starred, icon } from './dungeon.js';
 import { sfx } from './sound.js';

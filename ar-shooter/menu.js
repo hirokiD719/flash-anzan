@@ -5,7 +5,8 @@ import { MODES, KINDS, SPECIALS } from './config.js';
 import { save, store, levelOf, SKINS, TITLES, today, titleName } from './progress.js';
 import { S, $, show, calm } from './state.js';
 import { scene, photoScene, gunScene, gun, field, photo, enterAR, leaveAR, V } from './view.js';
-import { makeDrone, makeCover, makeItem, makeMama } from './models.js';
+import { makeCover, makeItem } from './models.js';
+import { makeDrone, makeMama } from './crew.js';
 import { blobPath } from './ink.js';
 import { finder, setAds, setFiring, setDive, clearThings } from './fight.js';
 import { setInks, startSolo, dropFoe } from './rules.js';
@@ -20,6 +21,7 @@ import { COSTUMES, PLAIN, makeCostume, standing, Wearer, snapView } from './cost
 import { newCode, cleanCode } from './net.js';
 import { sfx, unlockAudio } from './sound.js';
 import { prepareMode } from './bgm.js';
+import { startScan, stopScan, warmUp } from './qr.js';
 
 const lv = () => levelOf().lv, open = x => (x.level || 1) <= lv();
 const PARTY = !window.claude;           // claude.ai の試遊ページでは通信できない
@@ -45,13 +47,13 @@ function drawArt() {
   const mon = (k, z, x, y, d, ry) => { const m = makeMonster(k, z, '#ff5fa8'); m.tick(0.02, 0, 0, { armor: true, fuse: 9 }); return at(m.root, x, y, d, ry); };
   const door = makeDoor({ ...ROOMS.last, name: 'まよなか', color: '#ffd400' }); door.open(0.25);
   set('dungeon', 2.35, [at(door.root, 0.05, 0.05, -0.8, 0.1), mon('king', 0.62, 0.02, 0.1, 0.2, 0.12), mon('sneaker', 0.34, -0.72, -0.62, 0.9, 0.5), mon('ghost', 0.34, 0.76, -0.5, 0.8, -0.4)]);
-  set('stage', 1.9, [D('gunner', '#ffd21a', -0.12, 0.12, 0.3, 0.35), D('scout', '#ff5fa8', 0.55, -0.42, 0, -0.4), D('scout', '#b6ec1b', -0.6, -0.5, 0, 0.3)]);
-  set('boss', 3.1, [D('core', '#ff5fa8', 0, 0.02, 0, 0.12), D('pod', '#ffd21a', -1.05, 0.95, -0.3, 0.3), D('pod', '#ffd21a', 1.1, -0.85, 0.3, -0.3)]);
-  set('race', 2.1, [D('heavy', '#ff5fa8', 0.05, 0.2, 0, -0.35), D('scout', '#4d8dff', -0.6, -0.65, 0.6, 0.4)]);
+  set('stage', 2.35, [D('gunner', '#ffd21a', -0.12, 0.12, 0.3, 0.35), D('scout', '#ff5fa8', 0.55, -0.42, 0, -0.4), D('scout', '#b6ec1b', -0.6, -0.5, 0, 0.3)]);
+  set('boss', 3.4, [D('core', '#ff5fa8', 0, 0.02, 0, 0.12), D('pod', '#ffd21a', -1.05, 0.95, -0.3, 0.3), D('pod', '#ffd21a', 1.1, -0.85, 0.3, -0.3)]);
+  set('race', 2.6, [D('heavy', '#ff5fa8', 0.05, 0.2, 0, -0.35), D('scout', '#4d8dff', -0.6, -0.65, 0.6, 0.4)]);
   set('duel', 1.75, [at(makeCover('box', 0.95, 1.2).root, -0.32, 0.45, 0, 0.35), at(makeCover('drum', 0.62, 0.95).root, 0.5, 0.2, 0.2)], [0.1, 0.35, 1]);
-  set('coop', 2.3, [at(makeItem(), 0, 0.45, 0.4, 0.6), at(makeCover('shelf', 1, 1.3).root, 0, 0.12, 0, 0.2), D('scout', '#ff5fa8', -0.8, 0.4, 0.2, 0.5), D('scout', '#4d8dff', 0.82, 0.5, 0.2, -0.5)], [0, 0.25, 1]);
-  const mama = makeMama(); mama.pose(1, 1, 'shout', 0.1); mama.root.children.slice(0, 5).forEach(o => o.visible = false); mama.root.rotation.y = -0.25;
-  set('clean', 1.7, [mama.root], [0, 0.05, 1], [0, 1.3, 0]);
+  set('coop', 2.6, [at(makeItem(), 0, 0.45, 0.4, 0.6), at(makeCover('shelf', 1, 1.3).root, 0, 0.12, 0, 0.2), D('scout', '#ff5fa8', -0.8, 0.4, 0.2, 0.5), D('scout', '#4d8dff', 0.82, 0.5, 0.2, -0.5)], [0, 0.25, 1]);
+  const mama = makeMama(); mama.pose(1, 1, 'shout', 0.1); mama.frame.visible = false; mama.root.rotation.y = -0.25;
+  set('clean', 1.45, [mama.root], [0, 0.05, 1], [0.02, 1.5, 0]);
   gun.paint('#ff5fa8'); art.paint = weaponPhoto('blaster', 300); gun.paint(S.inks[0]);
 }
 function tile(id) {
@@ -116,7 +118,7 @@ $('goRoom').onclick = () => { unlockAudio(); startSolo(chosen, cont); };
 $('mkRoom').onclick = () => { unlockAudio(); openRoom(chosen, newCode()); };
 $('sBack').onclick = () => { sfx.tap(); show('menu'); };
 $('tiles').onclick = e => { const b = e.target.closest('button'); if (b) { unlockAudio(); sfx.tap(); openSheet(b.dataset.mode); } };
-$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { unlockAudio(); sfx.tap(); tab = b.dataset.tab; $('note2').textContent = ''; drawHub(); } };
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { unlockAudio(); sfx.tap(); tab = b.dataset.tab; if (tab === 'party') warmUp().catch(() => {}); $('note2').textContent = ''; drawHub(); } };
 $('tabs').hidden = !PARTY;
 $('joinF').onsubmit = e => {
   e.preventDefault(); unlockAudio();
@@ -124,6 +126,13 @@ $('joinF').onsubmit = e => {
   $('note2').textContent = c.length < 6 ? '6文字のコードを入れてください。' : '';
   if (c.length === 6) { $('codeIn').blur(); openRoom(null, c); }
 };
+// 招待QRコードをカメラで読み取って、そのまま入る
+$('scanB').onclick = async () => {
+  unlockAudio(); sfx.tap(); $('codeIn').blur(); $('note2').textContent = ''; $('scan').hidden = false; $('qNote').textContent = 'カメラを準備しています…';
+  const err = await startScan(code => { $('scan').hidden = true; sfx.ready(); navigator.vibrate?.(60); openRoom(null, code); }, t => { $('qNote').textContent = t; });
+  if (err) { stopScan(); $('scan').hidden = true; $('note2').textContent = err; } else if (!$('scan').hidden) $('qNote').textContent = '友だちの画面のQRコードを、わくに入れてください';
+};
+$('qBack').onclick = () => { stopScan(); $('scan').hidden = true; };
 $('title').onclick = () => { unlockAudio(); sfx.splat(); $('title').hidden = true; show('menu'); };
 export const invited = code => { $('title').hidden = true; openRoom(null, code); };
 

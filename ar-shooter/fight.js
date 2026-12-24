@@ -1,6 +1,7 @@
 // 撃つ・ぬる・敵・遮蔽物・アイテム
 import * as THREE from './vendor/three.module.min.js';
-import { makeDrone, makeCover, makeItem } from './models.js';
+import { makeCover, makeItem } from './models.js';
+import { makeDrone } from './crew.js';
 import { blobPath } from './ink.js';
 import { PersonFinder } from './detector.js';
 import { REFILL, BOMB, SPECIAL, GUARD, DIVE, DUEL, DOWN, KINDS, MODES, COVERS, ITEMS } from './config.js';

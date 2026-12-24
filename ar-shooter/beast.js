@@ -6,7 +6,7 @@ import { loadModel, makeRig } from './king.js';
 const { sin, cos, abs, max, min, exp, PI } = Math, got = {}, wait = {};
 export const beastReady = id => !!got[id];
 export const loadBeast = id => wait[id] ||= loadModel(`./models/${id}.bin`).then(m => { got[id] = m; }).catch(() => { delete wait[id]; });
-export const DRONES = ['scout', 'gunner', 'heavy', 'pod', 'core'], BEASTS = ['slime', 'sneaker', 'ghost', 'nabe', 'clock', 'lamp', 'mimic', 'dust', 'chest', 'washer', 'remote', 'woofer', 'fridge', 'duck', 'buddy'];
+export const DRONES = ['scout', 'gunner', 'heavy', 'pod', 'core'], BEASTS = ['slime', 'sneaker', 'ghost', 'nabe', 'clock', 'lamp', 'mimic', 'dust', 'chest', 'washer', 'remote', 'woofer', 'fridge', 'duck', 'buddy', 'bed'];
 export const loadDrones = () => Promise.all(DRONES.map(loadBeast));
 export async function loadAll() { for (const id of BEASTS) await loadBeast(id); }      // 1つずつ、じゃまにならないように
 

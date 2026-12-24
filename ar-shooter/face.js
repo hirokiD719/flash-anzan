@@ -18,7 +18,7 @@ function draw(o, ink, st) {
   if (o.extra === 'paint') for (const s of [-1, 1]) { x.save(); x.scale(s, 1); x.globalAlpha = 0.92; path('M168 44 L84 70 L92 80 L172 62 Z', ink); path('M166 72 L98 94 L108 102 L164 86 Z', ink); x.restore(); }
   if (o.eye) for (const s of [-1, 1]) {
     x.save(); x.scale(s, 1); x.translate(97, -14); x.scale(1.16, 1.2);
-    if (st === 'shut' || st === 'smile') {
+    if (st === 'shut' || st === 'smile' || st === 'sleep') {
       path(st === 'smile' ? 'M-44 12 Q-4 -34 46 2' : 'M-44 8 Q0 34 48 -2', null, LINE, 10); if (o.lash) path('M44 0 L60 -8 M36 8 L52 6', null, LINE, 6);
     } else {
       const lid = sharp ? 'M-46 10 Q-24 -22 20 -36 Q46 -40 54 -26 Q58 6 38 26 Q6 40 -22 30 Q-40 22 -46 10 Z' : mama ? 'M-44 6 Q-26 -26 14 -36 Q44 -38 56 -20 Q56 8 36 26 Q8 38 -18 30 Q-38 22 -44 6 Z' : 'M-42 8 Q-34 -34 6 -44 Q44 -44 52 -10 Q52 24 28 40 Q0 48 -24 36 Q-40 26 -42 8 Z';
@@ -39,11 +39,12 @@ function draw(o, ink, st) {
     if (o.brow) path(sharp ? 'M-46 -42 Q0 -66 62 -78 Q66 -72 60 -66 Q8 -50 -38 -28 Q-50 -32 -46 -42 Z' : st === 'smile' ? 'M-40 -58 Q4 -86 56 -66 Q18 -72 -34 -50 Q-44 -52 -40 -58 Z' : 'M-44 -46 Q4 -72 62 -80 Q20 -62 -36 -35 Q-48 -38 -44 -46 Z', o.brow); else path('M-30 -66 Q6 -82 46 -72', null, mix(ink, '#30101e', 0.45), 7);
     x.restore();
   }
-  const lip = o.lip || '#7a2a35', m = mad ? 'yell' : st === 'smile' ? 'happy' : o.mouth, teeth = '#fffdf8';
+  const lip = o.lip || '#7a2a35', m = mad ? 'yell' : st === 'sleep' ? 'snore' : st === 'smile' ? 'happy' : o.mouth, teeth = '#fffdf8';
   if (m === 'grin' || m === 'fang' || m === 'happy') {
     const shp = m === 'happy' ? 'M-46 86 Q0 100 46 86 Q38 134 0 136 Q-38 134 -46 86 Z' : 'M-38 96 Q8 106 62 80 Q56 126 14 130 Q-24 128 -38 96 Z', p = path(shp, '#6d1230'); x.save(); x.clip(p);
     path(m === 'happy' ? 'M-60 78 L60 78 L50 100 Q0 114 -50 100 Z' : 'M-44 88 L66 72 L62 92 Q14 116 -40 106 Z', teeth); path('M-20 142 Q6 104 40 128 L40 150 L-20 150 Z', '#ff6a86'); if (m === 'fang') path('M34 98 L42 116 L50 92 Z', teeth); x.restore(); path(shp, null, LINE, 5);
   } else if (m === 'yell') { const s = 'M-52 82 Q0 66 52 82 Q60 128 34 142 Q0 150 -34 142 Q-60 128 -52 82 Z', p = path(s, '#6d1230'); x.save(); x.clip(p); path('M-60 66 L60 66 L56 94 Q0 88 -56 94 Z', teeth); path('M-30 150 Q0 106 30 150 Z', '#ff6a86'); x.restore(); path(s, null, LINE, 6); }
+  else if (m === 'snore') { const s = 'M-24 96 Q0 84 24 96 Q30 122 0 126 Q-30 122 -24 96 Z', p = path(s, '#6d1230'); x.save(); x.clip(p); path('M-18 130 Q0 104 18 130 Z', '#ff6a86'); x.restore(); path(s, null, LINE, 5); path('M22 118 Q34 128 27 140 Q19 138 22 118 Z', '#bfeaff', LINE, 3); }
   else if (m === 'cat') path('M-30 98 Q-16 114 0 100 Q16 114 34 94', null, lip, 6); else if (m === 'smirk') { path('M-28 104 Q8 116 40 94', null, lip, 7); path('M-6 122 Q8 126 18 121', null, 'rgb(150 60 60/.35)', 4); }
   if (o.extra === 'tape') { x.save(); x.translate(122, 62); x.rotate(-0.3); x.fillStyle = '#fff'; x.beginPath(); x.roundRect(-30, -10, 60, 20, 7); x.fill(); x.fillStyle = ink; x.fillRect(-10, -10, 20, 20); x.restore(); }
   if (o.extra === 'star') { x.fillStyle = ink; x.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2 + 0.2, r = i % 2 ? 9 : 20; x.lineTo(-118 + Math.cos(a) * r, 58 + Math.sin(a) * r); } x.fill(); }
@@ -52,6 +53,6 @@ function draw(o, ink, st) {
 export function faceSet(id, ink) {
   const o = LOOKS[id], set = { glow: o.glow }, all = [], one = st => { const t = new THREE.CanvasTexture(draw(o, ink, st)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; all.push(t); return t; };
   set.open = one('open'); set.shut = o.eye ? one('shut') : set.open;
-  if (id === 'mama') for (const s of ['left', 'right', 'shout', 'smile']) set[s] = one(s);
+  if (id === 'mama') for (const s of ['left', 'right', 'shout', 'smile', 'sleep']) set[s] = one(s);
   set.dispose = () => all.forEach(t => t.dispose()); return set;
 }

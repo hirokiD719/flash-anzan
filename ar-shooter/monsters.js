@@ -1,6 +1,8 @@
 // ダンジョンの敵とボス、ドア・宝箱などのモデル。正面は +Z、大きさは半径1くらい
 import { kingReady, makeKing, studio } from './king.js';
 import { beastReady, makeBeast, makeThing } from './beast.js';
+import { figureReady } from './figure.js';
+import { makeSleeper } from './mamafig.js';
 import * as THREE from './vendor/three.module.min.js';
 import { kit, outline, NAVY, SPH, BOX, CYL, CONE, STAR, BOLT, torus, taper, toon, glow } from './toon.js';
 
@@ -155,6 +157,7 @@ export function makeChest() {
 }
 // 寝ているママ
 export function makeBed() {
+  if (beastReady('bed') && figureReady('mama')) return makeSleeper(makeThing('bed', '#7a5be0'));
   const root = new THREE.Group(), k = kit(), wood = k.M(0x7a4a2b), sheet = k.M(0xf6f2ff), quilt = k.M(0x7a5be0), skin = k.M(0xf5c7a0), hair = k.M(0x4a2a1c), n = k.L(NAVY);
   k.add(root, BOX, wood, 0, 0.35, -1.1, 1.9, 1.3, 0.14); k.add(root, BOX, wood, 0, -0.25, 0, 1.8, 0.3, 2.2); k.add(root, BOX, sheet, 0, -0.02, 0, 1.7, 0.25, 2.1); k.add(root, SPH, sheet, 0, 0.18, -0.72, 0.6, 0.18, 0.32);
   const tum = k.add(root, SPH, quilt, 0, 0.12, 0.35, 0.86, 0.42, 0.95), h = k.group(root, 0, 0.42, -0.6); h.rotation.x = -0.35; k.add(h, SPH, hair, 0, 0.05, -0.08, 0.36, 0.35, 0.32); k.add(h, SPH, skin, 0, 0, 0, 0.32); k.add(h, SPH, hair, 0, 0.4, -0.08, 0.16);

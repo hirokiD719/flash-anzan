@@ -7,6 +7,7 @@ import { step, splitBar, cleaned, teamOf, startSolo } from './rules.js';
 import { updateMama, mamaDir } from './mama.js';
 import { startSpecial } from './special.js';
 import * as D from './dungeon.js';
+import { drawMates } from './squad.js';
 import { COOP, SPECIALS } from './config.js';
 import { goMenu, initMenu, updateDemo, updateFit, invited } from './menu.js';
 import { ready, setReady, share, begin } from './party.js';
@@ -54,9 +55,9 @@ document.addEventListener('visibilitychange', () => {
 function pause() {
   if (!live()) return;
   setFiring(false); setDive(false); S.G.power = 0;
-  $('pTitle').textContent = S.G.net ? '対戦は続いています' : '一時停止';
+  $('pTitle').textContent = S.G.net ? S.G.run ? '冒険は続いています' : '対戦は続いています' : '一時停止';
+  $('pPerks').replaceChildren(...(S.G.run ? D.perkList() : [])); $('pNote').hidden = !S.G.run; $('pNote').textContent = S.G.net ? 'やめても、ここまでのコインは貯金できます。部屋を作った人がやめると、全員の冒険が終わります。' : 'やめても、この部屋の最初から続けられます。';
   if (S.G.net) return show('pause');               // 対戦は止められない
-  $('pPerks').replaceChildren(...(S.G.run ? D.perkList() : [])); $('pNote').hidden = !S.G.run;
   S.back = S.mode; S.mode = 'pause'; hush();
   show('pause');
 }
@@ -67,7 +68,7 @@ $('mute').onclick = () => {
   const m = $('mute').getAttribute('aria-pressed') !== 'true';
   setMuted(m); $('mute').setAttribute('aria-pressed', m); $('mute').textContent = m ? '音を出す' : '音を消す';
 };
-$('quit').onclick = $('home').onclick = $('lBack').onclick = () => { sfx.tap(); goMenu(); };
+$('quit').onclick = $('home').onclick = $('lBack').onclick = () => { sfx.tap(); D.cashOut(); goMenu(); };
 $('again').onclick = () => {
   unlockAudio();
   if (!S.G.net) return startSolo(S.G.kind);
@@ -110,6 +111,7 @@ function meters(G, foes) {          // 画面上の数字: [左の見出し, 左
 }
 function updateHud() {
   const G = S.G, foes = [...G.foes.values()], duel = G.kind === 'duel', [a, b, c, d, bar = null] = meters(G, foes);
+  drawMates();
   put('scoreL', a); put('score', b); put('time', c); put('goal', d);
   $('scoreBox').style.visibility = duel ? 'hidden' : '';
   $('time').classList.toggle('low', !duel && G.kind !== 'coop' && !G.run && G.time <= 10);

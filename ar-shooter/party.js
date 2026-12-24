@@ -7,6 +7,8 @@ import { S, $, num, tell, say, show, live } from './state.js';
 import { field, enterAR, burst, ring } from './view.js';
 import * as F from './fight.js';
 import * as R from './rules.js';
+import * as Q from './squad.js';
+import { openNight } from './dungeon.js';
 import { COSTUMES, PLAIN } from './costume.js';
 import { callMama } from './mama.js';
 import { goMenu } from './menu.js';
@@ -26,6 +28,7 @@ export function openRoom(kind, code) {     // kind があれば部屋を作る�
   endVs();
   const vs = S.vs = { kind, me: kind ? 0 : -1, players: new Map(), load: false };
   const own = fn => (...a) => { if (S.vs === vs) fn(...a); };
+  vs.night = kind === 'dungeon' ? Math.min(save.deep || 1, openNight()) : 1;
   vs.link = new Link(code, !!kind, MODES[kind]?.max || 4, {
     open: own(id => {
       if (!kind) return;
@@ -40,12 +43,12 @@ export function openRoom(kind, code) {     // kind があれば部屋を作る�
   vs.link.start();
 }
 function spread() {                        // 部屋の主が、全員のようすを配る
-  tell({ t: 'room', l: [...S.vs.players].map(([id, p]) => [id, p.name, p.title, p.lv, p.ready ? 1 : 0, p.suit]) });
+  tell({ t: 'room', n: S.vs.night, l: [...S.vs.players].map(([id, p]) => [id, p.name, p.title, p.lv, p.ready ? 1 : 0, p.suit]) });
   drawRoom();
 }
 function drawRoom() {
   const vs = S.vs, m = MODES[vs.kind], host = vs.link.host, all = [...vs.players], ready = vs.players.get(vs.me)?.ready;
-  $('lTitle').textContent = m.party || m.name; $('rText').textContent = m.about + (m.camera ? `。先に${DUEL.wins}回たおした方の勝ち。まわりに人がいない広い場所で、走らずに遊んでください（映った人はだれでも相手と判定されます）。始まるときは、4歩ほどはなれて向かい合ってください。` : '');
+  $('lTitle').textContent = m.party || m.name; $('rText').textContent = (vs.night > 1 ? `${vs.night}周目：` : '') + (m.team || m.about) + (m.camera ? `。先に${DUEL.wins}回たおした方の勝ち。まわりに人がいない広い場所で、走らずに遊んでください（映った人はだれでも相手と判定されます）。始まるときは、4歩ほどはなれて向かい合ってください。` : '');
   $('code').textContent = vs.link.code; $('share').hidden = $('invite').hidden = all.length >= m.max; drawQR($('qr'), vs.link.code).catch(() => { $('invite').hidden = true; });
   $('who').replaceChildren(...Array.from({ length: m.max }, (_, i) => {
     const li = document.createElement('li'), e = all[i];
@@ -86,9 +89,9 @@ export function begin() {                  // 部屋の主が始める
   if (!vs.link.host || ids.length < 2 || [...vs.players.values()].some(p => !p.ready)) return;
   vs.link.locked = true;
   const c = Math.floor(Math.random() * PALETTES.length);
-  tell({ t: 'start', c, l: ids }); go(c, ids);
+  tell({ t: 'start', c, l: ids, n: vs.night }); go(c, ids, vs.night);
 }
-function go(c, ids) { for (const p of S.vs.players.values()) p.ready = false; R.startParty(c, ids); }
+function go(c, ids, night) { for (const p of S.vs.players.values()) p.ready = false; R.startParty(c, ids, night); }
 
 function onMsg(m, from) {
   const vs = S.vs, G = S.G?.net ? S.G : null, f = G?.foes.get(from), host = vs.link.host, chief = from === 0;
@@ -102,14 +105,14 @@ function onMsg(m, from) {
     case 'room':
       if (host || !chief || !Array.isArray(m.l)) break;
       vs.players = new Map(m.l.slice(0, 4).map(a => [num(a[0], 0, 3), { name: text(a[1], 8), title: text(a[2], 12), lv: Math.floor(num(a[3], 1, 999)), ready: !!a[4], suit: suitOf(a[5]) }]));
-      drawRoom(); if (S.mode === 'over' && vs.players.get(0)?.ready) $('gain').textContent = '部屋の主がもう一度やりたがっています'; break;
+      vs.night = Math.floor(num(m.n, 1, 5)); drawRoom(); if (S.mode === 'over' && vs.players.get(0)?.ready) $('gain').textContent = '部屋の主がもう一度やりたがっています'; break;
     case 'ready': if (host && vs.players.has(from)) { vs.players.get(from).ready = true; spread(); if (S.mode === 'over') { $('gain').textContent = `${vs.players.get(from).name}がもう一度やりたがっています`; begin(); } } break;
-    case 'start': if (!host && chief && Array.isArray(m.l) && vs.kind) go(Math.floor(num(m.c, 0, PALETTES.length - 1)), m.l.slice(0, 4).map(x => num(x, 0, 3))); break;
+    case 'start': if (!host && chief && Array.isArray(m.l) && vs.kind) go(Math.floor(num(m.c, 0, PALETTES.length - 1)), m.l.slice(0, 4).map(x => num(x, 0, 3)), Math.floor(num(m.n, 1, 5))); break;
     case 'bye': if (host) vs.link.drop(from); else if (chief) { vs.link.close(); lost(0, '部屋の主がやめました。'); } break;
     case 'left': if (!host && chief) gone(num(m.i, 0, 3)); break;
     // ぬる
-    case 'ink': if (G && !G.result && Array.isArray(m.l)) for (const s of m.l.slice(0, 80)) if (Array.isArray(s)) field.splat(num(s[0], -99, 99), num(s[1], -1.5, 1.5), num(s[2], 0.02, 0.7), G.kind === 'coop' ? 0 : R.teamOf(from)); break;
-    case 'wipe': if (G && !G.result && Array.isArray(m.l)) for (const s of m.l.slice(0, 40)) if (Array.isArray(s)) field.erase(num(s[0], -99, 99), num(s[1], -1.5, 1.5), num(s[2], 0.02, 0.5)); break;
+    case 'ink': if (G && !G.result && Array.isArray(m.l)) for (const s of m.l.slice(0, 80)) if (Array.isArray(s)) field.splat((G.run?.base || 0) + num(s[0], -99, 99), num(s[1], -1.5, 1.5), num(s[2], 0.02, 0.7), G.kind === 'coop' || G.run ? 0 : R.teamOf(from)); break;
+    case 'wipe': if (G && !G.result && Array.isArray(m.l)) for (const s of m.l.slice(0, 40)) if (Array.isArray(s)) field.erase((G.run?.base || 0) + num(s[0], -99, 99), num(s[1], -1.5, 1.5), num(s[2], 0.02, 0.5)); break;
     case 'aim': if (f) { f.ty = num(m.y, -4, 4); f.te = num(m.e, -1.5, 1.5); } break;
     case 'area': if (G?.kind === 'paint' && !host && chief && Array.isArray(m.l)) { G.result = m.l.slice(0, 4).map(a => [num(a[0], 0, 3), num(a[1], 0, 100)]); if (S.mode === 'over') R.showParty(); } break;
     // 点・ライフ
@@ -131,11 +134,12 @@ function onMsg(m, from) {
     case 'mama': if (G && chief) callMama(); break;
     // 協力プレイ
     case 'sim': if (G?.kind === 'coop' && chief && live()) R.onSim(m); break;
-    case 'orb': { const d = G?.drones.find(x => x.id === m.i); if (d && chief && S.mode === 'play') F.volley(d); break; }
-    case 'dh': { const d = G?.drones.find(x => x.id === m.i); if (d && host && S.mode === 'play') F.damage(d, num(m.n, 0, 20), from); break; }
+    case 'orb': { const d = G?.drones.find(x => x.id === m.i); if (d && chief && S.mode === 'play') G.run ? F.shootOrb(d, num(m.o, -1, 1)) : F.volley(d); break; }
+    case 'dh': { const d = G?.drones.find(x => x.id === m.i); if (d && host && S.mode === 'play') { if (m.c) d.slow = 2; F.rawHit(d, num(m.n, 0, G.run ? 400 : 20), from, !!m.s); } break; }
     case 'dk': { const d = G?.drones.find(x => x.id === m.i); if (d && chief) F.kill(d, m.by); break; }
     case 'wave': if (G?.kind === 'coop' && chief) R.setWave(num(m.n, 1, 9)); break;
-    case 'end': if (G?.kind === 'coop' && chief) R.endCoop(!!m.win); break;
+    case 'end': if (G?.kind === 'coop' && chief) R.endCoop(!!m.win); else if (G?.run) Q.onNet(m, from); break;
+    default: if (G?.run) Q.onNet(m, from);
   }
 }
 function foeDown(G, f, m) {
@@ -159,6 +163,7 @@ function gone(id) {                        // だれかが抜けた。まだ2人
   if (f) { R.dropFoe(f); if (S.mode !== 'over') G.foes.delete(id); else f.final ??= f.score; }
   if (S.mode === 'over') R.showParty();
   if (vs.players.size >= 2) { if (live()) say(`${name}が抜けました`, '', 1500); return drawRoom(); }
+  if (G?.run && vs.link.host && S.mode !== 'over') return say(`${name}が抜けました`, 'ここからは1人で進もう', 2000);
   if (G || !vs.link.host) return lost(0, '友だちがいなくなりました。');
   drawRoom(); lobby(`${name}が抜けました。ほかの友だちを待っています…`, true);
 }
@@ -166,6 +171,7 @@ function lost(id, why = '友だちとの接続が切れました。') {
   const vs = S.vs;
   if (id !== 0) { tell({ t: 'left', i: id }); return gone(id); }   // 部屋の主から見て、だれかが切れた
   vs.link.close(); S.vs = null; F.finder.stop(); $('arms').hidden = true;
+  if (S.G?.net && S.G.run && S.mode !== 'over') { R.finishDungeon(false); $('why').textContent = '冒険終了'; const d = document.createElement('div'); d.textContent = why; $('gain').prepend(d); $('again').disabled = true; $('again').textContent = 'もう一度あそぶ'; return; }
   if (live()) { R.endPlay(); $('final').textContent = '--'; $('why').textContent = '対戦終了'; $('stat').textContent = ''; }
   if (S.mode === 'over') {
     if ($('final').textContent === '--') $('why').textContent = '対戦終了';

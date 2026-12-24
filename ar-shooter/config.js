@@ -32,7 +32,8 @@ export const KIND_IDS = ['scout', 'gunner', 'heavy', 'pod', 'core'];       // �
 
 // solo/party: 遊べる人数  covers: 遮蔽物の数  mama: ママが来る回数  items: アイテム箱が出るか
 export const MODES = {
-  dungeon: { name: 'まよなかの大そうじ', about: '夜の家がインクに乗っとられた！ 部屋を進み、力を集めて、10部屋目のインク大王をたおせ', solo: true, color: '#8f6bff' },
+  dungeon: { name: 'まよなかの大そうじ', about: '夜の家がインクに乗っとられた！ 部屋を進み、力を集めて、10部屋目のインク大王をたおせ', solo: true, color: '#8f6bff',
+    party: '協力ダンジョン', team: '全員で10部屋を進み、インク大王をたおせ。力とコインは1人ずつ。たおれた仲間は、バブルを撃って助けよう', max: 4 },
   paint: { name: 'ぬりバトル', party: 'ぬり対決', about: '90秒で、だれよりも広くぬる。ママが来たら手を止めて！', time: 90, solo: true, max: 4, mama: 2, items: true, color: '#ff7a1a',
     rule: { goal: Infinity, max: 4, spread: Math.PI, gunners: 0.3, heavies: 1 } },
   stage: { name: 'ドローン防衛', about: '攻めてくるドローンを時間内に撃ち落とす。物かげをうまく使おう', time: 45, solo: true, covers: 3, color: '#4d8dff' },

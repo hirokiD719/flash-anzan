@@ -31,6 +31,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 #hud{position:absolute;inset:0;pointer-events:none}
 #hud button{pointer-events:auto}
 .chip{background:rgb(23 33 31/.88);border-radius:10px;padding:8px 14px}
+#mates{position:absolute;top:calc(var(--t) + 83px);left:var(--l);display:flex;gap:6px}#mates div{width:112px}#mates:not([hidden])~#tip{top:calc(var(--t) + 121px)}#mates[hidden]{display:none}#mates div{background:rgb(23 33 31/.8);border-radius:9px;padding:4px 9px 6px;font-size:12px;font-weight:800;line-height:1.35}#mates span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#mates i{display:block;height:6px;border-radius:3px;background:rgb(246 248 243/.25);overflow:hidden}#mates b{display:block;height:100%}#mates .sos{background:var(--sun);color:var(--ink)}
 #top{position:absolute;top:var(--t);left:var(--l);right:var(--r);display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:start}
 #scoreBox{justify-self:start;min-width:88px}
 #scoreBox .num{font-size:22px;display:block}
@@ -184,7 +185,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 #tiles{grid-column:2;grid-row:1/7;grid-auto-rows:minmax(0,1fr);max-height:none;height:calc(100vh - var(--t) - var(--b) - 74px)}#menu:not(.pt) #tiles{height:calc(100vh - var(--t) - var(--b) - 12px)}#joinF{grid-column:2;grid-row:7;flex-wrap:nowrap}#joinF #scanB{flex:1.5}#joinF .go{font-size:15px;padding:0 6px}#codeIn{min-width:0}#menu>:not(#tiles,#joinF){grid-column:1}header h1{font-size:22px}
 #title em{margin-top:5vh}.go{min-height:50px;margin-top:8px}#daily{flex-wrap:wrap;gap:2px 8px;font-size:15px}#dailyT{order:3;flex:1 0 100%}#dailyX{margin-left:auto}#menu nav{gap:6px}#menu nav :is(button,a){min-height:46px;font-size:14px}
 #sBox{max-width:760px;display:grid;grid-template-columns:240px 1fr;gap:0 20px;padding-top:0}#sHead{grid-row:1/20;height:100%;border-radius:28px 0 0 0;margin-right:0}#sHead img{height:auto;width:100%}
-#msg{top:16%}#final{font-size:46px;margin:2px}#mid{display:flex;align-items:center;gap:10px;padding:6px 12px}#mid>div{min-width:70px;margin:0}#time{font-size:26px}#tip{top:calc(var(--t) + 58px)}}
+#msg{top:16%}#final{font-size:46px;margin:2px}#mid{display:flex;align-items:center;gap:10px;padding:6px 12px}#mid>div{min-width:70px;margin:0}#time{font-size:26px}#tip{top:calc(var(--t) + 58px)}#mates{top:calc(var(--t) + 58px);display:grid}#mates:not([hidden])~#tip{top:calc(var(--t) + 126px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#sea i,#bomb.full,#spB.full,#title em,#title b{animation:none!important}@keyframes slide{0%,55%{opacity:.95}100%{opacity:0}}}
 </style>
 </head>
@@ -204,6 +205,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
     <div id="mid" class="chip"><span id="time" class="num">45</span><small id="goal"></small><div id="foe" hidden><b></b></div><div id="area" class="split" hidden></div></div>
     <button id="pauseB" class="chip" aria-label="一時停止"><svg width="18" height="20" fill="currentColor"><rect width="6" height="20" rx="1"/><rect x="12" width="6" height="20" rx="1"/></svg></button>
   </div>
+  <div id="mates" hidden></div>
   <div id="tip" class="chip" role="status" hidden></div>
   <div id="life" class="chip"><small id="lifeN">ライフ</small><i><b></b></i></div>
   <button id="diveB" aria-label="インクにもぐる"><svg viewBox="0 0 40 30" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 3v15M13 12l7 7 7-7M3 25q4.5-5 8.5 0t8.5 0 8.5 0 8.5 0"/></svg>もぐる</button>

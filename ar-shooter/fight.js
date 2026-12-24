@@ -12,11 +12,12 @@ import { onKill, lifeGone } from './rules.js';
 import { noise, callMama } from './mama.js';
 import { makeMonster } from './monsters.js';
 import * as D from './dungeon.js';
+import * as Q from './squad.js';
 
 export const finder = new PersonFinder($('cam'));
 const me = () => S.vs?.me ?? 0;
 const domed = () => S.G.kind !== 'duel';       // 部屋をぬるモードか
-export const guest = () => S.G.kind === 'coop' && me() !== 0;   // 協力プレイで、敵の動きを部屋の主から受けとる側
+export const guest = () => (S.G.kind === 'coop' || Q.online()) && me() !== 0;   // 協力プレイで、敵の動きを部屋の主から受けとる側
 
 // ---- ぬる ----------------------------------------------------------
 export function myPaint(yaw, el, r, free) {     // 自分の色でぬる。ぬった分だけボムがたまる
@@ -25,7 +26,7 @@ export function myPaint(yaw, el, r, free) {     // 自分の色でぬる。ぬ�
   if (G.w.erase) { field.erase(yaw, el, r); return; }
   if (G.buff.mega > 0) r *= 1.5;
   const gain = field.splat(yaw, el, r, 0);
-  if (G.net && (G.kind === 'paint' || G.kind === 'coop')) G.out.push([+yaw.toFixed(3), +el.toFixed(3), +r.toFixed(3)]);
+  if (G.net && (G.kind === 'paint' || G.kind === 'coop' || G.run)) G.out.push([+yaw.toFixed(3), +el.toFixed(3), +r.toFixed(3)]);
   if (S.mode === 'play' && !G.special && !free) charge(gain / BOMB.area);
 }
 export function charge(x) {
@@ -107,10 +108,16 @@ export function addCover(id, type, x, z, hp = COVERS[type].hp) {
   return o;
 }
 function dropCover(c) { scene.remove(c.model.root); c.model.dispose(); const i = S.G.covers.indexOf(c); if (i >= 0) S.G.covers.splice(i, 1); }
+// 協力ダンジョン：部屋の主の遮蔽物に合わせる
+export function syncCovers(list) {
+  const G = S.G;
+  for (const c of [...G.covers]) if (!list.some(l => l[0] === c.id)) { burst(c.model.root.position, '#c99a5f', 14, 3); sfx.crack(); dropCover(c); }
+  for (const [id, type, y, d, hp] of list) { const c = G.covers.find(x => x.id === id) || addCover(id, type, -Math.sin(y) * d, -Math.cos(y) * d); if (hp < c.hp) c.flash = 1; c.hp = hp; }
+}
 export function randomCover(id, spread = 1.3) {
   for (let i = 0; i < 12; i++) {
-    const y = rand(-spread, spread), d = rand(2.3, 3);
-    if (S.G.covers.every(c => Math.abs(turn(c.yaw - y)) > 0.65) && (i > 6 || Math.abs(y) > 0.3)) return addCover(id, pick(Object.keys(COVERS)), -Math.sin(y) * d, -Math.cos(y) * d);
+    const o = rand(-spread, spread), y = o + (Q.online() ? Q.base() : 0), d = rand(2.3, 3);
+    if (S.G.covers.every(c => Math.abs(turn(c.yaw - y)) > 0.65) && (i > 6 || Math.abs(o) > 0.3)) return addCover(id, pick(Object.keys(COVERS)), -Math.sin(y) * d, -Math.cos(y) * d);
   }
 }
 export function coverAt(dir) {
@@ -121,11 +128,13 @@ export function coverAt(dir) {
 export function hitCover(c, n) {
   if (!S.G.covers.includes(c) || n <= 0) return;
   if (S.G.kind === 'duel') tell({ t: 'cd', i: c.id, n });
+  if (S.G.run && guest()) tell({ t: 'ch', i: c.id, n }, 0);
   hurtCover(c, n);
 }
 export function hurtCover(c, n) {
   const G = S.G;
-  c.hp -= n; c.flash = 1;
+  c.flash = 1; if (G.run && guest()) return;
+  c.hp -= n;
   if (c.hp > 0) return;
   const p = c.model.root.position.clone(); p.y -= 0.4;
   burst(p, '#c99a5f', 14, 3); burst(p, '#2b3533', 8, 2.5); sfx.crack();
@@ -186,7 +195,7 @@ export function shootOrb(d, off = 0) {
   shell.scale.setScalar(1.35);
   m.add(new THREE.Mesh(orbGeo, orbCore), shell);
   polar(m.position, yawTo(d.p) + off, elOf(d.p) + Math.abs(off) * 0.3, d.p.length());
-  scene.add(m);
+  scene.add(m); if (Q.online() && !guest()) tell({ t: 'orb', i: d.id, o: off });
   G.orbs.push({ orb: true, m, p: m.position, size: 0.24, v: m.position.clone().normalize().multiplyScalar(-(2 + (G.stage || 2) * 0.12)) });
   sfx.orb();
 }
@@ -195,7 +204,7 @@ export function removeOrb(o) { scene.remove(o.m); const i = S.G.orbs.indexOf(o);
 // 敵のインク。協力プレイでは全員に伝える
 function enemyInk(yaw, el, r, team = 1) {
   field.splat(yaw, el, r, team);
-  if (S.G.kind === 'coop') S.G.mess.push([+yaw.toFixed(3), +el.toFixed(3), +r.toFixed(3)]);
+  if (S.G.kind === 'coop' || Q.online()) S.G.mess.push([+yaw.toFixed(3), +el.toFixed(3), +r.toFixed(3)]);
 }
 
 export function updateEnemies(dt) {
@@ -345,7 +354,7 @@ function spend(w, k = 1) {
 export function targets() {
   const G = S.G, list = [...G.drones, ...G.orbs];
   if (G.item) list.push(G.item);
-  if (G.run) list.push(...D.choices());
+  if (G.run) list.push(...D.choices(), ...Q.bubbles());
   for (const f of G.foes.values()) if (f.model && !f.down && !f.dive) list.push(f);
   return list;
 }
@@ -368,6 +377,7 @@ export function strike(list, dmg, rival, side) {       // side: 左右に飛ん�
     if (x.kind && !G.drones.includes(x)) continue;       // 先にほかの効果でたおれた
     if (x.orb) { G.score += 50; burst(x.p, S.inks[1], 8, 2); removeOrb(x); continue; }
     if (x.gift) { openItem(); continue; }
+    if (x.res) { Q.rescue(x, dmg); continue; }
     burst(x.p.clone().multiplyScalar(1 - 0.2 / x.p.length()), S.inks[0], 4, 2);
     if (x.model && x.pid !== undefined) { x.flash = 1; tell({ t: 'hit', n: rival }, x.pid); } else damage(x, dmg, me());
     if (S.mode !== 'play') break;     // ステージクリアなどで敵が片づいた
@@ -483,17 +493,20 @@ function band(w, y, e, px, py) {
 }
 // ---- 当たった後 ----------------------------------------------------
 export function damage(d, n, by, soft) {      // soft: 力や味方による追加のダメージ。盾もすりぬける
-  d.flash = 1;
   if (S.G.run && !soft) n = D.power(n, d);
+  rawHit(d, n, by, soft);
+}
+export function rawHit(d, n, by, soft) {      // 力をかけた後のダメージ。協力プレイでは、部屋の主に伝えて引いてもらう
+  d.flash = 1;
   if (d.armor && !(soft && d.kind === 'nabe')) { if (by === me()) { sfx.clank(); ring(d.p, 0xffffff, d.size, 0.2); } return; }
-  if (guest()) return tell({ t: 'dh', i: d.id, n }, 0);
+  if (guest()) return tell({ t: 'dh', i: d.id, n: +n.toFixed(2), s: soft ? 1 : 0, c: d.slow > 1.5 ? 1 : 0 }, 0);
   d.hp -= n;
   if (d.hp > 0) return;
-  if (S.G.kind === 'coop') tell({ t: 'dk', i: d.id, by });
+  if (S.G.kind === 'coop' || Q.online()) tell({ t: 'dk', i: d.id, by });
   kill(d, by);
 }
 export function kill(d, by) {
-  const G = S.G, p = d.p.clone(), big = d.kind === 'heavy' || d.kind === 'core' || d.kind === 'washer' || d.kind === 'king';
+  const G = S.G, p = d.p.clone(), big = d.kind === 'heavy' || d.kind === 'core' || d.kind === 'washer' || d.kind === 'fridge' || d.kind === 'king';
   burst(p, S.inks[0], big ? 40 : 16, big ? 5 : 3.2);
   burst(p, '#2b3533', big ? 20 : 8, 2.5);
   ring(p, S.inks[0], d.size * 4, 0.4);
@@ -501,7 +514,7 @@ export function kill(d, by) {
   removeDrone(d);
   if (by === me()) { myPaint(yawTo(p), elOf(p), big ? 0.55 : 0.32); G.score += d.pts; G.kills++; }   // 落とした場所が自分の色になる
   G.done++;
-  onKill(d);
+  onKill(d, by);
 }
 const foe = () => [...S.G.foes.values()][0];
 function sendHit(f, n) {

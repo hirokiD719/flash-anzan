@@ -161,6 +161,17 @@ export function makeDuck() {
   const root = new THREE.Group(), k = kit(), y = k.M(0xffd21a), o = k.M(0xff7a1a), n = k.M(NAVY); k.add(root, SPH, y, 0, -0.1, 0, 0.6, 0.45, 0.72); k.add(root, CONE, y, 0, 0.12, -0.72, 0.2, 0.42, 0.2, -1); k.add(root, SPH, y, 0, 0.5, 0.28, 0.4); k.add(root, SPH, o, 0, 0.42, 0.7, 0.2, 0.09, 0.2); k.two(s => { k.add(root, SPH, y, 0.55 * s, -0.05, -0.05, 0.14, 0.26, 0.42); k.add(root, SPH, n, 0.17 * s, 0.58, 0.58, 0.17, 0.12, 0.1); }); k.add(root, BOX, n, 0, 0.61, 0.62, 0.3, 0.05, 0.05); outline(root);
   return { root, dispose: free(root, k.mats) };
 }
+// 名前の札（いつも正面を向く）と、たおれた仲間が入るバブル
+export function makeTag(text, color = '#ffffff') {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), font = '900 44px "Hiragino Sans","Noto Sans JP",sans-serif'; x.font = font; c.width = Math.ceil(x.measureText(text).width) + 48; c.height = 68;
+  x.fillStyle = 'rgb(20 26 42/.85)'; x.beginPath(); x.roundRect(0, 0, c.width, 68, 22); x.fill(); x.font = font; x.fillStyle = color; x.textAlign = 'center'; x.fillText(text, c.width / 2, 50);
+  const map = new THREE.CanvasTexture(c), mat = new THREE.SpriteMaterial({ map, depthWrite: false }), root = new THREE.Sprite(mat); map.colorSpace = THREE.SRGBColorSpace; root.scale.set(c.width / 68 * 0.24, 0.24, 1);
+  return { root, dispose: free(root, [mat], map) };
+}
+export function makeBubble(color) {
+  const root = new THREE.Group(), a = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.32, depthWrite: false }), b = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, side: THREE.BackSide, depthWrite: false }), w = new THREE.MeshBasicMaterial({ color: 0xffffff }), add = (m, x, y, z, s, sy = s) => { const o = new THREE.Mesh(SPH, m); o.position.set(x, y, z); o.scale.set(s, sy, s); root.add(o); };
+  add(b, 0, 0.1, -0.1, 1.07); add(a, 0, 0.1, 0, 1); add(w, -0.42, 0.62, 0.62, 0.13, 0.08); return { root, dispose: free(root, [a, b, w]) };
+}
 export function makeBuddy(color) {
   const root = new THREE.Group(), k = kit(), u = k.M(color), n = k.M(NAVY), w = k.L(0xffffff); k.add(root, SPH, u, 0, 0.35, 0, 0.42); k.add(root, taper(0.26, 0.42), u, 0, -0.25, 0, 1, 0.8, 0.8); for (let i = 0; i < 6; i++) k.add(root, CONE, u, (i - 2.5) * 0.14, 0.8 - Math.abs(i - 2.5) * 0.07, -0.1, 0.14, 0.42, 0.14, -0.3, 0, (2.5 - i) * 0.26); k.add(root, SPH, n, 0, 0.36, 0.2, 0.38, 0.15, 0.24); k.eyes(root, w, 0.15, 0.36, 0.45, 0.12); outline(root);
   return { root, dispose: free(root, k.mats) };

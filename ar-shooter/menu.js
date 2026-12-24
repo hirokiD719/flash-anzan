@@ -61,7 +61,7 @@ function tile(id) {
   b.type = 'button'; b.dataset.mode = id; b.style.setProperty('--c', m.color);
   svg.setAttribute('viewBox', '0 0 100 100'); p.setAttribute('d', blobPath()); svg.append(p);
   const img = make('img'); img.alt = ''; img.src = art[id];
-  const s = make('span'); s.append(make('strong', tab === 'party' ? m.party || m.name : id === 'dungeon' && innerHeight > innerWidth ? 'まよなかの\n大そうじ' : m.name), make('small', { dungeon: saved() ? `つづき ${saved().floor}部屋目` : '全10部屋', paint: tab === 'party' ? '2〜4人' : '90秒', stage: 'ステージ制', boss: `Lv.${save.best.boss + 1}`, clean: '60秒', duel: '2人・カメラ', race: '2〜4人', coop: '2〜4人' }[id]));
+  const s = make('span'); s.append(make('strong', tab === 'party' ? id === 'dungeon' && innerHeight > innerWidth ? '協力\nダンジョン' : m.party || m.name : id === 'dungeon' && innerHeight > innerWidth ? 'まよなかの\n大そうじ' : m.name), make('small', { dungeon: tab === 'party' ? '2〜4人・全10部屋' : saved() ? `つづき ${saved().floor}部屋目` : '全10部屋', paint: tab === 'party' ? '2〜4人' : '90秒', stage: 'ステージ制', boss: `Lv.${save.best.boss + 1}`, clean: '60秒', duel: '2人・カメラ', race: '2〜4人', coop: '2〜4人' }[id]));
   b.append(svg, img, s);
   return b;
 }
@@ -96,11 +96,11 @@ function openSheet(id) {
   chosen = id;
   const m = MODES[id], party = tab === 'party', best = !party && save.best[id];
   $('sheet').style.setProperty('--c', m.color);
-  $('sArt').src = art[id]; $('sName').textContent = party ? m.party || m.name : m.name; $('sAbout').textContent = m.about;
+  $('sArt').src = art[id]; $('sName').textContent = party ? m.party || m.name : m.name; $('sAbout').textContent = party && m.team || m.about;
   $('sBest').textContent = best ? { paint: `自己ベスト ${best}%`, stage: `自己ベスト ${best.toLocaleString()}点`, boss: `Lv.${best}までクリア`, dungeon: best >= 10 ? 'クリアずみ！' : `最高 ${best}部屋目`, clean: `自己ベスト ${best}%` }[id] : '';
   $('goAR').hidden = $('goRoom').hidden = $('sNote').hidden = party; $('mkRoom').hidden = !party;
   const run = id === 'dungeon' && !party && saved(); $('sRun').hidden = !run; cont = !!run; if (run) { $('sCont').textContent = `つづきから（${run.floor}部屋目）`; drawRun(); }
-  drawBase(id === 'dungeon' && !party, cont); $('sArms').hidden = id === 'clean'; $('note').textContent = '';
+  drawBase(id === 'dungeon', cont); $('sArms').hidden = id === 'clean'; $('note').textContent = '';
   show('sheet'); prepareMode(id);
 }
 async function startAR() {

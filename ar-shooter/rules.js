@@ -11,6 +11,7 @@ import { updateSpecial, dropProp } from './special.js';
 import { Wearer, COSTUMES, snapView } from './costume.js';
 import * as D from './dungeon.js';
 import { banked } from './perks.js';
+import { dropPal } from './squad.js';
 import { sfx } from './sound.js';
 
 // ---- 色 ------------------------------------------------------------
@@ -54,7 +55,7 @@ export function fresh(kind, wid = save.weapon) {
   show(null); S.mode = 'break';
   return S.G;
 }
-export function dropFoe(f) { if (f.wear) { f.wear.drop(); f.wear = null; } if (f.model) { scene.remove(f.model.root); f.model.dispose(); f.model = null; } }
+export function dropFoe(f) { dropPal(f); if (f.wear) { f.wear.drop(); f.wear = null; } if (f.model) { scene.remove(f.model.root); f.model.dispose(); f.model = null; } }
 const covers = (n, spread) => { for (let i = 0; i < n; i++) F.randomCover(i, spread); };
 function planMama(n) { const t = S.G.time; S.G.visits = Array.from({ length: n }, (_, i) => t * (1 - (i + 0.6) / n) + rand(-5, 5) + 6).filter(x => x > 8); }
 
@@ -75,15 +76,16 @@ export function startSolo(kind, cont) {
 const dirt = () => field.sum.reduce((a, b) => a + b, 0) / field.total;
 export const cleaned = () => clamp(Math.round((1 - dirt() / S.G.dirt) * 1000) / 10, 0, 100);
 
-export function startParty(c, ids) {
+export function startParty(c, ids, night = 1) {
   const vs = S.vs, kind = vs.kind, m = MODES[kind], pal = PALETTES[c], me = vs.me;
   const G = fresh(kind);
   G.net = true;
-  const list = [0, 1, 2, 3].map(t => pal[kind === 'coop' ? t : [0, 1, 2, 3].find(p => teamOf(p) === t)]);
+  const list = [0, 1, 2, 3].map(t => pal[kind === 'coop' || kind === 'dungeon' ? t : [0, 1, 2, 3].find(p => teamOf(p) === t)]);
   dress(list);
   gun.paint(S.inks[0]);
   for (const pid of ids) if (pid !== me) G.foes.set(pid, { pid, name: vs.players.get(pid)?.name || '相手', score: 0, life: 100, downs: 0, down: false, final: null, p: new THREE.Vector3(), size: 0.45, flash: 0, yaw: Math.PI, el: 0, ty: Math.PI, te: 0 });
   G.startAt = performance.now() + 3500;
+  if (kind === 'dungeon') return D.startNet(night);
   if (kind === 'paint') {
     if (me === 0) planMama(m.mama);
     F.addRivals();
@@ -129,9 +131,9 @@ export function setWave(n) {
   if (n > 1) sfx.clear();
   say(n > COOP.waves ? 'ボスが来た！' : `第${n}波`, n > COOP.waves ? 'ポッドを全部こわすとコアに攻撃が通る' : `みんなで${G.rule.goal}機おとせ。敵のインクを${COOP.lose}%までに抑えよう`, 2600);
 }
-export function onKill(d) {
+export function onKill(d, by) {
   const G = S.G;
-  if (G.run) return D.onKill(d);
+  if (G.run) return D.onKill(d, by);
   if (d.kind === 'pod') {
     const core = G.drones.find(x => x.id === d.core);
     if (core && !F.guest() && !G.drones.some(x => x.kind === 'pod')) { core.armor = false; core.bare = 0; say('コアがむき出し！', '今だ、撃て！', 1500); sfx.charged(); }
@@ -167,7 +169,7 @@ export function step(dt) {
   if (S.mode === 'break') {
     if (G.net ? performance.now() >= G.startAt : (G.wait -= dt) <= 0) {
       if (G.cleared) { G.cleared = false; nextStage(); }
-      else { S.mode = 'play'; if (G.net && G.kind !== 'coop') say('スタート！', '', 700); }
+      else { S.mode = 'play'; if (G.net && G.kind !== 'coop' && !G.run) say('スタート！', '', 700); }
     }
   }
   G.cool -= dt; G.mark -= dt; G.hurt = Math.max(0, G.hurt - dt * 2);
@@ -278,12 +280,14 @@ function finishBoss(win, why) {
 export function finishDungeon(win) {
   const G = S.G, { r } = G.run, floor = r.floor, best = record('dungeon', floor), n = Object.values(r.perks).reduce((a, b) => a + b, 0), last = D.openNight(), get = banked(r.coins, floor, win, r.night);
   save.bank = (save.bank || 0) + get;
-  D.forget(); D.dropDungeon(); F.clearThings(); endPlay();
-  result(win ? r.night > 1 ? `${r.night}周目の家をとりもどした！` : '家をとりもどした！' : '力つきた…', win ? 'クリア' : `${floor}部屋目`, `たおした敵 ${G.kills}体　集めた力 ${n}こ　${best ? '自己ベスト更新！' : ''}`, win);
+  if (!G.net) D.forget();
+  D.dropDungeon(); for (const f of G.foes.values()) dropPal(f); F.clearThings(); endPlay();
+  result(win ? r.night > 1 ? `${r.night}周目の家をとりもどした！` : '家をとりもどした！' : '力つきた…', win ? 'クリア' : `${floor}部屋目`, `たおした敵 ${G.kills}体　集めた力 ${n}こ　${G.saved ? `助けた仲間 ${G.saved}回　` : ''}${best ? '自己ベスト更新！' : ''}`, win);
   reward({ floor, win, night: r.night });
   const now = D.openNight(); if (now > last) { save.deep = now; store(); }
   for (const t of [`コインを${get}枚もちかえった（貯金 ${save.bank}枚）`, ...(now > last ? [`${now}周目に挑戦できるようになった！`] : [])].reverse()) { const d = document.createElement('div'); d.textContent = t; $('gain').prepend(d); }
   $('oUp').hidden = false;
+  if (G.net && !(S.vs?.players.size > 1)) { $('again').disabled = true; $('again').textContent = '友だちがいなくなりました'; }
 }
 function finishClean() {            // ママが帰ってきて部屋を見る
   const c = cleaned(), [face, why] = c >= 97 ? ['smile', 'ママ公認！ピカピカ'] : c >= 85 ? ['smile', 'まあ合格'] : c >= 60 ? ['look', 'おこづかい減額'] : ['shout', '大目玉！'];

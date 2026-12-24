@@ -1,7 +1,7 @@
 // 対戦の通信（最大4人）。最初の橋渡しだけ PeerJS の公開サーバーを使い、
 // つながった後は、部屋を作った人（番号0）を中心に端末どうしで直接やりとりする。
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // 見まちがえやすい文字は除く
-const PREFIX = 'oheya-drone-v2-';                  // やりとりの中身を変えたら番号を上げる
+const PREFIX = 'oheya-drone-v3-';                  // やりとりの中身を変えたら番号を上げる
 const LOST_MS = 12000;
 
 export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);

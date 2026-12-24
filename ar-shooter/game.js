@@ -125,7 +125,7 @@ function updateHud() {
   drawBoxes(foes[0]?.down ? [] : sees.filter(x => !hiddenBox(x)));
   // ママ・アイテム・かくれているかの知らせ
   const m = G.mama?.state, buff = G.buff.mega > 0 ? `ビッグインク ${Math.ceil(G.buff.mega)}` : G.buff.tank > 0 ? `使いほうだい ${Math.ceil(G.buff.tank)}` : '';
-  const guard = !G.w.guard ? '' : G.broke > 0 ? `かさ修理中 ${Math.ceil(G.broke)}` : S.ads ? `かさ ${Math.ceil(G.guard)}` : '';
+  const guard = !G.w.guard ? '' : G.broke > 0 ? `修理中 ${Math.ceil(G.broke)}` : S.ads ? `ガード ${Math.ceil(G.guard)}` : '';
   const tip = m === 'look' ? '見てる！ 撃っちゃダメ' : m === 'warn' ? 'ママが来る！' : S.mode === 'play' && duel && !(G.down > 0) ? G.w.guard && (S.ads || G.broke > 0) ? guard : ['', 'かくれている', '見つかっている！'][G.seen] : buff || guard;
   const dt = G.run && D.tip();
   put('tip', dt ? dt[0] : tip); $('tip').className = 'chip' + (m === 'look' || m === 'warn' || duel && G.seen === 2 || dt && dt[1] ? ' warn' : ''); $('tip').hidden = !(dt ? dt[0] || tip : tip); if (dt && !dt[0]) put('tip', tip);

@@ -1,4 +1,5 @@
 // ブキの3Dモデル。どれも家にある道具。先端は -Z 方向
+// ここの形は読みこみ中だけ使う簡単なもの。読みこめたら arms.js が dress() でさしかえる
 import * as THREE from './vendor/three.module.min.js';
 import { std, mesh, box, cyl } from './models.js';
 
@@ -96,9 +97,9 @@ export function makeTools() {
 
   // インクの入れ物。中身の長さが残量になる（位置と大きさは道具ごと）
   const TANK = { blaster: [0, 0.048, 0.03, 1.5], long: [-0.07, 0, 0.02, 1], gatling: [-0.075, -0.02, 0, 1], shotgun: [0, -0.02, 0.03, 1.1], mortar: [-0.075, 0, 0, 1], umbrella: [0, -0.045, 0, 0.8], vacuum: [0, -0.01, -0.09, 1.75] };
-  const tank = new THREE.Group(), ink2 = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.25 }), fill = new THREE.Group();
+  const cap3 = std(0x1c2138, 0.3), tank = new THREE.Group(), ink2 = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.25 }), fill = new THREE.Group();
   fill.add(tube(0.029, 0.15, ink2, 0, -0.075)); fill.position.z = 0.075;
-  tank.add(fill, tube(0.034, 0.16, clear(0xffffff, 0.35), 0, 0), tube(0.037, 0.014, white, 0, 0.08), tube(0.037, 0.014, white, 0, -0.08)); root.add(tank);
+  tank.add(fill, tube(0.034, 0.16, clear(0xffffff, 0.35), 0, 0), tube(0.037, 0.014, cap3, 0, 0.08), tube(0.037, 0.014, cap3, 0, -0.08), at(tube(0.026, 0.006, ink2, 0, 0), 0, 0, 0.0885), at(tube(0.012, 0.006, sun, 0, 0), 0, 0, 0.092)); root.add(tank);
   const soup = cyl(0.17, 0.17, 0.012, ink2, 0, 0, 0, 40); pail.add(soup);
 
   // 照準器：虫めがね。輪の中の赤い点が画面の中心に来る
@@ -117,22 +118,37 @@ export function makeTools() {
   const flash = new THREE.Group(), fm = new THREE.MeshBasicMaterial({ color: 0xffe36b, side: THREE.DoubleSide }), star = new THREE.Shape();
   for (let i = 0; i < 14; i++) { const r = i % 2 ? 0.026 : 0.06 + (i % 3) * 0.012, a = i * Math.PI / 7; star[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
   flash.add(new THREE.Mesh(new THREE.ShapeGeometry(star), fm)); root.add(flash);
-  let scoped = false;
+  let scoped = false, now = '', tint = new THREE.Color(0xff5a1f), left = null, furl = null; const rigs = {}, boxes = {};
+  // 左手の場所（ブキごと。モデルの大きさで、もとの場所からのずれ）
+  const LEFT = { blaster: [0, 0.02, -0.2], long: [0, 0.06, -0.1], gatling: [0, -0.08, 0.6], shotgun: [0, -0.06, -0.02], mortar: [0, -0.06, 0.5], umbrella: [0, 0.18, 0.5], vacuum: [0, 0.2, -0.55], roller: [0, 0.22, 0.4], mop: [0.02, 0.22, 0], bucket: [-1.1, 0.36, -0.3] }, RIGHT = { roller: [0, 0.4, -0.3], mop: [0.03, 0.38, -0.1], umbrella: [0, 0.32, -0.02], bucket: [0.95, 0.44, -2.1] };
+  const grab = () => { for (const [b, d] of left ? [[left, LEFT[now] || LEFT.blaster], [rigs.hands.by.right, RIGHT[now] || [0, 0, 0]]] : []) { const h = b.userData.home; b.position.set(h.x + d[0], h.y + d[1], h.z + d[2]); } };
   return {
     root, flash, sightY, hands, drum, barrels,
+    dress(id, r, area, env) {
+      const g = sets[id], keep = id === 'umbrella' ? dome : id === 'bucket' ? pail : null, host = id === 'bucket' ? pail : g;
+      for (const o of [...g.children]) if (o !== keep) g.remove(o);
+      if (id === 'bucket') for (const o of [...pail.children]) if (o !== soup) pail.remove(o);
+      host.add(r.root); rigs[id] = r; r.u.ink.value.copy(tint); if (id === 'bucket') { pail.updateMatrix(); area.applyMatrix4(pail.matrix); } boxes[id] = area;
+      if (id === 'roller') this.drum = r.by.drum; if (id === 'gatling') this.barrels = r.by.barrels; if (id === 'umbrella') furl = r.by.shut; if (id === 'hands') { left = r.by.left; grab(); }
+      if (id === 'shotgun') TANK.shotgun = [0, 0.025, 0.03, 1.1];
+      for (const o of tank.children.concat(fill.children, soup)) if (o.material && !o.material.envMap) { o.material.envMap = env; o.material.envMapIntensity = 0.8; o.material.needsUpdate = true; }
+      if (now) this.use(now);
+    },
     use(id) {
+      now = id; grab();
       for (const n in sets) sets[n].visible = n === id || n === 'hands';
       const t = TANK[id]; tank.visible = !!t; if (t) { tank.position.set(t[0], t[1], t[2]); tank.scale.setScalar(t[3]); if (id === 'blaster') tank.scale.z = 1.1; }
       sight.visible = ['blaster', 'long', 'gatling', 'shotgun', 'mortar'].includes(id); scoped = id === 'long'; this.sight(0);
       flash.position.set(0, id === 'gatling' ? FY : 0, tips[id]); this.open(0);
     },
     sight(k) { frame.visible = !scoped && k > 0.12; dot.visible = k > 0.12; },   // のぞいている間だけ虫めがねを出す
-    open(k) { dome.visible = k > 0.02; dome.scale.set(0.15 + 0.85 * k, 0.15 + 0.85 * k, 1); shut.visible = k < 0.5; },   // かさ
-    bounds(id) { return new THREE.Box3().setFromObject(sets[id]); },
+    open(k) { dome.visible = k > 0.02; dome.scale.set(0.15 + 0.85 * k, 0.15 + 0.85 * k, 1); shut.visible = k < 0.5; furl?.scale.setScalar(k < 0.5 ? 1 : 0.001); },   // かさ
+    bounds(id) { return boxes[id]?.clone() || new THREE.Box3().setFromObject(sets[id]); },
     level(k) {                                       // インクの残量を見せる
       fill.scale.z = Math.max(0.01, k);
       soup.position.y = -0.045 + 0.08 * k; soup.scale.setScalar(0.88 + 0.2 * k); soup.scale.y = 1; duck.position.set(0.05, soup.position.y + 0.025, 0.02);
+      const d = rigs.bucket?.by.duck; if (d) d.position.set(0.2, soup.position.y * 4 + 0.09, 0.08);
     },
-    paint(c) { hot.color.set(c); ink2.color.set(c); fm.color.set(c); bladeM.color.set(c); film.color.set(c); },
+    paint(c) { tint.set(c); for (const n in rigs) rigs[n].u.ink.value.set(c); hot.color.set(c); ink2.color.set(c); fm.color.set(c); bladeM.color.set(c); film.color.set(c); },
   };
 }

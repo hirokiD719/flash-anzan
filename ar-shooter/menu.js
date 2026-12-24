@@ -17,6 +17,7 @@ import { saved, dropDungeon } from './dungeon.js';
 import { dropMatch, makeWagon } from './match.js';
 import { loadKing, kingReady } from './king.js';
 import { loadDrones, loadAll } from './beast.js';
+import { loadArms } from './arms.js';
 import { drawBase } from './base.js';
 import { makeMonster, makeDoor } from './monsters.js';
 import { ROOMS } from './perks.js';
@@ -69,6 +70,10 @@ function drawArt() {
     set('clean', 1.45, [mama.root], [0, 0.05, 1], [0.02, 1.5, 0]); };
   mom(); loadMama().then(() => { if (figureReady('mama')) { mom(); swapArt('clean'); } });
   gun.paint('#ff5fa8'); art.paint = weaponPhoto('blaster', 300); gun.paint(S.inks[0]);
+  loadArms(gun, save.weapon).then(() => {      // ブキの絵を新しい形で写し直す
+    for (const k in art) if (k.startsWith('w-')) delete art[k];
+    if (S.mode === 'menu') { gun.paint('#ff5fa8'); art.paint = weaponPhoto('blaster', 300); gun.paint(S.inks[0]); swapArt('paint'); for (const i of document.querySelectorAll('#rack [data-id] img')) i.src = art['w-' + i.closest('[data-id]').dataset.id] ||= weaponPhoto(i.closest('[data-id]').dataset.id); }
+  });
 }
 function tile(id) {
   const m = MODES[id], b = make('button', '', 'tile'), [svg, p] = ['svg', 'path'].map(t => document.createElementNS('http://www.w3.org/2000/svg', t));

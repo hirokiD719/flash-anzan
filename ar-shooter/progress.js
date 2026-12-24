@@ -53,11 +53,11 @@ export const TITLES = {
 };
 const DAILY = [
   ['ぬりバトルで30%以上ぬる', r => r.kind === 'paint' && r.area >= 30],
-  ['せんめんきで25%以上ぬる', r => r.kind === 'paint' && r.weapon === 'bucket' && r.area >= 25],
-  ['カーペットローラーで35%以上ぬる', r => r.kind === 'paint' && r.weapon === 'roller' && r.area >= 35],
+  ['ザブンバケットで25%以上ぬる', r => r.kind === 'paint' && r.weapon === 'bucket' && r.area >= 25],
+  ['ステッカーローラーで35%以上ぬる', r => r.kind === 'paint' && r.weapon === 'roller' && r.area >= 35],
   ['ドローン防衛でステージ3まで進む', r => r.kind === 'stage' && r.stage >= 3],
   ['1回の試合で15機撃ち落とす', r => r.kills >= 15],
-  ['ものほしざおで8機撃ち落とす', r => r.weapon === 'long' && r.kills >= 8],
+  ['ポールチャージャーで8機撃ち落とす', r => r.weapon === 'long' && r.kills >= 8],
   ['おかたづけで90%以上きれいにする', r => r.kind === 'clean' && r.clean >= 90],
   ['ママに見つからず、敵より広くぬる', r => r.kind === 'paint' && r.win && r.safe > 0 && !r.caught],
   ['ボスをたおす', r => r.kind === 'boss' && r.win],

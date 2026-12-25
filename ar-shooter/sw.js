@@ -1,6 +1,6 @@
 // INKROOM のオフライン対応。
 // ファイルを変えたら VERSION を上げる（上げないとスマホに新しい版が届かない）。
-const VERSION = 'v23';
+const VERSION = 'v24';
 const CACHE = 'inkroom-' + VERSION;
 const AI = 'inkroom-ai-1';          // 撃ち合い用AI（約20MB）。初めて使ったときに保存する。vendor/vision を変えたら番号を上げる
 const BGM = 'inkroom-bgm-1';        // 曲（約12MB）。流すときや、メニューにいる間に保存する。music/ を変えたら番号を上げる
@@ -12,7 +12,7 @@ const FILES = [
   './rooms/living-0.webp', './rooms/living-1.webp', './rooms/living-2.webp', './rooms/living-3.webp', './rooms/living-u.webp', './rooms/living-d.webp', './rooms/kids-0.webp', './rooms/kids-1.webp', './rooms/kids-2.webp', './rooms/kids-3.webp', './rooms/kids-u.webp', './rooms/kids-d.webp', './rooms/kitchen-0.webp', './rooms/kitchen-1.webp', './rooms/kitchen-2.webp', './rooms/kitchen-3.webp', './rooms/kitchen-u.webp', './rooms/kitchen-d.webp', './rooms/bath-0.webp', './rooms/bath-1.webp', './rooms/bath-2.webp', './rooms/bath-3.webp', './rooms/bath-u.webp', './rooms/bath-d.webp', './rooms/attic-0.webp', './rooms/attic-1.webp', './rooms/attic-2.webp', './rooms/attic-3.webp', './rooms/attic-u.webp', './rooms/attic-d.webp', './models/w_blaster.bin', './models/w_roller.bin', './models/w_bucket.bin', './models/w_long.bin', './models/w_gatling.bin', './models/w_umbrella.bin', './models/w_shotgun.bin', './models/w_vacuum.bin', './models/w_mortar.bin', './models/w_mop.bin', './models/w_hands.bin', './sound.js', './bgm.js', './songs.js', './ink.js', './weapons.js', './net.js',
   './detector.js', './detect-core.js', './detect-worker.js',
   './vendor/three.module.min.js', './vendor/three.core.min.js', './vendor/peerjs.min.js', './vendor/jsqr.min.js', './vendor/qrcode.min.js',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
+  './icons/mama-192.png', './icons/mama-512.png', './icons/mama-180.png'
 ];
 
 self.addEventListener('install', e => {

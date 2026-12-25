@@ -3,7 +3,12 @@ import * as THREE from './vendor/three.module.min.js';
 const LINE = '#1a1220';
 const LOOKS = {
   spark: { eye: 'sharp', brow: '#c0326e', mouth: 'grin', extra: 'tape' }, beat: { eye: 'round', mouth: 'cat', extra: 'star', lash: 1 }, cap: { eye: '', mouth: 'grin', lip: '#5b2a1c' }, cyber: { eye: '', mouth: 'smirk' },
-  punk: { eye: 'sharp', brow: '#2b2230', mouth: 'fang', extra: 'paint', liner: 1 }, ninja: { eye: 'sharp', brow: '#2b2230', mouth: '' }, rider: { eye: '' , mouth: '' }, phantom: { eye: 'led', mouth: '', glow: 1 }, mama: { eye: 'mama', brow: '#5a2038', mouth: 'smirk', iris: '#12a89a', lash: 1 },
+  punk: { eye: 'sharp', brow: '#2b2230', mouth: 'fang', extra: 'paint', liner: 1 }, ninja: { eye: 'sharp', brow: '#2b2230', mouth: '' }, rider: { eye: '' , mouth: '' }, phantom: { eye: 'led', mouth: '', glow: 1 }, 
+  chef: { eye: 'round', mouth: 'smirk' }, pirate: { eye: 'sharp', brow: '#2b2230', mouth: 'fang' }, astro: { eye: 'round', mouth: 'grin' }, frog: { eye: 'round', mouth: 'cat', lash: 1 }, shark: { eye: 'sharp', brow: '#2b3a55', mouth: 'fang' },
+  witch: { eye: 'sharp', mouth: 'smirk', lash: 1, extra: 'star' }, knight: { eye: 'sharp', brow: '#8a5f1e', mouth: 'smirk' }, diver: { eye: 'round', brow: '#4a2a1c', mouth: 'grin', lip: '#5b2a1c' }, west: { eye: 'sharp', brow: '#2b1a14', mouth: 'smirk', extra: 'tape' },
+  paint: { eye: 'round', mouth: 'cat', lash: 1, extra: 'star' }, tele: { eye: 'led', mouth: '', glow: 1 }, dino: { eye: 'round', brow: '#a86a1c', mouth: 'fang', extra: 'tape' }, rabbit: { eye: 'round', mouth: 'cat', lash: 1 }, cat: { eye: 'sharp', mouth: 'cat', lash: 1 },
+  oni: { eye: 'sharp', brow: '#8088a8', mouth: 'fang', extra: 'paint' }, angel: { eye: 'round', mouth: 'smirk', lash: 1 }, devil: { eye: 'sharp', brow: '#2b1a2c', mouth: 'fang', liner: 1 }, hoops: { eye: 'round', brow: '#1a100c', mouth: 'grin', lip: '#3b1a10' }, disco: { eye: '', mouth: 'grin', lip: '#5b2a1c' }, royal: { eye: 'sharp', brow: '#b07a1c', mouth: 'smirk' },
+  mama: { eye: 'mama', brow: '#5a2038', mouth: 'smirk', iris: '#12a89a', lash: 1 },
 };
 const mix = (c, d, t) => '#' + new THREE.Color(c).lerp(new THREE.Color(d), t).getHexString();
 function draw(o, ink, st) {

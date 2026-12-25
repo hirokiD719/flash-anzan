@@ -41,7 +41,7 @@ import { sfx, unlockAudio } from './sound.js';
 import { prepareMode } from './bgm.js';
 import { startScan, stopScan, warmUp } from './qr.js';
 
-const lv = () => levelOf().lv, open = x => (x.level || 1) <= lv();
+const lv = () => levelOf().lv, open = x => (x.level || 1) <= lv(), worn = id => owns('c', id), how = x => x.r ? `ガチャで出る ${'★'.repeat(x.r)}` : `レベル${x.level}で使える`;
 const PARTY = !window.claude;           // claude.ai の試遊ページでは通信できない
 const make = (tag, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 
@@ -194,11 +194,11 @@ export const invited = code => { $('title').hidden = true; $('appNote').hidden =
 
 // ---- そうび（ブキとインクの色） ----------------------------------------
 // 上に、えらんだ物を大きく見せて、下に全部をならべる。まだ使えない物も、さわると中身が見られる
-let kind = 'rack', seen = {};
+let kind = 'rack', seen = {}, rail = null;      // rail: 衣装の何ページ目か
 const item = (id, on, ok, level, cls = '') => { const b = make('button', '', (ok ? '' : 'no ') + (seen[kind] === id ? 'see ' : '') + cls); b.type = 'button'; b.dataset.id = id; b.setAttribute('aria-pressed', on); if (!ok) b.append(make('small', `Lv.${level}`)); return b; };
 function drawArms() {
   for (const b of $('aTabs').children) { b.setAttribute('aria-pressed', b.dataset.tab === kind); $(b.dataset.tab).hidden = b.dataset.tab !== kind; }
-  mini.set(null); $('fitB').hidden = kind !== 'suits' || S.mode !== 'menu' || !!S.vs || !PARTY;
+  mini.set(null); $('sNav').hidden = kind !== 'suits'; $('fitB').hidden = kind !== 'suits' || S.mode !== 'menu' || !!S.vs || !PARTY;
   let img = make('img'); const t = make('div'); img.alt = '';
   if (kind === 'emotes') {
     const id = seen.emotes ??= save.emote, e = EMOTES[id], ok = owns('e', id); img = $('aEmo') || Object.assign(make('canvas'), { id: 'aEmo' }); mini.set(img, home.show(id));
@@ -216,19 +216,22 @@ function drawArms() {
       dot.style.background = x.fx === 1 ? 'conic-gradient(#ff5f5f,#ffd21a,#5ff0b0,#5ab4ff,#c77bff,#ff5f5f)' : x.fx === 2 ? 'linear-gradient(135deg,#fff0a8,#f0a010 55%,#ffe27a)' : x.color || 'conic-gradient(#ff7a1a 25%,#4d8dff 0 50%,#b6ec1b 0 75%,#ff5fa8 0)'; b.prepend(dot); if (open(x)) b.append(make('span', x.name)); return b; }));
   } else {
     const id = seen.suits ??= save.suit, s = COSTUMES[id], col = SKINS[save.skin]?.color || '#ff7a1a'; img.src = suitPhoto(id, col, 480);
-    t.append(make('strong', s.name), make('p', 'ホームと、「撃ち合い」で相手のカメラに映る姿です。')); if (!open(s)) t.append(make('small', `レベル${s.level}で使える`, 'sp'));
-    $('suits').replaceChildren(...Object.entries(COSTUMES).map(([k, x]) => { const b = item(k, k === save.suit, open(x), x.level), i = make('img'); i.alt = ''; i.src = suitArt(k); b.setAttribute('aria-label', x.name); b.prepend(i); if (open(x)) b.append(make('span', x.name));
+    t.append(make('strong', s.name), make('p', 'ホームと、「撃ち合い」で相手のカメラに映る姿です。')); if (!worn(id)) t.append(make('small', how(s), 'sp'));
+    const all = Object.entries(COSTUMES), n = innerWidth > innerHeight ? 10 : innerHeight < 700 ? 8 : 12, pages = Math.ceil(all.length / n); rail ??= Math.floor(Object.keys(COSTUMES).indexOf(id) / n); rail = (rail + pages) % pages;
+    $('sPage').textContent = `${rail + 1} / ${pages}`; $('sHave').textContent = `${all.filter(([k]) => worn(k)).length}/${all.length}着`;
+    $('suits').replaceChildren(...all.slice(rail * n, rail * n + n).map(([k, x]) => { const b = item(k, k === save.suit, worn(k), x.level), i = make('img'); i.alt = ''; i.src = suitArt(k); b.setAttribute('aria-label', x.name); b.prepend(i); if (worn(k)) b.append(make('span', x.name)); else if (x.r) b.querySelector('small').textContent = '★'.repeat(x.r);
       if (!figureReady(k)) loadFigure(k).then(() => { if (figureReady(k) && kind === 'suits' && !$('arms').hidden) { clearTimeout(redo); redo = setTimeout(drawArms, 60); } }); return b; }));
   }
   $('aView').replaceChildren(img, t); label();
 }
 let redo = 0;
-$('aTabs').onclick = e => { const b = e.target.closest('button'); if (b) { sfx.tap(); kind = b.dataset.tab; seen = {}; drawArms(); } };
+$('sPrev').onclick = () => { sfx.tap(); rail--; drawArms(); }; $('sNext').onclick = () => { sfx.tap(); rail++; drawArms(); };
+$('aTabs').onclick = e => { const b = e.target.closest('button'); if (b) { sfx.tap(); kind = b.dataset.tab; seen = {}; rail = null; drawArms(); } };
 // 衣装：撃ち合いで、相手のカメラに映る自分の姿
 function suitPhoto(id, color = '#ff7a1a', px = 240) {
   const c = makeCostume(id, color), g = new THREE.Group(), p = standing();
   p[16].set(-0.42, 0.12, 0.1); p[14].set(-0.4, -0.14, 0.04); c.pose(p, 1, new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)); g.add(c.root); g.rotation.y = -0.3;
-  const url = photo(g, photoScene, [0, 0.12, 1], [0, -0.12, 0], 1.95, px); c.dispose(); return url;
+  const url = photo(g, photoScene, [0, 0.12, 1], [0, COSTUMES[id].tall ? 0 : -0.12, 0], COSTUMES[id].tall ? 2.2 : 1.95, px); c.dispose(); return url;
 }
 const POSE = { hop: 0.2, guts: 0.7, banzai: 0.31, wave: 0.2, march: 0.22, robot: 0.3, guitar: 0.2, spin: 0.3, kick: 0.17, proud: 0, flip: 0.62, break: 0.2, float: 0.8 };
 const emoArt = id => art[`e-${id}-${save.suit}-${figureReady(save.suit)}`] ||= (() => { const c = makeCostume(save.suit, '#ff7a1a'), g = new THREE.Group(), p = standing(), up = new THREE.Vector3(); emote(id, p, POSE[id], 0, up); c.pose(p, 1, up, new THREE.Vector3(0, 0, 1), 0, { mood: 'smile' }); g.add(c.root); g.rotation.y = -0.2; const y = id === 'flip' ? 0.3 : id === 'break' ? -0.2 : -0.35, url = photo(g, photoScene, [0, 0.1, 1], [0, y, 0], 2.2, 220, 0.6); c.dispose(); return url; })();
@@ -239,7 +242,7 @@ export function heroPhoto(color, happy, px) {
   const id = save.emote, c = makeCostume(save.suit, color), g = new THREE.Group(), p = standing(), up = new THREE.Vector3(0, 1, 0), tilt = new THREE.Quaternion();
   if (happy) emote(id, p, POSE[id], 0, up); else { podium.sulk(p, 0); tilt.setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.42); }
   c.pose(p, 1, up, new THREE.Vector3(0, 0, 1), 0, happy ? { mood: 'smile' } : { head: tilt, mood: 'shut' }); g.add(c.root); g.rotation.y = -0.2;
-  const y = !happy ? -0.45 : id === 'flip' ? 0.3 : id === 'break' ? -0.2 : -0.35, url = photo(g, photoScene, [0, 0.1, 1], [0, y, 0], happy ? 2.4 : 2.2, px, 0.9); c.dispose(); return url;
+  const top = COSTUMES[save.suit].tall ? 0.12 : 0, y = top + (!happy ? -0.45 : id === 'flip' ? 0.3 : id === 'break' ? -0.2 : -0.35), url = photo(g, photoScene, [0, 0.1, 1], [0, y, 0], (happy ? 2.4 : 2.2) + top * 2, px, 0.9); c.dispose(); return url;
 }
 const suitArt = id => art[`s-${id}-${figureReady(id)}`] ||= suitPhoto(id);
 // 試着：カメラにうつった人に衣装を重ねる。レベルが足りない衣装もためせる
@@ -247,7 +250,7 @@ let fit = null, front = true;
 const nextSuit = d => { const k = Object.keys(COSTUMES), id = k[(k.indexOf(fit.id) + d + k.length) % k.length]; wearFit(id); };
 function wearFit(id) {
   fit.w?.drop(); fit.id = id; fit.w = new Wearer(id, S.inks[0]); $('fName').textContent = COSTUMES[id].name;
-  const ok = open(COSTUMES[id]); $('fUse').disabled = !ok; $('fUse').textContent = ok ? 'これにする' : `レベル${COSTUMES[id].level}で使える`;
+  const ok = worn(id); $('fUse').disabled = !ok; $('fUse').textContent = ok ? 'これにする' : how(COSTUMES[id]);
 }
 async function startFit() {
   unlockAudio(); const me = fit = { id: save.suit, w: null }; S.mode = 'fit';
@@ -272,12 +275,12 @@ function label() {
     const i = make('img'); i.alt = ''; i.src = art['w-' + save.weapon] ||= weaponPhoto(save.weapon); b.replaceChildren(i, make('span', WEAPONS[save.weapon].name)); b.setAttribute('aria-label', `ブキを変える：${WEAPONS[save.weapon].name}`);
   }
 }
-function openArms(k) { sfx.tap(); kind = typeof k === 'string' ? k : 'rack'; seen = {}; drawArms(); $('arms').hidden = false; }
+function openArms(k) { sfx.tap(); kind = typeof k === 'string' ? k : 'rack'; seen = {}; rail = null; drawArms(); $('arms').hidden = false; }
 document.querySelectorAll('.arms,#navArms').forEach(b => b.onclick = openArms);
-const choose = (box, all, set) => { $(box).onclick = e => { const b = e.target.closest('button'); if (!b) return; const id = b.dataset.id; seen[box] = id; if (open(all[id])) set(id); else sfx.empty(); drawArms(); }; };
+const choose = (box, all, set, ok = id => open(all[id])) => { $(box).onclick = e => { const b = e.target.closest('button'); if (!b) return; const id = b.dataset.id; seen[box] = id; if (ok(id)) set(id); else sfx.empty(); drawArms(); }; };
 choose('rack', WEAPONS, id => { save.weapon = id; store(); sfx.ready(); });
 choose('skins', SKINS, id => { save.skin = id; store(); sfx.splat(); });
-choose('suits', COSTUMES, id => { save.suit = id; store(); sfx.ready(); prepFace(); });
+choose('suits', COSTUMES, id => { save.suit = id; store(); sfx.ready(); prepFace(); }, worn);
 $('emotes').onclick = e => { const b = e.target.closest('button'); if (!b) return; const id = seen.emotes = b.dataset.id; if (owns('e', id)) { save.emote = id; store(); sfx.ready(); } else sfx.tap(); drawArms(); };
 $('aBack').onclick = () => { mini.set(null); sfx.tap(); $('arms').hidden = true; if (S.mode === 'menu' && !S.vs) { dress(); $('rays').style.setProperty('--c', SKINS[save.skin]?.color || '#ff7a1a'); } };
 
@@ -339,6 +342,6 @@ export function initMenu() {
   $('navHow').hidden = !PARTY;            // 試遊ページには説明書を置いていない
   if (!Object.hasOwn(WEAPONS, save.weapon) || !open(WEAPONS[save.weapon])) save.weapon = 'blaster';
   if (!Object.hasOwn(SKINS, save.skin) || !open(SKINS[save.skin])) save.skin = '';
-  if (!Object.hasOwn(COSTUMES, save.suit) || !open(COSTUMES[save.suit])) save.suit = PLAIN;
+  if (!Object.hasOwn(COSTUMES, save.suit) || !worn(save.suit)) save.suit = PLAIN;
   tidy(); drawArt(); label(); goMenu();
 }

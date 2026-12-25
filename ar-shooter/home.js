@@ -38,8 +38,9 @@ export function render(dt) {
   renderer.clear(); renderer.render(scene, cam);
 }
 // エモートの見本。mini.js の小さなわくに出す
-export const show = id => { let t = 0; return (dt, w, h) => {
-  if (!me) return; t += dt; const p = standing(t); up.copy(UP); act(id, p, t, 0, up); for (const v of p) if (v) v.y += FOOT;
-  TILT.setFromEuler(E.set(-0.05, 0, 0)); me.pose(p, 1, up, NEAR, 0, { head: TILT, mood: 'smile' }); me.root.rotation.y = -0.12; blot.visible = false; shade.visible = true;
-  const fit = Math.max(2.95 / h, 1.7 / w) * h; cam.aspect = w / h; cam.position.set(0, 1.28, fit / 2 / Math.tan(cam.fov * Math.PI / 360)); cam.updateProjectionMatrix(); renderer.render(scene, cam);
+export const show = (id, suit) => { let t = 0, c = null, fine = false; return (dt, w, h) => {
+  if (suit && (!c || !fine && figureReady(suit))) { loadFigure(suit); fine = figureReady(suit); if (c) { c.root.removeFromParent(); c.dispose(); } c = makeCostume(suit, me?.color || '#ff7a1a'); }
+  const old = me; if (!c && !me) return; if (c) { if (old) old.root.visible = false; scene.add(c.root); } const self = c || me; t += dt; const p = standing(t); up.copy(UP); act(id, p, t, 0, up); for (const v of p) if (v) v.y += FOOT;
+  TILT.setFromEuler(E.set(-0.05, 0, 0)); self.pose(p, 1, up, NEAR, 0, { head: TILT, mood: 'smile' }); self.root.rotation.y = c ? t * 1.1 - 0.3 : -0.12; blot.visible = false; shade.visible = true;
+  const fit = Math.max(2.95 / h, 1.7 / w) * h; cam.aspect = w / h; cam.position.set(0, 1.28, fit / 2 / Math.tan(cam.fov * Math.PI / 360)); cam.updateProjectionMatrix(); renderer.render(scene, cam); if (c) { c.root.removeFromParent(); if (old) old.root.visible = true; }
 }; };

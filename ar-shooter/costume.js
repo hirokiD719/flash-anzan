@@ -5,11 +5,7 @@ import { S } from './state.js';
 import { figureReady, loadFigure, makeFigure } from './figure.js';
 import { scene, camera } from './view.js';
 
-export const COSTUMES = {
-  spark: { name: 'スパーク', level: 1 }, beat: { name: 'ビート', level: 1 }, cap: { name: 'ストリート', level: 2 }, cyber: { name: 'サイバー', level: 3 },
-  punk: { name: 'パンク', level: 4 }, ninja: { name: 'シノビ', level: 5 }, rider: { name: 'ライダー', level: 6 }, phantom: { name: 'ファントム', level: 7 },
-};
-export const PLAIN = 'spark';            // 最初の衣装
+export { COSTUMES, PLAIN } from './suits.js';
 const FAR = 3.6;                        // 重ねる距離(m)。遮蔽物より奥に置いて、かくれている間は見えないようにする
 const WIDE = 1.14;                       // 服がはみ出さないよう、手足を少し太くする
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -37,7 +33,8 @@ function faceTex({ iris, mouth = 'smirk', mark = '', brow = '#1b2033', cute = fa
 // ---- 形 ------------------------------------------------------------
 // 大きさは身長170cmくらいの人が基準。頭と胴の原点は頭の中心と胸の下、正面は +Z
 export const makeCostume = (id, color) => figureReady(id) ? makeFigure(id, color) : makeOldCostume(id, color);
-// 読みこめるまでの簡単な形
+// 読みこめるまでの簡単な形。あとから増えた衣装は、近い形で代用する
+const figs = { frog: 'phantom', shark: 'phantom', rabbit: 'phantom', dino: 'phantom', astro: 'rider', knight: 'rider', tele: 'rider', cat: 'beat', angel: 'beat', witch: 'beat', paint: 'beat', west: 'cap', hoops: 'cap', disco: 'cap', devil: 'punk', oni: 'ninja', pirate: 'spark', chef: 'spark', diver: 'spark', royal: 'spark' };
 function makeOldCostume(id, color) {
   const root = new THREE.Group(), head = new THREE.Group(), body = new THREE.Group(), K = kit(), { M, L, add, two, mats, group } = K; let tex = null;
   const hot = M(color), navy = M(NAVY), white = M(0xf6f7fb), steel = M(0xb9c4d2), gold = M(0xffcf33), neon = L(0x72f5ff), ink = '#' + new THREE.Color(color).getHexString();
@@ -102,7 +99,7 @@ function makeOldCostume(id, color) {
       const d = M(0x23263a); add(head, SPH, d, 0, 0.045, -0.05, 0.31, 0.315, 0.28); add(head, torus(0.2), hot, 0, 0.0, 0.1, 0.24, 0.27, 0.3, 0.04); add(head, SPH, L(0x07090f), 0, -0.01, 0.03, 0.235, 0.255, 0.215); tex = faceTex({ iris: ink, eyes: false, mouth: 'none', mark: 'led' }); const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }); mats.push(m); add(head, faceGeo, m, 0, -0.01, 0.035, 0.25, 0.265, 0.23).renderOrder = 2; two(k => { add(head, CONE, d, 0.17 * k, 0.33, -0.05, 0.095, 0.24, 0.08, 0, 0, -0.35 * k); add(head, CONE, hot, 0.17 * k, 0.32, -0.005, 0.055, 0.16, 0.04, 0, 0, -0.35 * k); });
       jacket(d, navy, hot); add(body, torus(0.4), d, 0, 0.33, 0, 0.18, 0.15, 0.2, Math.PI / 2); two(k => { add(body, SPH, steel, 0.26 * k, 0.25, 0, 0.1, 0.08, 0.13, 0, 0, -0.3 * k); add(body, BOX, neon, 0.17 * k, -0.02, 0.21, 0.018, 0.36, 0.02, 0, 0.35 * k); }); add(body, taper(0.3, 0.37), d, 0, -0.43, -0.03, 1, 0.3, 0.78); add(body, torus(0.05), hot, 0, -0.57, -0.03, 0.37, 0.285, 0.4, Math.PI / 2); add(body, BOLT, neon, 0, 0.1, 0.245, 0.08); arm = [0.1, d]; fore = [0.105, d]; thigh = [0.115, navy]; shin = [0.112, navy]; hands = () => glove(navy, neon); feet = () => sneaker(navy, hot, neon);
     },
-  })[id]();
+  })[figs[id] || id]();
   const seg = ([r, m], a, b) => { const o = new THREE.Mesh(LIMB, m); o.userData = { r, a, b }; root.add(o); return o; };
   const bulb = ([r, m], a) => { const o = new THREE.Mesh(SPH, m); o.userData = { r, a }; root.add(o); return o; };
   const limbs = [], bulbs = [], ends = [];

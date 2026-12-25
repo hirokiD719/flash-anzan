@@ -3,6 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 import * as fx from './fx.js';
 import * as mini from './mini.js';
 import * as home from './home.js';
+import { loadFigure } from './figure.js';
 import { $, calm } from './state.js';
 import { save, store, check, owns, wearPart, titleText } from './progress.js';
 import { POOL, PARTS, nameOf } from './titles.js';
@@ -23,6 +24,7 @@ export function pull(n) {
   n = Math.min(n, rest().length); if (!n || save.bank < COST * n) return null;
   save.bank -= COST * n; const got = [];
   for (let i = 0; i < n; i++) { const x = draw(n >= 5 && i === n - 1 && !got.some(g => g[2] > 1) ? 2 : 1); got.push(x); save.parts.push(`${x[0]}.${x[1]}`); }
+  for (const [k, id] of got) if (k === 'c') loadFigure(id);
   save.n.gacha += n; store(); return got;
 }
 
@@ -70,7 +72,7 @@ export function frame(dt, w, h) {
 }
 
 // ---- 画面 ------------------------------------------------------------
-const KIND = { f: '称号のことば（前）', b: '称号のことば（後ろ）', e: '勝利エモート' }, star = r => '★'.repeat(r), el = (t, s = '', c = '') => { const e = document.createElement(t); if (s) e.textContent = s; if (c) e.className = c; return e; };
+const KIND = { f: '称号のことば（前）', b: '称号のことば（後ろ）', e: '勝利エモート', c: '衣装' }, star = r => '★'.repeat(r), el = (t, s = '', c = '') => { const e = document.createElement(t); if (s) e.textContent = s; if (c) e.className = c; return e; };
 let queue = [], got = [], now = null, back = () => {};
 export const onClose = f => { back = f; };
 function drawG() {
@@ -87,10 +89,10 @@ function spin(n) {
 }
 function next() {
   now = queue.shift(); if (!now) return got.length > 1 && $('gList').hidden ? list() : close();
-  const [k, id, r] = now, e = k === 'e'; $('gCard').hidden = false; $('gCard').className = 'r' + r; $('gList').hidden = true; $('gOne').hidden = false; void $('gOne').offsetWidth; $('gOne').classList.remove('in'); void $('gOne').offsetWidth; $('gOne').classList.add('in');
+  const [k, id, r] = now, e = k === 'e' || k === 'c'; $('gCard').hidden = false; $('gCard').className = 'r' + r; $('gList').hidden = true; $('gOne').hidden = false; void $('gOne').offsetWidth; $('gOne').classList.remove('in'); void $('gOne').offsetWidth; $('gOne').classList.add('in');
   $('gStar').textContent = star(r); $('gKind').textContent = KIND[k]; $('gName').textContent = nameOf(k, id); $('gE').hidden = !e; $('gName').classList.toggle('word', !e);
   $('gAs').textContent = e ? '' : `「${titleText(k === 'f' ? id : save.tf, k === 'b' ? id : save.tb)}」`; $('gUse').hidden = false; $('gUse').textContent = 'つける'; $('gUse').disabled = false; $('gNext').textContent = queue.length ? `つぎへ（あと${queue.length}）` : got.length > 1 ? 'まとめを見る' : 'とじる';
-  if (e) mini.set($('gE'), home.show(id)); else mini.set($('gV'), frame);
+  if (e) mini.set($('gE'), k === 'c' ? home.show('hop', id) : home.show(id)); else mini.set($('gV'), frame);
   if (r === 3) { sfx.level(); fx.confetti(130, 'sides'); } else r === 2 ? (sfx.clear(), fx.confetti(50)) : sfx.ready();
 }
 function list() {
@@ -102,7 +104,7 @@ function close() {
 }
 $('g1').onclick = () => spin(1); $('g5').onclick = () => spin(5);
 $('gNext').onclick = () => { sfx.tap(); next(); };
-$('gUse').onclick = () => { const [k, id] = now; if (k === 'e') save.emote = id; else wearPart(k, id); store(); sfx.ready(); $('gUse').textContent = 'つけました'; $('gUse').disabled = true; };
+$('gUse').onclick = () => { const [k, id] = now; if (k === 'e') save.emote = id; else if (k === 'c') save.suit = id; else wearPart(k, id); store(); sfx.ready(); $('gUse').textContent = 'つけました'; $('gUse').disabled = true; };
 $('gV').onclick = () => { if (act && act.t > 0.3 && act.t < 2.55) act.t = 2.55, act.n = 3; };        // さわると早送り
 $('gachaB').onclick = () => { unlockAudio(); sfx.tap(); $('gCard').hidden = true; $('gacha').hidden = false; $('gNote').textContent = ''; mini.set($('gV'), frame); drawG(); };
 $('gBack').onclick = () => { if (act) return; sfx.tap(); $('gacha').hidden = true; mini.set(null); back(); };

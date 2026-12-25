@@ -2,6 +2,7 @@
 import { DEX } from './perks.js';
 import { S } from './state.js';
 import { EMOTES } from './emotes.js';
+import { COSTUMES } from './suits.js';
 import { PARTS, nameOf } from './titles.js';
 import { view, swap, advance } from './daily.js';
 const KEY = 'inkroom.save';
@@ -70,7 +71,7 @@ export const GOALS = {
   gacha: ['ガチャを10回まわす', () => save.n.gacha >= 10],
 };
 // k: f=前 b=後ろ e=エモート
-export const owns = (k, id) => k === 'e' ? Object.hasOwn(EMOTES, id) && (!EMOTES[id].r || save.parts.includes('e.' + id)) : Object.hasOwn(PARTS[k], id) && (PARTS[k][id].how ? save.titles.includes(id) : save.parts.includes(`${k}.${id}`));
+export const owns = (k, id) => k === 'c' ? Object.hasOwn(COSTUMES, id) && (COSTUMES[id].r ? save.parts.includes('c.' + id) : COSTUMES[id].level <= levelOf().lv) : k === 'e' ? Object.hasOwn(EMOTES, id) && (!EMOTES[id].r || save.parts.includes('e.' + id)) : Object.hasOwn(PARTS[k], id) && (PARTS[k][id].how ? save.titles.includes(id) : save.parts.includes(`${k}.${id}`));
 export const titleText = (f = save.tf, b = save.tb) => { const x = nameOf('f', f), y = nameOf('b', b); return x && y ? `${x}の${y}` : x || y; };
 export const wearPart = (k, id) => { save[k === 'f' ? 'tf' : 'tb'] = id; };
 // 条件をみたしたことばを渡して、知らせる文を返す

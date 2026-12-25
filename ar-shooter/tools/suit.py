@@ -1,4 +1,4 @@
-# 衣装8種とママ。使い方: python suit.py 名前 出力.bin   （名前: spark beat cap cyber punk ninja rider phantom mama）
+# 衣装とママ（9人は looks.py、追加の20人は looks2.py）。使い方: python suit.py 名前 出力.bin   （名前: spark beat cap cyber punk ninja rider phantom mama）
 import sys;from sculpt import *
 ID,OUT=sys.argv[1:3]
 # ---- 基準の立ち姿。肩の高さが0、+Zが正面。骨の順番は figure.js と同じ ----
@@ -21,7 +21,7 @@ def armW(v):
     W=np.zeros((len(v),len(BN)));s=(v[:,0]<0).astype(int);m=mir(v);t1=seg(m,SH,EL);t2=seg(m,EL,WR);r=np.arange(len(v));d=limb(m,SH,EL,WR)[0];a=sm(-.12,.42,t1)*sm(.12,.2,m[:,0])*sm(.2,.135,d)*np.maximum(sm(.0,.045,barrel(m,JACK)),sm(-.09,-.02,v[:,1]));b=np.where(t1>.5,sm(-.28,.28,t2),0)
     W[:,0]=1-a;W[r,2+s]=a*(1-b);W[r,4+s]=a*b;return W
 def legW(v):
-    W=np.zeros((len(v),len(BN)));s=(v[:,0]<0).astype(int);m=mir(v);t2=seg(m,KN,AN);r=np.arange(len(v));a=sm(-.5,-.68,v[:,1]);b=sm(-.2,.2,t2);W[:,0]=1-a;c=.5+.5*sm(0,.05,m[:,0])
+    W=np.zeros((len(v),len(BN)));s=(v[:,0]<0).astype(int);m=mir(v);t2=seg(m,KN,AN);r=np.arange(len(v));a=sm(-.5,-.68,v[:,1]);b=sm(-.2,.2,t2);W[:,0]=1-a;c=np.maximum(.5+.5*sm(0,.05,m[:,0]),sm(-.6,-.72,v[:,1]))      # ひざから下は、左右をまぜない
     for k,x in((s,c),(1-s,1-c)):W[r,8+k]+=a*(1-b)*x;W[r,10+k]+=a*b*x
     return W
 def pair(name,vt,rgb,b,**k):
@@ -78,13 +78,13 @@ def ring(p,A,ax,h,R,t,n=0,am=.004):       # 手首・足首のまわりの輪
     if n:e1=np.cross(ax,V(0,0,1));e1/=ln(e1);e2=np.cross(ax,e1);d=d-am*np.cos(np.arctan2(o@e1,o@e2)*n)
     return smax(d,np.abs(y)-h,.012)
 def cuffs(rgb,ink=0,at=.93,h=.03,R=.07,t=.016,n=22,b=4,**k):
-    A=EL+(WR-EL)*at;pair('cuff',mesh(lambda p:ring(p,A,AX,h,R,t,n),A-.13,A+.13,.0065),rgb,b,tris=620,ink=ink,**k)
+    A=EL+(WR-EL)*at;pair('cuff',mesh(lambda p:ring(p,A,AX,h,R,t,n),A-R-.06,A+R+.06,.0065),rgb,b,tris=620,ink=ink,**k)
 def pants(r=(.118,.098,.08),rgb=NAVY,fo=1.,end=1.94,seed=2.,top=-.44,stack=.02,ink=0,rough=.8,tris=3600,extra=None,name='pants'):
     def f(p):
         m=mir(p);d,T,a=limb(m,HP,KN,AN);a=a+np.where(p[...,0]<0,1.3,0);R=np.interp(T,[0,.5,1,1.6,2],[r[0],(r[0]+r[1])/2+.004,r[1],r[2]+.006,r[2]])+fo*folds(T,a,seed,[(1.0,.016,.22,24),(1.8,stack,.2,36),(.12,.014,.2,20)])
         d=smax(d-R,(T-end)*.4,.012);b=ell(p,(0,-.5,-.005),(.19,.13,.145));d=smin(d,smax(b,p[...,1]-top,.015),.05)
         if extra:d=extra(p,d,T,a)
-        return d
+        return smax(d,-np.maximum(np.abs(p[...,0])-.005,p[...,1]+.66),.012)        # 両足の間をあける
     add(name,mesh(f,(-.34,-1.42,-.22),(.34,top+.03,.22),.0095),rgb,legW,tris=tris,ink=ink,rough=rough);return f
 # 手：手首から先。指を軽くまげる
 def handF(open_=False):
@@ -125,5 +125,5 @@ def ghair(n,lo,hi,y0,y1,z,r,seed=3):    # 輪のように並ぶ房
     for i in range(n):a=lo+(hi-lo)*i/(n-1);j=g.uniform(-.05,.05);S,C=math.sin(a+j),math.cos(a+j);L.append(([(S*.17,.2,C*.17-.02),(S*.25,.1,C*.25-.02),(S*.262,(.1+y1)/2,C*.262-.02),(S*z,y1+g.uniform(-.03,.03),C*z-.02)],r))
     return L
 scalp=lambda o,cut:(lambda p:smax(ell(p,(0,.045,-.03),(.245+o,.24+o,.24+o)),cut(p),.03))
-import os;exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'looks.py')).read(),'looks.py','exec'));globals()['L_'+ID]();log(ID,len(parts))
+import os;[exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),n)).read(),n,'exec'),globals()) for n in('looks.py','looks2.py')];globals()['L_'+ID]();log(ID,len(parts))
 finish(OUT,BN)

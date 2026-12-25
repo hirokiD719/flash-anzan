@@ -3,6 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { S, $, calm } from './state.js';
 import { renderer, backScene, camera, V, field } from './view.js';
 import { makeCostume, standing, COSTUMES, PLAIN } from './costume.js';
+import { act } from './emotes.js';
 import { figureReady, loadFigure } from './figure.js';
 
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 60), UP = new THREE.Vector3(0, 1, 0), NEAR = new THREE.Vector3(0, 0, 1);
@@ -28,14 +29,7 @@ export function open(list, { win, see }) {
   });
   document.body.classList.add('stage'); const r = $('rays'); r.style.setProperty('--c', win ? S.inks[0] : '#4a587c'); r.className = (win ? 'on' : 'on sad') + (see || S.ar ? ' thin' : '');
 }
-const put = (p, i, x, y, z) => p[i].set(x, y, z);
-export function dance(p, t, i) {               // うれしいとき：とびはねる → 片手をつき上げる → 腰をふる
-  const part = Math.floor(t / 2.4 + i) % 3, b = t * (calm ? 2 : 7.5), s = Math.sin(b), hop = calm ? 0 : Math.abs(Math.sin(b / 2)); let y = 0;
-  if (part === 0) { y = hop * 0.24; for (const [e, h, d] of [[13, 15, 1], [14, 16, -1]]) { put(p, e, d * 0.36, 0.2, 0.06); put(p, h, d * (0.34 + s * 0.05), 0.5, 0.1); } for (const [k, f, d] of [[25, 27, 1], [26, 28, -1]]) { p[k].x += d * 0.05; p[k].y += hop * 0.12; p[k].z += hop * 0.12; p[f].x += d * 0.05; p[f].y += hop * 0.06; } }
-  else if (part === 1) { y = Math.max(0, s) * 0.08; put(p, 13, 0.3, 0.18 + s * 0.06, 0.1); put(p, 15, 0.26, 0.5 + s * 0.12, 0.14); put(p, 14, -0.36, -0.2, 0.0); put(p, 16, -0.16, -0.42, 0.14); }
-  else { const w = s * 0.09; for (const k of [23, 24, 25, 26]) p[k].x += w; for (const k of [0, 7, 8, 11, 12]) p[k].x -= w * 0.4; put(p, 13, 0.4, -0.06 + s * 0.12, 0.1); put(p, 15, 0.52, 0.22 + s * 0.16, 0.12); put(p, 14, -0.4, -0.06 - s * 0.12, 0.1); put(p, 16, -0.52, 0.22 - s * 0.16, 0.12); }
-  return y;
-}
+const put = (p, i, x, y, z) => p[i].set(x, y, z), up = new THREE.Vector3();
 function sulk(p, t) {                   // くやしいとき：うなだれる
   const b = Math.sin(t * 1.6) * 0.012; for (const k of [0, 7, 8]) { p[k].y -= 0.13 - b; p[k].z += 0.2; } p[0].y -= 0.1; for (const k of [11, 12]) { p[k].y -= 0.06 - b; p[k].z += 0.1; }
   put(p, 13, 0.24, -0.34 + b, 0.16); put(p, 15, 0.2, -0.62 + b, 0.24); put(p, 14, -0.24, -0.34 + b, 0.16); put(p, 16, -0.2, -0.62 + b, 0.24); for (const k of [25, 26]) p[k].z += 0.07; return -0.02;
@@ -44,9 +38,9 @@ const TILT = new THREE.Quaternion();
 export function update(dt) {
   if (!on) return; t += dt;
   for (const a of cast) {
-    const p = standing(t), y = a.happy ? dance(p, t, a.i) : sulk(p, t), drop = Math.max(0, 1 - (t - 0.1 - a.i * 0.12) * 2.6), fall = calm ? 0 : drop * drop * 4;       // 上から飛びおりて登場
+    const p = standing(t), y = a.happy ? 0 : sulk(p, t); up.copy(UP); if (a.happy) act(a.emote, p, Math.max(0, t - 0.7 - a.i * 0.12), a.i, up); const drop = Math.max(0, 1 - (t - 0.1 - a.i * 0.12) * 2.6), fall = calm ? 0 : drop * drop * 4;       // 上から飛びおりて登場
     for (const v of p) if (v) { v.x += a.x; v.y += FOOT + a.high + y + fall; }
-    TILT.setFromAxisAngle(new THREE.Vector3(1, 0, 0), a.happy ? -0.06 : 0.42); a.suit.pose(p, 1, UP, NEAR, 0, { head: TILT, mood: a.happy ? 'smile' : 'shut' });
+    TILT.setFromAxisAngle(new THREE.Vector3(1, 0, 0), a.happy ? -0.06 : 0.42); a.suit.pose(p, 1, up, NEAR, 0, { head: TILT, mood: a.happy ? 'smile' : 'shut' });
   }
 }
 // 縦長の画面では上に、横長では左に立たせる

@@ -34,7 +34,7 @@ export async function readCode(text) {
   s.xp = Math.max(0, Math.min(1e7, s.xp)); return { save: s, pad: typeof d.pad === 'string' ? d.pad.slice(0, 20000) : null, speed: typeof d.speed === 'string' ? d.speed.slice(0, 8) : null };
 }
 const put = l => { KEYS.forEach((k, i) => l[i] == null ? localStorage.removeItem(k) : localStorage.setItem(k, l[i])); };
-const about = s => `レベル${levelOf(s.xp).lv}・コイン${Math.floor(s.bank) || 0}枚・称号${s.titles?.length || 0}個${s.name ? `・${s.name}` : ''}`;
+const about = s => `レベル${levelOf(s.xp).lv}・コイン${Math.floor(s.bank) || 0}枚・称号のことば${(s.titles?.length || 0) + (s.parts?.length || 0)}個${s.name ? `・${s.name}` : ''}`;
 const note = (t, bad) => { $('vNote').textContent = t; $('vNote').classList.toggle('bad', !!bad); };
 let code = '', got = null;
 

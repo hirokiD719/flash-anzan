@@ -178,14 +178,14 @@ export function draw() {
   renderer.clearDepth(); renderer.render(gunScene, gunCam);
 }
 // 3Dモデルを写して画像にする（メニューの絵用）
-export function photo(target, scn, from, at, span, px = 300) {
+export function photo(target, scn, from, at, span, px = 300, slim = 1) {
   const c = $('gl'), s = Math.min(c.width, c.height), h = span / 2, cv = document.createElement('canvas');
   const cam = new THREE.OrthographicCamera(-h * c.width / s, h * c.width / s, h * c.height / s, -h * c.height / s, 0.01, 30);
   cam.position.set(...from).normalize().multiplyScalar(8).add(new THREE.Vector3(...at)); cam.lookAt(...at);
   if (target) scn.add(target);
   renderer.clear(); renderer.render(scn, cam);
-  cv.width = cv.height = px;
-  cv.getContext('2d').drawImage(c, (c.width - s) / 2, (c.height - s) / 2, s, s, 0, 0, px, px);
+  cv.width = px * slim; cv.height = px;
+  cv.getContext('2d').drawImage(c, (c.width - s * slim) / 2, (c.height - s) / 2, s * slim, s, 0, 0, px * slim, px);
   if (target) scn.remove(target);
   return cv.toDataURL();
 }

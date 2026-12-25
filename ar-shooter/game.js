@@ -14,6 +14,8 @@ import * as M2 from './match.js';
 import { COOP, SPECIALS } from './config.js';
 import { goMenu, initMenu, updateFit, invited, startPlain } from './menu.js';
 import * as home from './home.js';
+import * as mini from './mini.js';
+import './gacha.js';
 import { ready, setReady, share, begin } from './party.js';
 import { cleanCode } from './net.js';
 import './transfer.js';
@@ -204,7 +206,8 @@ function frame(now) {
   $('sea').classList.toggle('on', !!G?.dive && live());
   $('hurt').style.opacity = G && S.mode !== 'over' ? Math.max(G.hurt * 0.75, G.down > 0 ? 0.6 : 0) : 0;
   fx.tick(real, dt); podium.update(real);
-  podium.active() && S.mode === 'over' ? podium.render() : home.on() ? home.render(real) : draw();
+  if (mini.on()) mini.render(real);
+  else podium.active() && S.mode === 'over' ? podium.render() : home.on() ? home.render(real) : draw();
 }
 if (location.hash === '#menu') { $('title').hidden = true; history.replaceState(null, '', location.pathname + location.search); }   // 説明書からもどったとき
 initMenu();
@@ -239,7 +242,7 @@ if (!window.claude) {
     let done = false;
     // 新しい版が届いたら、モード選択にいるときだけ読みこみ直す
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (had && !done && S.mode === 'menu' && !S.vs && (!$('menu').hidden || !$('title').hidden) && ['mypage', 'arms', 'ups', 'dex', 'conf', 'move', 'joy'].every(id => $(id).hidden)) { done = true; location.reload(); }
+      if (had && !done && S.mode === 'menu' && !S.vs && (!$('menu').hidden || !$('title').hidden) && ['mypage', 'gacha', 'arms', 'ups', 'dex', 'conf', 'move', 'joy'].every(id => $(id).hidden)) { done = true; location.reload(); }
     });
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => {
       const check = () => { if (!document.hidden) r.update().catch(() => {}); };   // 起動時と、アプリに戻ったときに確かめる

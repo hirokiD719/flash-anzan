@@ -5,7 +5,11 @@ import * as home from './home.js';
 import * as THREE from './vendor/three.module.min.js';
 import { WEAPONS, METERS } from './weapons.js';
 import { MODES, KINDS, SPECIALS } from './config.js';
-import { save, store, levelOf, SKINS, TITLES, today, titleName } from './progress.js';
+import { save, store, levelOf, SKINS, GOALS, today, titleText, owns, wearPart, tidy } from './progress.js';
+import { PARTS } from './titles.js';
+import { EMOTES, act as emote } from './emotes.js';
+import * as mini from './mini.js';
+import { onClose, COST } from './gacha.js';
 import { S, $, show, calm } from './state.js';
 import { room, photoScene, gunScene, gun, field, photo, enterAR, leaveAR, V, flat } from './view.js';
 import { box } from './models.js';
@@ -99,8 +103,8 @@ const dress = () => home.wear(save.suit, SKINS[save.skin]?.color || '#ff7a1a');
 function drawHub() {
   const l = levelOf(), d = today();
   $('lvN').textContent = l.lv; $('lvBar').style.width = l.now / l.next * 100 + '%';
-  $('meN').textContent = save.name || 'ななし'; $('meT').textContent = titleName(save.title) || '称号なし';
-  $('daily').classList.toggle('done', d.done); $('dailyT').textContent = d.text; $('dailyX').textContent = d.done ? '達成！' : '+100';
+  $('meN').textContent = save.name || 'ななし'; $('plate').textContent = titleText() || '称号をえらぶ'; $('gachaB').classList.toggle('can', save.bank >= COST);
+  $('daily').classList.toggle('done', d.done); $('dailyT').textContent = d.text; $('dailyX').textContent = d.done ? '達成！' : '+50枚';
   $('coinN').textContent = save.bank; $('soloArt').src = art.dungeon; $('soloN').textContent = saved() ? `つづき ${saved().floor}部屋目` : ''; label(); dress();
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.tab === tab);
   $('tiles').replaceChildren(...Object.keys(MODES).filter(k => tab === 'solo' ? MODES[k].solo : MODES[k].max).map(tile));
@@ -180,9 +184,13 @@ let kind = 'rack', seen = {};
 const item = (id, on, ok, level, cls = '') => { const b = make('button', '', (ok ? '' : 'no ') + (seen[kind] === id ? 'see ' : '') + cls); b.type = 'button'; b.dataset.id = id; b.setAttribute('aria-pressed', on); if (!ok) b.append(make('small', `Lv.${level}`)); return b; };
 function drawArms() {
   for (const b of $('aTabs').children) { b.setAttribute('aria-pressed', b.dataset.tab === kind); $(b.dataset.tab).hidden = b.dataset.tab !== kind; }
-  $('fitB').hidden = kind !== 'suits' || S.mode !== 'menu' || !!S.vs || !PARTY;
-  const img = make('img'), t = make('div'); img.alt = '';
-  if (kind === 'rack') {
+  mini.set(null); $('fitB').hidden = kind !== 'suits' || S.mode !== 'menu' || !!S.vs || !PARTY;
+  let img = make('img'); const t = make('div'); img.alt = '';
+  if (kind === 'emotes') {
+    const id = seen.emotes ??= save.emote, e = EMOTES[id], ok = owns('e', id); img = $('aEmo') || Object.assign(make('canvas'), { id: 'aEmo' }); mini.set(img, home.show(id));
+    t.append(make('strong', e.name), make('p', '勝ったときに、結果の画面でおどります。ホームでさわっても見られます。'), make('small', ok ? save.emote === id ? 'つけています' : 'もっています' : `ガチャで出る ${'★'.repeat(e.r)}`, 'sp'));
+    $('emotes').replaceChildren(...Object.entries(EMOTES).map(([k, x]) => { const has = owns('e', k), b = item(k, k === save.emote, has, 0), i = make('img'); i.alt = ''; i.src = emoArt(k); b.setAttribute('aria-label', x.name); b.prepend(i); if (!has) b.querySelector('small').textContent = '★'.repeat(x.r); return b; }));
+  } else if (kind === 'rack') {
     const id = seen.rack ??= save.weapon, w = WEAPONS[id], m = make('div', '', 'm'), wp = k => art['w-' + k] ||= weaponPhoto(k); img.src = wp(id);
     METERS.forEach((x, i) => { const s = make('span', x), v = make('i'); v.style.setProperty('--v', w.meter[i] * 20 + '%'); s.append(v); m.append(s); });
     t.append(make('strong', w.name), make('p', w.about), m, make('small', open(w) ? `必殺技：${SPECIALS[id].name}` : `レベル${w.level}で使える`, 'sp'));
@@ -208,6 +216,8 @@ function suitPhoto(id, color = '#ff7a1a', px = 240) {
   p[16].set(-0.42, 0.12, 0.1); p[14].set(-0.4, -0.14, 0.04); c.pose(p, 1, new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)); g.add(c.root); g.rotation.y = -0.3;
   const url = photo(g, photoScene, [0, 0.12, 1], [0, -0.12, 0], 1.95, px); c.dispose(); return url;
 }
+const POSE = { hop: 0.2, guts: 0.7, banzai: 0.31, wave: 0.2, march: 0.22, robot: 0.3, guitar: 0.2, spin: 0.3, kick: 0.17, proud: 0, flip: 0.62, break: 0.2, float: 0.8 };
+const emoArt = id => art[`e-${id}-${save.suit}-${figureReady(save.suit)}`] ||= (() => { const c = makeCostume(save.suit, '#ff7a1a'), g = new THREE.Group(), p = standing(), up = new THREE.Vector3(); emote(id, p, POSE[id], 0, up); c.pose(p, 1, up, new THREE.Vector3(0, 0, 1), 0, { mood: 'smile' }); g.add(c.root); g.rotation.y = -0.2; const y = id === 'flip' ? 0.3 : id === 'break' ? -0.2 : -0.35, url = photo(g, photoScene, [0, 0.1, 1], [0, y, 0], 2.2, 220, 0.6); c.dispose(); return url; })();
 // 必殺技のカットインに出す顔
 function prepFace() { const id = save.suit; loadFigure(id).then(() => { if (S.mode === 'menu' && id === save.suit && figureReady(id) && !fx.hasFace(id)) fx.setFace(id, suitArt(id)); }); }
 const suitArt = id => art[`s-${id}-${figureReady(id)}`] ||= suitPhoto(id);
@@ -247,16 +257,27 @@ const choose = (box, all, set) => { $(box).onclick = e => { const b = e.target.c
 choose('rack', WEAPONS, id => { save.weapon = id; store(); sfx.ready(); });
 choose('skins', SKINS, id => { save.skin = id; store(); sfx.splat(); });
 choose('suits', COSTUMES, id => { save.suit = id; store(); sfx.ready(); prepFace(); });
-$('aBack').onclick = () => { sfx.tap(); $('arms').hidden = true; if (S.mode === 'menu' && !S.vs) { dress(); $('rays').style.setProperty('--c', SKINS[save.skin]?.color || '#ff7a1a'); } };
+$('emotes').onclick = e => { const b = e.target.closest('button'); if (!b) return; const id = seen.emotes = b.dataset.id; if (owns('e', id)) { save.emote = id; store(); sfx.ready(); } else sfx.tap(); drawArms(); };
+$('aBack').onclick = () => { mini.set(null); sfx.tap(); $('arms').hidden = true; if (S.mode === 'menu' && !S.vs) { dress(); $('rays').style.setProperty('--c', SKINS[save.skin]?.color || '#ff7a1a'); } };
 
 // ---- マイページ ------------------------------------------------------
-let page = 'recs', why = '';
+let page = 'recs', side = 'f', why = '', leaf = 0;
+const LEAF = 15, words = () => { const all = Object.keys(PARTS[side]), rank = id => owns(side, id) ? 0 : PARTS[side][id].how ? 1 : 2; return all.sort((a, b) => rank(a) - rank(b)); };
+function drawTitle() {
+  const list = words(), pages = Math.ceil(list.length / LEAF), on = side === 'f' ? save.tf : save.tb; leaf = (leaf + pages) % pages; why ||= on;
+  $('tF').textContent = PARTS.f[save.tf]?.name || '？'; $('tB').textContent = PARTS.b[save.tb]?.name || '？'; $('tF').setAttribute('aria-pressed', side === 'f'); $('tB').setAttribute('aria-pressed', side === 'b');
+  const x = PARTS[side][why], has = x && owns(side, why); $('tHow').textContent = !x ? '遊ぶと、ことばがもらえます' : x.how ? `${has ? x.name : '？？？'}：${GOALS[why][0]}` : has ? `${x.name}：ガチャ ${'★'.repeat(x.r)}` : `ガチャで出る ${'★'.repeat(x.r)}`;
+  $('tlist').replaceChildren(...Array.from({ length: LEAF }, (_, i) => list[leaf * LEAF + i]).filter(Boolean).map(id => { const w = PARTS[side][id], ok = owns(side, id), b = make('button', ok ? w.name : w.how ? '？？？' : 'ガチャ', (ok ? '' : 'no') + (why === id ? ' see' : '')); b.type = 'button'; b.dataset.id = id; b.setAttribute('aria-pressed', on === id); return b; }));
+  $('tPage').textContent = `${leaf + 1} / ${pages}`; $('tHave').textContent = `${side === 'f' ? '前' : '後ろ'} ${list.filter(id => owns(side, id)).length}/${list.length}`;
+}
+const flip = d => () => { sfx.tap(); leaf += d; drawTitle(); }, half = k => () => { sfx.tap(); side = k; why = ''; leaf = 0; drawTitle(); };
+$('tPrev').onclick = flip(-1); $('tNext').onclick = flip(1); $('tF').onclick = half('f'); $('tB').onclick = half('b');
+$('tMix').onclick = () => { for (const k of ['f', 'b']) { const a = Object.keys(PARTS[k]).filter(id => owns(k, id)); if (a.length) wearPart(k, a[Math.floor(Math.random() * a.length)]); } store(); sfx.spready(); why = ''; leaf = 0; drawTitle(); drawHub(); };
 function openMe() {
   const n = save.n, l = levelOf(), b = save.best;
   for (const x of $('mTabs').children) { x.setAttribute('aria-pressed', x.dataset.tab === page); $(x.dataset.tab).hidden = x.dataset.tab !== page; }
   $('nameIn').value = save.name; $('pLvN').textContent = l.lv; $('pLv').textContent = `次のレベルまで あと${l.next - l.now}`;
-  why ||= save.title; $('tHow').hidden = page !== 'tlist'; $('tHow').textContent = TITLES[why] ? `${save.titles.includes(why) ? TITLES[why][0] : '？？？'}：${TITLES[why][1]}` : `${save.titles.length} / ${Object.keys(TITLES).length}　さわると、もらい方が分かる`;
-  $('tlist').replaceChildren(...Object.entries(TITLES).map(([id, [name]]) => { const has = save.titles.includes(id), x = make('button', has ? name : '？？？', (has ? '' : 'no') + (why === id ? ' see' : '')); x.type = 'button'; x.dataset.id = id; x.setAttribute('aria-pressed', save.title === id); return x; }));
+  const ttl = page === 'tlist'; $('meT2').hidden = ttl; $('tNow').hidden = $('tHow').hidden = $('tNav').hidden = !ttl; if (ttl) drawTitle();
   $('recs').replaceChildren(...[['まよなかの大そうじ', b.dungeon ? n.dungeon ? `クリア${n.dungeon}回` : `${b.dungeon}部屋目` : '--'], ['ぬりバトル', b.paint + '%'], ['ドローン防衛', b.stage.toLocaleString() + '点'], ['ボスバトル', b.boss ? `Lv.${b.boss}` : '--'], ['おかたづけ', b.clean + '%'], ['エリアバトル', b.zone ? `Lv.${b.zone}` : '--'], ['おやつワゴン', b.cart ? `Lv.${b.cart}` : '--'], ['撃墜した数', n.kills + '機'], ['ママに見つかった', n.caught + '回']].map(([k, v]) => { const d = make('div'); d.append(make('small', k), make('b', v)); return d; }));
   $('mypage').hidden = false;
 }
@@ -264,7 +285,9 @@ $('mTabs').onclick = e => { const b = e.target.closest('button'); if (b) { sfx.t
 $('meB').onclick = $('navMe').onclick = () => { sfx.tap(); page = 'recs'; why = ''; openMe(); };
 $('confB').onclick = () => { sfx.tap(); $('cNote').textContent = ''; $('conf').hidden = false; }; $('cBack').onclick = () => { sfx.tap(); $('conf').hidden = true; };
 $('nameIn').onchange = () => { save.name = $('nameIn').value.trim().slice(0, 8); store(); drawHub(); };
-$('tlist').onclick = e => { const b = e.target.closest('button'); if (b) { why = b.dataset.id; if (save.titles.includes(why)) { save.title = why; store(); sfx.ready(); drawHub(); } else sfx.tap(); openMe(); } };
+$('tlist').onclick = e => { const b = e.target.closest('button'); if (b) { why = b.dataset.id; if (owns(side, why)) { wearPart(side, why); store(); sfx.ready(); drawHub(); } else sfx.tap(); drawTitle(); } };
+$('plate').onclick = () => { sfx.tap(); page = 'tlist'; side = 'f'; why = ''; leaf = 0; openMe(); };
+onClose(() => { drawHub(); });
 $('mBack').onclick = () => { $('nameIn').blur(); $('mypage').hidden = true; };
 
 export function initMenu() {
@@ -272,5 +295,5 @@ export function initMenu() {
   if (!Object.hasOwn(WEAPONS, save.weapon) || !open(WEAPONS[save.weapon])) save.weapon = 'blaster';
   if (!Object.hasOwn(SKINS, save.skin) || !open(SKINS[save.skin])) save.skin = '';
   if (!Object.hasOwn(COSTUMES, save.suit) || !open(COSTUMES[save.suit])) save.suit = PLAIN;
-  drawArt(); label(); goMenu();
+  tidy(); drawArt(); label(); goMenu();
 }

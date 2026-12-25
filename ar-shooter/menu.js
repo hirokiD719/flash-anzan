@@ -139,7 +139,7 @@ const drawTale = () => { $('sCont').setAttribute('aria-pressed', cont); $('sNew'
 function pickTale(on) {
   tale = on; $('sTaleB').setAttribute('aria-pressed', on); $('sTryB').setAttribute('aria-pressed', !on); const m = MODES.dungeon, run = on ? progress() : saved();
   $('sAbout').textContent = on ? '色をとられた街を歩いて、色をとりもどすお話。人を助けて、しずくを集めて、地下水路の奥へ。' : m.about; $('sBest').textContent = on ? save.story.done ? '第1章クリア！' : '' : save.best.dungeon ? save.best.dungeon >= 10 ? 'クリアずみ！' : `最高 ${save.best.dungeon}部屋目` : '';
-  $('sNote').textContent = on ? 'カメラは使いません。左のスティックで歩き、体の向きか、画面の右側をなぞって見回します。気分が悪くなったら、休んでください。' : NOTE; $('sRun').hidden = !run; cont = !!run; drawBase(!on, cont); $('sArms').hidden = on && !!run;
+  $('sNote').textContent = on ? 'ブキは「スパートシューター」で遊びます。カメラは使いません。左のスティックで歩き、体の向きか、画面の右側をなぞって見回します。気分が悪くなったら、休んでください。' : NOTE; $('sRun').hidden = !run; cont = !!run; drawBase(!on, cont); $('sArms').hidden = on;
   if (run) { $('sCont').textContent = on ? run.done && run.step === 'free' ? '街を散歩' : 'つづきから' : `つづき（${run.floor}部屋目）`; on ? drawTale() : drawRun(); }
 }
 const NOTE = $('sNote').textContent; $('sTaleB').onclick = () => { sfx.tap(); pickTale(true); }; $('sTryB').onclick = () => { sfx.tap(); pickTale(false); };

@@ -9,7 +9,6 @@ import { L, CAST, SPARE } from './script.js';
 import { makePota } from './pota.js';
 import { fresh, soloInks } from './rules.js';
 import { save, store, check } from './progress.js';
-import { WEAPONS } from './weapons.js';
 import { S, $, say, hush, show, clamp, turn, rand, live } from './state.js';
 import { camera, field, room, keys, look3, aim, yawOf, face, mood } from './view.js';
 import { makeCostume, standing } from './costume.js';
@@ -208,9 +207,10 @@ export function stop() {
 }
 
 // ---- 始める ------------------------------------------------------------
+// ブキはシューターに決めてある。まとめてぬるブキだと、1つずつ撃つしかけが解けないため
 export function startStory(cont) {
   if (!cont || !progress()) { const { f: old = {}, done } = save.story || {}; save.story = { step: 'home', f: { best: old.best || 0 }, ...(done ? { done } : {}) }; }
-  const s = save.story; s.f ||= {}; soloInks(); const G = fresh('dungeon', WEAPONS[s.weapon] && cont ? s.weapon : save.weapon); const max = clamp(s.max || 100 + D.up('heart') * 15, 100, 400);
+  const s = save.story; s.f ||= {}; soloInks(); const G = fresh('dungeon', 'blaster'); const max = clamp(s.max || 100 + D.up('heart') * 15, 100, 400);
   D.setRun({ floor: 1, type: 'fight', at: 'room', life: max, max, coins: clamp(s.coins || 0, 0, 9999), perks: s.perks && typeof s.perks === 'object' ? { ...s.perks } : {}, weapon: G.wid, kills: 0, doors: null, night: 1, dice: D.up('reroll') });
   run = { alive: true, waits: [], timers: [], npcs: [], spots: [], acts: [], things: [], at: V3(), shots: 0 }; R().phase = 'walk'; S.story = hooks; G.wait = 0; S.mode = 'talk'; $('diveB').hidden = false; room.visible = false; black(true, true);
   run.pota = makePota(); run.pota.root.scale.setScalar(0.25); run.with = s.step !== 'home'; const me = run; play(s.step).catch(e => { if (ok(me)) console.error(e); });
@@ -295,6 +295,8 @@ async function dive2() { await zone('water', 'start'); W.flood(1); S.mode = 'pla
 
 // ==== 第1章：地下水路 ====
 const vent = () => W.extra.push([-6.2, -21, 0.35, 0.72, 0, 4, 1]);
+// ならんだ的のうち、ねらいにいちばん近い1つだけが反応する（スリーウェイなどで、となりまで当たらないように）
+const aimed = (list, p) => { const d = look3(), k = q => { const x = q.x - W.pos.x, y = q.y - W.EYE, z = q.z - W.pos.z; return (x * d.x + y * d.y + z * d.z) / Math.hypot(x, y, z); }; return list.every(q => q === p || k(q) < k(p)); };
 function gate(z) {                      // インクのまく。撃ってもこわれない
   const g = new THREE.PlaneGeometry(2.8, 3, 14, 10), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: S.inks[1], roughness: 0.2, side: 2, transparent: true, opacity: 0.9 })), box = [0, z, 1.4, 0.15, 0, 3, 0], a = g.attributes.position; let t = 0, out = 0; m.position.set(0, 1.5, z); W.add(m); W.extra.push(box);
   run.things.push(dt => { if (!m.parent) return; t += dt; for (let i = 0; i < a.count; i++) a.setZ(i, Math.sin(a.getX(i) * 4 + t * 2) * 0.05 + Math.sin(a.getY(i) * 3 - t * 3) * 0.05); a.needsUpdate = true; g.computeVertexNormals(); if (out && (out += dt) > 0) { m.scale.y = Math.max(0.01, 1 - out * 1.2); m.position.y = 1.5 * m.scale.y; if (out > 0.85) W.drop(m); } });
@@ -303,7 +305,7 @@ function gate(z) {                      // インクのまく。撃ってもこ�
 async function simon() {
   const cols = [0xff5a5a, 0xffd21a, 0x3fe08a, 0x4db4ff], lamps = [-1.35, -0.45, 0.45, 1.35].map((x, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.33, 20, 14), new THREE.MeshStandardMaterial({ color: cols[i], emissive: cols[i], emissiveIntensity: 0.12, roughness: 0.3 })); m.position.set(x, 3.75, -49.6); W.add(m); return { m, k: 0 }; });
   const me = run, lit = i => { lamps[i].k = 1; sfx.combo(2 + i); }; let got = null, clock = 0; run.things.push(dt => { clock += dt; for (const l of lamps) { l.k = Math.max(0, l.k - dt * 1.8); l.m.material.emissiveIntensity = 0.12 + l.k * 1.6; l.m.scale.setScalar(1 + l.k * 0.25); } });
-  lamps.forEach((l, i) => { let last = -9; run.spots.push({ p: l.m.position, r: 0.44, on: () => !!got, ink: () => { if (clock - last < 0.45) return; last = clock; lit(i); got(i); } }); });
+  let last = -9; lamps.forEach((l, i) => { run.spots.push({ p: l.m.position, r: 0.44, on: () => !!got, ink: () => { if (clock - last < 0.45 || !aimed(lamps.map(q => q.m.position), l.m.position)) return; last = clock; lit(i); got(i); } }); });
   for (const n of [3, 4]) for (;;) {
     const seq = []; while (seq.length < n) { const v = Math.floor(rand(0, 4)); if (v !== seq.at(-1)) seq.push(v); } me.seq = seq; goal('光る順番をおぼえる'); await wait(0.9); for (const i of seq) { lit(i); await wait(0.72); }
     goal(`光った順に撃つ（${n}つ）`); let good = true; for (let k = 0; k < n && good; k++) { const i = await new Promise(r => { got = r; }); got = null; if (!ok(me)) return never; good = i === seq[k]; } if (good) { sfx.clear(); break; } sfx.empty(); await talk(L.simonNo);

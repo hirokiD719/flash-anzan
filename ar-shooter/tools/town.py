@@ -1,5 +1,5 @@
 # ストーリーモードの場所。Blenderで建てて、光を1枚の絵（ライトマップ）に焼きつけ、形と一緒に書き出す
-# 使い方: python town.py 場所(house|town|water) 絵の大きさ サンプル数 出力フォルダ フォント.ttf
+# 使い方: python town.py 場所(house|town|water|school) 絵の大きさ サンプル数 出力フォルダ フォント.ttf
 # 色は頂点に、光だけを絵にする。ゲームでは 色×光。白黒の街に色がもどるのは、色を灰色とまぜて作る（world.js）
 import sys,os,json,struct,gzip
 ID,RES,SPP,OUT,FONT=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),sys.argv[4],sys.argv[5]
@@ -28,7 +28,7 @@ def T(txt,x,y,z,s,m,ry=0,rz=0,d=.03,rx=0):
     o.matrix_world=A@fr@Matrix.Translation((x,y,z))@Matrix.Rotation(rx,4,'X')@Matrix.Rotation(ry,4,'Y')@Matrix.Rotation(rz,4,'Z');return o
 def P(m,x,y,z,sx,sy,sz,**k):return B(m,x,y,z,sx,sy,sz,r=0,**k)
 def lamp(x,y,z,e,c=(1,.75,.45),s=.15):return light('POINT',x,y,z,e,c,s)
-NV,CR,GLD,IR=0x1b2442,0xfff4dc,0xffc22e,0x35405e
+STL=0xaab4c8;NV,CR,GLD,IR=0x1b2442,0xfff4dc,0xffc22e,0x35405e
 def text2(t,x,y,z,s,c,emit=0,bg=NV):T(t,x,y,z+.02,s,M(bg,d=0) if 0 else M(c,emit=emit))
 def win(x,y,z,w,h,on=1,fc=CR,c=0xffd68a):
     P(M(c if on else 0x3d5a8c,emit=(1.6 if on else .12)),x,y,z,w,h,.04);B(M(fc),x,y+h/2+.05,z+.04,w+.22,.1,.14);B(M(fc),x,y-h/2-.06,z+.08,w+.3,.12,.24)
@@ -185,6 +185,93 @@ def Z_water():
         for j in range(6):
             if (i+j)%2==0:P(M((0xff5aa8,0x3fd0c9,0xffc833,0xa77bff)[(i*2+j)%4],emit=.7),-3.75+i*1.5,.012,-68.6+j*1.5,1.4,.02,1.4)
     T('DJ',0,5.4,-73.7,2.0,M(0xff6ab0,emit=2.5),d=.1);return (.3,.34,.55,.45)
+# ==== 夜の学校 ====
+def sign(t,x,z,y=3.0,c=0x2f6f9f):B(M(c),x,y,z,1.7,.42,.08);T(t,x,y,z+.05,.3,M(CR,emit=1.4),d=.01)
+def desk(x,z,ry=0,c=0xd8a868):
+    global fr;q=fr;fr=fr@Matrix.Translation((x,0,z))@Matrix.Rotation(ry,4,'Y');P(M(c,kind='wood'),0,.7,0,.78,.06,.52);P(M(0x9aa4b8),0,.57,.0,.66,.14,.42);[P(M(IR),a*.33,.35,b*.2,.04,.7,.04) for a in(-1,1) for b in(-1,1)];P(M(c,kind='wood'),0,.42,.55,.42,.05,.4);P(M(c,kind='wood'),0,.76,.75,.42,.26,.05);[P(M(IR),a*.18,.38 if b>.6 else .21,b,.035,.76 if b>.6 else .42,.035) for a in(-1,1) for b in(.4,.74)];fr=q;solid(x,z+.2,.8,.95,.8,ry)
+def board(x,y,z,w,t,s=.36,c=0x2c5a4a):B(M(0xa8683a),x,y,z,w+.2,1.5,.08);P(M(c),x,y,z+.03,w,1.32,.06);B(M(0xa8683a),x,y-.8,z+.12,w,.07,.2);[T(q,x,y+.3-i*.5,z+.07,s,M(CR,emit=.3),d=.005) for i,q in enumerate(t)];[P(M(cc),x-w*.3+i*.2,y-.74,z+.13,.12,.04,.04) for i,cc in enumerate((CR,0xffc833,0xff6a9a))]
+def shelf(x,z,w,ry=0,h=2.3,seed=0):          # 両側から見える本だな
+    global fr;q=fr;fr=fr@Matrix.Translation((x,0,z))@Matrix.Rotation(ry,4,'Y');W1=M(0x9a5f34,kind='wood');[P(W1,s*w/2,h/2,0,.08,h,.62) for s in(-1,1)];P(W1,0,h/2,0,w,h,.06);[P(W1,0,.08+i*(h-.1)/3,0,w,.06,.6) for i in range(4)];cc=(0xe4574c,0x3aa6a0,0xffc23d,0x5668c9,0xf2f0e4,0xc65b9c,0x58b352)
+    r=random.Random(seed)
+    for i in range(3):
+        for s in(-1,1):
+            u=-w/2+.1
+            while u<w/2-.2:
+                a=r.uniform(.07,.13);k=r.uniform(.42,.6)
+                if r.random()>.1:P(M(r.choice(cc)),u+a/2,.11+i*(h-.1)/3+k/2,s*.17,a*.9,k,.22)
+                u+=a
+    fr=q;solid(x,z,w,.66,h,ry)
+def note(x,y,z,c,ry=0,s=.4):P(M(c),x,y,z,s if not ry else .03,s*1.2,.03 if not ry else s);S(M(0xff4a5a),x,y+s*.5,z,.035,seg=6)
+def bust(x,z,y=0,s=1.):V(M(0xf2efe8),x,y,z,[(.2*s,0),(.2*s,.06*s),(.12*s,.1*s),(.12*s,.2*s),(.3*s,.34*s),(.27*s,.48*s),(.11*s,.56*s),(.1*s,.66*s)],seg=14);S(M(0xf2efe8),x,y+.85*s,z,.19*s,.24*s,.21*s,seg=14);S(M(0xf2efe8),x,y+.82*s,z+.21*s,.035*s,.06*s,.05*s,seg=6);S(M(0xe6e2d8),x,y+1.0*s,z-.04*s,.22*s,.15*s,.2*s,seg=12)
+def easel(x,z,ry,cols,k=0):
+    global fr;q=fr;fr=fr@Matrix.Translation((x,0,z))@Matrix.Rotation(ry,4,'Y');[tube(M(0xb87a48),[(s*.45,0,.1),(s*.08,1.9,-.05)],.03) for s in(-1,1)];tube(M(0xb87a48),[(0,0,-.6),(0,1.7,-.08)],.03);P(M(0xb87a48),0,.72,.12,1,.05,.12);P(M(CR),0,1.25,.06,1.0,1.0,.05);[S(M(c),-.3+.3*(i%3),1.0+.28*(i//2)+.05*k,.09,.13+.03*(i%2),.1,.015,seg=10) for i,c in enumerate(cols)];fr=q;solid(x,z,1,.7,1.9,ry)
+def Z_school():
+    H=3.5;C1,C2=0xf4e2b8,0xbfe0d0;WD='wood'
+    # 校庭
+    ground(-16,16,6,26,0xe0bd8c,'');ground(-16,16,26,29,0x9a94a8,'pave');[ground(s*16-(3.2 if s>0 else 0),s*16+(3.2 if s<0 else 0),6,26,0x7fbf6a,'',.012) for s in(-1,1)]
+    O(M(CR),0,.0,16.5,5.6,.05,rx=PI/2,sx=1.35,seg=40);O(M(CR),0,.0,16.5,4.4,.05,rx=PI/2,sx=1.4,seg=40)
+    for s in(-1,1):P(M(0xc8a890,kind='brick'),s*9.4,.9,26,13.2,1.8,.35);solid(s*9.4,26,13.2,.4,1.8);B(M(0xb08a78,kind='brick'),s*2.6,1.4,26,.8,2.8,.8);solid(s*2.6,26,.8,.8,2.8);S(M(0xffe7a8,emit=6),s*2.6,3.02,26,.24,seg=12);lamp(s*2.6,3.2,25.4,190);P(M(0xc8a890,kind='brick'),s*16.1,.9,16,.35,1.8,20);solid(s*16.1,16,.4,20.4,1.8);[tube(M(IR),[(s*16.1,1.8,6+i*2.5),(s*16.1,3.4,6+i*2.5)],.035) for i in range(9)];[tube(M(IR),[(s*16.1,y,6),(s*16.1,y,26)],.02) for y in(2.4,3.3)]
+    solid(0,28.6,34,.4,3);solid(-3.2,27.4,.3,2.6,3);solid(3.2,27.4,.3,2.6,3);T('いろは小学校',2.6,1.5,26.43,.11,M(CR)) if 0 else 0;B(M(NV),0,3.5,26,5.6,.7,.16);T('いろは小学校',0,3.5,25.88,.52,M(CR,emit=1.6),ry=PI);tube(M(IR),[(-2.6,2.7,26),(-2.6,3.5,26)],.04);tube(M(IR),[(2.6,2.7,26),(2.6,3.5,26)],.04);mark('gate',0,24.2)
+    V(M(0x7a5236,kind=WD),12.8,0,20,[(.42,0),(.26,.5),(.22,2.2),(.3,2.8),(0,2.8)],seg=10);solid(12.8,20,.8,.8,3);[S(M((0x4a9a52,0x5fb05a)[i%2]),12.8+a,3.7+b,20+e,r,seg=18) for i,(a,b,e,r) in enumerate(((0,.5,0,1.3),(-1.1,0,.3,.9),(1.1,.1,-.3,1.),(.2,.2,1.1,.9)))]
+    for i,h in enumerate((1.1,1.5,1.9)):[tube(M((0x4d8dff,0xffc833,0xff5a6a)[i]),[(-14.6,0,12+i*1.7+a),(-14.6,h,12+i*1.7+a)],.05) for a in(0,1.5)];tube(M(STL),[(-14.6,h,12+i*1.7),(-14.6,h,13.5+i*1.7)],.03)
+    solid(-14.6,14.4,.3,5,1.9)
+    B(M(0xb0b8c8),-6.5,.3,9.2,2.4,.6,1.5);solid(-6.5,9.2,2.4,1.5,.6);P(M(0xb0b8c8),-5.0,.15,9.2,.6,.3,.9)
+    # 銅像：本を読みながら走る人
+    B(M(0x8a8698,kind='brick'),7.2,.45,10,1.2,.9,1.2);solid(7.2,10,1.3,1.3,2.6);BZ=M(0x5f8f7a);S(BZ,7.2,2.3,10,.2,.22,.2,seg=12);V(BZ,7.2,1.45,10,[(.2,0),(.25,.3),(.2,.6),(0,.66)],seg=10);[tube(BZ,p,.075) for p in([(7.1,1.5,10),(6.95,1.2,10.2),(7.0,.92,10.05)],[(7.3,1.5,10),(7.45,1.25,9.8),(7.6,1.1,9.55)],[(7.0,1.98,10.05),(6.95,1.75,10.3),(7.1,1.85,10.42)],[(7.4,1.98,10.05),(7.45,1.75,10.3),(7.3,1.85,10.42)])];B(M(0x7aa88a),7.2,1.95,10.48,.42,.04,.28,rx=.5);T('はしる',7.2,.5,10.62,.24,M(GLD));mark('statue',7.2,11.2)
+    [planter(s*(3.4+i*2.6),6.9,2.2,0xb8654a) for s in(-1,1) for i in(0,1,2)];[post(s*9,15) for s in(-1,1)]
+    # 校舎の正面
+    wallx(-22,22,6,7.6,C1,[(-1.4,1.4,3)],.4);B(M(0x6a5a9a),0,7.75,6,44.6,.4,.9);B(M(0x6a5a9a),0,3.75,6.5,5,.24,1.6);[tube(M(IR),[(s*2.2,0,7.1),(s*2.2,3.7,7.1)],.08) for s in(-1,1)];[solid(s*2.2,7.1,.2,.2,3) for s in(-1,1)]
+    for i in range(6):
+        for s in(-1,1):win(s*(4.4+i*2.1),1.95,6.22,1.4,1.3,0) if i%3!=2 else 0;win(s*(4.4+i*2.1),5.5,6.22,1.5,1.3,(i*3+s)%7==0)
+    Y(M(CR,emit=1.6),0,5.7,6.3,.95,.12,rx=PI/2,seg=26);O(M(GLD),0,5.7,6.36,1.0,.1);P(M(NV),0,5.98,6.4,.08,.62,.04);P(M(NV),.2,5.7,6.4,.44,.08,.04);lamp(0,3.3,7.3,130)
+    # げた箱
+    ground(-4,4,-2,6,0xb0a8c0,'pave');ground(-4,4,-2,6,0xf4ead8,'',H,3);wallz(-2,6,-4,H,C1);wallz(-2,6,4,H,C1)
+    for s in(-1,1):
+        for z in(.2,3.2):
+            P(M(0xc98548,kind=WD),s*2.9,.85,z,.5,1.7,2.2);solid(s*2.9,z,.55,2.2,1.7)
+            for i in range(5):
+                for j in range(4):P(M(0x6a4326),s*2.64,.28+j*.4,z-.86+i*.43,.03,.32,.36);S(M((0xff5a5a,0x3fb0ff,0xffc833,CR)[(i*3+j)%4]),s*2.62,.17+j*.4,z-.86+i*.43,.07,.06,.13,seg=8) if (i+j*2)%3 else 0
+    ground(-1.3,1.3,3.6,5.4,0x4a8a5a,'',.012,2);S(M(0xffe2b0,emit=4),0,H-.12,2,.3,.1,.3,seg=12);lamp(0,H-.5,2,85);mark('entrance',0,2.4)
+    # ろうか
+    ground(-22,22,-6,-2,0xd8b078,WD,n=3);ground(-22,22,-6,-2,0xf4ead8,'',H,3);[wallx(a,b,-2,H,C2) for a,b in((-22,-4),(4,22))];wallz(-6,-2,-22,H,C2);wallz(-6,-2,22,H,C2)
+    wallx(-22,22,-6,H,C2,[(-17.5,-15.5,2.6),(-7,-5,2.6),(-1.4,1.4,2.8),(5,7,2.6),(15.5,17.5,2.6)])
+    for x,t,c in((-16.5,'音楽室',0xb04a8a),(-6,'1年1組',0x2f6f9f),(0,'美術室',0x5b3fb8),(6,'理科室',0x2f8f7f),(16.5,'図書室',0xb8743a)):sign(t,x,-5.84,3.05,c)
+    for i in range(5):
+        for s in(-1,1):at(0,0,PI);win(s*(5.6+i*3.5),1.95,2.12,1.6,1.3,0,CR,0xffffff);at(0,0);light('AREA',s*(5.6+i*3.5),2.1,-2.2,16,(.55,.7,1),1.2,to=(s*(5.6+i*3.5),0,-5))
+    for i,x in enumerate((-19,-11,-3.4,3.4,11,19)):S(M(0xffe2b0,emit=4),x,H-.1,-4,.28,.09,.28,seg=12);lamp(x,H-.5,-4,75,((1,.8,.55),(.7,.75,1))[i%2])
+    for x in(-12.6,2.6,12.4):Y(M(0xe83a3a),x,.45,-5.7,.13,.62,seg=12);tube(M(NV),[(x,.8,-5.7),(x+.12,.85,-5.66),(x+.16,.5,-5.62)],.025);P(M(0xe83a3a,emit=.4),x,1.5,-5.88,.32,.32,.03)
+    for x in(-9.8,10):B(M(0xc98548),x,1.8,-5.88,2.2,1.1,.06);[note(x-.8+i*.42,1.8+.12*(-1)**i,-5.83,cc,s=.34) for i,cc in enumerate((CR,0xffd23a,0x7ad8ff,0xff9ac0,0xb6ec5a))]
+    B(M(0xd0d8e0),-19.5,.8,-2.45,3.4,.3,.6);[tube(M(STL),[(-20.7+i*.8,.95,-2.2),(-20.7+i*.8,1.2,-2.3),(-20.7+i*.8,1.15,-2.5)],.025) for i in range(4)];solid(-19.5,-2.4,3.4,.6,1);bench(18.5,-2.5,PI);mark('hall',0,-4)
+    # 部屋のかべ・床・天井
+    for a,b,c,k in((-22,-11,0xc98f56,0xd8b8e0),(-11,-1.6,0xd8a868,0xf0dca8),(1.6,11,0xb8c0c8,0xb0d8e0),(11,22,0xa86a40,0xe8c898)):
+        ground(a,b,-16,-6,c,'pave' if a==1.6 else WD,n=3);ground(a,b,-16,-6,0xf4ead8,'',H,3);wallx(a,b,-16,H,k);[lamp(a+(b-a)*q,H-.5,-11,66,(1,.82,.62)) for q in(.27,.73)];[S(M(0xffe2b0,emit=4),a+(b-a)*q,H-.1,-11,.28,.09,.28,seg=12) for q in(.27,.73)]
+    for x in(-22,-11,-1.6,1.6,11,22):wallz(-16,-6.1,x,H,(0xd8b8e0,0xf0dca8,C2,C2,0xb0d8e0,0xe8c898)[(-22,-11,-1.6,1.6,11,22).index(x)],t=.3)
+    # 音楽室
+    BK=M(0x17131f);B(BK,-19.3,.95,-14,1.7,.35,1.5,r=.05);S(BK,-19.3,.95,-14.7,.85,.17,.8,n=3,seg=16);B(BK,-19.3,.82,-12.98,1.6,.12,.4);P(M(CR),-19.3,.9,-12.95,1.44,.05,.28);[P(BK,-19.93+i*.14,.94,-13.0,.06,.04,.17) for i in range(10) if i%7 not in(2,6)];tube(BK,[(-18.6,1.1,-14.6),(-18.7,1.9,-14.2)],.02);P(BK,-19.9,1.7,-14.4,.05,1.3,1.5,rz=.75);[tube(BK,[(-19.3+a,0,-14+b),(-19.3+a,.8,-14+b)],.05) for a,b in((-.7,.6),(.7,.6),(0,-1))];B(M(0xb83a4a),-19.3,.46,-12.2,.9,.12,.4);solid(-19.3,-14.1,1.8,2.4,1.1);mark('piano',-19.3,-12.3)
+    for i in range(4):
+        x=-15.9+i*1.55;c=(0x8a4a5a,0x4a5a8a,0x5a7a4a,0x8a6a3a)[i];B(M(GLD),x,2.35,-15.86,1.15,1.4,.08);P(M(c),x,2.35,-15.81,.95,1.2,.03);S(M(0xf0c8a0),x,2.45,-15.79,.24,.3,.04,seg=14);S(M((0xf2efe8,0x5a4030,0xd8d0c0,0x2a2430)[i]),x,2.68,-15.8,(.36,.32,.34,.3)[i],.2,.05,seg=12);[S(M((0xf2efe8,0x5a4030,0xd8d0c0,0x2a2430)[i]),x+s*.27,2.42,-15.8,.1,.26,.04,seg=10) for s in(-1,1)];B(M(NV),x,1.95,-15.79,.6,.36,.03);S(M(CR),x,2.08,-15.77,.13,.1,.03,seg=8)
+    [ (B(M(0x3f7bff),x,.45,z,.5,.08,.5),tube(M(STL),[(x,.0,z),(x,.4,z)],.04),B(M(0x3f7bff),x,.85,z+.24,.5,.5,.06),solid(x,z,.55,.55,1.05)) for x in(-17.8,-15.9,-14) for z in(-11.6,-9.6)]
+    Y(M(0xe83a5a),-12.4,.5,-8.0,.42,.45,rx=PI/2,seg=20);O(M(GLD),-12.4,.5,-7.75,.42,.04);[Y(M(0xe83a5a),-12.4+s*.45,.95,-8,.2,.26,seg=14) for s in(-1,1)];Y(M(GLD),-11.8,1.4,-8.2,.3,.02,seg=16);solid(-12.4,-8,1.4,1.1,1.2);board(-16.5,1.9,-6.35,0.01,()) if 0 else 0
+    # 教室
+    board(-6.3,1.9,-15.85,5,('ろうかは はしらない','日直：だれもいない'),.4);[desk(-9+i*1.75,-13+j*1.9) for i in range(4) for j in range(3)];B(M(0xa8683a),-9.9,.55,-15.0,1.2,1.1,.6);solid(-9.9,-15,1.2,.6,1.1);[note(-10.82,1.9+.0*i,-13+i*.9,cc,1) for i,cc in enumerate((CR,0xffd23a,0x7ad8ff,0xff9ac0,0xb6ec5a,CR))];mark('class',-6.3,-14.4)
+    # 理科室
+    [ (B(M(0x4a5468),x,.45,z,2.2,.9,1.1),B(M(0x2a3448),x,.93,z,2.4,.08,1.25),solid(x,z,2.4,1.25,.97),[V(M(cc,emit=.5),x-.7+k*.45,.97,z,[(0,0),(.12,0),(.12,.05),(.035,.2),(.035,.3),(0,.3)],seg=10) for k,cc in enumerate((0x7affea,0xff7ab0,0xb6ec5a))]) for x,z in((4,-9.4),(8.6,-9.4),(4,-12),(8.6,-12))]
+    B(M(0x4a5468),6.2,.5,-14.6,5.2,1.0,.9);B(M(0x2a3448),6.2,1.03,-14.6,5.4,.08,1.05);solid(6.2,-14.6,5.4,1.05,1.07);board(6.2,2.25,-15.85,5,('まぜると ちがう色',),.44,0x2a4a6a)
+    X=10.2;Z=-8;B(M(0x6a4a86),X,.12,Z,.7,.24,.7);SK,RD=M(0xf0c8a0),M(0xe8606a);[tube(q,[(X,.24,Z+s*.13),(X,1.05,Z+s*.11)],.085) for s,q in((1,SK),(-1,RD))];V(SK,X,1.0,Z,[(.2,0),(.17,.2),(.26,.5),(.12,.64),(0,.66)],seg=12);S(RD,X-.09,1.35,Z-.1,.15,.24,.14,seg=10);S(M(0xffb0b8),X-.2,1.42,Z,.06,.09,.07,seg=8);S(M(0xffc833),X-.18,1.18,Z,.07,.05,.1,seg=8);S(SK,X,1.85,Z,.2,.24,.19,seg=14);S(RD,X-.02,1.86,Z-.06,.19,.22,.15,seg=12);[ (S(M(0xffffff,emit=.6),X-.17,1.88,Z+s*.08,.05,seg=8),S(BK,X-.215,1.88,Z+s*.08,.022,seg=6)) for s in(-1,1)];[tube(q,[(X,1.58,Z+s*.24),(X-.06,1.25,Z+s*.34),(X-.1,.98,Z+s*.3)],.06) for s,q in((1,SK),(-1,RD))];solid(X,Z,.7,.8,2.1);mark('doctor',9.2,-8);mark('lab',6.2,-13.4)
+    # 図書室
+    [shelf(x,z,w,PI/2,2.3,k) for k,(x,z,w) in enumerate(((13.3,-12.6,4),(15.4,-11.4,3.6),(17.6,-13.2,4),(19.7,-11.4,3.6)))];[shelf(a,-15.6,2.4,0,2.3,9+k) for k,a in enumerate((12.6,15.4,19.6))];B(M(0xb87a48,kind=WD),13.2,.5,-7.6,2.2,1,.7);B(M(0xd89a5a),13.2,1.03,-7.6,2.4,.08,.85);solid(13.2,-7.6,2.4,.85,1.07);[P(M(cc),12.6+.03*i,1.1+i*.07,-7.6,.4,.06,.3,ry=.2*i) for i,cc in enumerate((0xe4574c,0x3aa6a0,0xffc23d))];V(M(0x3f9a6a,emit=2),14,1.36,-7.6,[(.2,0),(.12,.14),(0,.14)]);tube(M(GLD),[(14,1.07,-7.6),(14,1.4,-7.6)],.02);lamp(14,1.7,-7.4,14);mark('desk',13.2,-8.7);mark('library',18.6,-9)
+    # 美術室へのろうか
+    ground(-1.6,1.6,-20,-6,0xd8b078,WD,n=2.8);ground(-1.6,1.6,-20,-6,0xf4ead8,'',H,2.8);[wallz(-20,-16,s*1.6,H,C2,t=.3) for s in(-1,1)];[ (S(M(0xffd890,emit=3),0,H-.1,z,.2,.08,.2,seg=10),lamp(0,H-.5,z,38,(.85,.65,1))) for z in(-9.5,-16)]
+    [ (B(M(GLD),s*1.4,1.85,z,.06,.8,.62),P(M(cc),s*1.36,1.85,z,.03,.66,.5),S(M(c2),s*1.34,1.85,z,.02,.2,.16,seg=10)) for s,z,cc,c2 in((-1,-8.6,0x7ad8ff,0xff5a5a),(1,-10.4,0xffd23a,0x3f7bff),(-1,-12.2,0xff9ac0,0x3f9a4a),(1,-14,0xb6ec5a,0xb06bff),(-1,-17.8,CR,0xff8a3c))];mark('door',0,-18.6)
+    # 美術室
+    AH=6.;ground(-8,8,-36,-20,0xb8825a,WD,n=3);ground(-8,8,-36,-20,0x5a4a78,'',AH,3);K=0xd0c0f0;wallx(-8,8,-20,AH,K,[(-1.4,1.4,2.8)],.3);wallx(-8,8,-36,AH,K);wallz(-36,-20,-8,AH,K);wallz(-36,-20,8,AH,K)
+    for s in(-1,1):P(M(0x5a78d8,emit=1.2),s*4.6,3.4,-35.88,3,3.6,.03);[P(M(CR),s*4.6+q,3.4,-35.83,.1,3.8,.1) for q in(-1.5,-.5,.5,1.5)];[P(M(CR),s*4.6,y,-35.83,3.1,.1,.1) for y in(1.6,3.4,5.2)];light('AREA',s*4.6,3.4,-35.5,150,(.55,.68,1),3,to=(s*2,0,-28))
+    [ (S(M(0xffe2b0,emit=5),a*4,AH-.5,z,.34,.2,.34,seg=12),tube(M(NV),[(a*4,AH,z),(a*4,AH-.4,z)],.02),lamp(a*4,AH-1,z,170,cc)) for a,z,cc in((-1,-24,(1,.8,.55)),(1,-24,(1,.6,.75)),(-1,-30.5,(.75,.65,1)),(1,-30.5,(1,.8,.55)))]
+    [easel(x,z,r,cc,i) for i,(x,z,r,cc) in enumerate(((-6.4,-23.6,.9,(0xff5a5a,0xffc833,0x3fb0ff,0x5ad07a)),(-6.6,-27,1.2,(0xb06bff,0xff9ac0,0xffd23a)),(6.4,-23.6,-.9,(0x3fb0ff,0x3f9a4a,0xffc833,0xff8a3c)),(6.6,-27,-1.2,(0xff5fa8,0x7affea,0xb6ec1b))))]
+    for s in(-1,1):B(M(0xa8683a,kind=WD),s*7.3,.5,-32,1,1,3.4);solid(s*7.3,-32,1,3.4,1);[bust(s*7.3,-33.2+i*1.2,1.0,.72) for i in range(3)]
+    [S(M(cc),x,.0,z,r,.012,r*.8,seg=14) for x,z,r,cc in((-3,-23,.7,0xff5fa8),(2.6,-25.6,.9,0x3fd0ff),(-2.2,-29.6,.8,0xffd23a),(3.6,-30.8,.6,0xb6ec1b),(.4,-32.6,.5,0xff8a3c),(-4.6,-26.2,.4,0x7a5cff),(1.2,-22.4,.35,0xb6ec1b))]
+    [tube(M(0xb87a48),[(s*.55,0,-34.4),(s*.1,2.1,-34.6)],.04) for s in(-1,1)];P(M(0xb87a48),0,.85,-34.35,1.3,.06,.16);solid(0,-34.6,1.3,.7,2);mark('picture',0,-33.4);mark('art',0,-27.6)
+    light('SUN',0,30,0,.4,(.55,.62,1),.3,to=(6,0,-14));return (.30,.33,.62,.34)
 sky_=globals()['Z_'+ID]();at(0,0);BLK=time.time()-T0
 w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(*sky_[:3],1);w.node_tree.nodes['Background'].inputs[1].default_value=sky_[3]
 # ---- まとめて、展開して、焼く ----

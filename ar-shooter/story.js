@@ -16,12 +16,14 @@ import { figureReady, loadFigure } from './figure.js';
 import { makeMama, loadMama } from './crew.js';
 import { makeChest, makeDuck } from './monsters.js';
 import { sfx } from './sound.js';
+import { quest, school } from './story2.js';
+export { run, V3, far, until, wait, goal, talk, black, zone, fight, callMom, dropMom, sentBack, chest, gate, aimed, told, persist, walking, town, never, ok };      // 第2章から使う
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), NEAR = V3(0, 0, 1), far = (x, z) => Math.hypot(W.pos.x - x, W.pos.z - z);
-const NAMES = { p: 'ポタ', m: 'ママ', d: 'スライムDJ' }, TINT = { p: '#ff7a1a', m: '#ff5a8a', d: '#c4f52a' };
+const NAMES = { p: 'ポタ', m: 'ママ', d: 'スライムDJ', a: 'アヒル店長', b: 'しょうぞう画', s: 'ジンタ', r: 'ランドセル番長', k: 'インク大王' }, TINT = { p: '#ff7a1a', m: '#ff5a8a', d: '#c4f52a', a: '#ffd21a', b: '#c9a06a', s: '#7ad8ff', r: '#ff4a4a', k: '#c86bff' };
 const HOME = [0, 23.5], WALK = 2.7, DIVE = 4.1, LOW = 0.55, TALL = 1.5;
 export const progress = () => save.story?.step ? save.story : null;
-export const chapter = () => { const s = progress(); return !s ? 'はじめから' : s.done ? 'クリア！ 街を散歩' : ({ home: '序章', town: '第1章 商店街', drops: '第1章 商店街', water1: '第1章 地下水路', water2: '第1章 地下水路', rest: '第1章 地下ライブ' })[s.step] || 'つづき'; };
+export const chapter = () => { const s = progress(); return !s ? 'はじめから' : s.step === 'free' && s.done ? s.done > 1 ? 'クリア！ 街を散歩' : '第2章 夜の学校へ' : ({ school: '第2章 夜の学校', art: '第2章 美術室', home: '序章', town: '第1章 商店街', drops: '第1章 商店街', water1: '第1章 地下水路', water2: '第1章 地下水路', rest: '第1章 地下ライブ' })[s.step] || 'つづき'; };
 
 // ---- 進行中のあれこれ ----------------------------------------------------
 let run = null;                       // 1回のプレイ。やめると alive=false になり、待っている続きはもう動かない
@@ -127,7 +129,7 @@ async function fight({ kinds = [], floor = 1, boss = null, name, sub, at, gift =
 
 // ---- 場所を変える ----------------------------------------------------------
 async function zone(id, mark, keep) {
-  const me = run; S.mode = 'talk'; F.setFiring(false); F.setDive(false); S.G.dive = false; goal(null); await black(true, !W.zone); $('talk').hidden = true; dropMom();
+  const me = run; me.waits.length = me.timers.length = 0; me.busy = false; me.slide = null; S.mode = 'talk'; F.setFiring(false); F.setDive(false); S.G.dive = false; goal(null);      // 前の場所の「待っている続き」は、もう動かさない await black(true, !W.zone); $('talk').hidden = true; dropMom();
   for (const n of run.npcs) n.dispose(); run.npcs = []; run.spots = []; run.acts = []; run.things = []; W.extra.length = 0; run.pota?.root.removeFromParent();
   for (;;) { try { await ready(W.enter(id)); break; } catch { say('読みこめませんでした', '電波のよい所で、もう一度ためします', 2500); await wait(3); } }
   if (!ok(me)) return never; W.setInk(S.inks[0]); field.uni.fx.value = 0; const m = Array.isArray(mark) ? mark : W.zone.marks[mark]; W.pos.set(m[0], 0, m[1]); mood(id === 'water' ? 0xb0a0ff : 0xc8b8ff, 0x5a4a78, 1.25); room.visible = false;
@@ -190,13 +192,13 @@ const hooks = {
   paint(d, r) { const [t, s] = hits(d), p = inkAt.set(W.pos.x + d.x * t, Math.max(0.02, W.EYE + d.y * t), W.pos.z + d.z * t); W.splat(p, clamp(r * t * 1.15, 0.45, 1.5)); run.shots++; charge(0.004); s?.ink(); },
   reach: d => walking() ? hits(d)[0] : 6.5,
   own: () => W.coloured(W.pos.x, W.pos.z) || under(),
-  tune: () => R().phase === 'room' && R().r.type === 'mid' ? 'boss' : R().phase === 'room' ? 'dungeon' : run.mom?.sees ? 'mama' : W.zone?.id === 'water' ? 'funk' : 'calm',
+  tune: () => R().phase === 'room' && R().r.type === 'mid' ? 'boss' : R().phase === 'room' ? 'dungeon' : run.mom?.sees ? 'mama' : W.zone?.id === 'water' ? 'funk' : W.zone?.id === 'school' ? 'school' : 'calm',
   key(e) { if (e.repeat || !walking()) return false; if (e.code === 'KeyE') { act(); return true; } if (e.code === 'KeyC') { F.setDive(!S.diving); return true; } return false; },
   points: () => { const g = run.goal; return !walking() || g?.x === undefined ? [] : [[V3(g.x - W.pos.x, 0, g.z - W.pos.z), '#ffd400']]; },
   next() { const r = run.after; run.after = null; if (r) r(); else S.mode = 'play'; },
   won() { run.end?.(true); },
   lost() { const r = run.end; if (!r) return; F.setFiring(false); S.mode = 'talk'; fx.shake(18); sfx.down(); r(false); },
-  meters() { const q = R(), g = run.goal, b = q.boss && typeof q.boss === 'object' ? q.boss : null; if (!walking()) return ['コイン', String(q.r.coins), b ? 'BOSS' : `のこり${D.left()}`, b ? '巨大スライムDJ' : '色をとりもどせ', b ? b.hp / b.max : null];
+  meters() { const q = R(), g = run.goal, b = q.boss && typeof q.boss === 'object' ? q.boss : null; if (!walking()) return ['コイン', String(q.r.coins), b ? 'BOSS' : `のこり${D.left()}`, b ? fx.bossName(b.kind) : '色をとりもどせ', b ? b.hp / b.max : null];
     return ['コイン', String(q.r.coins), g ? g.x === undefined ? '！' : `${Math.max(1, Math.round(far(g.x, g.z)))}m` : '♪', g ? g.text : '自由に歩こう']; },
   tip() { const m = run.mom; return S.G.dive ? ['かくれている', false] : m?.sees ? ['見つかる！ もぐって！', true] : m && far(m.x, m.z) < 9 ? ['ママが近い！', true] : ['', false]; },
   stop,
@@ -220,6 +222,7 @@ async function play(step) {
   const back = from === step && step !== 'home';
   if (step === 'town' || step === 'drops') { await town(back); step = 'water1'; }
   if (step.startsWith('water') || step === 'rest') { await water(back ? step : 'water1'); step = 'free'; await ending(); return; }
+  if (step === 'school' || step === 'art') return school(true);
   await town(true, true);
 }
 
@@ -289,7 +292,8 @@ async function town(back, free) {
   await new Promise(r => { me.open = r; }); me.open = null; dropMom(); await talk(L.lid1); persist('water1');
 }
 function walkAround(people) {
-  W.flood(1); for (const n of run.npcs) n.glad = true; goal(null); talk(L.free); persist('free');
+  W.flood(1); for (const n of run.npcs) n.glad = true; goal(null); if (save.story.done > 1) for (const k in people) { const old = people[k].say; let i = 0; people[k].say = () => i++ % 2 ? old() : talk(L[k + '10']); }
+  persist('free'); quest(people); talk(save.story.done === 1 && f().key !== 2 ? L.free2 : L.free);
 }
 async function dive2() { await zone('water', 'start'); W.flood(1); S.mode = 'play'; run.acts.push({ x: 0, z: 2.1, r: 1.7, label: () => '街へもどる', on: () => true, run: () => town(true, true) }, { x: 0, z: -62.5, r: 4, label: () => 'スライムDJと話す', on: () => true, run: () => talk(L.dj9) }); chest('secret', -10.4, -21, 30); goal('地下ライブへ', 0, -62.5); vent(); }
 

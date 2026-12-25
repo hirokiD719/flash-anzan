@@ -27,7 +27,7 @@ export const KINDS = {
   clock: { mon: true, hp: 4, size: 0.36, pts: 200, speed: 0.6, shoot: 0 }, lamp: { mon: true, hp: 7, size: 0.42, pts: 250, speed: 0.6, shoot: 0 },
   mimic: { mon: true, hp: 10, size: 0.4, pts: 200, speed: 0.8, shoot: 0 }, dust: { mon: true, hp: 1, size: 0.24, pts: 50, speed: 0.5, shoot: 0 },
   remote: { mon: true, hp: 6, size: 0.42, pts: 250, speed: 0.8, shoot: 0 }, woofer: { mon: true, hp: 10, size: 0.44, pts: 250, speed: 0.5, shoot: 0 }, fridge: { mon: true, hp: 120, size: 0.95, pts: 3500, speed: 0, shoot: 0 },
-  dj: { mon: true, hp: 95, size: 1.05, pts: 3000, speed: 0, shoot: 0 }, washer: { mon: true, hp: 120, size: 0.95, pts: 3000, speed: 0, shoot: 0 }, king: { mon: true, hp: 260, size: 0.95, pts: 8000, speed: 0, shoot: 0 }, fake: { mon: true, hp: 9, size: 0.95, pts: 0, speed: 0, shoot: 0 },
+  satchel: { mon: true, hp: 78, size: 1.05, pts: 3200, speed: 0, shoot: 0 }, dj: { mon: true, hp: 95, size: 1.05, pts: 3000, speed: 0, shoot: 0 }, washer: { mon: true, hp: 120, size: 0.95, pts: 3000, speed: 0, shoot: 0 }, king: { mon: true, hp: 260, size: 0.95, pts: 8000, speed: 0, shoot: 0 }, fake: { mon: true, hp: 9, size: 0.95, pts: 0, speed: 0, shoot: 0 },
   core:   { hp: 70, size: 1.15, pts: 5000, speed: 0, shoot: 3 },
 };
 export const KIND_IDS = ['scout', 'gunner', 'heavy', 'pod', 'core'];       // 協力プレイの通信で使う番号

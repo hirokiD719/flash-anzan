@@ -101,7 +101,7 @@ export function enterRoom() {
   if (r.type === 'shop') { stage('duck'); later(0.5, shop); }
   if (r.type === 'bed') bedroom();
 }
-const BOSS = { dj: ['巨大スライムDJ', 'ビートにのまれるな', '音の波が来たら、もぐってかわせ'], washer: ['ぐるぐるウォッシャー', 'フタが開いたら撃て', 'フタが閉じている間は、攻撃が効かない'], fridge: ['ふぶき冷蔵庫', 'ふぶきが来たら、もぐってかわせ', 'ふぶきのあと、バテたときが大チャンス'], king: ['インク大王', '', ''] };
+const BOSS = { satchel: ['ランドセル番長', '体当たりを、もぐってかわせ', 'フタが開いたら大チャンス'], dj: ['巨大スライムDJ', 'ビートにのまれるな', '音の波が来たら、もぐってかわせ'], washer: ['ぐるぐるウォッシャー', 'フタが開いたら撃て', 'フタが閉じている間は、攻撃が効かない'], fridge: ['ふぶき冷蔵庫', 'ふぶきが来たら、もぐってかわせ', 'ふぶきのあと、バテたときが大チャンス'], king: ['インク大王', '', ''] };
 const midBoss = r => BOSS[r.boss] ? r.boss : r.night > 1 && !save.dex.fridge ? 'fridge' : openNight() > 1 && Math.random() < 0.5 ? 'fridge' : 'washer';
 const covers = n => { for (let i = 0; i < n; i++) F.randomCover(i, 1.1); };
 function stage() { const R = S.G.run, m = makeDuck(), y = Q.base(); m.root.scale.setScalar(1.15); polar(m.root.position, y, -0.08, 4.4); m.root.lookAt(0, m.root.position.y, 0); scene.add(m.root); R.objs.push({ m, prop: true, base: m.root.position.y }); }
@@ -129,7 +129,7 @@ export function spawn(kind, o = {}) {
   const G = S.G, R = G.run, boss = !!BOSS[kind], d = F.addDrone(kind, { yaw: Q.base() + rand(-0.95, 0.95), ...o }, R.danger && !boss ? '#ffd400' : S.inks[1]);
   d.hp = d.max = d.hp * (boss ? 1 + 0.25 * (R.r.night - 1) : tough(R.r.floor, R.r.night) * (R.danger ? 1.5 : 1) * (d.elite ? 1.8 : 1)) * (o.hpk || 1) * (R.ease || 1) * (kind === 'dust' || kind === 'fake' ? 1 : 1 + (boss ? 0.7 : 0.35) * (Q.heads() - 1));
   if (d.elite) { d.size *= 1.2; d.model.root.children[0].scale.multiplyScalar(1.2); addCrown(d.model.root, d.mon ? 0.85 : 0.35); }
-  d.slow = 0; if (d.mon) Object.assign(d, { st: 'roam', wait: rand(1.5, 3), fuse: 9 }, kind === 'nabe' || kind === 'washer' ? { armor: true } : {}, kind === 'ghost' ? { fade: 1 } : {});
+  d.slow = 0; if (d.mon) Object.assign(d, { st: 'roam', wait: rand(1.5, 3), fuse: 9 }, kind === 'nabe' || kind === 'washer' || kind === 'satchel' ? { armor: true } : {}, kind === 'ghost' ? { fade: 1 } : {});
   return d;
 }
 // 協力ダンジョン：部屋の主から届いた敵を、こちらの画面にも出す
@@ -464,6 +464,18 @@ const THINK = {
     else if (d.st === 'wind') { if (d.next <= 0) { d.st = 'blow'; d.next = 9; d.waves = mad ? 4 : 3; d.gust = 0; } }
     else if (d.st === 'blow') { if ((d.gust -= dt) <= 0) { if (d.waves-- > 0) { d.gust = 0.62; sfx.boom(true); fx.shake(9); for (const z of [2, 4, 7]) ring(d.p, pick([S.inks[1], S.inks[2], S.inks[3]]), z, 0.4); touch(d, mad ? 11 : 9); if (gone(d)) return; } else { d.st = 'tired'; d.next = 3.6; say('DJが息切れした！', '今だ、ダメージ2倍！', 1200); sfx.charged(); } } }
     else if (d.next <= 0) { d.st = 'roam'; d.next = mad ? 4.6 : 6; d.cool = 1; }
+  },
+  satchel(d, dt) {                           // えんぴつを投げる → 体当たり（もぐってよける）→ フタが開いて弱点が見える
+    const k = d.hp / d.max, mad = k < 0.5; if (d.st !== 'dash') { approach(d, d.near, d.armor ? 1.6 : 3, dt); if (d.st === 'roam') d.yaw = d.home + Math.sin(d.age * 0.6) * 0.3; } if (d.age < 2) return;
+    d.cool -= dt; d.next = (d.next ?? 3.8) - dt; if (d.st !== 'dash') d.bob = 0;
+    if (d.st === 'roam') { if (d.cool <= 0) { d.cool = mad ? 1.3 : 1.6; sfx.snipe(0.15); for (const o of mad ? [-0.24, 0, 0.24] : [-0.15, 0.15]) F.shootOrb(d, o); } if (d.next <= 0) { d.st = 'wind'; d.next = mad ? 1.3 : 1.6; say('体当たりが来る！', '自分の色をねらって、もぐれ', 1500); sfx.special(); } }
+    else if (d.st === 'wind') { if (d.next <= 0) { d.st = 'dash'; d.rams = (d.rams ?? (mad ? 2 : 1)) - 1; sfx.boom(true); } }
+    else if (d.st === 'dash') {
+      d.dist -= 11 * dt; if (d.dist > 1) return; d.dist = 1; const dodged = S.G.dive; fx.shake(dodged ? 10 : 20); sfx.boom(true); ring(d.p, S.inks[1], 3, 0.4); touch(d, mad ? 14 : 12); if (gone(d)) return;
+      if (d.rams > 0) { d.st = 'wind'; d.next = 1.5; d.dist = 1.6; say('もう一回、来る！', '', 1000); return; }
+      d.rams = undefined; d.st = 'tired'; d.armor = false; d.next = dodged ? 5.2 : 3.2; say('フタが開いた！', dodged ? 'よけられて、目を回している。今だ！' : '中をねらって撃て！', 1300); sfx.charged();
+      if (mad) for (const o of [-0.5, 0.5]) spawn('dust', { yaw: d.yaw + o, dist: 3.4, el: 0.05 });
+    } else if (d.next <= 0) { d.st = 'roam'; d.armor = true; d.next = mad ? 3.6 : 4.4; d.cool = 0.8; sfx.clank(); }
   },
   washer(d, dt) {
     approach(d, d.near, 1.6, dt); d.yaw = d.home + Math.sin(d.age * 0.5) * 0.24; if (d.age < 1.6) return;

@@ -51,6 +51,7 @@ function scene() {
   if (m === 'judge') return null;
   if (m === 'pick') return 'calm';
   if (m === 'break') return cur?.id === 'menu' ? null : undefined;
+  if (S.story?.cue !== undefined && (m === 'talk' || m === 'play')) return S.story.cue;
   if (m !== 'play') return undefined;
   if (G.mama?.state === 'look') return 'mama';
   if (G.mama?.state === 'angry') return null;

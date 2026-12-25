@@ -43,6 +43,8 @@ export const GOALS = {
   boss: ['ボスをたおす', () => save.n.boss > 0],
   boss5: ['ボスを5回たおす', () => save.n.boss >= 5],
   tale1: ['ストーリーの第1章をクリアする', () => save.story.done >= 1],
+  tale2: ['ストーリーの第2章をクリアする', () => save.story.done >= 2],
+  wonder: ['ストーリーで、学校の七不思議をぜんぶ見つける', () => save.story.f?.won >= 7],
   ducks: ['ストーリーで、アヒルを5羽つかまえる', () => save.story.f?.ducks >= 5],
   paint1: ['ストーリーで、商店街の60%に色をもどす', () => save.story.f?.best >= 60],
   night: ['腕だめしか協力ダンジョンで中ボスをたおす', r => r.floor > 5],

@@ -125,6 +125,7 @@ export function makeMonster(kind, size, color) {
   if (kind === 'dj') kind = 'slime';                // 巨大なスライムDJ
   if ((kind === 'king' || kind === 'fake') && kingReady()) return makeKing(size, color);
   if (beastReady(kind)) return makeBeast(kind, size, color);
+  if (!MAKE[kind]) kind = 'washer';
   const root = new THREE.Group(), g = new THREE.Group(), body = new THREE.Group(), k = kit(); root.add(g); g.add(body); g.scale.setScalar(size * 1.15);
   const move = MAKE[kind](k, body, color), lines = outline(g); let t = Math.random() * 9, seen = 1;
   return {

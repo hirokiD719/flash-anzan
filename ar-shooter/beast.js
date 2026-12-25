@@ -6,7 +6,7 @@ import { loadModel, makeRig } from './king.js';
 const { sin, cos, abs, max, min, exp, PI } = Math, got = {}, wait = {};
 export const beastReady = id => !!got[id];
 export const loadBeast = id => wait[id] ||= loadModel(`./models/${id}.bin`).then(m => { got[id] = m; }).catch(() => { delete wait[id]; });
-export const DRONES = ['scout', 'gunner', 'heavy', 'pod', 'core'], BEASTS = ['slime', 'sneaker', 'ghost', 'nabe', 'clock', 'lamp', 'mimic', 'dust', 'chest', 'washer', 'remote', 'woofer', 'fridge', 'duck', 'buddy', 'bed'];
+export const DRONES = ['scout', 'gunner', 'heavy', 'pod', 'core'], BEASTS = ['slime', 'sneaker', 'ghost', 'nabe', 'clock', 'lamp', 'mimic', 'dust', 'chest', 'washer', 'remote', 'woofer', 'fridge', 'satchel', 'duck', 'buddy', 'bed'];
 export const loadDrones = () => Promise.all(DRONES.map(loadBeast));
 export async function loadAll() { for (const id of BEASTS) await loadBeast(id); }      // 1つずつ、じゃまにならないように
 
@@ -39,6 +39,11 @@ const MOVE = {
     u.eye.value.copy(on ? HOT : PALE); by.body.rotation.z = on ? sin(t * 50) * 0.02 : sin(t * 2.2) * 0.14; by.body.position.y = on ? 0 : abs(sin(t * 4)) * 0.12; for (const i of [0, 1]) by[`hand${i}`].rotation.x = on ? -0.4 : sin(t * 4 + i * PI) * 0.3;
   },
   woofer: () => (by, u, t, d) => { const on = d?.st === 'wind', b = abs(sin(t * (on ? 20 : 5))); by.cone.scale.set(1 + b * (on ? 0.12 : 0.04), 1 + b * (on ? 0.12 : 0.04), 1 + b * (on ? 0.7 : 0.25)); by.body.scale.set(1 + b * 0.05, 1 - b * 0.06, 1); u.eye.value.copy(on ? HOT : SUN); for (const i of [0, 1]) by[`hand${i}`].rotation.x = -b * 0.4; },
+  satchel: () => { let o = 0; return (by, u, t, d, dt) => {          // ランドセル番長。フタが口
+    const st = d?.st, on = d?.armor === false, w = st === 'wind', s = w ? 0.05 : 0; o = ease(o, on ? 1 : w ? 0.12 : 0, dt, on ? 9 : 14); by.flap.rotation.x = -o * 1.75 - (on ? sin(t * 9) * 0.05 : abs(sin(t * 5)) * 0.09); by.heart.scale.setScalar(max(0.001, o * 1.1 + sin(t * 12) * 0.1 * o));
+    by.body.position.set(sin(t * 60) * s, on ? -0.1 : abs(sin(t * (st === 'dash' ? 16 : 5))) * 0.09, 0); by.body.rotation.set(w ? -0.2 : st === 'dash' ? 0.35 : 0, 0, on ? sin(t * 5) * 0.09 : sin(t * 2.5) * 0.05); u.eye.value.copy(w || st === 'dash' ? HOT : PALE); u.alt.value.copy(sin(t * 16) > 0 ? PALE : SUN);
+    by.hand1.rotation.set(w ? -0.9 : st === 'dash' ? 0.6 : on ? 0.5 : sin(t * 3) * 0.2, 0, 0); by.hand0.rotation.x = on ? 0.4 : sin(t * 3 + 2) * 0.25;
+  }; },
   fridge: () => { let o = 0; return (by, u, t, d, dt) => {
     const st = d?.st, s = st === 'wind' ? 0.05 : st === 'blow' ? 0.025 : 0; o = ease(o, st === 'blow' || st === 'tired' ? 1 : 0, dt, 10); by.door.rotation.y = -o * 2;
     by.body.position.set(sin(t * 60) * s, st === 'tired' ? -0.12 + sin(t * 5) * 0.04 : abs(sin(t * 3)) * 0.06, 0); by.body.rotation.x = st === 'tired' ? 0.2 : st === 'wind' ? -0.12 : 0;

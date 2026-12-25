@@ -72,7 +72,8 @@ export function coin(n, p) {
 }
 
 // ---- ボス --------------------------------------------------------------
-const NAMES = { core: 'ボスドローン', dj: '巨大スライムDJ', washer: 'ぐるぐるウォッシャー', fridge: 'ふぶき冷蔵庫', king: 'インク大王' };
+const NAMES = { core: 'ボスドローン', dj: '巨大スライムDJ', satchel: 'ランドセル番長', washer: 'ぐるぐるウォッシャー', fridge: 'ふぶき冷蔵庫', king: 'インク大王' };
+export const bossName = kind => NAMES[kind] || '';
 export const isBoss = kind => kind in NAMES;
 export function bossIn(kind) {
   const w = $('warn'); w.querySelector('strong').textContent = NAMES[kind]; play(w, 'on' + (kind === 'king' ? ' king' : '')); wait(2500, () => { w.className = ''; });

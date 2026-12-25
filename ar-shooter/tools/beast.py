@@ -72,5 +72,5 @@ def gun(cx,cy,z0,z1,R,shell,ring,ink=0,rink=1,b=0):          # 左右のイン�
     M('gun',f,lo,hi,R*.1,shell,b,1800,ink=ink,rough=.3,metal=0)
     M('gring',lambda p:(lambda q:np.minimum(smax(np.abs(ra(q)-R*.86)-R*.2,np.abs(q[...,2]-z1+.01)-R*.2,.02),smax(np.abs(ra(q)-R*.95)-R*.12,np.abs(q[...,2]-z0-L*.2)-R*.1,.01)))(m(p)),lo,hi,R*.1,ring,b,1300,ink=rink,rough=.25);M('gmuz',lambda p:(lambda q:smax(ra(q)-R*.56,np.abs(q[...,2]-z1+L*.12)-.015,.006))(m(p)),lo,hi,R*.1,W1,b,300,glow=.82)
 import os
-for F in('zoo.py','guns.py','goods.py'):exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),F)).read(),F,'exec'))
+for F in('zoo.py','guns.py','goods.py','pupil.py'):exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),F)).read(),F,'exec'))
 globals()['Z_'+ID]();log(ID,len(parts));finish(OUT,BN,.4)

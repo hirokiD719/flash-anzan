@@ -290,7 +290,7 @@ export function guardHit(n) {
   const G = S.G;
   sfx.guard(); navigator.vibrate?.(30); ring(look3().clone().multiplyScalar(1.2), '#ffffff', 0.5, 0.2);
   if ((G.guard -= n) > 0) return;
-  G.guard = 0; G.broke = GUARD.broke; setAds(false); sfx.crack(); say('シェルターがこわれた！', `${GUARD.broke}秒で直る`, 1300);
+  G.guard = 0; G.broke = GUARD.broke; setAds(false); sfx.crack(); say('アマガサスがこわれた！', `${GUARD.broke}秒で直る`, 1300);
 }
 export function takeHit(n, from) {     // ほかの人の攻撃を受けた
   if (S.G.dive) return;               // もぐっている間は当たらない

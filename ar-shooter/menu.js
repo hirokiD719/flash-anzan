@@ -140,7 +140,7 @@ const drawTale = () => { $('sCont').setAttribute('aria-pressed', cont); $('sNew'
 function pickTale(on) {
   tale = on; $('sTaleB').setAttribute('aria-pressed', on); $('sTryB').setAttribute('aria-pressed', !on); const m = MODES.dungeon, run = on ? progress() : saved();
   $('sAbout').textContent = on ? '色をとられた街を歩いて、色をとりもどすお話。第2章では、夜の学校へ。' : m.about; $('sBest').textContent = on ? save.story.done ? `第${save.story.done}章クリア！` : '' : save.best.dungeon ? save.best.dungeon >= 10 ? 'クリアずみ！' : `最高 ${save.best.dungeon}部屋目` : '';
-  $('sNote').textContent = on ? 'ブキは「スパートシューター」で遊びます。カメラは使いません。左のスティックで歩き、体の向きか、画面の右側をなぞって見回します。気分が悪くなったら、休んでください。' : NOTE; $('sRun').hidden = !run; cont = !!run; drawBase(!on, cont); $('sArms').hidden = on;
+  $('sNote').textContent = on ? 'ブキは「ビショヌレオン」で遊びます。カメラは使いません。左のスティックで歩き、体の向きか、画面の右側をなぞって見回します。気分が悪くなったら、休んでください。' : NOTE; $('sRun').hidden = !run; cont = !!run; drawBase(!on, cont); $('sArms').hidden = on;
   if (run) { $('sCont').textContent = on ? run.done && run.step === 'free' ? '街を散歩' : 'つづきから' : `つづき（${run.floor}部屋目）`; on ? drawTale() : drawRun(); }
 }
 const NOTE = $('sNote').textContent; $('sTaleB').onclick = () => { sfx.tap(); pickTale(true); }; $('sTryB').onclick = () => { sfx.tap(); pickTale(false); };
@@ -207,8 +207,8 @@ function drawArms() {
   } else if (kind === 'rack') {
     const id = seen.rack ??= save.weapon, w = WEAPONS[id], m = make('div', '', 'm'), wp = k => art['w-' + k] ||= weaponPhoto(k); img.src = wp(id);
     METERS.forEach((x, i) => { const s = make('span', x), v = make('i'); v.style.setProperty('--v', w.meter[i] * 20 + '%'); s.append(v); m.append(s); });
-    t.append(make('strong', w.name), make('p', w.about), m, make('small', open(w) ? `必殺技：${SPECIALS[id].name}` : `レベル${w.level}で使える`, 'sp'));
-    $('rack').replaceChildren(...Object.entries(WEAPONS).map(([k, x]) => { const b = item(k, k === save.weapon, open(x), x.level), i = make('img'); i.alt = ''; i.src = wp(k); b.setAttribute('aria-label', x.name); b.prepend(i); return b; }));
+    t.append(make('strong', w.name), make('small', w.item, 'it'), make('p', w.about), m, make('small', open(w) ? `必殺技：${SPECIALS[id].name}` : `レベル${w.level}で使える`, 'sp'));
+    $('rack').replaceChildren(...Object.entries(WEAPONS).map(([k, x]) => { const b = item(k, k === save.weapon, open(x), x.level), i = make('img'); i.alt = ''; i.src = wp(k); b.setAttribute('aria-label', `${x.name}（${x.item}）`); b.prepend(i); return b; }));
   } else if (kind === 'skins') {
     const id = seen.skins ??= save.skin, s = SKINS[id]; img.src = suitPhoto(save.suit, s.color || '#ff7a1a', 480);
     t.append(make('strong', s.name), make('p', id ? 'ほかの人の色と似ているときは、別の色になります。' : '対戦のたびに、色が変わります。')); if (!open(s)) t.append(make('small', `レベル${s.level}で使える`, 'sp'));

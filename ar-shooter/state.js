@@ -22,7 +22,7 @@ export function say(big, small = '', ms = 1600) {
   const m = $('msg');
   m.textContent = big;
   if (small) { const s = document.createElement('small'); s.textContent = small; m.append(s); }
-  m.classList.add('on');
+  m.classList.remove('on'); void m.offsetWidth; m.classList.add('on');       // 出るたびに、はねて見せる
   clearTimeout(msgTimer);
   msgTimer = setTimeout(() => m.classList.remove('on'), ms);
 }

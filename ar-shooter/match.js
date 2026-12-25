@@ -1,6 +1,7 @@
 // チーム戦「エリアバトル」と「おやつワゴン」。1人ならCPUのドローン、友だちとなら2チームに分かれて戦う。
 // 数えるのは部屋を作った人の端末（1人用は自分）。side はチームの番号(0/1)で、全員同じ。team は画面上の番号で、自分側がいつも0。
 // ワゴンは、だれの画面でも「自分のゴールが右」になるよう、相手チームとは左右を逆にする。
+import * as fx from './fx.js';
 import * as THREE from './vendor/three.module.min.js';
 import { MODES } from './config.js';
 import { S, $, num, clamp, rand, tell, say, calm } from './state.js';
@@ -186,9 +187,9 @@ function news() {
   const G = S.G, m = G.mt, was = m.look, now = m.look = show(m); if (was.own === undefined) return;
   if (G.kind === 'zone' && now.own !== was.own) {
     if (now.own < 0) { say('カウントストップ', was.own === m.side ? 'エリアを取り返せ！' : '今のうちに70%ぬれ！', 1300); was.own === m.side ? sfx.crack() : sfx.ready(); }
-    else { const t = teamOfSide(now.own); flood(t); const p = polar(new THREE.Vector3(), 0, 0, 5); burst(p, S.inks[t], 40, 6); ring(p, S.inks[t], 5, 0.6); t ? sfx.crack() : sfx.gift(); say(t ? 'エリアを取られた！' : 'エリアを取った！', t ? 'ぬり返して止めろ' : 'このまま守りぬけ', 1400); }
+    else { const t = teamOfSide(now.own); flood(t); fx.shake(9); if (!t) fx.confetti(40, 'sides'); const p = polar(new THREE.Vector3(), 0, 0, 5); burst(p, S.inks[t], 40, 6); ring(p, S.inks[t], 5, 0.6); t ? sfx.crack() : sfx.gift(); say(t ? 'エリアを取られた！' : 'エリアを取った！', t ? 'ぬり返して止めろ' : 'このまま守りぬけ', 1400); }
   }
-  if (now.open !== was.open) { const s = now.open[0] !== was.open[0] ? 0 : 1, t = teamOfSide(s); burst(m.cart.p, S.inks[t], 30, 5); ring(m.cart.p, S.inks[t], 3, 0.5); t ? sfx.crack() : sfx.clear(); say(t ? '関門をやぶられた！' : '関門をとっぱ！', '', 1200); }
+  if (now.open !== was.open) { const s = now.open[0] !== was.open[0] ? 0 : 1, t = teamOfSide(s); burst(m.cart.p, S.inks[t], 30, 5); ring(m.cart.p, S.inks[t], 3, 0.5); fx.shake(9); if (!t) fx.confetti(40, 'sides'); t ? sfx.crack() : sfx.clear(); say(t ? '関門をやぶられた！' : '関門をとっぱ！', '', 1200); }
   else if (now.stuck && !was.stuck) sfx.ready();
   if (now.extra && !was.extra) { say('延長！', G.kind === 'zone' ? 'エリアが動くまで続く' : 'ワゴンが止まるまで続く', 1600); sfx.charged(); }
   else if (now.lead !== was.lead && now.lead >= 0 && now.own === was.own && m.c[0] + m.c[1] < 196) { const t = teamOfSide(now.lead); say(t ? 'リードされた！' : 'カウントリード！', '', 1100); t ? sfx.hurt() : sfx.charged(); }
@@ -224,10 +225,10 @@ function finish(w, ko) {
   const G = S.G, m = G.mt; if (S.mode === 'over' || !on()) return;
   if (G.net && chief()) tell({ t: 'mf', w, k: ko ? 1 : 0, c: m.c });
   const me = m.side, win = w === me, a = count(me), b = count(1 - me), lv = G.level;
-  clearThings(); endPlay(); dropMatch(); $('over').classList.add('see');
+  endPlay(); fx.outro(ko ? 'ノックアウト！' : 'しゅうりょう！', w >= 0 && !win && ko ? 'lose' : 'end', 2300); fx.after(() => { if (S.G === G) { clearThings(); dropMatch(); } }); $('over').classList.add('see');
   if (!G.net && win) record(G.kind, lv);
   const box = $('ranks'), name = s => G.net ? [...m.sides].filter(x => x[1] === s).map(([id]) => id === S.vs?.me ? 'あなた' : G.foes.get(id)?.name).filter(Boolean).join('・') || '（抜けました）' : s === me ? 'あなた' : 'CPUチーム'; box.hidden = false;
   box.replaceChildren(...[me, 1 - me].sort((x, y) => (y === w) - (x === w)).map(s => { const d = document.createElement('div'), i = document.createElement('i'), n = document.createElement('span'), x = document.createElement('b'); i.style.background = S.inks[teamOfSide(s)]; n.textContent = name(s); x.textContent = `あと${count(s)}`; d.append(i, n, x); d.classList.toggle('me', s === me); return d; }));
-  result(w < 0 ? '引き分け' : win ? ko && !a ? 'ノックアウト勝ち！' : '勝ち！' : ko && !b ? 'ノックアウト負け' : '負け…', `${100 - a} - ${100 - b}`, G.net ? `たおした数 ${G.kills}` : `Lv.${lv}　${win ? `次はLv.${lv + 1}` : 'もう一度、同じ強さに挑戦できる'}`, win);
+  G.tie = w < 0; result(w < 0 ? '引き分け' : win ? ko && !a ? 'ノックアウト勝ち！' : '勝ち！' : ko && !b ? 'ノックアウト負け' : '負け…', `${100 - a} - ${100 - b}`, G.net ? `たおした数 ${G.kills}` : `Lv.${lv}　${win ? `次はLv.${lv + 1}` : 'もう一度、同じ強さに挑戦できる'}`, win);
   reward({ win });
 }

@@ -1,4 +1,5 @@
 // ダンジョン「まよなかの大そうじ」。部屋 → ごほうび → ドアをえらぶ、をくり返して10部屋目の大ボスをめざす
+import * as fx from './fx.js';
 import * as THREE from './vendor/three.module.min.js';
 import { WEAPONS } from './weapons.js';
 import { PERKS, ROOMS, LAST, MID, PRICE, COIN, UPS, DEX, NIGHTS, MAX_NIGHT, starAt, elite, banked, lineup, crowd, tough, hits } from './perks.js';
@@ -120,7 +121,7 @@ export function update(dt) {
   }
   if (t === 'bed') return bedStep(dt);
   if (!Q.chief()) return;
-  if (R.boss && typeof R.boss === 'string') { R.boss = spawn(R.boss, { yaw: Q.base(), el: 0.14, dist: 7, near: R.boss === 'king' ? 5.4 : 5 }); R.boss.home = R.boss.yaw; sfx.boom(true); Q.shout(BOSS[R.boss.kind][0], BOSS[R.boss.kind][2], 1900, 'boom'); return; }
+  if (R.boss && typeof R.boss === 'string') { R.boss = spawn(R.boss, { yaw: Q.base(), el: 0.14, dist: 7, near: R.boss === 'king' ? 5.4 : 5 }); R.boss.home = R.boss.yaw; sfx.boom(true); Q.shout(BOSS[R.boss.kind][1], BOSS[R.boss.kind][2], 2600, 'boom'); return; }
   if (R.queue.length && (R.next -= dt) <= 0 && G.drones.length < Math.min(8, crowd(R.r.floor) + Q.heads() - 1)) { spawn(R.queue.shift(), { elite: Math.random() < elite(R.r.night) }); R.next = rand(0.5, 1.2); }
   if ((t === 'fight' || t === 'danger') && !R.queue.length && !G.drones.length) endRoom();
 }
@@ -147,10 +148,10 @@ export function roomDone(bed) {
   for (const o of [...G.orbs]) { burst(o.p, S.inks[0], 4, 2); F.removeOrb(o); }
   coins(r.type === 'mid' ? COIN.mid : COIN.clear + (R.danger ? 8 : 0));
   if (up('heal')) G.life = Math.min(G.max, G.life + 3 * up('heal'));
-  sfx.clear(); say('部屋クリア！', '', 1300);
+  sfx.clear(); hush(); fx.banner('部屋クリア！', '', 'clear', 1150); fx.confetti(46, 'sides');
   later(1.3, () => reward(R.danger || r.type === 'mid'));
 }
-export function coins(n) { const { r } = S.G.run; r.coins += Math.round(n * (1 + 0.5 * lvl('coin'))); }
+export function coins(n, p) { const { r } = S.G.run; fx.coin(n, p); r.coins += Math.round(n * (1 + 0.5 * lvl('coin'))); }
 
 // ---- えらぶ画面 ------------------------------------------------------
 // cards: { icon, name, about, tag, price, off, pick }  pick が true を返したら画面を開いたままにする
@@ -228,11 +229,13 @@ export function doorsUp(list) {
   });
   if (S.mode === 'play') say('つぎはどこへ？', Q.online() ? 'ドアを撃って投票しよう' : 'ドアを撃ってえらぼう', 1800);
 }
+// 暗い幕が、インクのように流れ落ちて次の部屋が見える
+export function lift() { const f = $('fade'); f.style.transition = 'none'; f.classList.remove('on'); void f.offsetWidth; f.style.transition = ''; fx.curtain('#070a12', 0.95); }
 export function goDoor(o) {
   const R = S.G.run, { id } = o;
   R.phase = 'go'; o.opening = 0.01; sfx.door(); ring(o.p, ROOMS[id].color, 2.5, 0.5); hush();
   later(0.45, () => $('fade').classList.add('on'));
-  if (Q.chief()) later(0.85, () => { R.r.floor++; R.r.type = id; enterRoom(); setTimeout(() => $('fade').classList.remove('on'), 120); });
+  if (Q.chief()) later(0.85, () => { R.r.floor++; R.r.type = id; enterRoom(); lift(); });
 }
 function chests() {
   const R = S.G.run, y = Q.base(), { real } = R;
@@ -248,7 +251,7 @@ export function openChest(o) {
   F.setFiring(false);
   if (o.real) {
     o.opening = 0.01; o.choice = false; R.phase = 'clear'; for (const x of R.objs) x.choice = false;
-    burst(o.p, '#ffd400', 40, 5); ring(o.p, '#ffd400', 3, 0.6); sfx.gift(); coins(15); say('本物だ！', 'コインも入っていた', 1300);
+    burst(o.p, '#ffd400', 40, 5); ring(o.p, '#ffd400', 3, 0.6); sfx.gift(); fx.rush('#ffd400', 1); fx.flash('#ffd400', true); fx.shake(8); fx.confetti(60, 'sides'); coins(15, o.p); say('本物だ！', 'コインも入っていた', 1300);
     for (const d of [...S.G.drones]) F.removeDrone(d); if (Q.online()) Q.rise(0.3);
     return later(1.3, () => reward(true));
   }
@@ -297,7 +300,7 @@ function bedStep(dt) {
 }
 export function scold() {
   const G = S.G, R = G.run; R.angry = 2.2; G.stun = 1.6; F.setFiring(false); G.power = 0; G.roll = null;
-  sfx.scold(); navigator.vibrate?.([200, 80, 200]); say('うるさーい！！', 'ママが起きてしまった', 1700); F.hurt(Math.round(16 * harm()));
+  sfx.scold(); navigator.vibrate?.([200, 80, 200]); fx.shake(20); fx.rush('#ff2a3d', 1); say('うるさーい！！', 'ママが起きてしまった', 1700); F.hurt(Math.round(16 * harm()));
 }
 
 // ---- 味方 ----------------------------------------------------------
@@ -346,7 +349,7 @@ export function onKill(d, by) {
   const G = S.G, R = G.run, { r } = R, main = Q.chief(), my = by === (S.vs?.me ?? 0);
   if (d.kind === 'fake') return;
   if (DEX[d.kind]) { const n = save.dex[d.kind] = (save.dex[d.kind] || 0) + 1; if (n === 1) toast(`図鑑：${DEX[d.kind][0]}`); else if (n === starAt(d.kind)) toast(`弱点がわかった！　${DEX[d.kind][0]}`); }
-  if (d.kind !== 'dust') coins((R.danger ? COIN.danger : COIN.kill) * (d.elite ? 3 : 1)); sfx.coin(); burst(d.p, '#ffd400', 5, 2.4);
+  if (d.kind !== 'dust') coins((R.danger ? COIN.danger : COIN.kill) * (d.elite ? 3 : 1), d.p); sfx.coin(); burst(d.p, '#ffd400', 5, 2.4);
   if (my && lvl('vamp') && !(G.down > 0)) G.life = Math.min(G.max, G.life + 3 * lvl('vamp'));
   if (main && d.kind === 'slime' && !d.small) for (const s of [-1, 1]) { const c = spawn('slime', { yaw: yawTo(d.p) + s * 0.16, el: d.el, dist: d.dist, near: 4, small: true, hpk: 0.4 }); c.size *= 0.62; c.model.root.children[0].scale.multiplyScalar(0.62); c.age = 0.3; }
   if (d.kind === 'clock') blast(d.p, 0.42, 7);
@@ -359,7 +362,7 @@ export function onKill(d, by) {
   if (d === R.boss) {
     for (const x of [...G.drones]) { burst(x.p, S.inks[0], 10, 3); F.removeDrone(x); }
     ring(d.p, '#ffffff', 6, 0.8); burst(d.p, '#ffd400', 50, 6); R.boss = null; F.myPaint(yawTo(d.p), elOf(d.p), 0.7);
-    if (r.type === 'last') { R.phase = 'end'; for (const o of [...G.orbs]) F.removeOrb(o); say('大王をたおした！', 'ママが起きる前に、部屋にもどろう', 2400); sfx.clear(); Q.rise(0.3); later(2.4, () => finishDungeon(true)); } else if (main) endRoom();
+    if (r.type === 'last') { R.phase = 'end'; for (const o of [...G.orbs]) F.removeOrb(o); hush(); fx.soon(1550, () => S.G?.run && fx.banner('大王 撃破！', 'ママが起きる前に、部屋にもどろう', 'ko', 2000)); Q.rise(0.3); later(3.6, () => finishDungeon(true)); } else if (main) endRoom();
   }
 }
 let toastT; function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2200); }

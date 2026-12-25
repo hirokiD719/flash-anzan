@@ -1,9 +1,12 @@
 // モードごとの始まり・進み方・終わり方
+import * as fx from './fx.js';
+import * as podium from './podium.js';
 import * as THREE from './vendor/three.module.min.js';
 import { WEAPONS, MOP } from './weapons.js';
 import { MODES, PALETTES, DUEL, COOP, coopRule, stageRule, KIND_IDS } from './config.js';
 import { save, store, award, record, SKINS } from './progress.js';
-import { S, $, rand, pick, clamp, turn, tell, say, hush, show } from './state.js';
+import { S, $, rand, pick, clamp, turn, tell, say, hush, show, calm } from './state.js';
+import { loadFigure } from './figure.js';
 import { scene, field, gun, room, aim, look3, elOf, yawTo, polar, burst, ring, V, recenter } from './view.js';
 import * as F from './fight.js';
 import { callMama, judge, dropMama } from './mama.js';
@@ -40,11 +43,11 @@ export const teamOf = pid => { if (M.on()) return M.sideTeam(pid); const me = S.
 
 // ---- 始まり --------------------------------------------------------
 export function fresh(kind, wid = save.weapon) {
-  M.dropMatch(); D.dropDungeon(); F.clearThings(); dropMama(); dropProp();
+  M.dropMatch(); D.dropDungeon(); F.clearThings(); dropMama(); dropProp(); fx.reset(); podium.drop();
   if (S.G) for (const f of S.G.foes.values()) dropFoe(f);
   const w = kind === 'clean' ? MOP : WEAPONS[wid];
   S.G = {
-    kind, net: false, w, wid: kind === 'clean' ? 'mop' : wid, max: 100, run: null, sp: 0, special: null, dive: false, own: false, slip: 9, ripple: 0, hid: 0, guard: 100, broke: 0, suck: 0, wiped: [], rule: MODES[kind].rule, time: MODES[kind].time || 0, stage: 2, wait: 2.6, next: 0.3, heavies: MODES[kind].rule?.heavies || 0,
+    kind, net: false, w, wid: kind === 'clean' ? 'mop' : wid, max: 100, run: null, sp: 0, special: null, dive: false, own: false, slip: 9, ripple: 0, hid: 0, guard: 100, broke: 0, suck: 0, wiped: [], rule: MODES[kind].rule, time: MODES[kind].time || 0, stage: 2, wait: 3.3, next: 0.3, heavies: MODES[kind].rule?.heavies || 0,
     score: 0, kills: 0, done: 0, shots: 0, hits: 0, safe: 0, caught: 0, items: 0, downs: 0,
     life: 100, ink: 1, idle: 0, bomb: 0, power: 0, cool: 0, down: 0, stun: 0, hurt: 0, mark: 0, roll: null, tick: 0,
     drones: [], orbs: [], covers: [], regrow: [], foes: new Map(), out: [], mess: [], buff: { mega: 0, tank: 0 }, item: null, itemIn: rand(8, 12), mama: null, visits: [], result: null, seen: 0,
@@ -54,7 +57,7 @@ export function fresh(kind, wid = save.weapon) {
   gun.use(S.G.wid);
   $('ads').hidden = !w.zoom && !w.guard; $('ads').textContent = w.guard ? 'ひらく' : 'ねらう'; $('diveB').hidden = kind === 'clean' || kind === 'duel'; $('bomb').hidden = $('spB').hidden = $('oArms').hidden = kind === 'clean'; $('arms').hidden = $('mypage').hidden = true;
   room.visible = !S.ar;
-  show(null); S.mode = 'break';
+  show(null); S.mode = 'break'; fx.curtain(S.inks[0]); loadFigure(save.suit);
   return S.G;
 }
 export function dropFoe(f) { dropPal(f); if (f.wear) { f.wear.drop(); f.wear = null; } if (f.model) { scene.remove(f.model.root); f.model.dispose(); f.model = null; } }
@@ -120,7 +123,7 @@ function clearStage() {
   for (const o of [...G.orbs]) F.removeOrb(o);
   S.mode = 'break'; G.wait = 2.4; G.cleared = true;
   sfx.clear();
-  say('ステージクリア', `タイムボーナス +${bonus}　ライフ回復`, 2100);
+  hush(); fx.banner('ステージクリア！', `タイムボーナス +${bonus}　ライフ回復`, 'clear', 2000); fx.confetti(70, 'sides'); fx.shake(8);
 }
 function nextWave() {               // 協力プレイ（部屋の主だけが進める）
   const G = S.G;
@@ -132,7 +135,7 @@ export function setWave(n) {
   const G = S.G;
   G.wave = n; G.done = 0; G.rule = n > COOP.waves ? { ...coopRule(1, G.foes.size + 1), goal: Infinity, max: 3 } : coopRule(n, G.foes.size + 1);
   G.heavies = G.rule.heavies; G.next = 2.5; G.left = G.rule.goal;
-  if (n > 1) sfx.clear();
+  if (n > 1) { sfx.clear(); fx.confetti(40, 'sides'); }
   say(n > COOP.waves ? 'ボスが来た！' : `第${n}波`, n > COOP.waves ? 'ポッドを全部こわすとコアに攻撃が通る' : `みんなで${G.rule.goal}機おとせ。敵のインクを${COOP.lose}%までに抑えよう`, 2600);
 }
 export function onKill(d, by) {
@@ -172,17 +175,19 @@ export function step(dt) {
   if (G.kind === 'duel') for (const f of G.foes.values()) f.wear?.update(dt, F.finder, f.down);
   if (M.on()) M.animate(dt);
   if (S.mode === 'break') {
+    const left = Math.ceil(G.net ? (G.startAt - performance.now()) / 1000 : G.wait); if (!G.run && !G.cleared && left > 0 && left < 4 && left !== G.cnt) fx.count(G.cnt = left);
     if (G.net ? performance.now() >= G.startAt : (G.wait -= dt) <= 0) {
       if (G.cleared) { G.cleared = false; nextStage(); }
-      else { S.mode = 'play'; if (G.net && G.kind !== 'coop' && !G.run) say('スタート！', '', 700); }
+      else { S.mode = 'play'; G.cnt = 0; if (!G.run && G.kind !== 'boss') { if (G.net) hush(); fx.start(); } }
     }
   }
   G.cool -= dt; G.mark -= dt; G.hurt = Math.max(0, G.hurt - dt * 2);
   F.updateCovers(dt);
-  if (S.mode === 'play' && G.down > 0 && (G.down -= dt) <= 0) { G.down = 0; G.life = 100; G.ink = 1; tell({ t: 'up' }); say('復活！', '', 700); }
+  if (S.mode === 'play' && G.down > 0 && (G.down -= dt) <= 0) { G.down = 0; G.life = 100; G.ink = 1; tell({ t: 'up' }); say('復活！', '', 700); fx.sparks(0.5, 0.6, S.inks[0], 40); sfx.rise(); }
   if (S.mode === 'play') F.diveStep(dt);
   autoStep(dt); F.refill(dt);
   if (S.mode !== 'play') return;
+  if (MODES[G.kind].time && G.time > 0) fx.clock(Math.ceil(G.time));
   if (MODES[G.kind].time) G.time = Math.max(0, G.net ? MODES[G.kind].time - (performance.now() - G.startAt) / 1000 : G.time - dt);   // 対戦では時計がずれないよう実時間で数える
   updateMama();
   spawnStep(dt); F.updateEnemies(dt);
@@ -252,14 +257,33 @@ export function reward(r) {
   if (G.paid) return;
   G.paid = true;
   const lines = award({ kind: G.kind, party: G.net, weapon: G.w === MOP ? '' : G.wid, kills: G.kills, safe: G.safe, caught: G.caught, hid: G.hid, items: G.items, win: false, ...r }, unlocks);
-  $('gain').replaceChildren(...lines.map(t => { const d = document.createElement('div'); d.textContent = t; return d; }));
+  const names = re => lines.filter(t => re.test(t)).map(t => /「(.+)」/.exec(t)?.[1]), got = names(/使えるように/), won = names(/^称号/);
+  G.got = got;
+  const short = [...lines.filter(t => !/使えるように|^称号/.test(t)), ...(got.length ? [`使えるようになった：${got.join('・')}`] : []), ...(won.length ? [`称号を手に入れた：${won.join('・')}`] : [])];
+  $('gain').replaceChildren(...short.map(t => { const d = document.createElement('div'); d.textContent = t; if (/^レベル|^称号|使えるように/.test(t)) d.className = 'big'; return d; }));
 }
 const acc = () => S.G.shots ? `命中率${Math.min(100, Math.round(S.G.hits / S.G.shots * 100))}%` : '';
 export function result(why, final, stat, win) {
-  $('why').textContent = why; $('final').textContent = final; $('stat').textContent = stat;
+  $('why').textContent = why; $('final').textContent = $('final').dataset.to = final; $('stat').textContent = stat;
   $('again').disabled = false; $('again').textContent = S.G.net ? 'もう一度あそぶ' : 'もう一度';
-  win ? sfx.clear() : sfx.over();
-  show('over');
+  fx.outro('しゅうりょう！', 'end'); fx.after(() => { show('over'); celebrate(win, final); });
+}
+// 結果の画面：ステージにキャラが飛び出し、数字が増えて、経験値やレベルアップが順に出る
+function celebrate(win, final) {
+  const G = S.G; if (G.shown) return; G.shown = true;
+  const me = S.vs?.me ?? 0, one = (id, happy, place) => ({ suit: id === me || !G.net ? save.suit : S.vs?.players.get(id)?.suit, color: S.inks[G.net && id !== me ? G.kind === 'duel' ? 1 : teamOf(id) : 0], happy, place });
+  const all = G.net ? [me, ...G.foes.keys()].slice(0, 4) : [me], tie = G.tie, side = id => G.mt?.sides?.get(id) ?? 0;
+  const list = all.map(id => G.places ? one(id, G.places.get(id) === 1, G.places.get(id)) : G.net && M.on() ? one(id, tie || (side(id) === side(me)) === win) : one(id, win));
+  podium.open(list, { win: win || tie, see: $('over').classList.contains('see') });
+  $('over').classList.toggle('won', !!win); $('over').classList.toggle('lost', !win && !tie); $('over').scrollTop = 0;
+  if (win) { sfx.win(); fx.confetti(130, 'sides'); fx.soon(1080, () => { if (S.G === G) { fx.confetti(90, 'sides'); fx.shake(8); } }); fx.soon(2100, () => S.G === G && fx.confetti(110)); } else tie ? sfx.clear() : sfx.lose();
+  const n = /^([\d,]+)(%?)$/.exec(final), v = n && Number(n[1].replaceAll(',', ''));
+  if (v >= 5 && !calm) { const t0 = performance.now(), el = $('final'); (function up() { if (S.G !== G || S.mode !== 'over' || el.dataset.to !== final) return; const k = Math.min(1, (performance.now() - t0) / 1000); el.textContent = k < 1 ? Math.round(v * (1 - (1 - k) ** 3)).toLocaleString() + n[2] : final; if (k < 1) requestAnimationFrame(up); })(); }
+  fx.soon(2300, () => {
+    if (S.G !== G || S.mode !== 'over' || $('over').hidden) return;
+    const up = [...$('gain').children].map(x => x.textContent), l = up.find(x => /^レベル\d+になった/.test(x)); if (!l) return;
+    fx.banner('レベルアップ！', [l, ...(G.got?.length ? [`NEW：${G.got.slice(0, 3).join('・')}`] : [])].join('\n'), 'win', 2300, '#ffd400'); sfx.level(); fx.confetti(110, 'sides'); fx.shake(6);
+  });
 }
 const bestText = (kind, v, unit) => record(kind, v) ? '自己ベスト更新！' : `自己ベスト ${save.best[kind].toLocaleString()}${unit}`;
 function finishPaint() {
@@ -272,13 +296,13 @@ function finishPaint() {
   reward({ area: a, win });
 }
 function finishStage(why) {
-  endPlay();
+  endPlay(); fx.outro(why === '時間切れ' ? 'タイムアップ！' : 'ライフゼロ…', 'lose', 1900);
   result(why, S.G.score.toLocaleString(), `ステージ${S.G.stage}　撃墜${S.G.kills}機　${acc()}　${bestText('stage', S.G.score, '')}`, false);
   reward({ stage: S.G.stage });
 }
 function finishBoss(win, why) {
   const G = S.G, lv = save.best.boss + 1;
-  endPlay();
+  endPlay(); win ? fx.outro('撃破！', 'ko', 3700, 1550) : fx.outro(why === '時間切れ' ? 'タイムアップ！' : 'ライフゼロ…', 'lose', 1900);
   if (win) record('boss', lv);
   result(win ? 'ボスをたおした！' : why, `Lv.${lv}`, win ? `残り${Math.ceil(G.time)}秒　次のボスはもっと強い` : `ボスの残り体力 ${Math.max(1, Math.round((G.boss?.hp || 0) / (G.boss?.max || 1) * 100))}%`, win);
   reward({ win });
@@ -287,7 +311,7 @@ export function finishDungeon(win) {
   const G = S.G, { r } = G.run, floor = r.floor, best = record('dungeon', floor), n = Object.values(r.perks).reduce((a, b) => a + b, 0), last = D.openNight(), get = banked(r.coins, floor, win, r.night);
   save.bank = (save.bank || 0) + get;
   if (!G.net) D.forget();
-  D.dropDungeon(); for (const f of G.foes.values()) dropPal(f); F.clearThings(); endPlay();
+  D.dropDungeon(); for (const f of G.foes.values()) dropPal(f); F.clearThings(); endPlay(); win ? fx.outro('クリア！', 'win', 1900) : fx.outro('力つきた…', 'lose', 2000);
   result(win ? r.night > 1 ? `${r.night}周目の家をとりもどした！` : '家をとりもどした！' : '力つきた…', win ? 'クリア' : `${floor}部屋目`, `たおした敵 ${G.kills}体　集めた力 ${n}こ　${G.saved ? `助けた仲間 ${G.saved}回　` : ''}${best ? '自己ベスト更新！' : ''}`, win);
   reward({ floor, win, night: r.night });
   const now = D.openNight(); if (now > last) { save.deep = now; store(); }
@@ -303,7 +327,7 @@ function finishClean() {            // ママが帰ってきて部屋を見る
   const g = S.G;
   setTimeout(() => {
     if (S.G !== g || S.mode !== 'judge') return;
-    endPlay(); $('over').classList.add('see');
+    endPlay(); $('over').classList.add('see'); fx.outro(why, c >= 85 ? 'win' : 'lose', 1700);
     result(why, c + '%', `きれいになった割合　${bestText('clean', c, '%')}`, c >= 85);
     reward({ clean: c, win: c >= 85 });
   }, 2600);
@@ -312,7 +336,7 @@ export function endCoop(win) {
   const G = S.G;
   if (S.mode === 'over') return;
   if (S.vs?.me === 0) tell({ t: 'end', win });
-  endPlay(); $('over').classList.add('see');
+  endPlay(); $('over').classList.add('see'); win ? fx.outro('撃破！', 'ko', 3700, 1550) : fx.outro('のっとられた…', 'lose', 2000);
   result(win ? '部屋をまもりきった！' : '部屋をのっとられた…', win ? 'クリア' : G.wave > COOP.waves ? 'ボス戦' : `第${G.wave}波`, `あなたの撃墜 ${G.kills}機　${acc()}`, win);
   reward({ win });
 }
@@ -330,13 +354,14 @@ export function finishParty() {
   if (G.kind === 'race') setTimeout(() => { if (S.G === G && S.mode === 'over') { for (const f of G.foes.values()) f.final ??= f.score; showParty(); } }, 4000);
   $('again').disabled = false; $('again').textContent = 'もう一度あそぶ';
   $('final').textContent = '--'; $('stat').textContent = ''; $('why').textContent = '集計しています…';
-  show('over'); showParty();
+  fx.outro(G.kind !== 'duel' ? 'しゅうりょう！' : G.downs >= DUEL.wins ? 'やられた…' : 'K.O.！', G.kind !== 'duel' ? 'end' : G.downs >= DUEL.wins ? 'lose' : 'ko', 2300);
+  fx.after(() => { if (!G.shown) { show('over'); sfx.drum(); } }); showParty();
 }
 export function showParty() {
   if (M.on()) return;
   const G = S.G, me = S.vs?.me ?? 0; let rows, unit = '';
   if (G.kind === 'duel') {
-    const f = [...G.foes.values()][0], a = f?.downs || 0, b = G.downs, win = a > b;
+    const f = [...G.foes.values()][0], a = f?.downs || 0, b = G.downs, win = a > b; G.tie = a === b; if (a !== b) G.places = new Map([[me, win ? 1 : 2], [f?.pid ?? 1 - me, win ? 2 : 1]]);
     result(win ? 'あなたの勝ち！' : a < b ? 'あなたの負け' : '引き分け', `${a} - ${b}`, acc(), win);
     return reward({ win });
   }
@@ -344,6 +369,7 @@ export function showParty() {
   else { if ([...G.foes.values()].some(f => f.final == null)) return; rows = [[me, G.score], ...[...G.foes.values()].map(f => [f.pid, f.final])]; }
   rows = [...rows].sort((a, b) => b[1] - a[1]);
   const mine = rows.find(r => r[0] === me)?.[1] ?? 0, place = rows.filter(r => r[1] > mine).length + 1, win = place === 1 && rows.length > 1 && rows[1][1] < mine;
+  G.tie = place === 1 && !win; if (!G.tie) G.places = new Map(rows.map(([id, v]) => [id, rows.filter(r => r[1] > v).length + 1]));
   const box = $('ranks'); box.hidden = false;
   box.replaceChildren(...rows.map(([id, v]) => {
     const d = document.createElement('div'), n = document.createElement('span'), x = document.createElement('b'), i = document.createElement('i');

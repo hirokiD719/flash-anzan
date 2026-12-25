@@ -1,4 +1,6 @@
 // モード選択・そうび・マイページ
+import * as fx from './fx.js';
+import * as podium from './podium.js';
 import * as THREE from './vendor/three.module.min.js';
 import { WEAPONS, METERS } from './weapons.js';
 import { MODES, KINDS, SPECIALS } from './config.js';
@@ -106,7 +108,7 @@ export function goMenu(stay) {
   $('appNote').hidden = true;
   endVs(); endFit(); dropMatch(); dropDungeon(); clearThings(); dropMama(); dropProp();
   if (S.G) for (const f of S.G.foes.values()) dropFoe(f);
-  S.G = null; S.mode = 'menu';
+  fx.reset(); if (S.G) fx.curtain(S.inks[0]); S.G = null; S.mode = 'menu'; podium.drop(); prepFace();
   leaveAR(); setAds(false); setFiring(false); setDive(false); finder.stop();
   setInks(['#ff7a1a', '#4d8dff', '#b6ec1b', '#ff5fa8']); field.clear(); $('ink').replaceChildren(); gun.use(save.weapon);
   for (const [x, y, r, t] of [[0.9, 0.35, 0.5, 0], [0.45, -0.05, 0.36, 2], [0.12, 0.42, 0.26, 0], [-0.75, 0.3, 0.5, 1], [-0.35, 0.02, 0.3, 1], [-0.1, -0.3, 0.34, 3], [-0.55, -0.4, 0.4, 3], [0.5, -0.45, 0.42, 0], [-0.12, 0.2, 0.17, 1]]) field.splat(x, y, r, t);
@@ -161,7 +163,7 @@ $('scanB').onclick = $('scanTop').onclick = async () => {
   if (err) { stopScan(); $('scan').hidden = true; $('note2').textContent = err; } else if (!$('scan').hidden) $('qNote').textContent = '友だちの画面のQRコードを、わくに入れてください';
 };
 $('qBack').onclick = () => { stopScan(); $('scan').hidden = true; };
-$('title').onclick = () => { unlockAudio(); sfx.splat(); $('title').hidden = true; show('menu'); };
+$('title').onclick = () => { unlockAudio(); sfx.splat(); $('title').hidden = true; show('menu'); fx.curtain('#ff7a1a', 0.9); prepFace(); };
 // リンクから来た人。スマホのブラウザで開いたときは、アプリで入る方法も伝える
 export const invited = code => { $('title').hidden = true; $('appNote').hidden = matchMedia('(display-mode: standalone)').matches || !!navigator.standalone || !navigator.maxTouchPoints; openRoom(null, code); };
 
@@ -190,6 +192,8 @@ function suitPhoto(id) {
   p[16].set(-0.42, 0.12, 0.1); p[14].set(-0.4, -0.14, 0.04); c.pose(p, 1, new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)); g.add(c.root); g.rotation.y = -0.3;
   const url = photo(g, photoScene, [0, 0.12, 1], [0, -0.34, 0], 2.5, 240); c.dispose(); return url;
 }
+// 必殺技のカットインに出す顔
+function prepFace() { const id = save.suit; loadFigure(id).then(() => { if (S.mode === 'menu' && id === save.suit && figureReady(id) && !fx.hasFace(id)) fx.setFace(id, suitArt(id)); }); }
 const suitArt = id => art[`s-${id}-${figureReady(id)}`] ||= suitPhoto(id);
 function drawSuits() {
   $('suits').replaceChildren(...Object.entries(COSTUMES).map(([id, s]) => {
@@ -222,7 +226,7 @@ $('fPrev').onclick = () => { sfx.tap(); nextSuit(-1); }; $('fNext').onclick = ()
 $('fFlip').onclick = () => { front = !front; endFit(); startFit(); };
 $('fUse').onclick = () => { save.suit = fit.id; store(); sfx.ready(); goMenu(); openArms(); };
 $('fBack').onclick = () => { goMenu(); openArms(); };
-$('suits').onclick = e => { const b = e.target.closest('button'); if (b) { save.suit = b.dataset.id; store(); sfx.ready(); drawSuits(); } };
+$('suits').onclick = e => { const b = e.target.closest('button'); if (b) { save.suit = b.dataset.id; store(); sfx.ready(); drawSuits(); prepFace(); } };
 const label = () => document.querySelectorAll('.arms').forEach(b => b.textContent = `ブキ：${WEAPONS[save.weapon].name}（変える）`);
 function openArms() { sfx.tap(); drawArms(); drawSuits(); $('fitB').hidden = S.mode !== 'menu' || !!S.vs || !PARTY; $('arms').hidden = false; $('arms').scrollTop = 0; }
 document.querySelectorAll('.arms,#navArms').forEach(b => b.onclick = openArms);

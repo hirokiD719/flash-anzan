@@ -1,4 +1,5 @@
 // 撃つ・ぬる・敵・遮蔽物・アイテム
+import * as fx from './fx.js';
 import * as THREE from './vendor/three.module.min.js';
 import { makeCover, makeItem } from './goods.js';
 import { makeDrone } from './crew.js';
@@ -171,7 +172,7 @@ export function addDrone(kind, o = {}, color = S.inks[1]) {
   polar(d.p, d.yaw, d.el, d.dist);
   model.root.scale.setScalar(0.01);
   scene.add(model.root);
-  G.drones.push(d);
+  G.drones.push(d); if (fx.isBoss(kind) && live()) fx.bossIn(kind);
   ring(d.p, 0xffffff, k.size * 3, 0.5);
   sfx.spawn();
   return d;
@@ -301,14 +302,14 @@ export function hurt(n) {
   if (G.down > 0 || G.run && D.absorb()) return;
   G.life = Math.max(0, G.life - n); G.hurt = 1;
   dirtyScreen(n > 10 ? 2 : 1);
-  sfx.hurt(); navigator.vibrate?.(120);
+  sfx.hurt(); navigator.vibrate?.(120); fx.shake(n > 10 ? 9 : 5);
   if (G.life <= 0) lifeGone();
 }
 export function knockedOut(by) {
   const G = S.G, s = DOWN[G.kind] || 3;
   G.power = 0; G.roll = null; G.special = null; G.downs++; G.down = s; setFiring(false); setAds(false); setDive(false);
   tell({ t: 'down', n: G.downs, by });
-  sfx.boom(true); dirtyScreen(4);
+  sfx.boom(true); dirtyScreen(4); fx.shake(18); fx.rush(S.inks[1], 0.6); fx.sparks(0.5, 0.5, S.inks[1], 36);
   say('やられた！', G.kind === 'duel' ? `${s}秒で復活。遮蔽物にかくれよう` : `${s}秒ぬれない`, s * 1000 - 300);
 }
 
@@ -512,11 +513,13 @@ export function rawHit(d, n, by, soft) {      // 力をかけた後のダメー�
 }
 export function kill(d, by) {
   const G = S.G, p = d.p.clone(), big = d.kind === 'heavy' || d.kind === 'core' || d.kind === 'washer' || d.kind === 'fridge' || d.kind === 'king';
+  const boss = fx.isBoss(d.kind); if (by === me()) fx.kill(p, G.run ? 0 : d.pts);
+  if (boss) { fx.bossOut(d); G.drones.splice(G.drones.indexOf(d), 1); } else {
   burst(p, S.inks[0], big ? 40 : 16, big ? 5 : 3.2);
   burst(p, '#2b3533', big ? 20 : 8, 2.5);
   ring(p, S.inks[0], d.size * 4, 0.4);
   sfx.boom(big);
-  removeDrone(d);
+  removeDrone(d); if (big) fx.shake(8); }
   if (by === me()) { myPaint(yawTo(p), elOf(p), big ? 0.55 : 0.32); G.score += d.pts; G.kills++; }   // 落とした場所が自分の色になる
   G.done++;
   onKill(d, by);
@@ -554,7 +557,7 @@ export function updateItem(dt) {
 export function dropItem() { const G = S.G; if (G?.item) { const m = G.item.m; scene.remove(m); m.userData.dispose ? m.userData.dispose() : m.traverse(o => o.geometry?.dispose()); G.item = null; } if (G) G.itemIn = rand(9, 15); }
 function openItem() {
   const G = S.G, id = pick(Object.keys(ITEMS).filter(k => G.net || !ITEMS[k].net)), it = ITEMS[id], others = [...G.foes.values()].filter(f => !f.ally).map(f => f.pid);
-  burst(G.item.p, '#ffd400', 20, 3.5); dropItem(); G.items++; sfx.gift();
+  burst(G.item.p, '#ffd400', 20, 3.5); dropItem(); G.items++; sfx.gift(); fx.sparks(0.5, 0.45, '#ffd400', 34); fx.confetti(24, 'sides');
   if (it.time) G.buff[id] = it.time;
   if (id === 'bomb') G.bomb = 1;
   if (it.net) for (const to of id === 'mama' ? others.length ? [pick(others)] : [] : others) tell({ t: 'item', k: id }, to);

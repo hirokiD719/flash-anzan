@@ -1,4 +1,5 @@
 // 友だちとの部屋（ロビー）と、対戦中のやりとり
+import * as fx from './fx.js';
 import { drawQR, inviteURL } from './qr.js';
 import { MODES, PALETTES, DUEL, COVERS, MAX_HIT, ITEMS, SPECIALS } from './config.js';
 import { Link } from './net.js';
@@ -149,7 +150,7 @@ function foeDown(G, f, m) {
   if (G.kind === 'duel') {
     if (S.mode === 'over') return R.showParty();
     if (f.downs >= DUEL.wins) return R.finishParty();
-    G.kills++; say('たおした！', '相手はすぐ復活する', 1800); return sfx.boom(true);
+    G.kills++; fx.banner(`${f.downs}本！`, `あと${DUEL.wins - f.downs}本で勝ち`, 'ko', 1300); fx.shake(12); fx.confetti(40, 'sides'); fx.rush(S.inks[0], 0.7); sfx.impact(); return sfx.boom(true);
   }
   if (G.kind !== 'paint' && !M.on() || S.mode !== 'play') return;
   burst(f.p, S.inks[f.ally ? 1 : 0], 30, 4); sfx.boom(true);
@@ -157,6 +158,7 @@ function foeDown(G, f, m) {
   if (m.by !== S.vs.me) return;
   G.kills++; ring(f.p, S.inks[0], 2, 0.4);
   F.myPaint(f.yaw, Math.max(-1.2, Math.min(1.2, f.el)), 0.5);
+  fx.kill(f.p, 0); fx.shake(9);
   say(`${f.name}をたおした！`, `${M.on() ? 4 : 3}秒ぬれない`, 1300);
 }
 function gone(id) {                        // だれかが抜けた。まだ2人以上いれば続ける

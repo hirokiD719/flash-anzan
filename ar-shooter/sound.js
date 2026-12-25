@@ -67,5 +67,22 @@ export const sfx = {
   orb() { tone('sawtooth', 760, 170, 0.28, 0.14); },
   hurt() { tone('sawtooth', 190, 55, 0.35, 0.5); hiss(700, 0.25, 0.5); },
   clear() { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.28, 0.4, i * 0.1)); },
+  // 大きな演出の音
+  count() { tone('square', 660, 660, 0.12, 0.14); tone('sine', 330, 330, 0.16, 0.3); },
+  go() { tone('square', 1047, 1319, 0.4, 0.16); [523, 784, 1047].forEach(f => tone('triangle', f, f, 0.45, 0.25)); hiss(3200, 0.35, 0.4); },
+  whistle() { for (const at of [0, 0.22]) for (let i = 0; i < 6; i++) tone('sine', 2300 + (i % 2) * 180, 2250, 0.06 + at * 0.3, 0.2, at + i * (0.03 + at * 0.16)); },
+  impact() { tone('sine', 130, 28, 0.9, 0.95); hiss(900, 0.5, 0.8); tone('square', 90, 40, 0.3, 0.25); },
+  blast() { hiss(3800, 1.5, 1); hiss(500, 1.8, 0.9, 0.05); tone('sine', 220, 24, 1.4, 1); [1568, 2093, 2637, 3136].forEach((f, i) => tone('triangle', f, f, 0.5, 0.12, 0.35 + i * 0.09)); },
+  siren() { for (let i = 0; i < 3; i++) { tone('sawtooth', 330, 620, 0.32, 0.15, i * 0.42); tone('square', 165, 310, 0.32, 0.12, i * 0.42); } },
+  combo(n) { const f = 660 * 2 ** (Math.min(14, n) / 12); tone('triangle', f, f * 1.5, 0.12, 0.28); tone('sine', f * 2, f * 2, 0.1, 0.12, 0.05); },
+  down() { tone('sawtooth', 330, 60, 0.9, 0.3); hiss(500, 0.6, 0.5); tone('sine', 150, 30, 0.9, 0.7, 0.15); },
+  drum() { for (let i = 0; i < 22; i++) hiss(700, 0.07, 0.12 + i * 0.016, i * 0.05); },
+  win() {
+    const n = [[523, 0, .13], [523, .15, .1], [523, .27, .1], [698, .4, .3], [784, .72, .16], [880, .9, .16], [1047, 1.08, .7]];
+    for (const [f, at, l] of n) { tone('square', f, f, l + 0.12, 0.13, at); tone('triangle', f * 1.5, f * 1.5, l + 0.1, 0.16, at); tone('triangle', f / 2, f / 2, l + 0.14, 0.32, at); }
+    for (const f of [1047, 1319, 1568]) tone('triangle', f, f, 1.1, 0.16, 1.08); hiss(6000, 0.9, 0.3, 1.08); hiss(500, 0.3, 0.7, 0.4); hiss(500, 0.3, 0.8, 1.08);
+  },
+  lose() { [[392, 0], [370, .32], [349, .64], [311, .96]].forEach(([f, at], i) => { tone('sawtooth', f, f * (i > 2 ? 0.8 : 0.985), i > 2 ? 1.1 : 0.3, 0.13, at); tone('triangle', f / 2, f / 2 * (i > 2 ? 0.8 : 1), i > 2 ? 1.2 : 0.32, 0.34, at); }); },
+  level() { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => { tone('square', f, f, 0.2, 0.1, i * 0.07); tone('triangle', f, f, 0.5, 0.24, i * 0.07); }); hiss(7000, 0.8, 0.22, 0.4); },
   over() { [440, 349, 262].forEach((f, i) => tone('triangle', f, f * 0.97, 0.4, 0.4, i * 0.2)); },
 };

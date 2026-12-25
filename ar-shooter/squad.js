@@ -126,7 +126,7 @@ export function onNet(m, from) {
     case 'ch': if (host) { const c = G.covers.find(x => x.id === m.i); if (c) F.hurtCover(c, num(m.n, 0, 40)); } break;
     // ここから下は、部屋の主からだけ
     case 'ds': if (boss && (S.mode === 'play' || S.mode === 'break')) sync(m); break;
-    case 'rm': if (boss && Object.hasOwn(ROOMS, m.k)) { Object.assign(R.r, { floor: Math.floor(num(m.o, 1, 10)), type: m.k, boss: safe(m.b, 10) }); R.real = Math.floor(num(m.r, 0, 2)); D.enterRoom(); $('fade').classList.remove('on'); } break;
+    case 'rm': if (boss && Object.hasOwn(ROOMS, m.k)) { Object.assign(R.r, { floor: Math.floor(num(m.o, 1, 10)), type: m.k, boss: safe(m.b, 10) }); R.real = Math.floor(num(m.r, 0, 2)); D.enterRoom(); D.lift(); } break;
     case 'clr': if (boss) D.roomDone(!!m.b); break;
     case 'dr': if (boss && Array.isArray(m.l) && m.l.length && m.l.every(x => Object.hasOwn(ROOMS, x))) D.doorsUp(m.l.slice(0, 3)); break;
     case 'vs': if (boss && Array.isArray(m.l) && R.phase === 'doors') { R.votes = new Map(m.l.slice(0, 4).map(v => [num(v?.[0], 0, 3), num(v?.[1], 0, 3)])); drawVotes(); } break;

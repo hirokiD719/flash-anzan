@@ -136,13 +136,13 @@ export function leaveAR() {
 const bits = [], rings = [], mats = {};
 const bitGeo = new THREE.TetrahedronGeometry(0.06), ringGeo = new THREE.RingGeometry(0.82, 1, 40);
 export const flat = color => mats[color] ||= new THREE.MeshBasicMaterial({ color });
-export function burst(pos, color, n, power) {
-  if (bits.length > 160) return;
+export function burst(pos, color, n, power, big) {
+  if (bits.length > (big ? 320 : 160)) return;
   for (let i = 0; i < n; i++) {
     const m = new THREE.Mesh(bitGeo, flat(color));
     m.position.copy(pos);
     scene.add(m);
-    bits.push({ m, v: new THREE.Vector3().randomDirection().multiplyScalar(rand(0.3, 1) * power), life: rand(0.3, 0.8), size: rand(0.5, 1.5) });
+    bits.push({ m, v: new THREE.Vector3().randomDirection().multiplyScalar(rand(0.3, 1) * power), life: rand(0.3, 0.8) * (big ? 1.7 : 1), size: rand(0.5, 1.5) * (big ? 2.2 : 1) });
   }
 }
 export function ring(pos, color, size, life) {

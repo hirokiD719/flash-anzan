@@ -1,4 +1,6 @@
 // INKROOM の入口。毎フレームの流れ・入力・ゲーム中の画面表示
+import * as fx from './fx.js';
+import * as podium from './podium.js';
 import * as THREE from './vendor/three.module.min.js';
 import { S, $, show, live, calm, hush } from './state.js';
 import { camera, gunCam, gun, field, look, look3, keys, updateLook, recenter, yawOf, V, applyZoom, updateFx, draw, askLock, renderer } from './view.js';
@@ -185,8 +187,8 @@ function updateGun(dt) {
 // ---- 毎フレーム ----------------------------------------------------
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
-  pollPad(dt); updateLook(dt);
+  const real = Math.min(0.05, Math.max(0, (now - last) / 1000)), dt = fx.pace(real); last = now;
+  pollPad(real); updateLook(real);
   if (S.mode !== 'pause') {
     S.clock += dt;
     if (live()) step(dt);
@@ -198,7 +200,8 @@ function frame(now) {
   if (G && S.mode !== 'over') updateHud();
   $('sea').classList.toggle('on', !!G?.dive && live());
   $('hurt').style.opacity = G && S.mode !== 'over' ? Math.max(G.hurt * 0.75, G.down > 0 ? 0.6 : 0) : 0;
-  draw();
+  fx.tick(real, dt); podium.update(real);
+  podium.active() && S.mode === 'over' ? podium.render() : draw();
 }
 if (location.hash === '#menu') { $('title').hidden = true; history.replaceState(null, '', location.pathname + location.search); }   // 説明書からもどったとき
 initMenu();
@@ -206,8 +209,8 @@ gun.root.visible = false;
 renderer.setAnimationLoop(frame);
 const query = new URLSearchParams(location.search);
 // ?debug を付けて開いたときだけ、動作確認用に中身を見せる
-if (query.has('debug')) Promise.all(['fight', 'rules', 'mama', 'progress', 'view', 'dungeon', 'bgm', 'auto'].map(f => import(`./${f}.js`))).then(([F, R, M, P, view, D, B]) => {
-  window.debugGame = { get G() { return S.G; }, get mode() { return S.mode; }, get vs() { return S.vs; }, look, camera, yawOf, finder, field, F, R, M, P, view, D, S, B, M2 };
+if (query.has('debug')) Promise.all(['fight', 'rules', 'mama', 'progress', 'view', 'dungeon', 'bgm', 'auto', 'fx', 'podium'].map(f => import(`./${f}.js`))).then(([F, R, M, P, view, D, B, A, X, Pod]) => {
+  window.debugGame = { get G() { return S.G; }, get mode() { return S.mode; }, get vs() { return S.vs; }, look, camera, yawOf, finder, field, F, R, M, P, view, D, S, B, M2, X, Pod };
 });
 { // 招待リンクから来たとき
   const c = cleanCode(query.get('room'));

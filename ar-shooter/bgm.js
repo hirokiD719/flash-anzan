@@ -30,7 +30,7 @@ export const prepareMode = k => prepare(modeTune(k));
 // いま流す曲。undefined はそのまま続ける、null は無音
 function scene() {
   const G = S.G, m = S.mode === 'pause' ? S.back : S.mode;
-  if (m === 'over') return performance.now() - over > 2200 ? 'menu' : null;
+  if (m === 'over') return performance.now() - over > (G?.shown ? 6000 : 9000) ? 'menu' : null;
   if (!G) return 'menu';
   if (m === 'judge') return null;
   if (m === 'pick') return 'calm';

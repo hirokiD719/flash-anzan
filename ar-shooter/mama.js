@@ -1,4 +1,5 @@
 // ママが来る！ 足音 → のぞきこむ → 見つかると怒られてインクをふき取られる
+import * as fx from './fx.js';
 import { makeMama, loadMama } from './crew.js';
 import { figureReady } from './figure.js';
 import { S, rand, say, tell, calm } from './state.js';
@@ -35,7 +36,7 @@ export function noise(big) {          // 撃つ・ぬるたびに呼ばれる
   enter('angry');
   G.caught++; G.bomb = 0; G.special = null; G.power = 0; G.roll = null; G.stun = ANGRY;
   say('コラーッ！！', '見つかった！ インクをふき取られた', 2200);
-  sfx.scold(); navigator.vibrate?.([200, 80, 200]);
+  sfx.scold(); navigator.vibrate?.([200, 80, 200]); fx.shake(20); fx.rush('#ff2a3d', 1.1); fx.flash('#ff2a3d', true);
   if (G.kind === 'race') { G.score = Math.max(0, G.score - 500); return; }
   const l = field.wipeOff(0, field.sum[0] / field.total * WIPE);
   for (const [y, e] of l) burst(polar(dirOf(0, 0), y, e, 5), '#ffffff', 2, 1.5);
@@ -48,11 +49,11 @@ export function updateMama(dt) {
   m.t += dt;
   if (m.state === 'warn') {
     model.root.scale.setScalar(Math.min(1, m.t * 2.5)); model.pose(0, 0, 'look', 0);
-    if (m.t > m.step * 0.4) { sfx.step(m.t / STEPS); navigator.vibrate?.(30); m.step++; }
-    if (m.t > STEPS) { enter('look'); sfx.door(); }
+    if (m.t > m.step * 0.4) { sfx.step(m.t / STEPS); fx.shake(2 + m.t * 2.5); navigator.vibrate?.(30); m.step++; }
+    if (m.t > STEPS) { enter('look'); sfx.door(); fx.shake(6); }
   } else if (m.state === 'look') {
     model.pose(Math.min(1, m.t * 5), 0.4, 'look', calm ? 0 : m.t);
-    if (m.t > LOOK) { const hid = G.dive; enter('leave'); G.safe++; charge(hid ? 0.7 : 0.35); sfx.safe(); if (hid) { G.hid++; say('あれ？ いない…', 'かくれきった！ ゲージがたくさんたまった', 1600); } else say('セーフ！', 'ママは行ってしまった', 1200); }
+    if (m.t > LOOK) { const hid = G.dive; enter('leave'); G.safe++; fx.sparks(0.5, 0.42, '#ffd400', hid ? 44 : 22); charge(hid ? 0.7 : 0.35); sfx.safe(); if (hid) { G.hid++; say('あれ？ いない…', 'かくれきった！ ゲージがたくさんたまった', 1600); } else say('セーフ！', 'ママは行ってしまった', 1200); }
   } else if (m.state === 'angry') {
     model.pose(1, 1, 'shout', m.t);
     if (m.t > ANGRY) enter('leave');

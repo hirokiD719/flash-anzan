@@ -1,4 +1,5 @@
 // 必殺技。ぬってゲージがたまると使える。ブキごとに違う
+import * as fx from './fx.js';
 import * as THREE from './vendor/three.module.min.js';
 import { SPECIALS } from './config.js';
 import { S, rand, clamp, turn, tell, say } from './state.js';
@@ -19,7 +20,7 @@ export function startSpecial() {
   G.sp = 0; G.special = { id: G.wid, t: 0, n: 0, yaw: yawTo(d), el: clamp(elOf(d), -0.35, 0.45), hit: false };
   if (sp.free) G.ink = 1;
   sfx.special(); navigator.vibrate?.([40, 40, 80]);
-  say(sp.name, sp.about, 1300); tell({ t: 'sp', k: G.wid });
+  fx.cutin(sp.name); say('', sp.about, 1300); tell({ t: 'sp', k: G.wid });
   MAKE[G.wid]?.(G.special);
 }
 const MAKE = {

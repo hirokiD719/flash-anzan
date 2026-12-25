@@ -16,6 +16,7 @@ import { goMenu, initMenu, updateFit, invited, startPlain } from './menu.js';
 import * as home from './home.js';
 import * as mini from './mini.js';
 import './gacha.js';
+import './share.js';
 import { ready, setReady, share, begin } from './party.js';
 import { cleanCode } from './net.js';
 import './transfer.js';

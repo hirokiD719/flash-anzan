@@ -47,10 +47,10 @@ const make = (tag, text = '', cls = '') => { const e = document.createElement(ta
 
 // ---- モードの絵（3Dモデルを写す） ------------------------------------
 const art = {};
-function weaponPhoto(id, px = 208) {
+export function weaponPhoto(id, px = 208, color) {
   const a = 0.45, r = gun.root, keep = [r.position.clone(), r.rotation.clone(), r.visible];
   r.position.set(0, 0, 0); r.rotation.set(0, 0, 0); r.visible = true;
-  gun.use(id); gun.level(0.8); if (id === 'umbrella') gun.open(0.6); r.updateMatrixWorld(true);
+  if (color) gun.paint(color); gun.use(id); gun.level(0.8); if (id === 'umbrella') gun.open(0.6); r.updateMatrixWorld(true);
   const b = gun.bounds(id), m = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
   gun.hands.visible = gun.flash.visible = false;
   const url = photo(null, gunScene, [-3 * Math.cos(a), id === 'bucket' ? 2.2 : 1.1, -3 * Math.sin(a)], [m.x, m.y, m.z], Math.max(z.y, z.z * 0.93 + z.x * 0.4) * 1.08, px);
@@ -234,6 +234,13 @@ const POSE = { hop: 0.2, guts: 0.7, banzai: 0.31, wave: 0.2, march: 0.22, robot:
 const emoArt = id => art[`e-${id}-${save.suit}-${figureReady(save.suit)}`] ||= (() => { const c = makeCostume(save.suit, '#ff7a1a'), g = new THREE.Group(), p = standing(), up = new THREE.Vector3(); emote(id, p, POSE[id], 0, up); c.pose(p, 1, up, new THREE.Vector3(0, 0, 1), 0, { mood: 'smile' }); g.add(c.root); g.rotation.y = -0.2; const y = id === 'flip' ? 0.3 : id === 'break' ? -0.2 : -0.35, url = photo(g, photoScene, [0, 0.1, 1], [0, y, 0], 2.2, 220, 0.6); c.dispose(); return url; })();
 // 必殺技のカットインに出す顔
 function prepFace() { const id = save.suit; loadFigure(id).then(() => { if (S.mode === 'menu' && id === save.suit && figureReady(id) && !fx.hasFace(id)) fx.setFace(id, suitArt(id)); }); }
+// シェア画像のキャラ。勝ったときはエモート、負けたときはしょんぼり
+export function heroPhoto(color, happy, px) {
+  const id = save.emote, c = makeCostume(save.suit, color), g = new THREE.Group(), p = standing(), up = new THREE.Vector3(0, 1, 0), tilt = new THREE.Quaternion();
+  if (happy) emote(id, p, POSE[id], 0, up); else { podium.sulk(p, 0); tilt.setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.42); }
+  c.pose(p, 1, up, new THREE.Vector3(0, 0, 1), 0, happy ? { mood: 'smile' } : { head: tilt, mood: 'shut' }); g.add(c.root); g.rotation.y = -0.2;
+  const y = !happy ? -0.45 : id === 'flip' ? 0.3 : id === 'break' ? -0.2 : -0.35, url = photo(g, photoScene, [0, 0.1, 1], [0, y, 0], happy ? 2.4 : 2.2, px, 0.9); c.dispose(); return url;
+}
 const suitArt = id => art[`s-${id}-${figureReady(id)}`] ||= suitPhoto(id);
 // 試着：カメラにうつった人に衣装を重ねる。レベルが足りない衣装もためせる
 let fit = null, front = true;

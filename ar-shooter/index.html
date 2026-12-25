@@ -140,6 +140,9 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding-bottom:5px}
 #gachaB{position:absolute;left:0;bottom:48px;width:clamp(84px,24%,104px);border-radius:18px;padding:4px 2px 5px;transform:rotate(-3deg);font-size:15px;font-weight:900;line-height:1.2}#gachaB img{display:block;height:clamp(58px,11vh,88px);margin:0 auto}#gachaB:active{transform:rotate(-3deg) translateY(4px)}#play span{white-space:nowrap}#gacha .hd h2{padding-inline:min(16px,3vw);font-size:min(24px,5.6vw)}#gacha .hd p{font-size:min(17px,4.2vw);padding-inline:8px}
 @media(orientation:portrait) and (max-height:620px){#daily{font-size:11px;line-height:1.25;padding:11px 8px 4px;width:38%}#gachaB img{height:44px}#gachaB{font-size:13px;width:74px;padding:2px 2px 3px}#hArm img{max-height:56px}}
 #gachaB.can::after{content:"!";position:absolute;right:-9px;top:-11px;width:27px;height:27px;border-radius:50%;background:#ff2f4e;color:#fff;border:3px solid var(--ink);display:grid;place-items:center;font-size:16px;line-height:1}
+/* シェア */
+#over #oShare{position:absolute;z-index:2;top:calc(var(--t) + 6px);right:calc(var(--r) + 6px);display:flex;align-items:center;gap:6px;height:46px;border-radius:16px;padding:0 14px 0 10px;font-size:16px;font-weight:900;animation:line .35s 1.4s backwards}#over #oShare[hidden]{display:none}#oShare svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#shr{--pg:#19c8ff;z-index:3}#shrV{flex:1 1 0!important;min-height:0;display:grid;place-items:center}#shrI{max-width:100%;max-height:100%;min-height:0;border:4px solid var(--ink);border-radius:22px;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}#shrI[hidden]{display:none}#shrV{grid-template-rows:minmax(0,1fr)}#shrN{text-align:center;font-size:14px;font-weight:800;margin:0 auto}#shr .two{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;padding-bottom:5px}#shr .go{margin:0;white-space:nowrap;padding:4px}
 /* デイリー */
 #days{--pg:#ff9d2e;overflow-y:auto}#dList{list-style:none;padding:0;margin:0 auto;display:grid;gap:9px}#dList li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;align-items:center;background:var(--paper);border:3px solid var(--ink);border-radius:20px;padding:10px 12px}#dList li.done{background:#c4f52a}
 #dList strong{font-size:16px;line-height:1.3;text-wrap:balance;word-break:auto-phrase}#dList small{background:var(--sun);border:2px solid var(--ink);border-radius:10px;padding:0 8px;font-size:14px;font-weight:900;white-space:nowrap}#dList div{grid-column:1/3;display:flex;gap:10px;align-items:center;font-weight:900;font-size:14px;white-space:nowrap}#dList .gauge{flex:1;margin:0;background:#cbd3cf}#dList .gauge b{display:block;height:100%;background:var(--hot)}#dList li.done .gauge b{background:var(--ink)}
@@ -382,6 +385,7 @@ h1,h2,.go,.tile strong,#play span,nav button,.seg button,.view strong,#plate,#tN
 </section>
 <div id="fade"></div>
 <section id="over" class="panel" hidden>
+  <button id="oShare" class="pop" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 7.500l5-5 5 5M5 12v8h14v-8"/></svg>シェア</button>
   <h2 id="why"></h2><div id="final" class="num">0</div><div id="bar" class="split" hidden></div><div id="ranks" hidden></div><p id="stat"></p><div id="gain" role="status"></div>
   <div class="two"><button id="again" class="go p">もう一度</button><button id="home" class="go t">モード選択</button></div>
   <div class="two"><button id="oUp" class="go s" type="button" hidden>きょうか</button><button id="oArms" class="go t arms" type="button"></button></div>
@@ -392,6 +396,12 @@ h1,h2,.go,.tile strong,#play span,nav button,.seg button,.view strong,#plate,#tN
   <div id="aView" class="box view" aria-live="polite"></div>
   <div id="rack" class="grid"></div><div id="skins" class="grid" hidden></div><div id="suits" class="grid" hidden></div><div id="emotes" class="grid" hidden></div>
   <button id="fitB" class="go s" type="button">カメラで試着する</button>
+</section>
+<section id="shr" class="panel pg" hidden role="dialog" aria-label="シェア画像">
+  <header class="hd"><button id="shrBack" class="bk" type="button" aria-label="もどる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button><h2>シェア</h2></header>
+  <div id="shrV"><img id="shrI" alt="結果の画像" hidden></div>
+  <p id="shrN" role="status"></p>
+  <div class="two"><button id="shrL" class="go s" type="button">リンクを送る</button><button id="shrGo" class="go p" type="button">画像を送る</button></div>
 </section>
 <section id="days" class="panel pg" hidden role="dialog" aria-label="デイリーミッション">
   <header class="hd"><button id="dBack" class="bk" type="button" aria-label="もどる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button><h2>デイリー</h2><p id="dCount"></p></header>

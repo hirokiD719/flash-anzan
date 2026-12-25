@@ -250,7 +250,7 @@ export function endPlay() {
   for (const f of S.G.foes.values()) if (f.wear) { f.wear.drop(); f.wear = null; }
   S.mode = 'over'; S.G.dive = false; F.setDive(false); F.setFiring(false); F.setAds(false); F.finder.stop(); hush(); dropMama(); F.dropItem(); dropProp();
   for (const id of ['bar', 'ranks']) $(id).hidden = true;
-  $('over').classList.remove('see'); $('gain').replaceChildren(); $('oUp').hidden = true;
+  $('over').classList.remove('see'); $('gain').replaceChildren(); $('oUp').hidden = $('oShare').hidden = true;
 }
 const unlocks = (a, b) => [...Object.values(WEAPONS), ...Object.values(SKINS), ...Object.values(COSTUMES).map(x => ({ ...x, suit: true }))].filter(x => x.level > a && x.level <= b).map(x => x.suit ? `衣装「${x.name}」` : x.color ? `インク「${x.name}」` : `ブキ「${x.name}」`);
 export function reward(r) {
@@ -271,7 +271,7 @@ export function result(why, final, stat, win) {
 }
 // 結果の画面：ステージにキャラが飛び出し、数字が増えて、経験値やレベルアップが順に出る
 function celebrate(win, final) {
-  const G = S.G; if (G.shown) return; G.shown = true;
+  const G = S.G; if (G.shown) return; G.shown = true; $('oShare').hidden = !!window.claude;
   const me = S.vs?.me ?? 0, one = (id, happy, place) => ({ emote: id === me || !G.net ? save.emote : S.vs?.players.get(id)?.emote, suit: id === me || !G.net ? save.suit : S.vs?.players.get(id)?.suit, color: S.inks[G.net && id !== me ? G.kind === 'duel' ? 1 : teamOf(id) : 0], happy, place });
   const all = G.net ? [me, ...G.foes.keys()].slice(0, 4) : [me], tie = G.tie, side = id => G.mt?.sides?.get(id) ?? 0;
   const list = all.map(id => G.places ? one(id, G.places.get(id) === 1, G.places.get(id)) : G.net && M.on() ? one(id, tie || (side(id) === side(me)) === win) : one(id, win));

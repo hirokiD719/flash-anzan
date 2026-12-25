@@ -30,7 +30,7 @@ export function open(list, { win, see }) {
   document.body.classList.add('stage'); const r = $('rays'); r.style.setProperty('--c', win ? S.inks[0] : '#4a587c'); r.className = (win ? 'on' : 'on sad') + (see || S.ar ? ' thin' : '');
 }
 const put = (p, i, x, y, z) => p[i].set(x, y, z), up = new THREE.Vector3();
-function sulk(p, t) {                   // くやしいとき：うなだれる
+export function sulk(p, t) {                   // くやしいとき：うなだれる
   const b = Math.sin(t * 1.6) * 0.012; for (const k of [0, 7, 8]) { p[k].y -= 0.13 - b; p[k].z += 0.2; } p[0].y -= 0.1; for (const k of [11, 12]) { p[k].y -= 0.06 - b; p[k].z += 0.1; }
   put(p, 13, 0.24, -0.34 + b, 0.16); put(p, 15, 0.2, -0.62 + b, 0.24); put(p, 14, -0.24, -0.34 + b, 0.16); put(p, 16, -0.2, -0.62 + b, 0.24); for (const k of [25, 26]) p[k].z += 0.07; return -0.02;
 }

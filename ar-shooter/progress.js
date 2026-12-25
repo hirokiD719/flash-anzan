@@ -1,12 +1,13 @@
-// レベル・称号・今日のおだい・自己ベスト。端末の中（localStorage）だけに保存する。
+// レベル・称号・デイリーの記録・自己ベスト。端末の中（localStorage）だけに保存する。
 import { DEX } from './perks.js';
 import { S } from './state.js';
 import { EMOTES } from './emotes.js';
 import { PARTS, nameOf } from './titles.js';
+import { view, swap, advance } from './daily.js';
 const KEY = 'inkroom.save';
 const old = k => { try { return Number(localStorage.getItem(k)) || 0; } catch { return 0; } };
 const fresh = () => ({
-  xp: 0, name: '', title: '', titles: [], tf: '', tb: '', emote: 'hop', parts: [], skin: '', suit: 'spark', bgm: 2, auto: 0, weapon: 'blaster', daily: '', run: {}, story: {}, bank: 0, up: {}, dex: {}, deep: 1,
+  xp: 0, name: '', title: '', titles: [], tf: '', tb: '', emote: 'hop', parts: [], skin: '', suit: 'spark', bgm: 2, auto: 0, weapon: 'blaster', day: {}, stamps: 0, run: {}, story: {}, bank: 0, up: {}, dex: {}, deep: 1,
   best: { paint: old('arshooter.paint'), stage: old('arshooter.best'), boss: 0, clean: 0, dungeon: 0, zone: 0, cart: 0 },
   n: { plays: 0, kills: 0, safe: 0, caught: 0, wins: 0, items: 0, boss: 0, coop: 0, team: 0, zone: 0, cart: 0, praised: 0, hid: 0, dungeon: 0, night: 0, gacha: 0 },
 });
@@ -64,6 +65,8 @@ export const GOALS = {
   rich: ['コインを500枚ためる', () => save.bank >= 500],
   lv10: ['レベル10になる', () => levelOf().lv >= 10],
   lv20: ['レベル20になる', () => levelOf().lv >= 20],
+  stamp1: ['デイリーのスタンプを7個ためる', () => save.stamps >= 7],
+  stamp2: ['デイリーのスタンプを30個ためる', () => save.stamps >= 30],
   gacha: ['ガチャを10回まわす', () => save.n.gacha >= 10],
 };
 // k: f=前 b=後ろ e=エモート
@@ -82,27 +85,8 @@ export function tidy() {
   for (const [k, x] of [['f', 'tf'], ['b', 'tb']]) if (!owns(k, save[x])) save[x] = save.titles.includes('first') ? 'first' : '';
   if (!owns('e', save.emote)) save.emote = 'hop'; check(); store();
 }
-const DAILY = [
-  ['ぬりバトルで30%以上ぬる', r => r.kind === 'paint' && r.area >= 30],
-  ['ザブンバケットで25%以上ぬる', r => r.kind === 'paint' && r.weapon === 'bucket' && r.area >= 25],
-  ['ステッカーローラーで35%以上ぬる', r => r.kind === 'paint' && r.weapon === 'roller' && r.area >= 35],
-  ['ドローン防衛でステージ3まで進む', r => r.kind === 'stage' && r.stage >= 3],
-  ['1回の試合で15機撃ち落とす', r => r.kills >= 15],
-  ['ポールチャージャーで8機撃ち落とす', r => r.weapon === 'long' && r.kills >= 8],
-  ['おかたづけで90%以上きれいにする', r => r.kind === 'clean' && r.clean >= 90],
-  ['ママに見つからず、敵より広くぬる', r => r.kind === 'paint' && r.win && r.safe > 0 && !r.caught],
-  ['ボスをたおす', r => r.kind === 'boss' && r.win],
-  ['腕だめしで、4部屋目まで進む', r => r.floor >= 4],
-  ['エリアバトルで勝つ', r => r.kind === 'zone' && r.win],
-  ['おやつワゴンで勝つ', r => r.kind === 'cart' && r.win],
-  ['アイテムを3個とる', r => r.items >= 3],
-];
-export function today() {
-  const d = new Date(), key = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-  const n = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
-  const [text, test] = DAILY[n * 7 % DAILY.length];
-  return { key, text, test, done: save.daily === key };
-}
+export const daily = () => view(save, levelOf().lv);
+export function reroll(i) { const ok = swap(save, levelOf().lv, i); if (ok) store(); return ok; }
 // 1試合の結果 r を記録して、画面に出す文を返す
 export function award(r, unlocks) {
   const n = save.n, lines = [], before = levelOf().lv;
@@ -115,10 +99,9 @@ export function award(r, unlocks) {
   if (r.kind === 'clean' && r.clean >= 97) n.praised++;
   let xp = 20 + Math.min(60, r.kills * 3) + Math.min(80, (r.area || 0) * 1.5) + (r.clean || 0) * 0.5 + (r.stage || 0) * 8 + (r.floor || 0) * (12 + 6 * (r.night || 1)) + r.safe * 10 + (r.win ? 30 : 0);
   let coin = r.kind === 'dungeon' ? 0 : 8 + Math.min(12, Math.floor(r.kills / 2)) + (r.win ? 10 : 0);      // ダンジョンのコインは、もちかえった分
-  const d = today();
-  if (!d.done && d.test(r)) { save.daily = d.key; xp += 100; coin += 50; lines.push('今日のおだい達成！ けいけんち+100・コイン+50'); }
+  const d = advance(save, before, r), own = coin; xp += d.xp; coin += d.coin; lines.push(...d.lines);
   xp = Math.round(xp); save.xp += xp; save.bank += coin;
-  lines.unshift(`けいけんち +${xp}${coin ? `　コイン +${coin}` : ''}`);
+  lines.unshift(`けいけんち +${xp}${own ? `　コイン +${own}` : ''}`);
   const after = levelOf().lv;
   if (after > before) { lines.push(`レベル${after}になった！`); lines.push(...unlocks(before, after).map(x => `${x} が使えるようになった！`)); }
   lines.push(...check(r));

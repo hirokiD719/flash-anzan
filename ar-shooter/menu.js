@@ -5,8 +5,9 @@ import * as home from './home.js';
 import * as THREE from './vendor/three.module.min.js';
 import { WEAPONS, METERS } from './weapons.js';
 import { MODES, KINDS, SPECIALS } from './config.js';
-import { save, store, levelOf, SKINS, GOALS, today, titleText, owns, wearPart, tidy } from './progress.js';
+import { save, store, levelOf, SKINS, GOALS, daily, reroll, titleText, owns, wearPart, tidy } from './progress.js';
 import { PARTS } from './titles.js';
+import { PAY, CARD } from './daily.js';
 import { EMOTES, act as emote } from './emotes.js';
 import * as mini from './mini.js';
 import { onClose, COST } from './gacha.js';
@@ -103,10 +104,10 @@ function tile(id) {
 let tab = 'solo', at = 'menu';          // at: 遊び終わったときにもどる画面
 const dress = () => home.wear(save.suit, SKINS[save.skin]?.color || '#ff7a1a');
 function drawHub() {
-  const l = levelOf(), d = today();
+  const l = levelOf(), d = daily(), next = d.list.find(x => !x.done);
   $('lvN').textContent = l.lv; $('lvBar').style.width = l.now / l.next * 100 + '%';
   $('meN').textContent = save.name || 'ななし'; $('plate').textContent = titleText() || '称号をえらぶ'; $('gachaB').classList.toggle('can', save.bank >= COST);
-  $('daily').classList.toggle('done', d.done); $('dailyT').textContent = d.text; $('dailyX').textContent = d.done ? '達成！' : '+50枚';
+  $('daily').classList.toggle('done', !next); $('dailyT').textContent = next ? next.t : 'ぜんぶ達成！'; $('dailyX').replaceChildren(...d.list.map(x => make('i', '', x.done ? 'on' : '')));
   $('coinN').textContent = save.bank; $('soloArt').src = art.dungeon; $('soloN').textContent = saved() ? `つづき ${saved().floor}部屋目` : ''; label(); dress();
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.tab === tab);
   $('tiles').replaceChildren(...Object.keys(MODES).filter(k => tab === 'solo' ? MODES[k].solo : MODES[k].max).map(tile));
@@ -301,6 +302,30 @@ $('nameIn').onchange = () => { save.name = $('nameIn').value.trim().slice(0, 8);
 $('tlist').onclick = e => { const b = e.target.closest('button'); if (b) { why = b.dataset.id; if (owns(side, why)) { wearPart(side, why); store(); sfx.ready(); drawHub(); } else sfx.tap(); drawTitle(); } };
 $('plate').onclick = () => { sfx.tap(); page = 'tlist'; side = 'f'; why = ''; leaf = 0; openMe(); };
 onClose(() => { drawHub(); });
+// ---- デイリーミッション ----------------------------------------------
+function drawDays() {
+  const d = daily(); $('dCount').textContent = `${d.done}/3`;
+  $('dList').replaceChildren(...d.list.map((x, i) => {
+    const li = make('li', '', x.done ? 'done' : ''), bar = make('i', '', 'gauge'), fill = make('b'), row = make('div'), n = make('span', x.done ? '達成！' : `${x.n}/${x.go}${x.u || ''}`);
+    fill.style.width = x.n / x.go * 100 + '%'; bar.append(fill); row.append(bar, n); li.append(make('strong', x.t), make('small', `+${PAY.one}枚`), row);
+    if (!x.done) { const g = make('button', 'あそぶ', 'go p'); g.type = 'button'; g.dataset.go = i; const s = make('button', 'かえる', 'go s'); s.type = 'button'; s.dataset.swap = i; s.disabled = !d.swap; const two = make('p'); two.append(s, g); li.append(two); }
+    return li;
+  }));
+  $('dAll').textContent = d.done === 3 ? `ぜんぶ達成！ ボーナス${PAY.all}枚をもらいました` : `3つとも達成すると、さらに${PAY.all}枚`;
+  $('dCard').replaceChildren(...Array.from({ length: CARD }, (_, i) => { const e = make('i', i === CARD - 1 ? `${PAY.card}枚` : String(i + 1), i < d.stamps ? 'on' : ''); return e; }));
+  $('dCard').setAttribute('aria-label', `スタンプ ${d.stamps}/${CARD}`);
+  $('dNote').textContent = d.stamped ? '今日のスタンプは押しました。また明日！' : '1つ達成すると、今日のスタンプがもらえます';
+}
+$('daily').onclick = () => { unlockAudio(); sfx.tap(); $('days').hidden = false; drawDays(); };
+$('dBack').onclick = () => { sfx.tap(); $('days').hidden = true; drawHub(); };
+$('dList').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.swap) { reroll(+b.dataset.swap) ? sfx.ready() : sfx.empty(); return drawDays(); }
+  const x = daily().list[b.dataset.go]; if (!x) return; $('days').hidden = true;
+  if (x.w) { save.weapon = x.w; gun.use(x.w); store(); label(); }
+  pickMode('solo'); if (x.mode) { openSheet(x.mode); if (x.mode === 'dungeon') pickTale(false); }
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.mode === 'menu' && !$('menu').hidden) { drawHub(); if (!$('days').hidden) drawDays(); } });      // 開いたまま日付が変わったとき
 $('mBack').onclick = () => { $('nameIn').blur(); $('mypage').hidden = true; };
 
 export function initMenu() {

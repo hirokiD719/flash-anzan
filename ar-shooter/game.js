@@ -243,7 +243,7 @@ if (!window.claude) {
     let done = false;
     // 新しい版が届いたら、モード選択にいるときだけ読みこみ直す
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (had && !done && S.mode === 'menu' && !S.vs && (!$('menu').hidden || !$('title').hidden) && ['mypage', 'gacha', 'arms', 'ups', 'dex', 'conf', 'move', 'joy'].every(id => $(id).hidden)) { done = true; location.reload(); }
+      if (had && !done && S.mode === 'menu' && !S.vs && (!$('menu').hidden || !$('title').hidden) && ['mypage', 'days', 'gacha', 'arms', 'ups', 'dex', 'conf', 'move', 'joy'].every(id => $(id).hidden)) { done = true; location.reload(); }
     });
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => {
       const check = () => { if (!document.hidden) r.update().catch(() => {}); };   // 起動時と、アプリに戻ったときに確かめる

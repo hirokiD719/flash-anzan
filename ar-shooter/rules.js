@@ -282,7 +282,7 @@ function celebrate(win, final) {
   if (v >= 5 && !calm) { const t0 = performance.now(), el = $('final'); (function up() { if (S.G !== G || S.mode !== 'over' || el.dataset.to !== final) return; const k = Math.min(1, (performance.now() - t0) / 1000); el.textContent = k < 1 ? Math.round(v * (1 - (1 - k) ** 3)).toLocaleString() + n[2] : final; if (k < 1) requestAnimationFrame(up); })(); }
   fx.soon(2300, () => {
     if (S.G !== G || S.mode !== 'over' || $('over').hidden) return;
-    const up = [...$('gain').children].map(x => x.textContent), l = up.find(x => /^レベル\d+になった/.test(x)); if (!l) return;
+    const up = [...$('gain').children].map(x => x.textContent), l = up.find(x => /^レベル\d+になった/.test(x)); if (!l) { const d = up.find(x => /^デイリーをぜんぶ達成/.test(x)); if (d) { fx.banner('デイリー達成！', up.find(x => /^スタンプ/.test(x)) || '3つともクリア！', 'win', 2000, '#ffd400'); sfx.gift(); fx.confetti(90, 'sides'); } return; }
     fx.banner('レベルアップ！', [l, ...(G.got?.length ? [`NEW：${G.got.slice(0, 3).join('・')}`] : [])].join('\n'), 'win', 2300, '#ffd400'); sfx.level(); fx.confetti(110, 'sides'); fx.shake(6);
   });
 }

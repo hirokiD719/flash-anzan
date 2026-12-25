@@ -35,7 +35,7 @@ export function myPaint(yaw, el, r, free) {     // 自分の色でぬる。ぬ�
 export function charge(x) {
   const G = S.G;
   if (G.w.erase) return;
-  if (G.sp < 1 && (G.sp = Math.min(1, G.sp + x * SPECIAL * (1 + 0.5 * (G.run?.r.perks.sp || 0)))) >= 1) { sfx.special(); say('必殺技が使える！', '', 900); }
+  if (G.sp < 1 && (G.sp = Math.min(1, G.sp + x * SPECIAL * (1 + 0.5 * (G.run?.r.perks.sp || 0)))) >= 1) { sfx.spready(); say('必殺技が使える！', '', 900); }
   if (G.bomb >= 1) return;
   G.bomb = Math.min(1, G.bomb + x * (1 + 0.6 * (G.run?.r.perks.bomb || 0)));
   if (G.bomb >= 1) sfx.charged();
@@ -59,7 +59,7 @@ export function updateBlobs(dt) {
     if (!S.G || !live() || S.G.stun > 0) continue;
     if (b.type) explode(b);
     else if (b.cover) { burst(b.m.position, S.inks[0], 4, 1.6); hitCover(b.cover, b.dmg); }
-    else if (domed()) { myPaint(yawTo(b.dir), elOf(b.dir), b.r * rand(0.85, 1.15)); sfx.splat(); }
+    else if (domed()) { myPaint(yawTo(b.dir), elOf(b.dir), b.r * rand(0.85, 1.15)); sfx.splat(b.dir); }
   }
 }
 export function throwBomb() {
@@ -69,11 +69,11 @@ export function throwBomb() {
   setDive(false); noise(true);
   G.bomb = 0; S.recoil = 1.6;
   throwInk(look3(), BOMB.size, 0, 'bomb');
-  sfx.shot(); $('bomb').blur();
+  sfx.toss(); $('bomb').blur();
 }
 function explode(b) {
   const G = S.G, bomb = b.type === 'bomb', at = b.dir.clone().multiplyScalar(b.cover ? b.reach : 5), size = bomb ? BOMB.size : 0.34 * (0.7 + 0.3 * b.k), free = b.type === 'fire';
-  burst(at, S.inks[0], bomb ? 40 : 18, bomb ? 6 : 4); ring(at, S.inks[0], bomb ? 3 : 1.8, 0.45); sfx.boom(bomb);
+  burst(at, S.inks[0], bomb ? 40 : 18, bomb ? 6 : 4); ring(at, S.inks[0], bomb ? 3 : 1.8, 0.45); sfx.boom(bomb, at);
   for (const c of [...G.covers]) if (Math.abs(turn(c.yaw - yawTo(b.dir))) < size) hitCover(c, bomb ? 10 : b.dmg);
   if (G.kind === 'duel') {          // 爆発したとき画面に見えている人がいれば命中
     if (bomb && finder.fresh().some(x => !hiddenBox(x))) { for (let i = 0; i < 5; i++) foe()?.wear?.hit(S.inks[0], !i); sendHit(foe(), BOMB.person); }
@@ -114,7 +114,7 @@ function dropCover(c) { scene.remove(c.model.root); c.model.dispose(); const i =
 // 協力ダンジョン：部屋の主の遮蔽物に合わせる
 export function syncCovers(list) {
   const G = S.G;
-  for (const c of [...G.covers]) if (!list.some(l => l[0] === c.id)) { burst(c.model.root.position, '#c99a5f', 14, 3); sfx.crack(); dropCover(c); }
+  for (const c of [...G.covers]) if (!list.some(l => l[0] === c.id)) { burst(c.model.root.position, '#c99a5f', 14, 3); sfx.crack(c.model.root.position); dropCover(c); }
   for (const [id, type, y, d, hp] of list) { const c = G.covers.find(x => x.id === id) || addCover(id, type, -Math.sin(y) * d, -Math.cos(y) * d); if (hp < c.hp) c.flash = 1; c.hp = hp; }
 }
 export function randomCover(id, spread = 1.3) {
@@ -140,7 +140,7 @@ export function hurtCover(c, n) {
   c.hp -= n;
   if (c.hp > 0) return;
   const p = c.model.root.position.clone(); p.y -= 0.4;
-  burst(p, '#c99a5f', 14, 3); burst(p, '#2b3533', 8, 2.5); sfx.crack();
+  burst(p, '#c99a5f', 14, 3); burst(p, '#2b3533', 8, 2.5); sfx.crack(p);
   dropCover(c);
   if (G.kind !== 'duel' || me() === 0) G.regrow.push({ id: c.id, t: G.kind === 'duel' ? DUEL.regrow : 10 });
 }
@@ -174,7 +174,7 @@ export function addDrone(kind, o = {}, color = S.inks[1]) {
   scene.add(model.root);
   G.drones.push(d); if (fx.isBoss(kind) && live()) fx.bossIn(kind);
   ring(d.p, 0xffffff, k.size * 3, 0.5);
-  sfx.spawn();
+  sfx.spawn(d.p);
   return d;
 }
 export function addBoss(hard) {
@@ -200,7 +200,7 @@ export function shootOrb(d, off = 0) {
   polar(m.position, yawTo(d.p) + off, elOf(d.p) + Math.abs(off) * 0.3, d.p.length());
   scene.add(m); if (Q.online() && !guest()) tell({ t: 'orb', i: d.id, o: off });
   G.orbs.push({ orb: true, m, p: m.position, size: 0.24, v: m.position.clone().normalize().multiplyScalar(-(2 + (G.stage || 2) * 0.12)) });
-  sfx.orb();
+  sfx.orb(d.p);
 }
 export function volley(d) { for (const o of d.kind === 'core' ? [-0.22, 0, 0.22] : [0]) shootOrb(d, o); }
 export function removeOrb(o) { scene.remove(o.m); const i = S.G.orbs.indexOf(o); if (i >= 0) S.G.orbs.splice(i, 1); }
@@ -393,7 +393,7 @@ export function strike(list, dmg, rival, side) {       // side: 左右に飛ん�
 const SHOOT = {
   auto(w) {
     const G = S.G, j = w.spread * (1 - 0.5 * S.adsK), d = aim.clone(), off = () => d.add(muzzle.randomDirection().multiplyScalar(rand(0, j))).normalize();
-    w.spin ? sfx.spray() : sfx.shot();
+    sfx.fire(w.id);
     if (G.kind === 'duel') { throwInk(d, w.size, w.dmg); return hitPerson(w); }
     if (w.spin) off();
     if (strike(inSight(d).slice(0, 1), w.dmg, w.rival)) return;
@@ -401,7 +401,7 @@ const SHOOT = {
     throwInk(d, w.size * (G.special?.id === 'blaster' ? 1.4 : 1), w.dmg);
   },
   bucket(w) {                         // 下から上へ、たてに広がる
-    sfx.slosh();
+    sfx.fire(w.id);
     const y = yawTo(aim), e = elOf(aim);
     for (const [a, b, r] of [[0, 0.05, 1.15], [0.13, -0.12, 0.85], [-0.14, -0.08, 0.9], [0.04, 0.26, 0.75], [-0.03, -0.28, 0.8]])
       throwInk(dirOf(y + a / Math.max(0.4, Math.cos(e)), clamp(e + b, -1.4, 1.4)), w.size * r, w.dmg / 2);
@@ -409,14 +409,14 @@ const SHOOT = {
     strike(inSight(aim, w.reach), w.dmg, w.rival);
   },
   shot(w) {
-    sfx.snipe(0.3); sfx.splat();
+    sfx.fire(w.id);
     const y = yawTo(aim), e = elOf(aim), j = w.spread * (1 - 0.4 * S.adsK);
     for (let i = 0; i < w.pellets; i++) { const a = i / w.pellets * 6.283 + rand(0, 0.6), d = j * (i ? rand(0.45, 1) : 0); throwInk(dirOf(y + Math.cos(a) * d / Math.max(0.4, Math.cos(e)), clamp(e + Math.sin(a) * d, -1.4, 1.4)), w.size, 1); }
     if (S.G.kind === 'duel') return hitPerson(w);
     strike(inSight(aim, w.reach), w.dmg, w.rival);
   },
   mortar(w) {
-    sfx.slosh(); S.recoil = 1.5;
+    sfx.fire(w.id); S.recoil = 1.5;
     throwInk(aim, w.size, w.dmg, 'shell');
     if (S.G.kind === 'duel') hitPerson(w);
   },
@@ -450,7 +450,7 @@ function suckStep(w, held, dt) {     // 押している間すいこみ、離す�
     const k = G.power; G.power = 0;
     if (k < 0.12 || G.stun > 0) return;
     if (G.ink < w.cost) return sfx.empty();
-    spend(w); S.recoil = 1 + k; sfx.boom(false); sfx.slosh();
+    spend(w); S.recoil = 1 + k; sfx.fire(w.id, k);
     throwInk(aim, w.size + 0.24 * k, Math.round(2 + w.dmg * k), 'shell', k);
     if (G.kind === 'duel') hitPerson(w, k);
   }
@@ -504,7 +504,7 @@ export function damage(d, n, by, soft) {      // soft: 力や味方による追�
 }
 export function rawHit(d, n, by, soft) {      // 力をかけた後のダメージ。協力プレイでは、部屋の主に伝えて引いてもらう
   d.flash = 1;
-  if (d.armor && !(soft && d.kind === 'nabe')) { if (by === me()) { sfx.clank(); ring(d.p, 0xffffff, d.size, 0.2); } return; }
+  if (d.armor && !(soft && d.kind === 'nabe')) { if (by === me()) { sfx.clank(d.p); ring(d.p, 0xffffff, d.size, 0.2); } return; }
   if (guest()) return tell({ t: 'dh', i: d.id, n: +n.toFixed(2), s: soft ? 1 : 0, c: d.slow > 1.5 ? 1 : 0 }, 0);
   d.hp -= n;
   if (d.hp > 0) return;
@@ -518,7 +518,7 @@ export function kill(d, by) {
   burst(p, S.inks[0], big ? 40 : 16, big ? 5 : 3.2);
   burst(p, '#2b3533', big ? 20 : 8, 2.5);
   ring(p, S.inks[0], d.size * 4, 0.4);
-  sfx.boom(big);
+  sfx.boom(big, p); sfx.squeal(d.kind, p);
   removeDrone(d); if (big) fx.shake(8); }
   if (by === me()) { myPaint(yawTo(p), elOf(p), big ? 0.55 : 0.32); G.score += d.pts; G.kills++; }   // 落とした場所が自分の色になる
   G.done++;

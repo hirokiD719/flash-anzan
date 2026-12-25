@@ -1,5 +1,5 @@
 // 場面に合わせて曲を選び、なめらかに切りかえる。曲は tunes.js が端末の中で作る。
-import { ac, out, setHidden } from './sound.js';
+import { ac, music, setHidden } from './sound.js';
 import { S, $ } from './state.js';
 import { save, store } from './progress.js';
 import { render } from './tunes.js';
@@ -61,7 +61,7 @@ function swap(id) {
 }
 export function followBgm() {                 // 毎フレーム呼ばれる
   if (!ac) return;
-  if (!master) { const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.frequency.value = cut; g.gain.value = 0; f.connect(g); g.connect(out); master = { f, g }; vol = 0; }
+  if (!master) { const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.frequency.value = cut; g.gain.value = 0; f.connect(g); g.connect(music); master = { f, g }; vol = 0; }
   const G = S.G;
   if (G !== game) { game = G; places = {}; if (G?.visits) prepare('mama'); }
   if (S.mode !== 'over') over = performance.now();

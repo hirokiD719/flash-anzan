@@ -15,9 +15,11 @@ import { COOP, SPECIALS } from './config.js';
 import { goMenu, initMenu, updateDemo, updateFit, invited } from './menu.js';
 import { ready, setReady, share, begin } from './party.js';
 import { cleanCode } from './net.js';
-import { sfx, unlockAudio, setMuted } from './sound.js';
+import { sfx, unlockAudio, setMuted, setEar } from './sound.js';
 import { followBgm } from './bgm.js';
 import { pollPad } from './pad.js';
+// 音の聞こえる向き：画面の右にあるものは右から。遠いほど小さい
+const heard = camera.position.clone(); setEar(p => { const d = heard.copy(p).length(); heard.applyMatrix4(camera.matrixWorldInverse); return { pan: d ? Math.max(-0.85, Math.min(0.85, heard.x / d)) : 0, near: Math.max(0.55, Math.min(1, 1.2 - d / 14)) }; });
 
 // ---- 入力 ----------------------------------------------------------
 let drag = null, firePtr = null, divePtr = null;

@@ -16,3 +16,4 @@ export const WEAPONS = {
 // おかたづけ専用
 export const MOP = { name: 'モップスイーパー', kind: 'roller', erase: true, cost: 0.005, gap: 0.3, size: 0.15, dmg: 2, rival: 0, body: 0, head: 0, zoom: 0 };
 export const METERS = ['ぬり', '攻撃', 'かんたん'];
+for (const id in WEAPONS) WEAPONS[id].id = id;           // 撃つ音をえらぶのに使う

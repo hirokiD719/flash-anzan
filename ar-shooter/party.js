@@ -153,7 +153,7 @@ function foeDown(G, f, m) {
     G.kills++; fx.banner(`${f.downs}本！`, `あと${DUEL.wins - f.downs}本で勝ち`, 'ko', 1300); fx.shake(12); fx.confetti(40, 'sides'); fx.rush(S.inks[0], 0.7); sfx.impact(); return sfx.boom(true);
   }
   if (G.kind !== 'paint' && !M.on() || S.mode !== 'play') return;
-  burst(f.p, S.inks[f.ally ? 1 : 0], 30, 4); sfx.boom(true);
+  burst(f.p, S.inks[f.ally ? 1 : 0], 30, 4); sfx.boom(true, f.p);
   if (f.ally) return say(`${f.name}がやられた！`, '4秒で復活', 1100);
   if (m.by !== S.vs.me) return;
   G.kills++; ring(f.p, S.inks[0], 2, 0.4);

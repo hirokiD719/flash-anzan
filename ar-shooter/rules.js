@@ -18,6 +18,7 @@ import { banked } from './perks.js';
 import { dropPal } from './squad.js';
 import * as M from './match.js';
 import { sfx } from './sound.js';
+import { setSong } from './bgm.js';
 
 // ---- 色 ------------------------------------------------------------
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
@@ -82,10 +83,10 @@ export function startSolo(kind, cont) {
 const dirt = () => field.sum.reduce((a, b) => a + b, 0) / field.total;
 export const cleaned = () => clamp(Math.round((1 - dirt() / S.G.dirt) * 1000) / 10, 0, 100);
 
-export function startParty(c, ids, night = 1) {
+export function startParty(c, ids, night = 1, song) {
   const vs = S.vs, kind = vs.kind, m = MODES[kind], pal = PALETTES[c], me = vs.me;
   const G = fresh(kind), duo = kind === 'zone' || kind === 'cart', my = ids.indexOf(me) % 2;
-  G.net = true;
+  G.net = true; if (kind !== 'coop' && kind !== 'dungeon') setSong(G, song);
   const list = [0, 1, 2, 3].map(t => pal[duo ? t < 2 ? my ? 1 - t : t : t : kind === 'coop' || kind === 'dungeon' ? t : [0, 1, 2, 3].find(p => teamOf(p) === t)]);
   dress(list);
   gun.paint(S.inks[0]);

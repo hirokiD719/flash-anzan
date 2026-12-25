@@ -1,5 +1,6 @@
 // 友だちとの部屋（ロビー）と、対戦中のやりとり
 import * as fx from './fx.js';
+import { drawSong } from './bgm.js';
 import { drawQR, inviteURL } from './qr.js';
 import { MODES, PALETTES, DUEL, COVERS, MAX_HIT, ITEMS, SPECIALS } from './config.js';
 import { Link } from './net.js';
@@ -92,9 +93,10 @@ export function begin() {                  // 部屋の主が始める
   if (!vs.link.host || ids.length < 2 || [...vs.players.values()].some(p => !p.ready)) return;
   vs.link.locked = true;
   const c = Math.floor(Math.random() * PALETTES.length);
-  tell({ t: 'start', c, l: ids, n: vs.night }); go(c, ids, vs.night);
+  const song = drawSong();
+  tell({ t: 'start', c, l: ids, n: vs.night, s: song }); go(c, ids, vs.night, song);
 }
-function go(c, ids, night) { for (const p of S.vs.players.values()) p.ready = false; R.startParty(c, ids, night); }
+function go(c, ids, night, song) { for (const p of S.vs.players.values()) p.ready = false; R.startParty(c, ids, night, song); }
 
 function onMsg(m, from) {
   const vs = S.vs, G = S.G?.net ? S.G : null, f = G?.foes.get(from), host = vs.link.host, chief = from === 0;
@@ -110,7 +112,7 @@ function onMsg(m, from) {
       vs.players = new Map(m.l.slice(0, 4).map(a => [num(a[0], 0, 3), { name: text(a[1], 8), title: text(a[2], 12), lv: Math.floor(num(a[3], 1, 999)), ready: !!a[4], suit: suitOf(a[5]) }]));
       vs.night = Math.floor(num(m.n, 1, 5)); drawRoom(); if (S.mode === 'over' && vs.players.get(0)?.ready) $('gain').textContent = '部屋の主がもう一度やりたがっています'; break;
     case 'ready': if (host && vs.players.has(from)) { vs.players.get(from).ready = true; spread(); if (S.mode === 'over') { $('gain').textContent = `${vs.players.get(from).name}がもう一度やりたがっています`; begin(); } } break;
-    case 'start': if (!host && chief && Array.isArray(m.l) && vs.kind) go(Math.floor(num(m.c, 0, PALETTES.length - 1)), m.l.slice(0, 4).map(x => num(x, 0, 3)), Math.floor(num(m.n, 1, 5))); break;
+    case 'start': if (!host && chief && Array.isArray(m.l) && vs.kind) go(Math.floor(num(m.c, 0, PALETTES.length - 1)), m.l.slice(0, 4).map(x => num(x, 0, 3)), Math.floor(num(m.n, 1, 5)), String(m.s)); break;
     case 'bye': if (host) vs.link.drop(from); else if (chief) { vs.link.close(); lost(0, '部屋の主がやめました。'); } break;
     case 'left': if (!host && chief) gone(num(m.i, 0, 3)); break;
     // ぬる

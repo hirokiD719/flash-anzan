@@ -22,7 +22,7 @@ const mine = () => ({ name: save.name || 'ななし', title: titleName(save.titl
 const suitOf = s => typeof s === 'string' && Object.hasOwn(COSTUMES, s) ? s : PLAIN;
 export function lobby(note = '', bad = false) {
   const vs = S.vs;
-  $('lRoom').hidden = !vs?.kind;
+  $('lRoom').hidden = !vs?.kind; if (!vs?.kind) $('lTitle').textContent = 'みんなで';
   $('lnote').textContent = note; $('lnote').classList.toggle('bad', bad);
   if ($('lobby').hidden) show('lobby');
 }
@@ -60,8 +60,7 @@ function drawRoom() {
     a.textContent = p.name + (id === vs.me ? '（あなた）' : ''); b.textContent = `Lv.${p.lv}` + (p.title ? `　${p.title}` : ''); c.textContent = p.ready ? '準備OK' : '準備中';
     li.classList.toggle('ok', p.ready); li.append(a, c, b); return li;
   }));
-  $('rdyRoom').hidden = !!m.camera || ready; $('rdyAR').hidden = ready;
-  $('rdyAR').disabled = $('rdyRoom').disabled = vs.load;
+  $('rdyAR').hidden = ready; $('rdyAR').disabled = vs.load;
   $('startB').hidden = !host || !ready;
   $('startB').disabled = all.length < 2 || all.some(([, p]) => !p.ready);
   $('startB').textContent = all.length < 2 ? '友だちを待っています' : `はじめる（${all.length}人）`;

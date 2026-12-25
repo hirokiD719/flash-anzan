@@ -14,7 +14,7 @@ export const active = () => on;
 export function drop() { for (const a of cast) { a.gone = true; a.suit.root.removeFromParent(); a.suit.dispose(); } for (const b of blocks) { b.removeFromParent(); b.geometry.dispose(); b.material.map?.dispose(); b.material.dispose(); } cast = []; blocks = []; on = false; $('rays').className = ''; document.body.classList.remove('stage'); }
 function label(n, color) {
   const cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.width = cv.height = 128; c.fillStyle = color; c.fillRect(0, 0, 128, 128); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(0, 0, 128, 14); c.lineWidth = 8; c.strokeStyle = '#17211f'; c.strokeRect(0, 0, 128, 128);
-  c.font = '900 92px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 16; c.lineJoin = 'round'; c.strokeStyle = '#17211f'; c.strokeText(n, 64, 72); c.fillStyle = '#fff'; c.fillText(n, 64, 72);
+  c.font = '900 84px Head,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 16; c.lineJoin = 'round'; c.strokeStyle = '#17211f'; c.strokeText(n, 64, 72); c.fillStyle = '#fff'; c.fillText(n, 64, 72);
   const x = new THREE.CanvasTexture(cv); x.colorSpace = THREE.SRGBColorSpace; return x;
 }
 // list: [{ suit, color, happy, place }]（place: 順位。なければ台を出さない）  see: うしろに、ぬった部屋を見せる
@@ -29,7 +29,7 @@ export function open(list, { win, see }) {
   document.body.classList.add('stage'); const r = $('rays'); r.style.setProperty('--c', win ? S.inks[0] : '#4a587c'); r.className = (win ? 'on' : 'on sad') + (see || S.ar ? ' thin' : '');
 }
 const put = (p, i, x, y, z) => p[i].set(x, y, z);
-function dance(p, t, i) {               // うれしいとき：とびはねる → 片手をつき上げる → 腰をふる
+export function dance(p, t, i) {               // うれしいとき：とびはねる → 片手をつき上げる → 腰をふる
   const part = Math.floor(t / 2.4 + i) % 3, b = t * (calm ? 2 : 7.5), s = Math.sin(b), hop = calm ? 0 : Math.abs(Math.sin(b / 2)); let y = 0;
   if (part === 0) { y = hop * 0.24; for (const [e, h, d] of [[13, 15, 1], [14, 16, -1]]) { put(p, e, d * 0.36, 0.2, 0.06); put(p, h, d * (0.34 + s * 0.05), 0.5, 0.1); } for (const [k, f, d] of [[25, 27, 1], [26, 28, -1]]) { p[k].x += d * 0.05; p[k].y += hop * 0.12; p[k].z += hop * 0.12; p[f].x += d * 0.05; p[f].y += hop * 0.06; } }
   else if (part === 1) { y = Math.max(0, s) * 0.08; put(p, 13, 0.3, 0.18 + s * 0.06, 0.1); put(p, 15, 0.26, 0.5 + s * 0.12, 0.14); put(p, 14, -0.36, -0.2, 0.0); put(p, 16, -0.16, -0.42, 0.14); }
@@ -51,8 +51,8 @@ export function update(dt) {
 }
 // 縦長の画面では上に、横長では左に立たせる
 export function render() {
-  const wide = V.W > V.H, w = Math.max(1.7, cast.length * 1.12), h = 2.75, box = wide ? [V.W * 0.46, V.H * 0.94] : [V.W, V.H * 0.42];
+  const wide = V.W > V.H, w = Math.max(1.7, cast.length * 1.12), h = 2.75, box = wide ? [V.W * 0.46, V.H * 0.94] : [V.W, V.H * (V.H < 601 ? 0.34 : V.H < 681 ? 0.37 : 0.42)];
   cam.aspect = V.W / V.H; const fit = Math.max(h / box[1], w / box[0]) * V.H, z = fit / 2 / Math.tan(cam.fov * Math.PI / 360);       // fit: 画面の高さぶんに入る長さ
-  const cx = wide ? V.W * 0.25 : V.W / 2, foot = wide ? V.H * 0.93 : V.H * 0.415; cam.position.set((V.W / 2 - cx) / V.H * fit, (foot - V.H / 2) / V.H * fit, z); cam.rotation.set(0, 0, 0); cam.updateProjectionMatrix();
+  const cx = wide ? V.W * 0.25 : V.W / 2, foot = wide ? V.H * 0.93 : V.H * (V.H < 601 ? 0.335 : V.H < 681 ? 0.365 : 0.415); cam.position.set((V.W / 2 - cx) / V.H * fit, (foot - V.H / 2) / V.H * fit, z); cam.rotation.set(0, 0, 0); cam.updateProjectionMatrix();
   renderer.clear(); if (room) { field.flush(); field.mesh.visible = true; renderer.render(backScene, camera); renderer.clearDepth(); } renderer.render(scene, cam);
 }

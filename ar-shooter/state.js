@@ -27,5 +27,5 @@ export function say(big, small = '', ms = 1600) {
   msgTimer = setTimeout(() => m.classList.remove('on'), ms);
 }
 export const hush = () => $('msg').classList.remove('on');
-const PANELS = ['menu', 'sheet', 'pause', 'over', 'lobby', 'fit', 'pick'];
-export function show(id) { for (const p of PANELS) $(p).hidden = p !== id; $('hud').hidden = !!id; }
+const PANELS = ['menu', 'select', 'sheet', 'pause', 'over', 'lobby', 'fit', 'pick'];
+export function show(id) { for (const p of PANELS) $(p).hidden = p !== id; $('hud').hidden = !!id; if (id === 'over') $('why').style.setProperty('--n', Math.max(6, $('why').textContent.length)); }

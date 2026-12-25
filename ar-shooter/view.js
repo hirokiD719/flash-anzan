@@ -169,6 +169,7 @@ export function updateFx(dt) {
   }
 }
 export function draw() {
+  if (S.mode === 'menu') return;           // メニューの間は見えないので描かない
   field.uni.time.value = S.clock;
   field.flush();
   field.mesh.visible = S.G?.kind !== 'duel' && S.mode !== 'fit';

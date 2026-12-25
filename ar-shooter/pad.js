@@ -8,7 +8,6 @@ import { sfx } from './sound.js';
 
 const KEY = 'inkroom.pad', STEPS = [
   ['fire', '撃つ', 'いちばん押しやすいボタンを押してください'], ['dive', 'インクにもぐる', '押しているあいだ、もぐります'], ['ads', 'ねらう', '押すたびに切りかわります'], ['bomb', 'インクボム', ''], ['sp', '必殺技', ''], ['pause', '一時停止', ''], ['center', '今の向きを正面にする', ''],
-  ['up', 'スティックを上へ', '持ったときの上にたおしてください。カメラなしで遊ぶときのねらいに使います'], ['right', 'スティックを右へ', '持ったときの右にたおしてください'],
 ];
 // 設定していないときの割り当て（よくある並び）
 const PLAIN = { fire: ['b7', 'b0'], dive: ['b6', 'b1'], ads: ['b5'], bomb: ['b2'], sp: ['b3'], pause: ['b9'], center: ['b8'], up: ['a1-'], right: ['a0+'] };
@@ -66,7 +65,6 @@ function draw() {
   $('jHow').hidden = !!p; $('jAsk').hidden = !p || !step; $('jDone').hidden = $('jNow').hidden = !p || !!step; if (!p) $('jNow').hidden = true;
   if (p && step) { $('jN').textContent = setup.one ? 'ボタンを変える' : `${setup.i + 1} / ${STEPS.length}`; $('jName').textContent = step[1]; $('jTip').textContent = setup.warn || step[2] || '使いたいボタンを押してください'; }
   $('jList').replaceChildren(...(p ? STEPS : []).map(([a, n]) => { const b = document.createElement('button'), i = document.createElement('small'), id = setup.map[a]?.[0]; b.type = 'button'; b.dataset.act = a; b.textContent = n; i.textContent = id ? label(id) : setup.map[a] ? '使わない' : 'まだ'; b.append(i); b.classList.toggle('ask', a === act); return b; }));
-  for (const b of $('jSpeed').children) b.setAttribute('aria-pressed', +b.dataset.v === speed);
 }
 function found(p) {
   const m = maps[p.id]; setup.pad = p; setup.up = false; setup.map = { v: 2 };
@@ -92,7 +90,6 @@ export function openPad(fresh) { sfx.tap(); setup = { pad: null, i: 0, map: { v:
 $('jSkip').onclick = () => { setup.map[asking()] = []; next(); };
 $('jAgain').onclick = () => openPad(true);
 $('jList').onclick = e => { const b = e.target.closest('button'); if (!b || STEPS[setup.i]) return; setup.one = b.dataset.act; setup.warn = ''; setup.up = false; sfx.tap(); draw(); $('joy').scrollTop = 0; };
-$('jSpeed').onclick = e => { const b = e.target.closest('button'); if (!b) return; speed = +b.dataset.v; try { localStorage.setItem(KEY + '.speed', speed); } catch {} sfx.tap(); draw(); };
 $('jBack').onclick = () => { setup = null; $('joy').hidden = true; for (const k in DO) was[k] = true; back?.focus?.(); };      // 押したままでも、すぐには動かさない
 for (const b of document.querySelectorAll('.joyB')) b.onclick = () => openPad();
-addEventListener('gamepadconnected', e => { if (!setup) say('コントローラーをつなぎました', maps[e.gamepad.id] ? '' : 'マイページの「コントローラー」で、ボタンを決められます', 2200); });
+addEventListener('gamepadconnected', e => { if (!setup) say('コントローラーをつなぎました', maps[e.gamepad.id] ? '' : '設定の「コントローラー」で、ボタンを決められます', 2200); });

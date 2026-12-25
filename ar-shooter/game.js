@@ -12,7 +12,8 @@ import * as D from './dungeon.js';
 import { drawMates } from './squad.js';
 import * as M2 from './match.js';
 import { COOP, SPECIALS } from './config.js';
-import { goMenu, initMenu, updateDemo, updateFit, invited } from './menu.js';
+import { goMenu, initMenu, updateFit, invited, startPlain } from './menu.js';
+import * as home from './home.js';
 import { ready, setReady, share, begin } from './party.js';
 import { cleanCode } from './net.js';
 import './transfer.js';
@@ -71,9 +72,9 @@ function pause() {
 $('pauseB').onclick = pause;
 $('resume').onclick = () => { unlockAudio(); show(null); if (S.mode === 'pause') S.mode = S.back; };
 $('center').onclick = recenter;
-$('mute').onclick = () => {
+$('mute').onclick = $('muteMe').onclick = () => {
   const m = $('mute').getAttribute('aria-pressed') !== 'true';
-  setMuted(m); $('mute').setAttribute('aria-pressed', m); $('mute').textContent = m ? '音を出す' : '音を消す';
+  setMuted(m); for (const b of [$('mute'), $('muteMe')]) { b.setAttribute('aria-pressed', m); b.textContent = m ? '音を出す' : '音を消す'; }
 };
 $('quit').onclick = $('home').onclick = $('lBack').onclick = () => { sfx.tap(); D.cashOut(); goMenu(); };
 $('again').onclick = () => {
@@ -83,7 +84,6 @@ $('again').onclick = () => {
   setReady();
 };
 $('rdyAR').onclick = () => ready(true);
-$('rdyRoom').onclick = () => ready(false);
 $('startB').onclick = begin;
 $('share').onclick = share;
 
@@ -196,7 +196,7 @@ function frame(now) {
     S.clock += dt;
     if (live()) step(dt);
     if (S.G && (S.mode === 'play' || S.mode === 'judge')) updateMama(dt);
-    updateFx(dt); updateBlobs(dt); updateDemo(dt); updateFit(dt); updateGun(dt); applyZoom();
+    updateFx(dt); updateBlobs(dt); updateFit(dt); updateGun(dt); applyZoom();
   }
   followBgm();
   const G = S.G;
@@ -204,7 +204,7 @@ function frame(now) {
   $('sea').classList.toggle('on', !!G?.dive && live());
   $('hurt').style.opacity = G && S.mode !== 'over' ? Math.max(G.hurt * 0.75, G.down > 0 ? 0.6 : 0) : 0;
   fx.tick(real, dt); podium.update(real);
-  podium.active() && S.mode === 'over' ? podium.render() : draw();
+  podium.active() && S.mode === 'over' ? podium.render() : home.on() ? home.render(real) : draw();
 }
 if (location.hash === '#menu') { $('title').hidden = true; history.replaceState(null, '', location.pathname + location.search); }   // 説明書からもどったとき
 initMenu();
@@ -213,6 +213,8 @@ renderer.setAnimationLoop(frame);
 const query = new URLSearchParams(location.search);
 // ?debug を付けて開いたときだけ、動作確認用に中身を見せる
 if (query.has('debug')) Promise.all(['fight', 'rules', 'mama', 'progress', 'view', 'dungeon', 'bgm', 'auto', 'fx', 'podium'].map(f => import(`./${f}.js`))).then(([F, R, M, P, view, D, B, A, X, Pod]) => {
+  // 試験用に、カメラなしで始めるボタンを出す
+  for (const [id, box, f] of [['goRoom', 'sheet', startPlain], ['rdyRoom', 'lobby', () => ready(false)]]) { const b = document.createElement('button'); b.id = id; b.type = 'button'; b.style.cssText = 'position:absolute;right:0;top:0;width:12px;height:12px;max-width:none;opacity:.3;padding:0'; b.onclick = f; $(box).append(b); }
   window.debugGame = { get G() { return S.G; }, get mode() { return S.mode; }, get vs() { return S.vs; }, look, camera, yawOf, finder, field, F, R, M, P, view, D, S, B, M2, X, Pod };
 });
 { // 招待リンクから来たとき
@@ -230,14 +232,14 @@ if (!window.claude) {
   addEventListener('appinstalled', () => { ask = null; $('install').hidden = true; });
   $('install').onclick = () => {
     if (ask) { ask.prompt(); ask = null; $('install').hidden = true; }
-    else $('note2').textContent = 'ブラウザの共有ボタン（□に↑）を押して、「ホーム画面に追加」をえらんでください。';
+    else $('cNote').textContent = 'ブラウザの共有ボタン（□に↑）を押して、「ホーム画面に追加」をえらんでください。';
   };
   if ('serviceWorker' in navigator) {
     const had = !!navigator.serviceWorker.controller;
     let done = false;
     // 新しい版が届いたら、モード選択にいるときだけ読みこみ直す
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (had && !done && S.mode === 'menu' && !S.vs && (!$('menu').hidden || !$('title').hidden) && $('mypage').hidden && $('arms').hidden) { done = true; location.reload(); }
+      if (had && !done && S.mode === 'menu' && !S.vs && (!$('menu').hidden || !$('title').hidden) && ['mypage', 'arms', 'ups', 'dex', 'conf', 'move', 'joy'].every(id => $(id).hidden)) { done = true; location.reload(); }
     });
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => {
       const check = () => { if (!document.hidden) r.update().catch(() => {}); };   // 起動時と、アプリに戻ったときに確かめる

@@ -6,7 +6,7 @@ import { camera, field, V, burst, ring, yawTo, elOf } from './view.js';
 import { blobPath } from './ink.js';
 import { sfx } from './sound.js';
 
-const cv = $('fx'), c = cv.getContext('2d'), FONT = '"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif', PARTY = ['#ff7a1a', '#5ab4ff', '#c4f52a', '#ff7fb8', '#ffd400', '#ffffff'];
+const cv = $('fx'), c = cv.getContext('2d'), FONT = 'Head,Pop,sans-serif', PARTY = ['#ff7a1a', '#5ab4ff', '#c4f52a', '#ff7fb8', '#ffd400', '#ffffff'];
 const bits = [], pops = [], coins = [], dying = [], v3 = new THREE.Vector3();
 let drain = null, lines = null, quake = 0, slow = { k: 1, t: 0 }, out = null, combo = { n: 0, t: 0 }, clean = true;
 const later = new Set(), wait = (ms, f) => { const id = setTimeout(() => { later.delete(id); f(); }, ms); later.add(id); return id; };
@@ -127,7 +127,7 @@ let seen = 0;
 export function tick(real, dt) {
   const at = performance.now(), raw = Math.min(0.5, (at - seen) / 1000); seen = at;
   if (out && !out.done && performance.now() >= out.end) reveal();
-  if (S.mode === 'pause') return;
+  if (S.mode === 'pause') { if (drain) paint(real); return; }      // 幕だけは流し切る
   for (let i = dying.length; i--;) if (die(dying[i], raw)) dying.splice(i, 1);
   combo.t -= dt;
   if (quake > 0.3) { quake *= Math.exp(-real * 7); const t = `translate(${rand(-quake, quake).toFixed(1)}px,${rand(-quake, quake).toFixed(1)}px)`; $('gl').style.transform = t; } else if (quake) { quake = 0; $('gl').style.transform = ''; }

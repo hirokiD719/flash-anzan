@@ -43,8 +43,10 @@ const again = () => { note('読みこみました。開き直します…'); S.l
 function ask(d) { got = d; $('vAsk').hidden = !d; $('vPaste').hidden = !!d; if (d) $('vWhat').textContent = `${about(d.save)}\n\n今のデータ（${about(save)}）は、置きかわります。`; }
 async function check(text) { ask(null); try { ask(await readCode(text)); note(''); sfx.ready(); } catch (e) { note(e.message, true); sfx.empty(); } }
 
+const tab = id => { for (const b of $('vTabs').children) { b.setAttribute('aria-pressed', b.dataset.tab === id); $(b.dataset.tab).hidden = b.dataset.tab !== id; } };
+$('vTabs').onclick = e => { const b = e.target.closest('button'); if (b) { sfx.tap(); note(''); tab(b.dataset.tab); } };
 $('moveB').onclick = async () => {
-  sfx.tap(); note(''); ask(null); $('vIn').value = ''; $('move').hidden = false; $('move').scrollTop = 0; $('vNow').textContent = about(save); $('vUndo').hidden = !read(OLD); $('vShare').hidden = !navigator.share;
+  sfx.tap(); note(''); tab('vOut'); ask(null); $('vIn').value = ''; $('move').hidden = false; $('move').scrollTop = 0; $('vNow').textContent = about(save); $('vUndo').hidden = !read(OLD); $('vShare').hidden = !navigator.share;
   code = await makeCode(); $('vCode').value = code;
 };
 $('vBack').onclick = () => { sfx.tap(); $('vIn').blur(); $('move').hidden = true; };

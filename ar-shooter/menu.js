@@ -1,12 +1,13 @@
 // モード選択・そうび・マイページ
 import * as fx from './fx.js';
 import * as podium from './podium.js';
+import * as home from './home.js';
 import * as THREE from './vendor/three.module.min.js';
 import { WEAPONS, METERS } from './weapons.js';
 import { MODES, KINDS, SPECIALS } from './config.js';
 import { save, store, levelOf, SKINS, TITLES, today, titleName } from './progress.js';
 import { S, $, show, calm } from './state.js';
-import { room, scene, photoScene, gunScene, gun, field, photo, enterAR, leaveAR, V, flat } from './view.js';
+import { room, photoScene, gunScene, gun, field, photo, enterAR, leaveAR, V, flat } from './view.js';
 import { box } from './models.js';
 import { makeCover, makeItem, loadGoods } from './goods.js';
 import { loadPano, pano } from './pano.js';
@@ -51,7 +52,7 @@ function weaponPhoto(id, px = 208) {
   return url;
 }
 // 読みこみが終わったら、出ている絵をさしかえる
-function swapArt(id) { const i = document.querySelector(`[data-mode=${id}] img`); if (i) i.src = art[id]; if (chosen === id) $('sArt').src = art[id]; }
+function swapArt(id) { const i = document.querySelector(`[data-mode=${id}] img`); if (i) i.src = art[id]; if (id === 'dungeon') $('soloArt').src = art[id]; if (chosen === id) $('sArt').src = art[id]; }
 function drawArt() {
   const D = (kind, color, x, y, z, ry = 0) => { const m = makeDrone(kind, KINDS[kind].size, color); m.root.position.set(x, y, z); m.root.rotation.set(0.15, ry, 0.08); m.tick(0, 0, kind === 'core' ? 1 : 0); return m.root; };
   const at = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; return o; };
@@ -74,14 +75,14 @@ function drawArt() {
   things();
   loadPano('living').then(ok => { if (ok) { for (const o of [...room.children]) { o.traverse(x => x.geometry?.dispose()); room.remove(o); } room.add(pano('living').root); } });
   loadKing().then(() => { if (!kingReady()) return; king(); swapArt('dungeon'); });
-  loadDrones().then(() => { fly(); ['stage', 'boss', 'race', 'coop', 'zone'].forEach(swapArt); newDemo(); return loadGoods(); }).then(() => { fly(); things(); king(); ['coop', 'duel', 'cart', 'dungeon'].forEach(swapArt); return loadAll(); }).then(() => { things(); king(); ['cart', 'dungeon'].forEach(swapArt); });
+  loadDrones().then(() => { fly(); ['stage', 'boss', 'race', 'coop', 'zone'].forEach(swapArt); return loadGoods(); }).then(() => { fly(); things(); king(); ['coop', 'duel', 'cart', 'dungeon'].forEach(swapArt); return loadAll(); }).then(() => { things(); king(); ['cart', 'dungeon'].forEach(swapArt); });
   const mom = () => { const mama = makeMama(); mama.pose(1, 1, 'shout', 0.1); mama.frame.visible = false; mama.root.rotation.y = -0.25;
     set('clean', 1.45, [mama.root], [0, 0.05, 1], [0.02, 1.5, 0]); };
   mom(); loadMama().then(() => { if (figureReady('mama')) { mom(); swapArt('clean'); } });
   gun.paint('#ff5fa8'); art.paint = weaponPhoto('blaster', 300); gun.paint(S.inks[0]);
   loadArms(gun, save.weapon).then(() => {      // ブキの絵を新しい形で写し直す
     for (const k in art) if (k.startsWith('w-')) delete art[k];
-    if (S.mode === 'menu') { gun.paint('#ff5fa8'); art.paint = weaponPhoto('blaster', 300); gun.paint(S.inks[0]); swapArt('paint'); for (const i of document.querySelectorAll('#rack [data-id] img')) i.src = art['w-' + i.closest('[data-id]').dataset.id] ||= weaponPhoto(i.closest('[data-id]').dataset.id); }
+    if (S.mode === 'menu') { gun.paint('#ff5fa8'); art.paint = weaponPhoto('blaster', 300); gun.paint(S.inks[0]); swapArt('paint'); label(); if (!$('arms').hidden) drawArms(); }
   });
 }
 function tile(id) {
@@ -89,19 +90,21 @@ function tile(id) {
   b.type = 'button'; b.dataset.mode = id; b.style.setProperty('--c', m.color);
   svg.setAttribute('viewBox', '0 0 100 100'); p.setAttribute('d', blobPath()); svg.append(p);
   const img = make('img'); img.alt = ''; img.src = art[id];
-  const s = make('span'); s.append(make('strong', tab === 'party' ? id === 'dungeon' && innerHeight > innerWidth ? '協力\nダンジョン' : m.party || m.name : id === 'dungeon' && innerHeight > innerWidth ? 'まよなかの\n大そうじ' : m.name), make('small', { dungeon: tab === 'party' ? '2〜4人・全10部屋' : saved() ? `つづき ${saved().floor}部屋目` : '全10部屋', paint: tab === 'party' ? '2〜4人' : '90秒', stage: 'ステージ制', boss: `Lv.${save.best.boss + 1}`, clean: '60秒', duel: '2人・カメラ', race: '2〜4人', zone: tab === 'party' ? '2〜4人・チーム' : `Lv.${save.best.zone + 1}`, cart: tab === 'party' ? '2〜4人・チーム' : `Lv.${save.best.cart + 1}`, coop: '2〜4人' }[id]));
+  const s = make('span'); s.append(make('strong', tab === 'party' ? id === 'dungeon' ? '協力\nダンジョン' : m.party || m.name : id === 'dungeon' ? 'まよなかの\n大そうじ' : m.name), make('small', { dungeon: tab === 'party' ? '2〜4人・全10部屋' : saved() ? `つづき ${saved().floor}部屋目` : '全10部屋', paint: tab === 'party' ? '2〜4人' : '90秒', stage: 'ステージ制', boss: `Lv.${save.best.boss + 1}`, clean: '60秒', duel: '2人', race: '2〜4人', zone: tab === 'party' ? '2〜4人' : `Lv.${save.best.zone + 1}`, cart: tab === 'party' ? '2〜4人' : `Lv.${save.best.cart + 1}`, coop: '2〜4人' }[id]));
   b.append(svg, img, s);
   return b;
 }
-let tab = 'solo';
+let tab = 'solo', at = 'menu';          // at: 遊び終わったときにもどる画面
+const dress = () => home.wear(save.suit, SKINS[save.skin]?.color || '#ff7a1a');
 function drawHub() {
   const l = levelOf(), d = today();
   $('lvN').textContent = l.lv; $('lvBar').style.width = l.now / l.next * 100 + '%';
   $('meN').textContent = save.name || 'ななし'; $('meT').textContent = titleName(save.title) || '称号なし';
   $('daily').classList.toggle('done', d.done); $('dailyT').textContent = d.text; $('dailyX').textContent = d.done ? '達成！' : '+100';
+  $('coinN').textContent = save.bank; $('soloArt').src = art.dungeon; $('soloN').textContent = saved() ? `つづき ${saved().floor}部屋目` : ''; label(); dress();
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.tab === tab);
   $('tiles').replaceChildren(...Object.keys(MODES).filter(k => tab === 'solo' ? MODES[k].solo : MODES[k].max).map(tile));
-  $('joinF').hidden = tab !== 'party'; $('menu').classList.toggle('pt', tab === 'party');
+  $('joinF').hidden = tab !== 'party';
 }
 // stay: 続けて別の画面（ロビーなど）を出すとき
 export function goMenu(stay) {
@@ -111,10 +114,14 @@ export function goMenu(stay) {
   fx.reset(); if (S.G) fx.curtain(S.inks[0]); S.G = null; S.mode = 'menu'; podium.drop(); prepFace();
   leaveAR(); setAds(false); setFiring(false); setDive(false); finder.stop();
   setInks(['#ff7a1a', '#4d8dff', '#b6ec1b', '#ff5fa8']); field.clear(); $('ink').replaceChildren(); gun.use(save.weapon);
-  for (const [x, y, r, t] of [[0.9, 0.35, 0.5, 0], [0.45, -0.05, 0.36, 2], [0.12, 0.42, 0.26, 0], [-0.75, 0.3, 0.5, 1], [-0.35, 0.02, 0.3, 1], [-0.1, -0.3, 0.34, 3], [-0.55, -0.4, 0.4, 3], [0.5, -0.45, 0.42, 0], [-0.12, 0.2, 0.17, 1]]) field.splat(x, y, r, t);
   if (stay === true) return;
-  drawHub(); show($('title').hidden ? 'menu' : 'title');
+  drawHub(); if ($('title').hidden) go(at); else show('title');
 }
+// ホームとモード選択を行き来する
+function go(id) { at = id; show(id); const r = $('rays'); r.style.setProperty('--c', SKINS[save.skin]?.color || '#ff7a1a'); r.className = id === 'menu' ? 'on home' : ''; }
+function pickMode(t) { unlockAudio(); sfx.tap(); tab = t; if (t === 'party') warmUp().catch(() => {}); $('note2').textContent = ''; drawHub(); go('select'); }
+$('goSolo').onclick = () => pickMode('solo'); $('goParty').onclick = () => pickMode('party'); $('goParty').disabled = !PARTY;
+$('selBack').onclick = () => { sfx.tap(); go('menu'); }; $('heroB').onclick = () => { unlockAudio(); sfx.ready(); home.cheer(); };
 
 // ---- 始める前の画面 --------------------------------------------------
 let chosen = 'paint', cont = false;
@@ -124,10 +131,10 @@ function openSheet(id) {
   chosen = id;
   const m = MODES[id], party = tab === 'party', best = !party && save.best[id];
   $('sheet').style.setProperty('--c', m.color);
-  $('sArt').src = art[id]; $('sName').textContent = party ? m.party || m.name : m.name; $('sAbout').textContent = party && m.team || m.about;
+  $('sArt').src = art[id]; document.querySelector('#sArtB path').setAttribute('d', blobPath()); $('sName').textContent = party ? m.party || m.name : m.name; $('sAbout').textContent = party && m.team || m.about;
   $('sBest').textContent = best ? { paint: `自己ベスト ${best}%`, stage: `自己ベスト ${best.toLocaleString()}点`, boss: `Lv.${best}までクリア`, zone: `Lv.${best}までクリア`, cart: `Lv.${best}までクリア`, dungeon: best >= 10 ? 'クリアずみ！' : `最高 ${best}部屋目`, clean: `自己ベスト ${best}%` }[id] : '';
-  $('goAR').hidden = $('goRoom').hidden = $('sNote').hidden = party; $('mkRoom').hidden = !party;
-  const run = id === 'dungeon' && !party && saved(); $('sRun').hidden = !run; cont = !!run; if (run) { $('sCont').textContent = `つづきから（${run.floor}部屋目）`; drawRun(); }
+  $('goAR').hidden = $('sNote').hidden = party; $('mkRoom').hidden = !party;
+  const run = id === 'dungeon' && !party && saved(); $('sRun').hidden = !run; cont = !!run; if (run) { $('sCont').textContent = `つづき（${run.floor}部屋目）`; drawRun(); }
   if (id === 'dungeon') warm(run?.floor || 1);
   drawBase(id === 'dungeon', cont); $('sArms').hidden = id === 'clean'; $('note').textContent = '';
   show('sheet'); prepareMode(id);
@@ -140,16 +147,16 @@ async function startAR() {
   const err = await enterAR();
   b.disabled = false; b.textContent = old;
   if (S.mode !== 'menu' || $('sheet').hidden) return leaveAR();
-  if (err) $('note').textContent = err + '「カメラなしで遊ぶ」は今すぐ遊べます。';
+  if (err) $('note').textContent = err;
   else startSolo(chosen, cont);
 }
 $('goAR').onclick = startAR;
-$('goRoom').onclick = () => { unlockAudio(); startSolo(chosen, cont); };
+export const startPlain = () => { unlockAudio(); startSolo(chosen, cont); };      // カメラなし（?debug の試験用）
 $('mkRoom').onclick = () => { unlockAudio(); openRoom(chosen, newCode()); };
-$('sBack').onclick = () => { sfx.tap(); show('menu'); };
+$('sBack').onclick = () => { sfx.tap(); go('select'); };
 $('tiles').onclick = e => { const b = e.target.closest('button'); if (b) { unlockAudio(); sfx.tap(); openSheet(b.dataset.mode); } };
-$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { unlockAudio(); sfx.tap(); tab = b.dataset.tab; if (tab === 'party') warmUp().catch(() => {}); $('note2').textContent = ''; drawHub(); } };
-$('tabs').hidden = $('scanTop').hidden = !PARTY;
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) pickMode(b.dataset.tab); };
+$('tabs').hidden = !PARTY;
 $('joinF').onsubmit = e => {
   e.preventDefault(); unlockAudio();
   const c = cleanCode($('codeIn').value);
@@ -157,52 +164,53 @@ $('joinF').onsubmit = e => {
   if (c.length === 6) { $('codeIn').blur(); openRoom(null, c); }
 };
 // 招待QRコードをカメラで読み取って、そのまま入る
-$('scanB').onclick = $('scanTop').onclick = async () => {
+$('scanB').onclick = async () => {
   unlockAudio(); sfx.tap(); $('codeIn').blur(); $('note2').textContent = ''; $('scan').hidden = false; $('qNote').textContent = 'カメラを準備しています…';
   const err = await startScan(code => { $('scan').hidden = true; sfx.ready(); navigator.vibrate?.(60); openRoom(null, code); }, t => { $('qNote').textContent = t; });
   if (err) { stopScan(); $('scan').hidden = true; $('note2').textContent = err; } else if (!$('scan').hidden) $('qNote').textContent = '友だちの画面のQRコードを、わくに入れてください';
 };
 $('qBack').onclick = () => { stopScan(); $('scan').hidden = true; };
-$('title').onclick = () => { unlockAudio(); sfx.splat(); $('title').hidden = true; show('menu'); fx.curtain('#ff7a1a', 0.9); prepFace(); };
+$('title').onclick = () => { unlockAudio(); sfx.splat(); $('title').hidden = true; drawHub(); go('menu'); home.cheer(); fx.curtain('#ff7a1a', 0.9); prepFace(); };
 // リンクから来た人。スマホのブラウザで開いたときは、アプリで入る方法も伝える
 export const invited = code => { $('title').hidden = true; $('appNote').hidden = matchMedia('(display-mode: standalone)').matches || !!navigator.standalone || !navigator.maxTouchPoints; openRoom(null, code); };
 
 // ---- そうび（ブキとインクの色） ----------------------------------------
+// 上に、えらんだ物を大きく見せて、下に全部をならべる。まだ使えない物も、さわると中身が見られる
+let kind = 'rack', seen = {};
+const item = (id, on, ok, level, cls = '') => { const b = make('button', '', (ok ? '' : 'no ') + (seen[kind] === id ? 'see ' : '') + cls); b.type = 'button'; b.dataset.id = id; b.setAttribute('aria-pressed', on); if (!ok) b.append(make('small', `Lv.${level}`)); return b; };
 function drawArms() {
-  $('rack').replaceChildren(...Object.entries(WEAPONS).map(([id, w]) => {
-    const b = make('button'), ok = open(w), img = make('img'), m = make('div', '', 'm');
-    b.type = 'button'; b.dataset.id = id; b.disabled = !ok; b.setAttribute('aria-pressed', id === save.weapon);
-    img.alt = ''; img.src = art['w-' + id] ||= weaponPhoto(id);
-    METERS.forEach((t, i) => { const s = make('span', t), v = make('i'); v.style.setProperty('--v', w.meter[i] * 20 + '%'); s.append(v); m.append(s); });
-    b.append(img, make('strong', w.name), make('small', ok ? w.about : `レベル${w.level}で使えるようになる`), m, make('small', `必殺技：${SPECIALS[id].name}`, 'sp'));
-    return b;
-  }));
-  $('skins').replaceChildren(...Object.entries(SKINS).map(([id, s]) => {
-    const b = make('button'), ok = open(s), dot = make('i');
-    b.type = 'button'; b.dataset.id = id; b.disabled = !ok; b.setAttribute('aria-pressed', id === save.skin);
-    dot.style.background = s.fx === 1 ? 'conic-gradient(#ff5f5f,#ffd21a,#5ff0b0,#5ab4ff,#c77bff,#ff5f5f)' : s.fx === 2 ? 'linear-gradient(135deg,#fff0a8,#f0a010 55%,#ffe27a)' : s.color || 'conic-gradient(#ff7a1a 25%,#4d8dff 0 50%,#b6ec1b 0 75%,#ff5fa8 0)';
-    b.append(dot, make('small', ok ? s.name : `Lv.${s.level}`));
-    return b;
-  }));
-  label();
+  for (const b of $('aTabs').children) { b.setAttribute('aria-pressed', b.dataset.tab === kind); $(b.dataset.tab).hidden = b.dataset.tab !== kind; }
+  $('fitB').hidden = kind !== 'suits' || S.mode !== 'menu' || !!S.vs || !PARTY;
+  const img = make('img'), t = make('div'); img.alt = '';
+  if (kind === 'rack') {
+    const id = seen.rack ??= save.weapon, w = WEAPONS[id], m = make('div', '', 'm'), wp = k => art['w-' + k] ||= weaponPhoto(k); img.src = wp(id);
+    METERS.forEach((x, i) => { const s = make('span', x), v = make('i'); v.style.setProperty('--v', w.meter[i] * 20 + '%'); s.append(v); m.append(s); });
+    t.append(make('strong', w.name), make('p', w.about), m, make('small', open(w) ? `必殺技：${SPECIALS[id].name}` : `レベル${w.level}で使える`, 'sp'));
+    $('rack').replaceChildren(...Object.entries(WEAPONS).map(([k, x]) => { const b = item(k, k === save.weapon, open(x), x.level), i = make('img'); i.alt = ''; i.src = wp(k); b.setAttribute('aria-label', x.name); b.prepend(i); return b; }));
+  } else if (kind === 'skins') {
+    const id = seen.skins ??= save.skin, s = SKINS[id]; img.src = suitPhoto(save.suit, s.color || '#ff7a1a', 480);
+    t.append(make('strong', s.name), make('p', id ? 'ほかの人の色と似ているときは、別の色になります。' : '対戦のたびに、色が変わります。')); if (!open(s)) t.append(make('small', `レベル${s.level}で使える`, 'sp'));
+    $('skins').replaceChildren(...Object.entries(SKINS).map(([k, x]) => { const b = item(k, k === save.skin, open(x), x.level), dot = make('i');
+      dot.style.background = x.fx === 1 ? 'conic-gradient(#ff5f5f,#ffd21a,#5ff0b0,#5ab4ff,#c77bff,#ff5f5f)' : x.fx === 2 ? 'linear-gradient(135deg,#fff0a8,#f0a010 55%,#ffe27a)' : x.color || 'conic-gradient(#ff7a1a 25%,#4d8dff 0 50%,#b6ec1b 0 75%,#ff5fa8 0)'; b.prepend(dot); if (open(x)) b.append(make('span', x.name)); return b; }));
+  } else {
+    const id = seen.suits ??= save.suit, s = COSTUMES[id], col = SKINS[save.skin]?.color || '#ff7a1a'; img.src = suitPhoto(id, col, 480);
+    t.append(make('strong', s.name), make('p', 'ホームと、「撃ち合い」で相手のカメラに映る姿です。')); if (!open(s)) t.append(make('small', `レベル${s.level}で使える`, 'sp'));
+    $('suits').replaceChildren(...Object.entries(COSTUMES).map(([k, x]) => { const b = item(k, k === save.suit, open(x), x.level), i = make('img'); i.alt = ''; i.src = suitArt(k); b.setAttribute('aria-label', x.name); b.prepend(i); if (open(x)) b.append(make('span', x.name));
+      if (!figureReady(k)) loadFigure(k).then(() => { if (figureReady(k) && kind === 'suits' && !$('arms').hidden) { clearTimeout(redo); redo = setTimeout(drawArms, 60); } }); return b; }));
+  }
+  $('aView').replaceChildren(img, t); label();
 }
+let redo = 0;
+$('aTabs').onclick = e => { const b = e.target.closest('button'); if (b) { sfx.tap(); kind = b.dataset.tab; seen = {}; drawArms(); } };
 // 衣装：撃ち合いで、相手のカメラに映る自分の姿
-function suitPhoto(id) {
-  const c = makeCostume(id, '#ff7a1a'), g = new THREE.Group(), p = standing();
+function suitPhoto(id, color = '#ff7a1a', px = 240) {
+  const c = makeCostume(id, color), g = new THREE.Group(), p = standing();
   p[16].set(-0.42, 0.12, 0.1); p[14].set(-0.4, -0.14, 0.04); c.pose(p, 1, new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)); g.add(c.root); g.rotation.y = -0.3;
-  const url = photo(g, photoScene, [0, 0.12, 1], [0, -0.34, 0], 2.5, 240); c.dispose(); return url;
+  const url = photo(g, photoScene, [0, 0.12, 1], [0, -0.12, 0], 1.95, px); c.dispose(); return url;
 }
 // 必殺技のカットインに出す顔
 function prepFace() { const id = save.suit; loadFigure(id).then(() => { if (S.mode === 'menu' && id === save.suit && figureReady(id) && !fx.hasFace(id)) fx.setFace(id, suitArt(id)); }); }
 const suitArt = id => art[`s-${id}-${figureReady(id)}`] ||= suitPhoto(id);
-function drawSuits() {
-  $('suits').replaceChildren(...Object.entries(COSTUMES).map(([id, s]) => {
-    const b = make('button'), ok = open(s), img = make('img');
-    b.type = 'button'; b.dataset.id = id; b.disabled = !ok; b.setAttribute('aria-pressed', id === save.suit);
-    img.alt = ''; img.src = suitArt(id); if (!figureReady(id)) loadFigure(id).then(() => { if (figureReady(id)) img.src = suitArt(id); });
-    b.append(img, make('strong', s.name), make('small', ok ? '' : `Lv.${s.level}`)); return b;
-  }));
-}
 // 試着：カメラにうつった人に衣装を重ねる。レベルが足りない衣装もためせる
 let fit = null, front = true;
 const nextSuit = d => { const k = Object.keys(COSTUMES), id = k[(k.indexOf(fit.id) + d + k.length) % k.length]; wearFit(id); };
@@ -224,48 +232,41 @@ function endFit() { if (!fit) return; fit.w?.drop(); fit = null; finder.stop(); 
 $('fitB').onclick = startFit;
 $('fPrev').onclick = () => { sfx.tap(); nextSuit(-1); }; $('fNext').onclick = () => { sfx.tap(); nextSuit(1); };
 $('fFlip').onclick = () => { front = !front; endFit(); startFit(); };
-$('fUse').onclick = () => { save.suit = fit.id; store(); sfx.ready(); goMenu(); openArms(); };
-$('fBack').onclick = () => { goMenu(); openArms(); };
-$('suits').onclick = e => { const b = e.target.closest('button'); if (b) { save.suit = b.dataset.id; store(); sfx.ready(); drawSuits(); prepFace(); } };
-const label = () => document.querySelectorAll('.arms').forEach(b => b.textContent = `ブキ：${WEAPONS[save.weapon].name}（変える）`);
-function openArms() { sfx.tap(); drawArms(); drawSuits(); $('fitB').hidden = S.mode !== 'menu' || !!S.vs || !PARTY; $('arms').hidden = false; $('arms').scrollTop = 0; }
+$('fUse').onclick = () => { save.suit = fit.id; store(); sfx.ready(); goMenu(); openArms('suits'); };
+$('fBack').onclick = () => { goMenu(); openArms('suits'); };
+function label() {
+  for (const b of document.querySelectorAll('.arms')) {
+    if (b.id === 'lArms' || b.id === 'oArms') { b.textContent = `ブキ：${WEAPONS[save.weapon].name}`; continue; }
+    if (S.mode !== 'menu') continue;
+    const i = make('img'); i.alt = ''; i.src = art['w-' + save.weapon] ||= weaponPhoto(save.weapon); b.replaceChildren(i, make('span', WEAPONS[save.weapon].name)); b.setAttribute('aria-label', `ブキを変える：${WEAPONS[save.weapon].name}`);
+  }
+}
+function openArms(k) { sfx.tap(); kind = typeof k === 'string' ? k : 'rack'; seen = {}; drawArms(); $('arms').hidden = false; }
 document.querySelectorAll('.arms,#navArms').forEach(b => b.onclick = openArms);
-$('rack').onclick = e => { const b = e.target.closest('button'); if (b) { save.weapon = b.dataset.id; store(); sfx.ready(); drawArms(); } };
-$('skins').onclick = e => { const b = e.target.closest('button'); if (b) { save.skin = b.dataset.id; store(); sfx.splat(); drawArms(); } };
-$('aBack').onclick = () => { $('arms').hidden = true; };
+const choose = (box, all, set) => { $(box).onclick = e => { const b = e.target.closest('button'); if (!b) return; const id = b.dataset.id; seen[box] = id; if (open(all[id])) set(id); else sfx.empty(); drawArms(); }; };
+choose('rack', WEAPONS, id => { save.weapon = id; store(); sfx.ready(); });
+choose('skins', SKINS, id => { save.skin = id; store(); sfx.splat(); });
+choose('suits', COSTUMES, id => { save.suit = id; store(); sfx.ready(); prepFace(); });
+$('aBack').onclick = () => { sfx.tap(); $('arms').hidden = true; if (S.mode === 'menu' && !S.vs) { dress(); $('rays').style.setProperty('--c', SKINS[save.skin]?.color || '#ff7a1a'); } };
 
 // ---- マイページ ------------------------------------------------------
+let page = 'recs', why = '';
 function openMe() {
-  sfx.tap();
   const n = save.n, l = levelOf(), b = save.best;
-  $('nameIn').value = save.name; $('pLv').textContent = `レベル${l.lv}　次まであと${l.next - l.now}`;
-  $('tlist').replaceChildren(...Object.entries(TITLES).map(([id, [name, how]]) => {
-    const has = save.titles.includes(id), x = make('button'); x.type = 'button'; x.dataset.id = id; x.disabled = !has; x.setAttribute('aria-pressed', save.title === id);
-    x.append(make('strong', has ? name : '？？？'), make('small', how)); return x;
-  }));
-  $('recs').replaceChildren(...[['ぬりバトル', b.paint + '%'], ['ドローン防衛', b.stage.toLocaleString() + '点'], ['ボス', b.boss ? `Lv.${b.boss}` : '--'], ['おかたづけ', b.clean + '%'], ['ダンジョン', b.dungeon ? n.dungeon ? `クリア${n.dungeon}回` : `${b.dungeon}部屋目` : '--'], ['撃墜した数', n.kills + '機'], ['ママに見つかった', n.caught + '回']].map(([k, v]) => { const d = make('div'); d.append(make('small', k), make('b', v)); return d; }));
-  $('mypage').hidden = false; $('mypage').scrollTop = 0;
+  for (const x of $('mTabs').children) { x.setAttribute('aria-pressed', x.dataset.tab === page); $(x.dataset.tab).hidden = x.dataset.tab !== page; }
+  $('nameIn').value = save.name; $('pLvN').textContent = l.lv; $('pLv').textContent = `次のレベルまで あと${l.next - l.now}`;
+  why ||= save.title; $('tHow').hidden = page !== 'tlist'; $('tHow').textContent = TITLES[why] ? `${save.titles.includes(why) ? TITLES[why][0] : '？？？'}：${TITLES[why][1]}` : `${save.titles.length} / ${Object.keys(TITLES).length}　さわると、もらい方が分かる`;
+  $('tlist').replaceChildren(...Object.entries(TITLES).map(([id, [name]]) => { const has = save.titles.includes(id), x = make('button', has ? name : '？？？', (has ? '' : 'no') + (why === id ? ' see' : '')); x.type = 'button'; x.dataset.id = id; x.setAttribute('aria-pressed', save.title === id); return x; }));
+  $('recs').replaceChildren(...[['まよなかの大そうじ', b.dungeon ? n.dungeon ? `クリア${n.dungeon}回` : `${b.dungeon}部屋目` : '--'], ['ぬりバトル', b.paint + '%'], ['ドローン防衛', b.stage.toLocaleString() + '点'], ['ボスバトル', b.boss ? `Lv.${b.boss}` : '--'], ['おかたづけ', b.clean + '%'], ['エリアバトル', b.zone ? `Lv.${b.zone}` : '--'], ['おやつワゴン', b.cart ? `Lv.${b.cart}` : '--'], ['撃墜した数', n.kills + '機'], ['ママに見つかった', n.caught + '回']].map(([k, v]) => { const d = make('div'); d.append(make('small', k), make('b', v)); return d; }));
+  $('mypage').hidden = false;
 }
-$('meB').onclick = $('navMe').onclick = openMe;
+$('mTabs').onclick = e => { const b = e.target.closest('button'); if (b) { sfx.tap(); page = b.dataset.tab; openMe(); } };
+$('meB').onclick = $('navMe').onclick = () => { sfx.tap(); page = 'recs'; why = ''; openMe(); };
+$('confB').onclick = () => { sfx.tap(); $('cNote').textContent = ''; $('conf').hidden = false; }; $('cBack').onclick = () => { sfx.tap(); $('conf').hidden = true; };
 $('nameIn').onchange = () => { save.name = $('nameIn').value.trim().slice(0, 8); store(); drawHub(); };
-$('tlist').onclick = e => { const b = e.target.closest('button'); if (b) { save.title = b.dataset.id; store(); sfx.ready(); openMe(); drawHub(); } };
+$('tlist').onclick = e => { const b = e.target.closest('button'); if (b) { why = b.dataset.id; if (save.titles.includes(why)) { save.title = why; store(); sfx.ready(); drawHub(); } else sfx.tap(); openMe(); } };
 $('mBack').onclick = () => { $('nameIn').blur(); $('mypage').hidden = true; };
 
-// ---- うしろで飛んでいるドローン ----------------------------------------
-const DEMO = ['gunner', 'scout', 'scout'], fresh = () => DEMO.map((k, i) => { const m = makeDrone(k, KINDS[k].size, ['#4d8dff', '#ff5fa8', '#b6ec1b'][i]); scene.add(m.root); return m; });
-let demo = fresh();
-function newDemo() { demo.forEach(m => { scene.remove(m.root); m.dispose(); }); demo = fresh(); }
-export function updateDemo(dt) {
-  const on = S.mode === 'menu', wide = V.W > V.H;
-  demo.forEach((m, i) => {
-    m.root.visible = on;
-    if (!on) return;
-    const t = S.clock * (calm ? 0 : 1) + i * 2;
-    m.root.position.set([0.1, -0.9, 1][i] * (wide ? 2 : 0.75) + Math.sin(t * 0.8) * 0.15, [0.1, -0.3, -0.5][i] + Math.sin(t * 1.3) * 0.12, [-3.2, -4.4, -4][i]);
-    m.root.lookAt(0, 0, 0); m.root.rotateZ(Math.sin(t) * 0.15);
-    m.tick(dt, 0, 0.5);
-  });
-}
 export function initMenu() {
   $('navHow').hidden = !PARTY;            // 試遊ページには説明書を置いていない
   if (!Object.hasOwn(WEAPONS, save.weapon) || !open(WEAPONS[save.weapon])) save.weapon = 'blaster';

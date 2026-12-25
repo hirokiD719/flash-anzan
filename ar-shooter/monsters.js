@@ -144,7 +144,7 @@ export function makeDoor(room, note = '') {
   const fine = beastReady('door'), root = new THREE.Group(), k = kit(), n = k.M(NAVY), gold = k.M(0xffd400), dark = k.L(0x07090f), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 320; c.height = 560;
   if (!fine) { x.fillStyle = room.color; x.fillRect(0, 0, 320, 560); } x.fillStyle = 'rgb(255 255 255/.22)'; x.beginPath(); x.moveTo(0, 0); x.lineTo(210, 0); x.lineTo(0, 330); if (!fine) x.fill(); x.fillStyle = '#141a2a'; x.beginPath(); x.roundRect(22, 296, 276, note ? 134 : 96, 22); x.fill();
   x.save(); x.translate(64, 62); x.scale(8, 8); x.lineWidth = 2.4; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#141a2a'; x.stroke(new Path2D(room.icon)); x.restore();
-  x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = `900 ${room.name.length > 4 ? 50 : 62}px "Hiragino Sans","Noto Sans JP",sans-serif`; x.fillText(room.name, 160, 364); if (note) { x.font = '800 30px "Hiragino Sans","Noto Sans JP",sans-serif'; x.fillStyle = '#ffd400'; x.fillText(note, 160, 412); }
+  x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = `900 ${room.name.length > 4 ? 50 : 62}px Head,Pop,sans-serif`; x.fillText(room.name, 160, 364); if (note) { x.font = '800 30px Head,Pop,sans-serif'; x.fillStyle = '#ffd400'; x.fillText(note, 160, 412); }
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; const face = new THREE.MeshBasicMaterial({ map: tex, transparent: fine }); k.mats.push(face);
   if (fine) {
     const m = makeThing('door', room.color), pic = new THREE.Mesh(PIC, face); pic.position.set(0.53, -0.055, 0.052); m.by.leaf.add(pic); root.add(m.root); const end = free(root, k.mats, tex);
@@ -176,7 +176,7 @@ export function makeDuck() {
 }
 // 名前の札（いつも正面を向く）と、たおれた仲間が入るバブル
 export function makeTag(text, color = '#ffffff') {
-  const c = document.createElement('canvas'), x = c.getContext('2d'), font = '900 44px "Hiragino Sans","Noto Sans JP",sans-serif'; x.font = font; c.width = Math.ceil(x.measureText(text).width) + 48; c.height = 68;
+  const c = document.createElement('canvas'), x = c.getContext('2d'), font = '900 44px Head,Pop,sans-serif'; x.font = font; c.width = Math.ceil(x.measureText(text).width) + 48; c.height = 68;
   x.fillStyle = 'rgb(20 26 42/.85)'; x.beginPath(); x.roundRect(0, 0, c.width, 68, 22); x.fill(); x.font = font; x.fillStyle = color; x.textAlign = 'center'; x.fillText(text, c.width / 2, 50);
   const map = new THREE.CanvasTexture(c), mat = new THREE.SpriteMaterial({ map, depthWrite: false }), root = new THREE.Sprite(mat); map.colorSpace = THREE.SRGBColorSpace; root.scale.set(c.width / 68 * 0.24, 0.24, 1);
   return { root, dispose: free(root, [mat], map) };

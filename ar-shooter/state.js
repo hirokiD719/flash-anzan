@@ -4,6 +4,7 @@ export const S = {
   mode: 'menu',        // menu | play | break | pause | judge | over | fit(衣装の試着) | pick(ごほうびをえらぶ)
   back: 'play',        // 一時停止から戻る先
   ar: false,           // カメラ＋センサーで遊んでいるか
+  story: null,         // ストーリーモードの受け口（story.js）
   vs: null,            // 友だちとの部屋
   inks: ['#ff7a1a', '#4d8dff', '#b6ec1b', '#ff5fa8'],   // [自分, ほかの人や敵…]
   clock: 0, firing: false, diving: false, ads: false, adsK: 0, recoil: 0, flash: 0,

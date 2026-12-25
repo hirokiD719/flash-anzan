@@ -3,7 +3,7 @@ import sys,numpy as np,cv2,shutil,os
 a,b=sys.argv[1:3]
 for z in sys.argv[3:]:
     p=np.load(f'{a}/{z}.npy').astype(np.float32);m=(p[...,3]>.5).astype(np.float32);c=np.sqrt(np.clip(p[...,:3],0,4)/4)
-    md=cv2.medianBlur((c*255).astype(np.uint8),5).astype(np.float32)/255;f=((c-md).max(2)>.07)&(md.sum(2)>0);c[f]=md[f]       # 光の粒を消す
+    md=cv2.medianBlur((c*255).astype(np.uint8),5).astype(np.float32)/255;full=cv2.erode(m,np.ones((5,5),np.uint8))>.5;f=((c-md).max(2)>.07)&(md.sum(2)>0)|(np.abs(c-md).max(2)>.05)&full;c[f]=md[f]       # 光の粒を消す
     for _ in range(int(os.environ.get('N','2'))):       # 明るさの差が小さい所だけをならす
         o=np.zeros_like(c);w=np.zeros_like(m);g=c.mean(2)
         for dy in range(-2,3):

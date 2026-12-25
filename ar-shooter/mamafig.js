@@ -14,6 +14,7 @@ export function makeMamaFigure(old) {
   const cur = { up: POSE.look.up.map(a => V3(...a)), fore: POSE.look.fore.map(a => V3(...a)), hip: 0 }, t1 = V3(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = []; for (let i = 0; i < 33; i++) p.push(V3());
   let was = -1, hq = new THREE.Quaternion();
   return {
+    frame: old.frame,
     ...old,
     pose(open, angry, mood, t) {
       const mad = mood === 'shout', look = mood === 'look', happy = mood === 'smile', P = POSE[mood], snap = was < 0 || t < was ? 1 : 0.22, sway = look ? sin(t * 2.6) : 0; was = t;

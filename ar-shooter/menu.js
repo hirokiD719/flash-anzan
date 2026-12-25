@@ -11,7 +11,7 @@ import { EMOTES, act as emote } from './emotes.js';
 import * as mini from './mini.js';
 import { onClose, COST } from './gacha.js';
 import { S, $, show, calm } from './state.js';
-import { room, photoScene, gunScene, gun, field, photo, enterAR, leaveAR, V, flat } from './view.js';
+import { room, photoScene, gunScene, gun, field, photo, enterAR, enterSensor, leaveAR, V, flat } from './view.js';
 import { box } from './models.js';
 import { makeCover, makeItem, loadGoods } from './goods.js';
 import { loadPano, pano } from './pano.js';
@@ -33,6 +33,8 @@ import { makeMonster, makeDoor } from './monsters.js';
 import { ROOMS } from './perks.js';
 import { endVs, openRoom } from './party.js';
 import { COSTUMES, PLAIN, makeCostume, standing, Wearer, snapView } from './costume.js';
+import { startStory, chapter, progress } from './story.js';
+import { load as loadWorld } from './world.js';
 import { newCode, cleanCode } from './net.js';
 import { sfx, unlockAudio } from './sound.js';
 import { prepareMode } from './bgm.js';
@@ -94,7 +96,7 @@ function tile(id) {
   b.type = 'button'; b.dataset.mode = id; b.style.setProperty('--c', m.color);
   svg.setAttribute('viewBox', '0 0 100 100'); p.setAttribute('d', blobPath()); svg.append(p);
   const img = make('img'); img.alt = ''; img.src = art[id];
-  const s = make('span'); s.append(make('strong', tab === 'party' ? id === 'dungeon' ? '協力\nダンジョン' : m.party || m.name : id === 'dungeon' ? 'まよなかの\n大そうじ' : m.name), make('small', { dungeon: tab === 'party' ? '2〜4人・全10部屋' : saved() ? `つづき ${saved().floor}部屋目` : '全10部屋', paint: tab === 'party' ? '2〜4人' : '90秒', stage: 'ステージ制', boss: `Lv.${save.best.boss + 1}`, clean: '60秒', duel: '2人', race: '2〜4人', zone: tab === 'party' ? '2〜4人' : `Lv.${save.best.zone + 1}`, cart: tab === 'party' ? '2〜4人' : `Lv.${save.best.cart + 1}`, coop: '2〜4人' }[id]));
+  const s = make('span'); s.append(make('strong', tab === 'party' ? id === 'dungeon' ? '協力\nダンジョン' : m.party || m.name : id === 'dungeon' ? 'ストーリー\nモード' : m.name), make('small', { dungeon: tab === 'party' ? '2〜4人・全10部屋' : chapter(), paint: tab === 'party' ? '2〜4人' : '90秒', stage: 'ステージ制', boss: `Lv.${save.best.boss + 1}`, clean: '60秒', duel: '2人', race: '2〜4人', zone: tab === 'party' ? '2〜4人' : `Lv.${save.best.zone + 1}`, cart: tab === 'party' ? '2〜4人' : `Lv.${save.best.cart + 1}`, coop: '2〜4人' }[id]));
   b.append(svg, img, s);
   return b;
 }
@@ -130,7 +132,17 @@ $('selBack').onclick = () => { sfx.tap(); go('menu'); }; $('heroB').onclick = ()
 // ---- 始める前の画面 --------------------------------------------------
 let chosen = 'paint', cont = false;
 const drawRun = () => { drawBase(true, cont); $('sCont').setAttribute('aria-pressed', cont); $('sNew').setAttribute('aria-pressed', !cont); $('sRunNote').textContent = cont ? `ブキ：${WEAPONS[saved().weapon].name}${saved().night > 1 ? `　${saved().night}周目` : ''}` : '今の続きは消えます'; };
-$('sCont').onclick = () => { cont = true; sfx.tap(); drawRun(); }; $('sNew').onclick = () => { cont = false; sfx.tap(); drawRun(); };
+$('sCont').onclick = () => { cont = true; sfx.tap(); tale ? drawTale() : drawRun(); }; $('sNew').onclick = () => { cont = false; sfx.tap(); tale ? drawTale() : drawRun(); };
+// ストーリーモードの画面には、「ストーリー」と「腕だめし」（10部屋の戦い）がある
+let tale = false;
+const drawTale = () => { $('sCont').setAttribute('aria-pressed', cont); $('sNew').setAttribute('aria-pressed', !cont); $('sRunNote').textContent = cont ? chapter() : 'お話の最初から。今の続きは消えます'; };
+function pickTale(on) {
+  tale = on; $('sTaleB').setAttribute('aria-pressed', on); $('sTryB').setAttribute('aria-pressed', !on); const m = MODES.dungeon, run = on ? progress() : saved();
+  $('sAbout').textContent = on ? '色をとられた街を歩いて、色をとりもどすお話。人を助けて、しずくを集めて、地下水路の奥へ。' : m.about; $('sBest').textContent = on ? save.story.done ? '第1章クリア！' : '' : save.best.dungeon ? save.best.dungeon >= 10 ? 'クリアずみ！' : `最高 ${save.best.dungeon}部屋目` : '';
+  $('sNote').textContent = on ? 'カメラは使いません。左のスティックで歩き、体の向きか、画面の右側をなぞって見回します。気分が悪くなったら、休んでください。' : NOTE; $('sRun').hidden = !run; cont = !!run; drawBase(!on, cont); $('sArms').hidden = on && !!run;
+  if (run) { $('sCont').textContent = on ? run.done && run.step === 'free' ? '街を散歩' : 'つづきから' : `つづき（${run.floor}部屋目）`; on ? drawTale() : drawRun(); }
+}
+const NOTE = $('sNote').textContent; $('sTaleB').onclick = () => { sfx.tap(); pickTale(true); }; $('sTryB').onclick = () => { sfx.tap(); pickTale(false); };
 function openSheet(id) {
   chosen = id;
   const m = MODES[id], party = tab === 'party', best = !party && save.best[id];
@@ -141,11 +153,12 @@ function openSheet(id) {
   const run = id === 'dungeon' && !party && saved(); $('sRun').hidden = !run; cont = !!run; if (run) { $('sCont').textContent = `つづき（${run.floor}部屋目）`; drawRun(); }
   if (id === 'dungeon') warm(run?.floor || 1);
   drawBase(id === 'dungeon', cont); $('sArms').hidden = id === 'clean'; $('note').textContent = '';
+  const st = id === 'dungeon' && !party; tale = false; $('sTale').hidden = !st; if (st) { $('sName').textContent = 'ストーリーモード'; pickTale(true); loadWorld(progress()?.zone || 'house').catch(() => {}); } else $('sNote').textContent = NOTE;
   show('sheet'); prepareMode(id);
 }
 async function startAR() {
   unlockAudio();
-  $('note').textContent = '';
+  $('note').textContent = ''; if (tale) { const c = cont; await enterSensor(); if (S.mode !== 'menu' || $('sheet').hidden) return leaveAR(); return startStory(c); }
   const b = $('goAR'), old = b.textContent;
   b.disabled = true; b.textContent = 'カメラを準備しています…';
   const err = await enterAR();
@@ -155,7 +168,7 @@ async function startAR() {
   else startSolo(chosen, cont);
 }
 $('goAR').onclick = startAR;
-export const startPlain = () => { unlockAudio(); startSolo(chosen, cont); };      // カメラなし（?debug の試験用）
+export const startPlain = () => { unlockAudio(); tale ? startStory(cont) : startSolo(chosen, cont); };      // カメラなし（?debug の試験用）
 $('mkRoom').onclick = () => { unlockAudio(); openRoom(chosen, newCode()); };
 $('sBack').onclick = () => { sfx.tap(); go('select'); };
 $('tiles').onclick = e => { const b = e.target.closest('button'); if (b) { unlockAudio(); sfx.tap(); openSheet(b.dataset.mode); } };
@@ -278,7 +291,7 @@ function openMe() {
   for (const x of $('mTabs').children) { x.setAttribute('aria-pressed', x.dataset.tab === page); $(x.dataset.tab).hidden = x.dataset.tab !== page; }
   $('nameIn').value = save.name; $('pLvN').textContent = l.lv; $('pLv').textContent = `次のレベルまで あと${l.next - l.now}`;
   const ttl = page === 'tlist'; $('meT2').hidden = ttl; $('tNow').hidden = $('tHow').hidden = $('tNav').hidden = !ttl; if (ttl) drawTitle();
-  $('recs').replaceChildren(...[['まよなかの大そうじ', b.dungeon ? n.dungeon ? `クリア${n.dungeon}回` : `${b.dungeon}部屋目` : '--'], ['ぬりバトル', b.paint + '%'], ['ドローン防衛', b.stage.toLocaleString() + '点'], ['ボスバトル', b.boss ? `Lv.${b.boss}` : '--'], ['おかたづけ', b.clean + '%'], ['エリアバトル', b.zone ? `Lv.${b.zone}` : '--'], ['おやつワゴン', b.cart ? `Lv.${b.cart}` : '--'], ['撃墜した数', n.kills + '機'], ['ママに見つかった', n.caught + '回']].map(([k, v]) => { const d = make('div'); d.append(make('small', k), make('b', v)); return d; }));
+  $('recs').replaceChildren(...[['腕だめし', b.dungeon ? n.dungeon ? `クリア${n.dungeon}回` : `${b.dungeon}部屋目` : '--'], ['ぬりバトル', b.paint + '%'], ['ドローン防衛', b.stage.toLocaleString() + '点'], ['ボスバトル', b.boss ? `Lv.${b.boss}` : '--'], ['おかたづけ', b.clean + '%'], ['エリアバトル', b.zone ? `Lv.${b.zone}` : '--'], ['おやつワゴン', b.cart ? `Lv.${b.cart}` : '--'], ['撃墜した数', n.kills + '機'], ['ママに見つかった', n.caught + '回']].map(([k, v]) => { const d = make('div'); d.append(make('small', k), make('b', v)); return d; }));
   $('mypage').hidden = false;
 }
 $('mTabs').onclick = e => { const b = e.target.closest('button'); if (b) { sfx.tap(); page = b.dataset.tab; openMe(); } };

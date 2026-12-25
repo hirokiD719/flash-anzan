@@ -38,7 +38,7 @@ export function startDungeon(cont) {
 }
 // 旅じたく：出発の前に力をえらぶ
 const newRun = night => ({ floor: 1, type: 'fight', at: 'room', life: 100 + up('heart') * 15, max: 100 + up('heart') * 15, coins: up('wallet') * 10, perks: {}, weapon: save.weapon, kills: 0, doors: null, night, dice: up('reroll') });
-function setRun(r) {
+export function setRun(r) {
   const G = S.G; G.run = { r, phase: '', objs: [], queue: [], next: 0, t: 0, allies: [], buddyT: 0, bub: 0, proc: 0, loud: 0, wake: 0, base: yawOf(camera.quaternion), done: new Set(), votes: new Map(), real: 0, left: 0 };
   $('diveB').hidden = false; G.kills = r.kills || 0; tune(); G.life = r.life; allies();
 }
@@ -50,7 +50,7 @@ export function startNet(night) {
 // 途中でやめても、ここまでのコインは持ち帰る
 export function cashOut() { if (!Q.online() || S.mode === 'over') return; const { r } = S.G.run; save.bank += banked(r.coins, r.floor, false, r.night); store(); }
 function ready(n) { const ids = draws(3, false); ask({ title: '力をえらんで出発', sub: n > 1 ? `あと${n}つ` : '', cards: () => ids.map(id => perkCard(id)), then: () => n > 1 ? ready(n - 1) : Q.online() ? Q.done() : enterRoom() }); }
-function keep() { if (Q.online()) return; const G = S.G, { r } = G.run; r.life = Math.round(G.life); r.kills = G.kills; save.run = JSON.parse(JSON.stringify(r)); store(); }
+function keep() { if (Q.online() || S.story) return; const G = S.G, { r } = G.run; r.life = Math.round(G.life); r.kills = G.kills; save.run = JSON.parse(JSON.stringify(r)); store(); }
 export function forget() { save.run = {}; store(); }
 // 力に合わせてブキの数字を作り直す
 function tune() {
@@ -73,7 +73,7 @@ function allies() {
 }
 export function dropDungeon() {
   const R = S.G?.run; mood(null); setArea(null); $('fade').classList.remove('on');
-  if (!R) return;
+  S.story?.stop(); if (!R) return;
   R.dead = true; clearObjs(); R.allies.forEach(a => a.m.dispose()); R.allies.length = 0; R.buddy?.dispose(); R.buddy = null;
 }
 const clearObjs = () => { const R = S.G.run; R.objs.forEach(o => o.m.dispose()); R.objs.length = 0; R.bed?.dispose(); R.bed = null; };
@@ -101,7 +101,7 @@ export function enterRoom() {
   if (r.type === 'shop') { stage('duck'); later(0.5, shop); }
   if (r.type === 'bed') bedroom();
 }
-const BOSS = { washer: ['ぐるぐるウォッシャー', 'フタが開いたら撃て', 'フタが閉じている間は、攻撃が効かない'], fridge: ['ふぶき冷蔵庫', 'ふぶきが来たら、もぐってかわせ', 'ふぶきのあと、バテたときが大チャンス'], king: ['インク大王', '', ''] };
+const BOSS = { dj: ['巨大スライムDJ', 'ビートにのまれるな', '音の波が来たら、もぐってかわせ'], washer: ['ぐるぐるウォッシャー', 'フタが開いたら撃て', 'フタが閉じている間は、攻撃が効かない'], fridge: ['ふぶき冷蔵庫', 'ふぶきが来たら、もぐってかわせ', 'ふぶきのあと、バテたときが大チャンス'], king: ['インク大王', '', ''] };
 const midBoss = r => BOSS[r.boss] ? r.boss : r.night > 1 && !save.dex.fridge ? 'fridge' : openNight() > 1 && Math.random() < 0.5 ? 'fridge' : 'washer';
 const covers = n => { for (let i = 0; i < n; i++) F.randomCover(i, 1.1); };
 function stage() { const R = S.G.run, m = makeDuck(), y = Q.base(); m.root.scale.setScalar(1.15); polar(m.root.position, y, -0.08, 4.4); m.root.lookAt(0, m.root.position.y, 0); scene.add(m.root); R.objs.push({ m, prop: true, base: m.root.position.y }); }
@@ -127,7 +127,7 @@ export function update(dt) {
 }
 export function spawn(kind, o = {}) {
   const G = S.G, R = G.run, boss = !!BOSS[kind], d = F.addDrone(kind, { yaw: Q.base() + rand(-0.95, 0.95), ...o }, R.danger && !boss ? '#ffd400' : S.inks[1]);
-  d.hp = d.max = d.hp * (boss ? 1 + 0.25 * (R.r.night - 1) : tough(R.r.floor, R.r.night) * (R.danger ? 1.5 : 1) * (d.elite ? 1.8 : 1)) * (o.hpk || 1) * (kind === 'dust' || kind === 'fake' ? 1 : 1 + (boss ? 0.7 : 0.35) * (Q.heads() - 1));
+  d.hp = d.max = d.hp * (boss ? 1 + 0.25 * (R.r.night - 1) : tough(R.r.floor, R.r.night) * (R.danger ? 1.5 : 1) * (d.elite ? 1.8 : 1)) * (o.hpk || 1) * (R.ease || 1) * (kind === 'dust' || kind === 'fake' ? 1 : 1 + (boss ? 0.7 : 0.35) * (Q.heads() - 1));
   if (d.elite) { d.size *= 1.2; d.model.root.children[0].scale.multiplyScalar(1.2); addCrown(d.model.root, d.mon ? 0.85 : 0.35); }
   d.slow = 0; if (d.mon) Object.assign(d, { st: 'roam', wait: rand(1.5, 3), fuse: 9 }, kind === 'nabe' || kind === 'washer' ? { armor: true } : {}, kind === 'ghost' ? { fade: 1 } : {});
   return d;
@@ -148,8 +148,8 @@ export function roomDone(bed) {
   for (const o of [...G.orbs]) { burst(o.p, S.inks[0], 4, 2); F.removeOrb(o); }
   coins(r.type === 'mid' ? COIN.mid : COIN.clear + (R.danger ? 8 : 0));
   if (up('heal')) G.life = Math.min(G.max, G.life + 3 * up('heal'));
-  sfx.clear(); hush(); fx.banner('部屋クリア！', '', 'clear', 1150); fx.confetti(46, 'sides');
-  later(1.3, () => reward(R.danger || r.type === 'mid'));
+  sfx.clear(); hush(); fx.banner(S.story ? 'やったね！' : '部屋クリア！', '', 'clear', 1150); fx.confetti(46, 'sides');
+  later(1.3, () => S.story ? S.story.won() : reward(R.danger || r.type === 'mid'));
 }
 export function coins(n, p) { const { r } = S.G.run; fx.coin(n, p); r.coins += Math.round(n * (1 + 0.5 * lvl('coin'))); }
 
@@ -171,7 +171,7 @@ function ask({ title, sub, cards, foot, act, then }) {
   const opened = performance.now(), done = () => { if (S.G !== G || S.mode !== 'pick') return; show(null); S.mode = 'play'; sfx.tap(); (then || next)(); };
   $('kFoot').onclick = act || done; draw(); show('pick'); $('pick').scrollTop = 0; sfx.charged();
 }
-const next = () => Q.online() ? Q.done() : doorsUp();
+const next = () => S.story ? S.story.next() : Q.online() ? Q.done() : doorsUp();
 const perkCard = (id, o = {}) => { const p = PERKS[id], n = lvl(id); return { icon: p.icon, name: p.name, about: p.about, rare: p.rare, tag: n ? `Lv.${n + 1}` : 'NEW', pick() { gain(id); sfx.gift(); }, ...o }; };
 function draws(n, rare) {               // ごほうびの候補。同じものは出ない
   const ids = Object.keys(PERKS).filter(id => lvl(id) < PERKS[id].max), out = [];
@@ -181,7 +181,7 @@ function draws(n, rare) {               // ごほうびの候補。同じもの�
   }
   return out;
 }
-function reward(rare) {
+export function reward(rare) {
   const { r } = S.G.run, ids = draws(up('four') ? 4 : 3, rare);
   if (!ids.length) return next();
   ask({ title: 'ごほうびをえらぼう', sub: rare ? 'レアが出やすい！' : '', cards: () => ids.map(id => perkCard(id)), foot: r.dice > 0 ? `引き直す（あと${r.dice}回）` : '', act: r.dice > 0 ? () => { r.dice--; reward(rare); } : null });
@@ -194,7 +194,7 @@ function bath() {
     { icon: PERKS.coin.icon, name: '湯ぶねの底をさらう', about: 'コインを35枚ひろう', pick() { r.coins += 35; sfx.coin(); } },
   ] });
 }
-function shop() {
+export function shop() {
   const G = S.G, { r } = G.run, ids = draws(4, false), sold = new Set(); let pots = 0;
   const buy = (price, f) => () => { if (r.coins < price) { sfx.empty(); return true; } r.coins -= price; f(); sfx.coin(); return true; };
   ask({ title: 'アヒル商店', sub: () => `コイン ${r.coins}枚`, foot: '店を出る', cards: () => [
@@ -378,7 +378,7 @@ export function absorb() {
 export function lifeOut() {
   const G = S.G, R = G.run;
   if (lvl('revive')) { delete R.r.perks.revive; G.life = Math.round(G.max / 2); R.bub++; burst(look3().clone().multiplyScalar(2), '#ffd400', 30, 4); sfx.gift(); return say('おまもりが光った！', 'ライフ半分で復活', 1700); }
-  Q.online() ? Q.fallen() : finishDungeon(false);
+  S.story ? S.story.lost() : Q.online() ? Q.fallen() : finishDungeon(false);
 }
 // 体当たりなど。協力ダンジョンでは全員がねらわれ、よけられたかは1人ずつ決まる。drain: うばわれるインク
 const touch = (d, n, drain = 0) => { if (!S.G.drones.includes(d)) return; if (Q.online()) tell({ t: 'tc', i: d.id, n, k: drain }); take(d, n, drain); };
@@ -456,6 +456,15 @@ const THINK = {
       if (d.next <= 0) { d.st = 'tired'; d.next = 3.6; Q.shout('冷蔵庫がバテた！', '今だ、ダメージ2倍！', 1200, 'charged'); sfx.charged(); }
     } else if (d.next <= 0) { d.st = 'roam'; d.next = mad ? 5.5 : 7; d.cool = 1; if (S.G.drones.length < 3) spawn(pick(['sneaker', 'slime']), { yaw: d.yaw + rand(-0.4, 0.4), dist: d.dist, el: 0, hpk: 0.6 }); }
   },
+  dj(d, dt) {                                // 弾 → ビートの波（もぐってよける）→ 息切れ。体力がへると、小さいのを呼ぶ
+    const k = d.hp / d.max, mad = k < 0.45; approach(d, d.near, 1.6, dt); if (d.st !== 'tired') d.yaw = d.home + Math.sin(d.age * 0.55) * 0.3; if (d.age < 2.2) return;
+    d.cool -= dt; d.next = (d.next ?? 4.5) - dt; d.bob = d.st === 'tired' ? -0.03 : Math.abs(Math.sin(d.t * (d.st === 'roam' ? 3 : 6))) * 0.05;
+    if ((d.calls || 0) < (k < 0.35 ? 2 : k < 0.7 ? 1 : 0)) { d.calls = (d.calls || 0) + 1; say('コール＆レスポンス！', 'ちびスライムが飛び出した', 1300); sfx.charged(); for (const o of [-0.45, 0, 0.45]) { const c = spawn('slime', { yaw: d.yaw + o, dist: d.dist, el: 0, near: 4, small: true, hpk: 0.45 }); c.size *= 0.62; c.model.root.children[0].scale.multiplyScalar(0.62); } }
+    if (d.st === 'roam') { if (d.cool <= 0) { d.cool = mad ? 1.8 : 2.2; for (const o of mad ? [-0.24, 0, 0.24] : [-0.15, 0.15]) F.shootOrb(d, o); } if (d.next <= 0) { d.st = 'wind'; d.next = 1.9; say('ビートが来る！', '自分の色をねらって、もぐれ', 1700); sfx.special(); } }
+    else if (d.st === 'wind') { if (d.next <= 0) { d.st = 'blow'; d.next = 9; d.waves = mad ? 4 : 3; d.gust = 0; } }
+    else if (d.st === 'blow') { if ((d.gust -= dt) <= 0) { if (d.waves-- > 0) { d.gust = 0.62; sfx.boom(true); fx.shake(9); for (const z of [2, 4, 7]) ring(d.p, pick([S.inks[1], S.inks[2], S.inks[3]]), z, 0.4); touch(d, mad ? 11 : 9); if (gone(d)) return; } else { d.st = 'tired'; d.next = 3.6; say('DJが息切れした！', '今だ、ダメージ2倍！', 1200); sfx.charged(); } } }
+    else if (d.next <= 0) { d.st = 'roam'; d.next = mad ? 4.6 : 6; d.cool = 1; }
+  },
   washer(d, dt) {
     approach(d, d.near, 1.6, dt); d.yaw = d.home + Math.sin(d.age * 0.5) * 0.24; if (d.age < 1.6) return;
     d.wait -= dt; d.cool -= dt;
@@ -494,9 +503,10 @@ export const orbHit = () => Math.round(10 * harm());
 
 // ---- 画面表示 --------------------------------------------------------
 export function meters() {
+  if (S.story) return S.story.meters();
   const G = S.G, R = G.run, { r } = R, b = typeof R.boss === 'object' && R.boss, t = r.type;
   const sub = R.phase === 'doors' ? R.votes.size ? `投票 ${R.votes.size}/${Q.heads()}人` : 'ドアをえらぼう' : R.phase === 'wait' ? 'みんなを待っています' : R.phase !== 'room' ? 'クリア！' : t === 'chest' ? G.drones.length ? 'ニセモノをたおせ' : '本物はどれ？' : t === 'bed' ? `ほこり あと${G.drones.length}` : b ? b.st === 'wind' || b.st === 'blow' ? 'もぐってかわせ' : b.st === 'tired' ? 'ダメージ2倍！' : b.armor ? 'フタが開くのを待て' : b.fakes ? '本物をさがせ' : '撃て！' : R.queue.length || G.drones.length ? `あと${left()}体` : '';
   return ['コイン', String(r.coins), `${r.floor}/${LAST}`, sub, b ? b.hp / b.max : t === 'bed' && R.phase === 'room' ? R.wake : null];
 }
-export function tip() { const R = S.G.run, h = Q.online() && R.phase === 'room' && Q.helpTip(); return h ? h : R.bed && R.phase === 'room' ? R.angry ? ['おこられた…', true] : R.snore.on ? ['ぐおー…　今だ、撃て！', false] : [R.wake > 0.6 ? '起きそう！！' : 'しずかに…', true] : R.bub > 0 ? [`バリア ×${R.bub}`, false] : ['', false]; }
+export function tip() { if (S.story?.walking()) return S.story.tip(); const R = S.G.run, h = Q.online() && R.phase === 'room' && Q.helpTip(); return h ? h : R.bed && R.phase === 'room' ? R.angry ? ['おこられた…', true] : R.snore.on ? ['ぐおー…　今だ、撃て！', false] : [R.wake > 0.6 ? '起きそう！！' : 'しずかに…', true] : R.bub > 0 ? [`バリア ×${R.bub}`, false] : ['', false]; }
 export function perkList() { return Object.entries(S.G.run.r.perks).filter(([id]) => PERKS[id]).map(([id, n]) => { const d = el('div'); d.append(icon(PERKS[id].icon), el('span', PERKS[id].name + (n > 1 ? ` ×${n}` : ''))); return d; }); }

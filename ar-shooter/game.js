@@ -29,7 +29,8 @@ const heard = camera.position.clone(); setEar(p => { const d = heard.copy(p).len
 let drag = null, firePtr = null, divePtr = null;
 const dragStart = e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; };
 addEventListener('pointermove', e => {
-  if (!drag || e.pointerId !== drag.id || look.sensor || !live()) return;
+  if (!drag || e.pointerId !== drag.id || !live()) return;
+  if (look.sensor) { if (S.story) look.offset += (e.clientX - drag.x) * 0.006; drag.x = e.clientX; drag.y = e.clientY; return; }      // ストーリーでは、指でも向きを変えられる
   const s = 0.0055 / V.zoom * (S.G.dive ? 1.5 : 1);     // もぐると速く動ける
   look.yaw += (e.clientX - drag.x) * s; look.pitch += (e.clientY - drag.y) * s;
   drag.x = e.clientX; drag.y = e.clientY;
@@ -39,14 +40,14 @@ addEventListener('pointerup', endPtr);
 addEventListener('pointercancel', endPtr);
 $('gl').addEventListener('pointerdown', dragStart);
 $('fire').addEventListener('pointerdown', e => { e.preventDefault(); firePtr = e.pointerId; setFiring(true); if (!drag) dragStart(e); }); // 撃ちながら指をずらして狙える
-$('diveB').addEventListener('pointerdown', e => { e.preventDefault(); divePtr = e.pointerId; setDive(true); if (!drag) dragStart(e); });
+$('diveB').addEventListener('pointerdown', e => { e.preventDefault(); if (S.story?.walking()) return setDive(!S.diving); divePtr = e.pointerId; setDive(true); if (!drag) dragStart(e); });
 $('ads').addEventListener('pointerdown', e => { e.preventDefault(); setAds(!S.ads); });
 $('bomb').addEventListener('pointerdown', e => { e.preventDefault(); throwBomb(); });
 $('spB').addEventListener('pointerdown', e => { e.preventDefault(); startSpecial(); });
 addEventListener('keydown', e => {
   if (!live() || $('hud').hidden) return;
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
-  keys[e.code] = true;
+  keys[e.code] = true; if (S.story?.key(e)) return;
   if (e.repeat) return;
   if (e.code === 'Space') setFiring(true);
   if (e.code === 'KeyB' && !$('bomb').hidden) throwBomb();
@@ -66,7 +67,7 @@ function pause() {
   if (!live()) return;
   setFiring(false); setDive(false); S.G.power = 0;
   $('pTitle').textContent = S.G.net ? S.G.run ? '冒険は続いています' : '対戦は続いています' : '一時停止';
-  $('pPerks').replaceChildren(...(S.G.run ? D.perkList() : [])); $('pNote').hidden = !S.G.run; $('pNote').textContent = S.G.net ? 'やめても、ここまでのコインは貯金できます。部屋を作った人がやめると、全員の冒険が終わります。' : 'やめても、この部屋の最初から続けられます。';
+  $('pPerks').replaceChildren(...(S.G.run ? D.perkList() : [])); $('pNote').hidden = !S.G.run; $('pNote').textContent = S.G.net ? 'やめても、ここまでのコインは貯金できます。部屋を作った人がやめると、全員の冒険が終わります。' : S.story ? 'やめても、つづきから遊べます。' : 'やめても、この部屋の最初から続けられます。';
   if (S.G.net) return show('pause');               // 対戦は止められない
   S.back = S.mode; S.mode = 'pause'; hush();
   show('pause');
@@ -154,7 +155,7 @@ function updateHud() {
   qInv.copy(camera.quaternion).invert();
   let i = 0;
   const ty = Math.tan(camera.fov * Math.PI / 360), tx = ty * camera.aspect, mp = mamaDir();
-  for (const [p, col] of [...(mp ? [[mp, '#fff']] : []), ...(G.item ? [[G.item.p, '#ffd400']] : []), ...G.orbs.map(o => [o.p]), ...G.drones.filter(x => !(x.fade < 0.5)).map(x => [x.p]), ...(M2.on() && S.mode !== 'judge' ? [[M2.point(), '#fff']] : []), ...(G.run ? D.choices().map(o => [o.p, '#fff']) : []), ...foes.filter(f => f.model && !f.down && !f.dive).map(f => [f.p, f.ink])]) {
+  for (const [p, col] of [...(mp ? [[mp, '#fff']] : []), ...(G.item ? [[G.item.p, '#ffd400']] : []), ...G.orbs.map(o => [o.p]), ...G.drones.filter(x => !(x.fade < 0.5)).map(x => [x.p]), ...(M2.on() && S.mode !== 'judge' ? [[M2.point(), '#fff']] : []), ...(S.story ? S.story.points() : []), ...(G.run ? D.choices().map(o => [o.p, '#fff']) : []), ...foes.filter(f => f.model && !f.down && !f.dive).map(f => [f.p, f.ink])]) {
     if (i >= arrows.length) break;
     v3.copy(p).applyQuaternion(qInv);
     if (v3.z < 0 && Math.abs(v3.x / -v3.z) < tx && Math.abs(v3.y / -v3.z) < ty * (p === mp ? 2 : 1)) continue;
@@ -196,7 +197,7 @@ function frame(now) {
   pollPad(real); updateLook(real);
   if (S.mode !== 'pause') {
     S.clock += dt;
-    if (live()) step(dt);
+    if (live()) step(dt); if (live() || S.mode === 'talk') S.story?.frame(dt);
     if (S.G && (S.mode === 'play' || S.mode === 'judge')) updateMama(dt);
     updateFx(dt); updateBlobs(dt); updateFit(dt); updateGun(dt); applyZoom();
   }
@@ -215,10 +216,10 @@ gun.root.visible = false;
 renderer.setAnimationLoop(frame);
 const query = new URLSearchParams(location.search);
 // ?debug を付けて開いたときだけ、動作確認用に中身を見せる
-if (query.has('debug')) Promise.all(['fight', 'rules', 'mama', 'progress', 'view', 'dungeon', 'bgm', 'auto', 'fx', 'podium'].map(f => import(`./${f}.js`))).then(([F, R, M, P, view, D, B, A, X, Pod]) => {
+if (query.has('debug')) Promise.all(['story', 'world', 'fight', 'rules', 'mama', 'progress', 'view', 'dungeon', 'bgm', 'auto', 'fx', 'podium'].map(f => import(`./${f}.js`))).then(([St, W, F, R, M, P, view, D, B, A, X, Pod]) => {
   // 試験用に、カメラなしで始めるボタンを出す
   for (const [id, box, f] of [['goRoom', 'sheet', startPlain], ['rdyRoom', 'lobby', () => ready(false)]]) { const b = document.createElement('button'); b.id = id; b.type = 'button'; b.style.cssText = 'position:absolute;right:0;top:0;width:12px;height:12px;max-width:none;opacity:.3;padding:0'; b.onclick = f; $(box).append(b); }
-  window.debugGame = { get G() { return S.G; }, get mode() { return S.mode; }, get vs() { return S.vs; }, look, camera, yawOf, finder, field, F, R, M, P, view, D, S, B, M2, X, Pod };
+  window.debugGame = { St, W, get G() { return S.G; }, get mode() { return S.mode; }, get vs() { return S.vs; }, look, camera, yawOf, finder, field, F, R, M, P, view, D, S, B, M2, X, Pod };
 });
 { // 招待リンクから来たとき
   const c = cleanCode(query.get('room'));

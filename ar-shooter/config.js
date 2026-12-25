@@ -27,14 +27,14 @@ export const KINDS = {
   clock: { mon: true, hp: 4, size: 0.36, pts: 200, speed: 0.6, shoot: 0 }, lamp: { mon: true, hp: 7, size: 0.42, pts: 250, speed: 0.6, shoot: 0 },
   mimic: { mon: true, hp: 10, size: 0.4, pts: 200, speed: 0.8, shoot: 0 }, dust: { mon: true, hp: 1, size: 0.24, pts: 50, speed: 0.5, shoot: 0 },
   remote: { mon: true, hp: 6, size: 0.42, pts: 250, speed: 0.8, shoot: 0 }, woofer: { mon: true, hp: 10, size: 0.44, pts: 250, speed: 0.5, shoot: 0 }, fridge: { mon: true, hp: 120, size: 0.95, pts: 3500, speed: 0, shoot: 0 },
-  washer: { mon: true, hp: 120, size: 0.95, pts: 3000, speed: 0, shoot: 0 }, king: { mon: true, hp: 260, size: 0.95, pts: 8000, speed: 0, shoot: 0 }, fake: { mon: true, hp: 9, size: 0.95, pts: 0, speed: 0, shoot: 0 },
+  dj: { mon: true, hp: 95, size: 1.05, pts: 3000, speed: 0, shoot: 0 }, washer: { mon: true, hp: 120, size: 0.95, pts: 3000, speed: 0, shoot: 0 }, king: { mon: true, hp: 260, size: 0.95, pts: 8000, speed: 0, shoot: 0 }, fake: { mon: true, hp: 9, size: 0.95, pts: 0, speed: 0, shoot: 0 },
   core:   { hp: 70, size: 1.15, pts: 5000, speed: 0, shoot: 3 },
 };
 export const KIND_IDS = ['scout', 'gunner', 'heavy', 'pod', 'core'];       // 協力プレイの通信で使う番号
 
 // solo/party: 遊べる人数  covers: 遮蔽物の数  mama: ママが来る回数  items: アイテム箱が出るか
 export const MODES = {
-  dungeon: { name: 'まよなかの大そうじ', about: '夜の家がインクに乗っとられた！ 部屋を進み、力を集めて、10部屋目のインク大王をたおせ', solo: true, color: '#8f6bff',
+  dungeon: { name: '腕だめし', about: '夜の家がインクに乗っとられた！ 部屋を進み、力を集めて、10部屋目のインク大王をたおせ', solo: true, color: '#8f6bff',
     party: '協力ダンジョン', team: '全員で10部屋を進み、インク大王をたおせ。力とコインは1人ずつ。たおれた仲間は、バブルを撃って助けよう', max: 4 },
   paint: { name: 'ぬりバトル', party: 'ぬり対決', about: '90秒で、だれよりも広くぬる。ママが来たら手を止めて！', time: 90, solo: true, max: 4, mama: 2, items: true, color: '#ff7a1a',
     rule: { goal: Infinity, max: 4, spread: Math.PI, gunners: 0.3, heavies: 1 } },

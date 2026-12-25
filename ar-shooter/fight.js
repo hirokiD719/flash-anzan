@@ -25,6 +25,7 @@ export const guest = () => (S.G.kind === 'coop' || Q.online()) && me() !== 0;   
 export function myPaint(yaw, el, r, free) {     // 自分の色でぬる。ぬった分だけボムがたまる
   const G = S.G;
   if (!domed()) return;
+  if (S.story?.walking()) return S.story.paint(dirOf(yaw, el), r);
   if (G.w.erase) { field.erase(yaw, el, r); return; }
   if (G.buff.mega > 0) r *= 1.5;
   if (G.boost > 1) r *= G.boost;
@@ -45,7 +46,7 @@ const blobs = [], blobGeo = new THREE.SphereGeometry(1, 10, 8), muzzle = new THR
 export function throwInk(dir, r, dmg = 0, type = '', k = 1) {
   const m = new THREE.Mesh(blobGeo, flat(S.inks[0])), c = coverAt(dir), big = !!type;
   scene.add(m);
-  blobs.push({ m, r, dmg, type, k, cover: c, dir: dir.clone(), t: 0, len: big ? 0.45 : c ? 0.1 : 0.2, reach: c ? c.dist : 6.5 });
+  blobs.push({ m, r, dmg, type, k, cover: c, dir: dir.clone(), t: 0, len: big ? 0.45 : c ? 0.1 : 0.2, reach: c ? c.dist : S.story ? S.story.reach(dir) : 6.5 });
 }
 export function updateBlobs(dt) {
   for (let i = blobs.length; i--;) {
@@ -72,7 +73,7 @@ export function throwBomb() {
   sfx.toss(); $('bomb').blur();
 }
 function explode(b) {
-  const G = S.G, bomb = b.type === 'bomb', at = b.dir.clone().multiplyScalar(b.cover ? b.reach : 5), size = bomb ? BOMB.size : 0.34 * (0.7 + 0.3 * b.k), free = b.type === 'fire';
+  const G = S.G, bomb = b.type === 'bomb', at = b.dir.clone().multiplyScalar(b.cover || S.story ? b.reach : 5), size = bomb ? BOMB.size : 0.34 * (0.7 + 0.3 * b.k), free = b.type === 'fire';
   burst(at, S.inks[0], bomb ? 40 : 18, bomb ? 6 : 4); ring(at, S.inks[0], bomb ? 3 : 1.8, 0.45); sfx.boom(bomb, at);
   for (const c of [...G.covers]) if (Math.abs(turn(c.yaw - yawTo(b.dir))) < size) hitCover(c, bomb ? 10 : b.dmg);
   if (G.kind === 'duel') {          // 爆発したとき画面に見えている人がいれば命中
@@ -267,11 +268,11 @@ export function setDive(v) {
   S.diving = v; $('diveB').classList.toggle('on', v);
   if (!v) return;
   setFiring(false); setAds(false); G.power = 0; G.roll = null;
-  if (!G.own) { sfx.empty(); say('自分の色に向けてもぐろう', '', 900); }
+  if (!G.own) { sfx.empty(); say(S.story?.walking() ? 'ぬった床の上でもぐろう' : '自分の色に向けてもぐろう', '', 900); }
 }
 export function diveStep(dt) {
   const G = S.G; look3();
-  G.own = domed() && !G.w.erase && !coverAt(aim) && field.teamAt(yawTo(aim), elOf(aim)) === 0;
+  G.own = S.story?.walking() ? S.story.own() : domed() && !G.w.erase && !coverAt(aim) && field.teamAt(yawTo(aim), elOf(aim)) === 0;
   G.slip = G.own ? 0 : G.slip + dt;
   const v = S.diving && !(G.down > 0) && !(G.stun > 0) && (G.own || G.dive && G.slip < DIVE.slip);
   if (v !== G.dive) {
@@ -324,7 +325,7 @@ export function refill(dt) {
   if (G.dive) { G.fast = true; G.ink = Math.min(1, G.ink + dt * DIVE.ink); return; }
   if ((S.firing || S.auto) && G.ink >= G.w.cost || (G.idle += dt) < 0.3) return;
   look3();
-  G.fast = domed() && !G.w.erase && field.teamAt(yawTo(aim), elOf(aim)) === 0;
+  G.fast = S.story?.walking() ? S.story.own() : domed() && !G.w.erase && field.teamAt(yawTo(aim), elOf(aim)) === 0;
   G.ink = Math.min(1, G.ink + dt * (G.w.erase ? REFILL.clean : !domed() ? REFILL.duel : G.fast ? REFILL.own : REFILL.slow));
 }
 // ブキの種類ごとの動き。毎フレーム呼ばれる

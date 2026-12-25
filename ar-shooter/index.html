@@ -233,6 +233,18 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 #msg{top:16%}#final{font-size:46px;margin:2px}#mid{display:flex;align-items:center;gap:10px;padding:6px 12px}#mid>div{min-width:70px;margin:0}#time{font-size:26px}#tip{top:calc(var(--t) + 58px)}#mates{top:calc(var(--t) + 58px);display:grid}#mates:not([hidden])~#tip{top:calc(var(--t) + 126px)}#duo{top:calc(var(--t) + 50px);width:360px}#duo>div{height:36px}#duo b{font-size:20px}#duo:not([hidden])~#tip{top:calc(var(--t) + 126px)}}
 #move textarea{width:100%;font:600 15px/1.35 ui-monospace,Menlo,monospace;word-break:break-all;border:3px solid var(--ink);border-radius:12px;padding:8px;background:#fff;color:var(--ink);resize:none;user-select:text;-webkit-user-select:text}#vIn{font-size:16px}#move .box{display:grid;gap:12px;padding-bottom:18px}#move .box p,#move .box .go{margin:0;max-width:none}#move [hidden]{display:none!important}#vPaste,#vAsk{display:grid;gap:12px}#vWhat{white-space:pre-line;font-weight:800}#vNote{margin:0}#vNote:not(:empty){padding:8px 14px;border:3px solid var(--ink);border-radius:14px;background:#c4f52a;font-weight:800}#vNote.bad:not(:empty){background:#ffb3a8}
 h1,h2,.go,.tile strong,#play span,nav button,.seg button,.view strong,#plate,#tNow,#tNow button,#gName,#gList strong,#gachaB,#title :is(span,em),#msg,#ban,#cnt,#warn,#cut,#final,#time,#score,#pad button,#diveB,.card strong,#song{font-family:Head,Pop,sans-serif}#msg small,#ban small,#warn small,#cut small,nav button,#sArms,#oArms{font-family:Pop,sans-serif}
+/* ストーリー（story.js） */
+#stick{position:absolute;left:var(--l);bottom:var(--b);width:132px;height:132px;border-radius:50%;background:rgb(23 33 31/.55);border:3px solid rgb(246 248 243/.75);pointer-events:auto;touch-action:none;display:grid;place-items:center}#stick[hidden]{display:none}#stick i{width:58px;height:58px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 4px var(--ink)}
+.walk #life{display:none}.walk #diveB{bottom:calc(var(--b) + 146px);width:76px;height:76px;left:calc(var(--l) + 28px)}.walk #time{font-size:26px}.walk #goal{font-size:14px;max-width:50vw}
+#map{position:absolute;top:calc(var(--t) + 84px);left:var(--l);width:96px;height:96px;border-radius:50%;border:3px solid var(--paper)}#map[hidden]{display:none}
+.talks #hud :is(#pad,#stick,#diveB,#cross,#life,#act,#map,#mid,#pauseB,#arrows){visibility:hidden}#sTale{margin-top:10px}#sTale[hidden]{display:none}
+#act{position:absolute;left:50%;bottom:calc(var(--b) + 290px);transform:translateX(-50%);background:var(--sun);color:var(--ink);border:4px solid var(--ink)!important;border-radius:18px;padding:11px 20px;font-size:18px;font-weight:900;white-space:nowrap;box-shadow:0 4px 0 var(--ink)}#act[hidden]{display:none}
+#black{position:absolute;inset:0;background:#0b1110;opacity:0;pointer-events:none;transition:opacity .5s}#black.on{opacity:1}
+#talk{position:absolute;left:var(--l);right:var(--r);bottom:calc(var(--b) + 10px);max-width:520px;margin:auto;min-height:138px;background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:22px;padding:24px 18px 34px;cursor:pointer}#talk[hidden]{display:none}#talk p{margin:0;white-space:pre-line;font-size:18px;line-height:1.55;font-weight:700}
+#talkN{position:absolute;top:-19px;left:16px;border:4px solid var(--ink);border-radius:14px;padding:0 14px;font-size:17px;background:var(--sun)}#talkN:empty{display:none}#talkS{position:absolute;right:10px;bottom:4px;background:none;font-size:14px;padding:6px 10px;min-height:0;color:#5c6b66}
+#talk>i{position:absolute;left:50%;bottom:10px;border:9px solid transparent;border-top-color:var(--ink);border-bottom:0;opacity:0}#talk.end>i{opacity:1;animation:beat .5s infinite alternate}#talk.nar{background:rgb(23 33 31/.94);color:var(--paper);border-color:var(--paper);text-align:center}#talk.nar #talkS{color:#b9c6c0}#talk.nar>i{border-top-color:var(--paper)}
+@media(max-width:350px){#stick{width:108px;height:108px}.walk #diveB{bottom:calc(var(--b) + 122px);left:calc(var(--l) + 16px)}#goal{white-space:nowrap}.walk #goal{font-size:12px}}
+@media(orientation:landscape){#stick{width:112px;height:112px}.walk #diveB{bottom:var(--b);left:calc(var(--l) + 126px)}#act{bottom:calc(var(--b) + 24px)}#map{width:78px;height:78px;top:calc(var(--t) + 72px)}#talk{min-height:104px;padding:18px 18px 28px}}
 /* 演出（fx.js・podium.js） */
 #song{position:absolute;left:0;top:calc(var(--t) + 132px);padding:6px 16px 6px 14px;border-radius:0 12px 12px 0;background:var(--ink);color:var(--sun);font-size:15px;font-weight:900;opacity:0;pointer-events:none}#song.on{animation:song 4s}@keyframes song{0%{opacity:0;transform:translateX(-100%)}8%,85%{opacity:1;transform:none}100%{opacity:0;transform:translateX(-100%)}}
 #fx,#flash,#warn,#cut,#cnt,#ban,#rays{position:absolute;inset:0;pointer-events:none}
@@ -301,7 +313,12 @@ h1,h2,.go,.tile strong,#play span,nav button,.seg button,.view strong,#plate,#tN
     <button id="ads" aria-pressed="false">ねらう</button>
     <button id="fire" aria-label="撃つ"><svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="26" cy="26" r="15"/><path d="M26 3v12M26 37v12M3 26h12M37 26h12"/></svg></button>
   </div>
+  <canvas id="map" width="192" height="192" hidden></canvas>
+  <div id="stick" hidden><i></i></div>
+  <button id="act" type="button" hidden></button>
 </div>
+<div id="black"></div>
+<div id="talk" hidden><b id="talkN"></b><p id="talkT"></p><button id="talkS" type="button">とばす</button><i></i></div>
 <div id="msg" role="status"></div>
 <div id="toast" role="status"></div>
 <section id="menu" class="panel" hidden>
@@ -323,6 +340,7 @@ h1,h2,.go,.tile strong,#play span,nav button,.seg button,.view strong,#plate,#tN
   <div id="sArtB"><svg viewBox="0 0 100 100" aria-hidden="true"><path/></svg><img id="sArt" alt=""></div>
   <div id="sBox" class="box">
     <p id="sBest"></p><p id="sAbout"></p>
+    <div id="sTale" class="seg" role="group" aria-label="あそび方" hidden><button id="sTaleB" type="button">ストーリー</button><button id="sTryB" type="button">腕だめし</button></div>
     <div id="sRun" class="seg" hidden><button id="sCont" type="button"></button><button id="sNew" type="button">はじめから</button><small id="sRunNote"></small></div>
     <div id="sNight" hidden><button id="nDown" class="bk" type="button" aria-label="前の周"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button><span><strong id="nName"></strong><small id="nNote"></small></span><button id="nUp" class="bk" type="button" aria-label="次の周"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button></div>
     <div id="sMore" hidden><button id="sUp" class="pop" type="button"><strong>きょうか</strong><small id="sBank"></small></button><button id="sDex" class="pop" type="button"><strong>図鑑</strong><small id="sDexN"></small></button></div>

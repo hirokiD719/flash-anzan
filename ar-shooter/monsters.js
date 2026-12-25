@@ -122,6 +122,7 @@ let gold;
 export function addCrown(root, y) { gold ||= new THREE.MeshStandardMaterial({ color: 0xffc22e, metalness: 1, roughness: 0.22, envMap: studio() }); const g = new THREE.Group(); g.position.y = y; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283, m = new THREE.Mesh(CONE, gold); m.position.set(Math.sin(a) * 0.3, 0.2, Math.cos(a) * 0.3); m.scale.set(0.13, 0.42, 0.13); g.add(m); } const b = new THREE.Mesh(torus(0.2), gold); b.rotation.x = PI / 2; b.scale.setScalar(0.32); g.add(b); root.children[0].add(g); }
 // 敵1体。makeDrone と同じ使い方
 export function makeMonster(kind, size, color) {
+  if (kind === 'dj') kind = 'slime';                // 巨大なスライムDJ
   if ((kind === 'king' || kind === 'fake') && kingReady()) return makeKing(size, color);
   if (beastReady(kind)) return makeBeast(kind, size, color);
   const root = new THREE.Group(), g = new THREE.Group(), body = new THREE.Group(), k = kit(); root.add(g); g.add(body); g.scale.setScalar(size * 1.15);

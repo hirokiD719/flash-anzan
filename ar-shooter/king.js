@@ -26,15 +26,16 @@ export function studio() {
 // 絵の具（頂点の色）・インクの色・つや・影・顔の絵をまとめた材質。king と人のキャラで使う
 const none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true;
 export function paintMat(color, face = none) {
-  const u = { ink: { value: new THREE.Color(color) }, eye: { value: new THREE.Color('#ffffff') }, hit: { value: 0 }, alt: { value: new THREE.Color('#ffffff') }, cold: { value: 0 }, face: { value: face }, glowFace: { value: 0 }, unit: { value: 1 } };
+  const u = { ink: { value: new THREE.Color(color) }, eye: { value: new THREE.Color('#ffffff') }, hit: { value: 0 }, alt: { value: new THREE.Color('#ffffff') }, cold: { value: 0 }, face: { value: face }, glowFace: { value: 0 }, unit: { value: 1 }, grey: { value: 0 } };
   const mat = new THREE.MeshStandardMaterial({ envMap: studio(), envMapIntensity: 0.8, roughness: 1, metalness: 1 });
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = 'attribute vec4 paint, surf; varying vec4 vP, vS; varying vec3 vR;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=paint; vS=surf; vR=position;');
-    s.fragmentShader = 'uniform vec3 ink, eye, alt; uniform float cold, hit, glowFace, unit; uniform sampler2D face; varying vec4 vP, vS; varying vec3 vR;\n' + s.fragmentShader
+    s.fragmentShader = 'uniform vec3 ink, eye, alt; uniform float cold, hit, glowFace, unit, grey; uniform sampler2D face; varying vec4 vP, vS; varying vec3 vR;\n' + s.fragmentShader
       .replace('#include <color_fragment>', 'float ao=pow(clamp(vS.a*1.6,0.,1.),.75); vec3 base=pow(vP.rgb,vec3(2.2)); diffuseColor.rgb=base*mix(vec3(1.),ink,vP.a); diffuseColor.rgb*=mix(mix(vec3(.55,.5,.75),vec3(1.),ao),vec3(1.),vS.b); vec3 lit=mix(mix(vec3(1.),alt,step(.78,vS.b)*step(vS.b,.86)),eye,step(.95,vS.b)); diffuseColor.rgb*=lit; float isF=step(.3,vS.r)*step(vS.r,.7); vec3 rp=vR*unit; vec4 fc=texture2D(face,vec2(rp.x*2.+.5,(rp.y-.3)*2.+.5))*isF*step(.04,rp.z); diffuseColor.rgb=mix(diffuseColor.rgb,fc.rgb/max(fc.a,.001),fc.a);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=max(vS.g,.05);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=step(.7,vS.r);')
       .replace('#include <emissivemap_fragment>', 'float fr=pow(1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.),3.); totalEmissiveRadiance+=mix(vec3(.35,.4,.7),ink,vP.a*.6)*fr*.55*ao*(1.-step(.3,vS.r)*.7)*(1.-vS.b)+fc.rgb*glowFace*.9+base*mix(lit,ink,vP.a)*vS.b*.75+hit*vec3(.7)+cold*vec3(0.,.12,.3);')
+      .replace('#include <opaque_fragment>', 'outgoingLight=mix(outgoingLight,vec3(dot(outgoingLight,vec3(.3,.59,.11))),grey);\n#include <opaque_fragment>')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=mix(ao*ao,1.,.15);');
   };
   return { mat, u };

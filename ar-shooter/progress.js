@@ -6,7 +6,7 @@ import { PARTS, nameOf } from './titles.js';
 const KEY = 'inkroom.save';
 const old = k => { try { return Number(localStorage.getItem(k)) || 0; } catch { return 0; } };
 const fresh = () => ({
-  xp: 0, name: '', title: '', titles: [], tf: '', tb: '', emote: 'hop', parts: [], skin: '', suit: 'spark', bgm: 2, auto: 0, weapon: 'blaster', daily: '', run: {}, bank: 0, up: {}, dex: {}, deep: 1,
+  xp: 0, name: '', title: '', titles: [], tf: '', tb: '', emote: 'hop', parts: [], skin: '', suit: 'spark', bgm: 2, auto: 0, weapon: 'blaster', daily: '', run: {}, story: {}, bank: 0, up: {}, dex: {}, deep: 1,
   best: { paint: old('arshooter.paint'), stage: old('arshooter.best'), boss: 0, clean: 0, dungeon: 0, zone: 0, cart: 0 },
   n: { plays: 0, kills: 0, safe: 0, caught: 0, wins: 0, items: 0, boss: 0, coop: 0, team: 0, zone: 0, cart: 0, praised: 0, hid: 0, dungeon: 0, night: 0, gacha: 0 },
 });
@@ -42,10 +42,13 @@ export const GOALS = {
   hunter: ['合計100機を撃ち落とす', () => save.n.kills >= 100],
   boss: ['ボスをたおす', () => save.n.boss > 0],
   boss5: ['ボスを5回たおす', () => save.n.boss >= 5],
-  night: ['ダンジョンで中ボスをたおす', r => r.floor > 5],
-  midnight: ['ダンジョンをクリアする', () => save.n.dungeon > 0],
-  deep: ['ダンジョンの5周目をクリアする', () => save.n.night >= 5],
-  gear: ['ダンジョンの強化を10回する', () => Object.values(save.up).reduce((a, b) => a + b, 0) >= 10],
+  tale1: ['ストーリーの第1章をクリアする', () => save.story.done >= 1],
+  ducks: ['ストーリーで、アヒルを5羽つかまえる', () => save.story.f?.ducks >= 5],
+  paint1: ['ストーリーで、商店街の60%に色をもどす', () => save.story.f?.best >= 60],
+  night: ['腕だめしか協力ダンジョンで中ボスをたおす', r => r.floor > 5],
+  midnight: ['腕だめしか協力ダンジョンをクリアする', () => save.n.dungeon > 0],
+  deep: ['腕だめしの5周目をクリアする', () => save.n.night >= 5],
+  gear: ['きょうかを10回する', () => Object.values(save.up).reduce((a, b) => a + b, 0) >= 10],
   dex: ['図鑑の敵を全種類たおす', () => Object.keys(DEX).every(k => save.dex[k] > 0)],
   friend: ['協力プレイをクリアする', () => save.n.coop > 0],
   team: ['協力ダンジョンをクリアする', () => save.n.team > 0],
@@ -87,7 +90,7 @@ const DAILY = [
   ['おかたづけで90%以上きれいにする', r => r.kind === 'clean' && r.clean >= 90],
   ['ママに見つからず、敵より広くぬる', r => r.kind === 'paint' && r.win && r.safe > 0 && !r.caught],
   ['ボスをたおす', r => r.kind === 'boss' && r.win],
-  ['まよなかの大そうじで、4部屋目まで進む', r => r.floor >= 4],
+  ['腕だめしで、4部屋目まで進む', r => r.floor >= 4],
   ['エリアバトルで勝つ', r => r.kind === 'zone' && r.win],
   ['おやつワゴンで勝つ', r => r.kind === 'cart' && r.win],
   ['アイテムを3個とる', r => r.items >= 3],

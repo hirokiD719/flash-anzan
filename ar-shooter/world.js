@@ -2,9 +2,10 @@
 // 歩く・ぶつかる・ぬる・色をもどす、を受けもつ。プレイヤーはいつも原点にいて、世界のほうを動かす
 import * as THREE from './vendor/three.module.min.js';
 import { clamp } from './state.js';
-import { backScene, renderer } from './view.js';
+import { backScene, renderer, field } from './view.js';
 
-export const EYE = 1.5, N = 256, SPOTS = 14;
+export const N = 256, SPOTS = 14;
+export let EYE = 1.5; export const setEye = v => { EYE = v; };          // 目の高さ。もぐると低くなる
 const cache = {}, body = 0.34;
 async function read(id) {
   const res = await fetch(`./world/${id}.bin`); if (!res.ok) throw new Error(id);
@@ -23,13 +24,13 @@ export const load = id => cache[id] ||= read(id).catch(e => { delete cache[id]; 
 const mask = new Uint8Array(N * N), maskTex = new THREE.DataTexture(mask, N, N, THREE.RedFormat); maskTex.minFilter = maskTex.magFilter = THREE.LinearFilter; maskTex.unpackAlignment = 1;
 const uni = {
   lm: { value: null }, mk: { value: maskTex }, box: { value: new THREE.Vector4() }, all: { value: 0 }, me: { value: new THREE.Vector3() }, time: { value: 0 },
-  sp: { value: Array.from({ length: SPOTS }, () => new THREE.Vector4(0, -99, 0, 0)) }, sa: { value: new Float32Array(SPOTS).fill(9) }, ic: { value: new THREE.Color() }, fog: { value: new THREE.Color() }, far: { value: 60 },
+  sp: { value: Array.from({ length: SPOTS }, () => new THREE.Vector4(0, -99, 0, 0)) }, sa: { value: new Float32Array(SPOTS).fill(9) }, ic: { value: new THREE.Color() }, bon: { value: 0 }, bf: field.uni.map, bc: field.uni.c, fog: { value: new THREE.Color() }, far: { value: 60 },
 };
 const mat = new THREE.ShaderMaterial({
   uniforms: uni, side: THREE.DoubleSide,
   vertexShader: `attribute vec2 luv; attribute vec4 ink; varying vec2 u; varying vec3 c, w, v; varying float k;
     void main(){ u=luv; c=ink.rgb; k=ink.a*255.; vec4 p=modelMatrix*vec4(position,1.); w=(p.xyz-modelMatrix[3].xyz)+CEN; vec4 q=viewMatrix*p; v=q.xyz; gl_Position=projectionMatrix*q; }`.replace('CEN', 'cen').replace('attribute vec2 luv;', 'uniform vec3 cen; attribute vec2 luv;'),
-  fragmentShader: `uniform sampler2D lm, mk; uniform vec4 box, sp[${SPOTS}]; uniform float sa[${SPOTS}], all, time, far; uniform vec3 ic, fog; varying vec2 u; varying vec3 c, w, v; varying float k;
+  fragmentShader: `uniform sampler2D lm, mk; uniform vec4 box, sp[${SPOTS}]; uniform float sa[${SPOTS}], all, time, far; uniform vec3 ic, fog, me, bc[4]; uniform float bon; uniform sampler2D bf; varying vec2 u; varying vec3 c, w, v; varying float k;
     float h2(vec2 p){ return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5); }
     float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
     float tile(vec2 p, vec2 s, float g, out vec2 id){ p/=s; id.y=floor(p.y); p.x+=mod(id.y,2.)*.5; id.x=floor(p.x); vec2 f=abs(fract(p)-.5); vec2 e=(.5-f)*s, d=fwidth(p)*s; float l=max(d.x,d.y); return mix(smoothstep(g*.4-l*.5,g+l,min(e.x,e.y)),.9,clamp(l/min(s.x,s.y)*1.6,0.,1.)); }
@@ -47,6 +48,7 @@ const mat = new THREE.ShaderMaterial({
       for(int i=0;i<${SPOTS};i++){ vec3 d=w-sp[i].xyz; float r=length(d); if(r>sp[i].w*1.5) continue; float e=sp[i].w*(.72+.42*ns(d.xy*5.+d.z*4.+float(i)*7.)); float b=1.-smoothstep(e-.05,e,r); m=max(m,b); ed=max(ed,b*(1.-smoothstep(2.6,5.,sa[i]))); }
       vec3 gr=vec3(g)*vec3(.92,.97,1.1)*.86; o=mix(gr,o,m);
       o=mix(o,ic*(.35+.85*min(1.,g*1.6+.25)),ed*.86);
+      if(bon>.5){ vec3 d=normalize(w-me); vec4 t=texture2D(bf,vec2(atan(-d.x,-d.z)/6.2831853,asin(clamp(d.y,-1.,1.))/3.1415927+.5)); float ba=smoothstep(.42,.55,t.a); vec2 q2=smoothstep(.44,.56,t.rg/max(t.a,.001)); vec3 ci=mix(mix(bc[0],bc[1],q2.x),mix(bc[2],bc[3],q2.x),q2.y); o=mix(o,ci*(.42+.75*min(1.,g*1.5+.2)+.3*smoothstep(.75,.95,t.b)),ba*.94); }
       o=mix(o,mix(vec3(dot(fog,vec3(.33))),fog,m),clamp(-v.z/far,0.,1.)*clamp(-v.z/far,0.,1.));
       gl_FragColor=vec4(o,1.);
       #include <colorspace_fragment>
@@ -79,6 +81,7 @@ export async function enter(id) {
 }
 export function leave() { if (mesh) root.remove(mesh); mesh = null; zone = null; root.visible = false; [...props.children].forEach(o => props.remove(o)); ghosts = []; }
 export const add = o => { props.add(o); return o; }, drop = o => props.remove(o);
+export const battle = on => { uni.bon.value = on ? 1 : 0; };
 export const setInk = c => uni.ic.value.set(c);
 
 // ---- 色をもどす ----
@@ -91,7 +94,7 @@ export function heal(x, z, r) {
 export const coloured = (x, z) => { const [u, v] = cell(x, z); return uni.all.value > 0.9 || mask[clamp(v | 0, 0, N - 1) * N + clamp(u | 0, 0, N - 1)] > 110; };
 export const flood = v => { uni.all.value = v; };
 export const flooded = () => uni.all.value;
-export const maskOf = () => mask;
+export const maskOf = () => mask, touch = () => { maskTex.needsUpdate = true; };
 // 広がる色の波（バトルに勝ったときなど）
 export function wave(x, z, r, sec = 1.4) { ghosts.push({ x, z, r, sec, t: 0 }); }
 export function splat(p, r) { const i = spot++ % SPOTS; uni.sp.value[i].set(p.x, p.y, p.z, r); uni.sa.value[i] = 0; heal(p.x, p.z, r * 1.25); }
@@ -105,7 +108,7 @@ export function walk(p, dx, dz, r = body) {
   for (let i = 0; i < n; i++) {
     p.x += dx / n; p.z += dz / n;
     for (let k = 0; k < 3; k++) for (const s of [...zone.solids, ...extra]) {
-      if (s[6] > 1.7) continue;
+      if (s[6] > (EYE < 1 ? 0.6 : 1.7)) continue;
       const [a, b, c, m] = inside(s, p.x, p.z), ca = clamp(a, -s[2], s[2]), cb = clamp(b, -s[3], s[3]); let ox = a - ca, oz = b - cb, d = Math.hypot(ox, oz);
       if (d >= r) continue;
       if (d < 1e-5) { const ex = s[2] - Math.abs(a), ez = s[3] - Math.abs(b); if (ex < ez) { ox = Math.sign(a) || 1; oz = 0; d = -ex; } else { ox = 0; oz = Math.sign(b) || 1; d = -ez; } } else { ox /= d; oz /= d; }
@@ -128,6 +131,6 @@ export const sees = (a, b, low = 1.2) => { const dx = b.x - a.x, dz = b.z - a.z,
 export function frame(dt) {
   uni.time.value += dt; for (let i = 0; i < SPOTS; i++) uni.sa.value[i] += dt;
   for (let i = ghosts.length; i--;) { const g = ghosts[i]; g.t += dt; const k = Math.min(1, g.t / g.sec); heal(g.x, g.z, g.r * (1 - (1 - k) ** 2)); if (k >= 1) ghosts.splice(i, 1); }
-  root.position.set(-pos.x, -EYE, -pos.z); sky.position.set(pos.x, EYE, pos.z);
+  uni.me.value.set(pos.x, EYE, pos.z); root.position.set(-pos.x, -EYE, -pos.z); sky.position.set(pos.x, EYE, pos.z);
 }
 export const warmUp = cam => renderer.compile(backScene, cam);

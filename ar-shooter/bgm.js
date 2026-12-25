@@ -54,6 +54,7 @@ function scene() {
   if (m !== 'play') return undefined;
   if (G.mama?.state === 'look') return 'mama';
   if (G.mama?.state === 'angry') return null;
+  if (S.story) return S.story.tune();
   const Q = G.run;
   if (Q) {
     if (Q.phase === 'end') return null;

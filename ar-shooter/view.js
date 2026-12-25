@@ -40,13 +40,13 @@ export const look = { yaw: 0, pitch: 0, sensor: false, raw: new THREE.Quaternion
 export const keys = {};
 const UP = new THREE.Vector3(0, 1, 0), ZAX = new THREE.Vector3(0, 0, 1), qTilt = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2);
 const eul = new THREE.Euler(), q1 = new THREE.Quaternion(), qGoal = new THREE.Quaternion(), fwd = new THREE.Vector3();
-let needCenter = false;
+let needCenter = false, goal = 0;
 function onOrient(e) {
   if (e.alpha == null || e.beta == null) return;
   const r = Math.PI / 180, ang = (screen.orientation?.angle ?? window.orientation ?? 0) * r;
   eul.set(e.beta * r, e.alpha * r, -e.gamma * r, 'YXZ');
   look.raw.setFromEuler(eul).multiply(qTilt).multiply(q1.setFromAxisAngle(ZAX, -ang));
-  if (!look.sensor) { look.sensor = true; needCenter = true; }
+  if (!look.sensor) { look.sensor = true; needCenter = true; goal = S.story ? look.yaw : 0; }
 }
 export function yawOf(q) { fwd.set(0, 0, -1).applyQuaternion(q); return Math.atan2(-fwd.x, -fwd.z); }
 export function recenter() {
@@ -55,7 +55,7 @@ export function recenter() {
 }
 export function updateLook(dt) {
   if (look.sensor) {
-    if (needCenter) { recenter(); needCenter = false; }
+    if (needCenter) { recenter(); look.offset += goal; needCenter = false; }
     qGoal.setFromAxisAngle(UP, look.offset).multiply(look.raw);
     camera.quaternion.slerp(qGoal, 1 - Math.exp(-dt * 35));   // 手ぶれを少しだけならす
   } else {
@@ -126,6 +126,15 @@ export async function enterAR(front) {
       : 'この環境ではカメラが使えません。';
   }
 }
+// カメラなしで、向きのセンサーだけ使う（ストーリーモード）
+export async function enterSensor() {
+  if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission().catch(() => {});
+  addEventListener('deviceorientation', onOrient); askLock();
+}
+export function face(yaw) {              // その向きを正面にする
+  if (look.sensor) look.offset = yaw - yawOf(look.raw); else { look.yaw = yaw; look.pitch = 0; }
+  if (needCenter) goal = yaw;
+}
 export function leaveAR() {
   stopCam(); S.ar = S.mirror = false; room.visible = true;
   removeEventListener('deviceorientation', onOrient);
@@ -172,7 +181,7 @@ export function draw() {
   if (S.mode === 'menu') return;           // メニューの間は見えないので描かない
   field.uni.time.value = S.clock;
   field.flush();
-  field.mesh.visible = S.G?.kind !== 'duel' && S.mode !== 'fit';
+  field.mesh.visible = !S.story && S.G?.kind !== 'duel' && S.mode !== 'fit';
   renderer.clear(); renderer.render(backScene, camera);
   renderer.clearDepth(); renderer.render(scene, camera);
   renderer.clearDepth(); renderer.render(gunScene, gunCam);

@@ -15,6 +15,7 @@ import { COOP, SPECIALS } from './config.js';
 import { goMenu, initMenu, updateDemo, updateFit, invited } from './menu.js';
 import { ready, setReady, share, begin } from './party.js';
 import { cleanCode } from './net.js';
+import './transfer.js';
 import { sfx, unlockAudio, setMuted, setEar } from './sound.js';
 import { followBgm } from './bgm.js';
 import { pollPad } from './pad.js';

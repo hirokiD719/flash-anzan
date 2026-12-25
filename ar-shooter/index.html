@@ -141,8 +141,8 @@ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}nav a{display:grid;
 #sHead{align-self:stretch;margin:0 calc(-6px - var(--r)) 0 calc(-6px - var(--l));background:var(--c);border-radius:28px 28px 0 0;height:clamp(130px,27vh,220px);display:grid;place-items:center;overflow:hidden}#sHead img{height:100%;aspect-ratio:1}
 #sName{align-self:stretch;margin-top:12px}#sAbout,#sBest,#sNote{align-self:stretch}#sBest{color:var(--sun);margin:4px 0 0}#sNote{font-size:13px;font-weight:500}
 /* そうび・マイページ */
-#arms,#mypage{background:var(--ink);align-items:center}
-#arms>*,#mypage>*{max-width:820px}#arms h2,#mypage h2{width:100%}
+#arms,#mypage,#move{background:var(--ink);align-items:center}
+#arms>*,#mypage>*,#move>*{max-width:820px}#arms h2,#mypage h2,#move h2{width:100%}
 #rack,#tlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:8px;width:100%;margin-top:8px}
 #rack button{display:grid;grid-template-columns:88px 1fr;gap:0 12px;align-items:center;text-align:left;background:rgb(246 248 243/.1);border-radius:16px;padding:8px 14px 8px 8px}
 .panel [aria-pressed=true]:not(#tabs *,#mute){background:var(--paper);color:var(--ink)}
@@ -192,6 +192,7 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
 #title em{margin-top:5vh}.go{min-height:50px;margin-top:8px}#daily{flex-wrap:wrap;gap:2px 8px;font-size:15px}#dailyT{order:3;flex:1 0 100%}#dailyX{margin-left:auto}#menu nav{gap:6px}#menu nav :is(button,a){min-height:46px;font-size:14px}
 #sBox{max-width:760px;display:grid;grid-template-columns:240px 1fr;gap:0 20px;padding-top:0}#sHead{grid-row:1/20;height:100%;border-radius:28px 0 0 0;margin-right:0}#sHead img{height:auto;width:100%}
 #msg{top:16%}#final{font-size:46px;margin:2px}#mid{display:flex;align-items:center;gap:10px;padding:6px 12px}#mid>div{min-width:70px;margin:0}#time{font-size:26px}#tip{top:calc(var(--t) + 58px)}#mates{top:calc(var(--t) + 58px);display:grid}#mates:not([hidden])~#tip{top:calc(var(--t) + 126px)}#duo{top:calc(var(--t) + 50px);width:360px}#duo>div{height:36px}#duo b{font-size:20px}#duo:not([hidden])~#tip{top:calc(var(--t) + 126px)}}
+#move textarea{width:100%;font:600 16px/1.35 ui-monospace,Menlo,monospace;word-break:break-all;border:0;border-radius:10px;padding:10px;background:var(--paper);color:var(--ink);resize:none;user-select:text;-webkit-user-select:text}#vCode{font-size:16px}.vBox{width:100%;margin-top:12px;background:rgb(255 255 255/.08);border-radius:16px;padding:14px;display:grid;gap:10px}.vBox h3,.vBox p{margin:0}.vBox .go{width:100%}#vPaste:not([hidden]),#vAsk:not([hidden]){display:grid;gap:10px}#vWhat{white-space:pre-line;font-weight:800}#vNote:not(:empty){position:sticky;top:0;z-index:2;width:100%;margin:0;padding:10px 14px;border-radius:12px;background:#bff36b;color:var(--ink);font-weight:800}#vNote.bad:not(:empty){background:#ffb3a8}
 /* 演出（fx.js・podium.js） */
 #song{position:absolute;left:0;top:calc(var(--t) + 132px);padding:6px 16px 6px 14px;border-radius:0 12px 12px 0;background:var(--ink);color:var(--sun);font-size:15px;font-weight:900;opacity:0;pointer-events:none}#song.on{animation:song 4s}@keyframes song{0%{opacity:0;transform:translateX(-100%)}8%,85%{opacity:1;transform:none}100%{opacity:0;transform:translateX(-100%)}}
 #fx,#flash,#warn,#cut,#cnt,#ban,#rays{position:absolute;inset:0;pointer-events:none}
@@ -363,7 +364,20 @@ input::placeholder{color:#66726e;font-size:16px;letter-spacing:0}input:focus-vis
   <h3>称号（えらんで名前につけよう）</h3><div id="tlist"></div>
   <h3>音楽</h3><button id="bgmMe" class="go s" type="button"></button>
   <h3>コントローラー</h3><button class="go s joyB" type="button">コントローラーのボタンを決める</button>
+  <h3>データの引き継ぎ</h3><button id="moveB" class="go s" type="button">引き継ぎコードを出す・読みこむ</button>
   <button id="mBack" class="go p close" type="button">とじる</button>
+</section>
+<section id="move" class="panel" hidden role="dialog" aria-label="データの引き継ぎ">
+  <h2>データの引き継ぎ</h2>
+  <p class="uLead">アイコンの入れ直しや機種変更の前に、コードを残しておくと、記録を全部もどせます。</p>
+  <p id="vNote" role="status"></p>
+  <div class="vBox"><h3>1. 今のデータを残す</h3><p id="vNow"></p><textarea id="vCode" readonly rows="3" aria-label="引き継ぎコード"></textarea>
+  <button id="vCopy" class="go p" type="button">コードをコピー</button><button id="vShare" class="go t" type="button">メモ帳やLINEに送る</button>
+  <p class="uLead">コピーしたら、メモ帳などに貼って残してください。そのあと遊んだ分は入らないので、入れ直す直前に出してください。</p></div>
+  <div class="vBox"><h3>2. データをもどす</h3><div id="vPaste"><button id="vPasteB" class="go s" type="button">コードを貼り付ける</button><textarea id="vIn" rows="3" aria-label="引き継ぎコードを入れる" placeholder="INKROOM1. から始まるコード" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button id="vRead" class="go t" type="button">このコードを読む</button></div>
+  <div id="vAsk" hidden><p id="vWhat"></p><button id="vYes" class="go p" type="button">このデータにする</button><button id="vNo" class="go t" type="button">やめる</button></div>
+  <button id="vUndo" class="go t" type="button" hidden>読みこむ前のデータにもどす</button></div>
+  <button id="vBack" class="go p close" type="button">とじる</button>
 </section>
 <section id="joy" class="panel" hidden role="dialog" aria-label="コントローラー">
   <h2>コントローラー</h2>

@@ -1,5 +1,6 @@
 // レベル・称号・今日のおだい・自己ベスト。端末の中（localStorage）だけに保存する。
 import { DEX } from './perks.js';
+import { S } from './state.js';
 const KEY = 'inkroom.save';
 const old = k => { try { return Number(localStorage.getItem(k)) || 0; } catch { return 0; } };
 const fresh = () => ({
@@ -16,7 +17,7 @@ try {
     save[k] = Array.isArray(save[k]) ? (Array.isArray(s[k]) ? s[k] : []) : typeof save[k] === 'object' ? { ...save[k], ...s[k] } : s[k];
   }
 } catch {}
-export function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} }
+export function store() { if (S.locked) return; try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} }
 
 const need = lv => 60 + lv * 40;       // 次のレベルまでに必要な経験値
 export function levelOf(xp = save.xp) {

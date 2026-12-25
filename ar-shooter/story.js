@@ -55,7 +55,15 @@ function next() {
   const [who, text] = line.list[line.i]; line.who = who; line.n = 0; line.text = text.replaceAll('{me}', save.name || 'キミ').replaceAll('{n}', line.o.n ?? '');
   const c = CAST[who]; $('talk').hidden = false; $('talk').className = who ? '' : 'nar'; $('talkN').textContent = NAMES[who] || c?.name || ''; $('talkN').style.background = TINT[who] || c?.color || ''; $('talkT').textContent = ''; sfx.tap();
 }
-function tap() { if (!line) return; if (line.n < line.text.length) line.n = line.text.length; else next(); }
+// セリフを n 文字目まで見せる。残りも透明で置いておき、折り返しの位置が途中で変わらないようにする
+function type(n) {
+  let at = 0;
+  $('talkT').replaceChildren(...line.text.split('\n').map(s => {
+    const row = document.createElement('span'), rest = document.createElement('i'), k = Math.max(0, Math.min(s.length, n - at));
+    rest.textContent = s.slice(k); row.append(s.slice(0, k), rest); at += s.length + 1; return row;
+  }));
+}
+function tap() { if (!line) return; if (line.n < line.text.length) { line.n = line.text.length; type(line.n); } else next(); }
 $('talk').onclick = e => { if (e.target.id !== 'talkS') tap(); };
 $('talkS').onclick = () => { if (line) { line.i = line.list.length; next(); } };
 addEventListener('keydown', e => { if (S.mode === 'talk' && !e.repeat && ['Space', 'Enter', 'KeyE'].includes(e.code)) { e.preventDefault(); tap(); } });
@@ -161,7 +169,7 @@ const inkAt = new THREE.Vector3();
 function hits(d) { let t = W.ray(d), s = null; for (const q of run.spots) { if (!q.on()) continue; const p = q.p, x = p.x - W.pos.x, y = p.y - W.EYE, z = p.z - W.pos.z, a = x * d.x + y * d.y + z * d.z, b = Math.sqrt(Math.max(0, x * x + y * y + z * z - a * a)); if (a > 0.2 && a < t + q.r && b < q.r) { t = Math.max(0.4, a - q.r * 0.4); s = q; } } return [t, s]; }
 function frame(dt) {
   if (!run || !W.zone) { jobs(dt); return; } const G = S.G, q = R(), on = walking() && S.mode === 'play', me = run;
-  if (line) { const old = line.n | 0; line.n = Math.min(line.text.length, line.n + dt * 34); if ((line.n | 0) !== old || !$('talkT').textContent) $('talkT').textContent = line.text.slice(0, Math.ceil(line.n)); $('talk').classList.toggle('end', line.n >= line.text.length); }
+  if (line) { const old = line.n | 0; line.n = Math.min(line.text.length, line.n + dt * 34); if ((line.n | 0) !== old || !$('talkT').textContent) type(Math.ceil(line.n)); $('talk').classList.toggle('end', line.n >= line.text.length); }
   if (run.slide) { const [x, z] = run.slide, k = 1 - Math.exp(-dt * 4); W.pos.x += (x - W.pos.x) * k; W.pos.z += (z - W.pos.z) * k; if (far(x, z) < 0.05 || !live()) run.slide = null; }
   const low = under(), eye = W.EYE + ((G.dive && on || low ? LOW : TALL) - W.EYE) * (1 - Math.exp(-dt * 11)); W.setEye(low ? Math.min(eye, 0.95) : eye);
   if (on) {

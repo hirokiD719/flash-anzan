@@ -17,7 +17,7 @@ import { makeMama, loadMama } from './crew.js';
 import { makeChest, makeDuck } from './monsters.js';
 import { sfx } from './sound.js';
 import { quest, school } from './story2.js';
-export { run, V3, far, until, wait, goal, talk, black, zone, fight, callMom, dropMom, sentBack, chest, gate, aimed, told, persist, walking, town, never, ok };      // 第2章から使う
+export { run, V3, far, until, wait, goal, talk, black, zone, fight, callMom, dropMom, sentBack, chest, gate, aimed, sole, told, persist, walking, town, never, ok };      // 第2章から使う
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), NEAR = V3(0, 0, 1), far = (x, z) => Math.hypot(W.pos.x - x, W.pos.z - z);
 const NAMES = { p: 'ポタ', m: 'ママ', d: 'スライムDJ', a: 'アヒル店長', b: 'しょうぞう画', s: 'ジンタ', r: 'ランドセル番長', k: 'インク大王' }, TINT = { p: '#ff7a1a', m: '#ff5a8a', d: '#c4f52a', a: '#ffd21a', b: '#c9a06a', s: '#7ad8ff', r: '#ff4a4a', k: '#c86bff' };
@@ -171,7 +171,7 @@ function frame(dt) {
     let best = null, bd = 9; const ax = -Math.sin(yawOf(camera.quaternion)), az = -Math.cos(yawOf(camera.quaternion)); for (const a of run.acts) { const d = far(a.x, a.z); if (d < a.r && d < bd && a.on() && (d < 0.8 || ((a.x - W.pos.x) * ax + (a.z - W.pos.z) * az) / d > 0.35)) { best = a; bd = d; } }
     run.near = best;
   }
-  const b = on && run.near; $('act').hidden = !b; if (b) { const t = run.near.label(); if ($('act').textContent !== t) $('act').textContent = t; } document.body.classList.toggle('walk', walking()); document.body.classList.toggle('talks', S.mode === 'talk'); $('stick').hidden = $('map').hidden = !walking();
+  const b = on && run.near; $('act').hidden = !b; if (b) { const t = run.near.label(); if ($('act').textContent !== t) $('act').textContent = t; } document.body.classList.toggle('walk', R().phase === 'walk'); document.body.classList.toggle('talks', S.mode === 'talk'); $('stick').hidden = $('map').hidden = R().phase !== 'walk';
   for (const n of run.npcs) n.tick(dt); for (const o of run.things) o(dt); if (S.mode === 'play' || run.show) momStep(dt); if (!ok(me)) return;
   const g = run.goal; run.mark.visible = !!g && g.x !== undefined && walking() && far(g.x, g.z) > 2.4; if (run.mark.visible) { run.mark.position.set(g.x, 0, g.z); run.mark.userData.a.position.y = 2.35 + Math.sin(S.clock * 4) * 0.12; run.mark.userData.a.rotation.y = S.clock * 2; }
   potaStep(dt); W.frame(dt); if (walking() && (run.mapT = (run.mapT || 0) - dt) <= 0) { run.mapT = 0.08; mapStep(); }
@@ -198,7 +198,7 @@ const hooks = {
   next() { const r = run.after; run.after = null; if (r) r(); else S.mode = 'play'; },
   won() { run.end?.(true); },
   lost() { const r = run.end; if (!r) return; F.setFiring(false); S.mode = 'talk'; fx.shake(18); sfx.down(); r(false); },
-  meters() { const q = R(), g = run.goal, b = q.boss && typeof q.boss === 'object' ? q.boss : null; if (!walking()) return ['コイン', String(q.r.coins), b ? 'BOSS' : `のこり${D.left()}`, b ? fx.bossName(b.kind) : '色をとりもどせ', b ? b.hp / b.max : null];
+  meters() { const q = R(), g = run.goal, b = q.boss && typeof q.boss === 'object' ? q.boss : null; if (R().phase !== 'walk') return ['コイン', String(q.r.coins), b ? 'BOSS' : `のこり${D.left()}`, b ? fx.bossName(b.kind) : '色をとりもどせ', b ? b.hp / b.max : null];
     return ['コイン', String(q.r.coins), g ? g.x === undefined ? '！' : `${Math.max(1, Math.round(far(g.x, g.z)))}m` : '♪', g ? g.text : '自由に歩こう']; },
   tip() { const m = run.mom; return S.G.dive ? ['かくれている', false] : m?.sees ? ['見つかる！ もぐって！', true] : m && far(m.x, m.z) < 9 ? ['ママが近い！', true] : ['', false]; },
   stop,
@@ -241,14 +241,16 @@ async function house() {
 
 // ==== 第1章：街 ====
 const DUCKS = [[-3.62, 1.98, 6.85], [3.62, 0.55, 20], [5, 0.75, -23], [0, 2.2, -34], [-14.6, 0.02, -6.3]], BOX = [[-13.6, 2.6], [10, -10.3], [10.2, -39]];
+// 足もとの高さ。場所ごと目の高さだけ下げてあるので、いったん外して測る
+const sole = root => { const p = root.parent; root.removeFromParent(); root.updateMatrixWorld(true); const y = new THREE.Box3().setFromObject(root).min.y; p?.add(root); return y; };
 const PARK = [-19, -12.6, -7, 4], drops = () => ['blue', 'pink', 'yellow'].filter(k => f()[k]).length;
 function chest(key, x, z, n) {
-  const c = makeChest(); c.root.scale.setScalar(0.9); c.root.position.set(x, 0, z); W.add(c.root); const b = new THREE.Box3().setFromObject(c.root); c.root.position.y -= b.min.y; let t = 0;
+  const c = makeChest(); c.root.scale.setScalar(0.9); c.root.position.set(x, 0, z); W.add(c.root); c.root.position.y -= sole(c.root); let t = 0;
   run.things.push(dt => { c.root.visible = !f()[key]; }); W.extra.push([x, z, 0.3, 0.25, 0, 0.7, 0]);
   run.acts.push({ x, z, r: 1.8, label: () => 'あける', on: () => !f()[key], run: () => { f()[key] = 1; D.coins(n); sfx.gift(); fx.confetti(30); say('宝箱だ！', `コインを${n}枚みつけた`, 1500); W.extra.splice(W.extra.findIndex(q => q[0] === x && q[1] === z), 1); persist(); } });
 }
 function duck(i) {
-  if (f()['duck' + i]) return; const [x, y, z] = DUCKS[i], m = makeDuck(); m.root.scale.setScalar(0.42); m.root.position.set(x, 0, z); W.add(m.root); const b = new THREE.Box3().setFromObject(m.root); const y0 = y - b.min.y; let t = rand(0, 9), out = 0;
+  if (f()['duck' + i]) return; const [x, y, z] = DUCKS[i], m = makeDuck(); m.root.scale.setScalar(0.42); m.root.position.set(x, 0, z); W.add(m.root); const y0 = y - sole(m.root); let t = rand(0, 9), out = 0;
   run.things.push(dt => { if (!m.root.parent) return; t += dt; m.root.position.y = y0 + Math.abs(Math.sin(t * 2.4)) * 0.05 + out * 3; m.root.rotation.y = Math.atan2(W.pos.x - x, W.pos.z - z); if (out && (out += dt * 1.6) > 1.6) W.drop(m.root); });
   run.spots.push({ p: V3(x, y + 0.25, z), r: 0.5, on: () => !out, ink: () => { out = 0.01; f()['duck' + i] = 1; f().ducks = (f().ducks || 0) + 1; sfx.gift(); D.coins(6); say('アヒルをつかまえた！', `${f().ducks} / 5羽`, 1400); told(); persist(); } });
 }
@@ -326,7 +328,7 @@ async function water(from) {
     const open = gate(-50.2); goal('ろうかを進む', 0, -40.6); await until(() => W.pos.z < -28.4); await talk(L.mama2); callMom([[0, -37.6], [0, -29.4]], 1.15, () => sentBack(L.ma2, 0, -25.5, 0)); await until(() => W.pos.z < -39.6); dropMom(); goal('ランプを調べる', 0, -44); await until(() => W.pos.z < -42);
     await talk(L.simon); await simon(); await talk(L.simonOk); await fight({ kinds: ['ghost', 'slime', 'sneaker', 'ghost', 'slime', 'sneaker', 'ghost'], floor: 3, name: '曲につられた物たち', sub: 'リズムにのって、たおそう', at: [0, -44] }); open(); await talk(L.after2); goal('とびらの先へ', 0, -52.4); await until(() => W.pos.z < -51.6); S.G.life = S.G.max; persist('rest'); await talk(L.rest);
   } else if (from === 'rest') await talk(L.back);
-  run.acts.push({ x: 1.6, z: -53, r: 2.4, label: () => 'アヒル商店', on: () => W.pos.z < -50.6, run: () => D.shop() }); { const m = makeDuck(); m.root.scale.setScalar(0.5); m.root.position.set(1.5, 0, -53); W.add(m.root); const b = new THREE.Box3().setFromObject(m.root); m.root.position.y -= b.min.y; m.root.rotation.y = -1.2; }
+  run.acts.push({ x: 1.6, z: -53, r: 2.4, label: () => 'アヒル商店', on: () => W.pos.z < -50.6, run: () => D.shop() }); { const m = makeDuck(); m.root.scale.setScalar(0.5); m.root.position.set(1.5, 0, -53); W.add(m.root); m.root.position.y -= sole(m.root); m.root.rotation.y = -1.2; }
   goal('曲の聞こえる部屋へ', 0, -60); await until(() => W.pos.z < -58.2); persist(); await talk(L.boss); await fight({ boss: 'dj', floor: 5, name: '巨大スライムDJ', sub: '音の波は、もぐってかわせ', at: [0, -63] }); await talk(L.bossWin);
 }
 async function ending() {

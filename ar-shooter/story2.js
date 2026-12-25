@@ -12,12 +12,12 @@ import { makeDuck, makeMonster } from './monsters.js';
 import { loadBeast } from './beast.js';
 import { loadKing } from './king.js';
 import { sfx } from './sound.js';
-import { run, V3, far, until, wait, goal, talk, black, zone, fight, callMom, dropMom, sentBack, chest, gate, aimed, told, persist, walking, town, never, ok } from './story.js';
+import { run, V3, far, until, wait, goal, talk, black, zone, fight, callMom, dropMom, sentBack, chest, gate, aimed, sole, told, persist, walking, town, never, ok } from './story.js';
 
 const f = () => save.story.f, G = () => S.G, lit = (color, k = 0.5) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: k, roughness: 0.3 }), SPHERE = new THREE.SphereGeometry(1, 20, 14);
 const ball = (m, r, x, y, z) => { const o = new THREE.Mesh(SPHERE, m); o.scale.setScalar(r); o.position.set(x, y, z); return W.add(o); };
 const act = (x, z, r, label, on, go) => run.acts.push({ x, z, r, label: () => label, on, run: go });
-const ground = root => { const b = new THREE.Box3().setFromObject(root); root.position.y -= b.min.y; };
+const ground = root => { root.position.y -= sole(root); };
 
 // ==== 街：カギをくわえたアヒル ====
 const WEST = [-11.4, -41.4];
@@ -116,14 +116,14 @@ export async function school(back) {
 // 音楽室：だるまさんがころんだ
 async function music() {
   const me = run, F0 = f(), eyes = lit(0x3a3a55, 0.1), balls = [0, 1, 2, 3].flatMap(i => [-1, 1].map(s => ball(eyes, 0.045, -15.9 + i * 1.55 + s * 0.09, 2.47, -15.72))), tube = new THREE.Group(), red = lit(0xff3d4a, 0.4); { const a = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.46, 18), red), b = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.12, 14), lit(0xfff4dc, 0.2)); b.position.y = 0.29; tube.add(a, b); tube.position.set(-19.3, 1.45, -13); W.add(tube); }
-  await talk(L.music); const [px, pz] = mk('piano'), last = V3().copy(W.pos); let st = 0, t = 2.2, on = true, hit = false, first = true; goal('目が赤いときは、止まる', px, pz);
+  await talk(L.music); const [px, pz] = mk('piano'), last = V3().copy(W.pos); let st = 0, t = 1.4, on = true, hit = false, first = true; goal('目が赤いときは、止まる', px, pz);
   const look = (n, sec) => { st = n; t = sec; eyes.color.set([0x3a3a55, 0xffc428, 0xff2a3d][n]); eyes.emissive.copy(eyes.color); eyes.emissiveIntensity = [0.1, 1, 1.8][n]; if (n) sfx[n === 1 ? 'tick' : 'charged']?.(); };
   run.things.push(dt => {
     tube.rotation.y += dt * 1.6; if (!on) return; const mv = Math.hypot(W.pos.x - last.x, W.pos.z - last.z) / Math.max(dt, 0.001); last.copy(W.pos); if (!walking() || S.mode !== 'play' || hit) return;
-    me.eyes = st; if ((t -= dt) <= 0) st === 0 ? look(1, 0.75) : st === 1 ? look(2, rand(1.3, 2)) : look(0, rand(2, 3.1)); if (st === 2 && t < 1.15 && mv > 0.7 && !G().dive && W.pos.z < -7.3) hit = true;
+    me.eyes = st; if ((t -= dt) <= 0) st === 0 ? look(1, 0.75) : st === 1 ? look(2, rand(1.3, 2)) : look(0, rand(1.5, 2.4)); if (st === 2 && t < 1.15 && mv > 0.7 && !G().dive && W.pos.z < -7.3) hit = true;
   });
   while (on) {
-    await until(() => hit || far(px, pz) < 1.3); if (!hit) break; sfx.scold(); fx.flash('#ff2a3d', true); fx.shake(12); if (first) await talk(L.musicNo.slice(0, 1)); else say('ウゴイターッ！', '入口まで、もどされた', 1500); await black(true); W.pos.set(-16.5, 0, -7.4); look(0, 2.4); await black(false); if (first) await talk(L.musicNo.slice(1)); first = false; hit = false; goal('目が赤いときは、止まる', px, pz);
+    await until(() => hit || far(px, pz) < 1.3); if (!hit) break; sfx.scold(); fx.flash('#ff2a3d', true); fx.shake(12); if (first) await talk(L.musicNo.slice(0, 1)); else say('ウゴイターッ！', '入口まで、もどされた', 1500); await black(true); W.pos.set(-16.5, 0, -7.4); look(0, 1.8); await black(false); if (first) await talk(L.musicNo.slice(1)); first = false; hit = false; goal('目が赤いときは、止まる', px, pz);
   }
   on = false; me.eyes = 0; eyes.color.set(0xffffff); eyes.emissive.set(0xffffff); eyes.emissiveIntensity = 0.5; goal(null); W.drop(tube); await talk(L.musicWin);
 }
@@ -131,9 +131,9 @@ const mk = n => W.zone.marks[n];
 // 理科室：色をまぜる
 const COL = [0xff3d4a, 0x3a7bff, 0xffd21e], NEW = [['むらさき', [0, 1], 0x9a4dff], ['みどり', [1, 2], 0x3fc85a], ['オレンジ', [0, 2], 0xff8a2c]];
 async function lab() {
-  const me = run; await talk(L.lab); run.slide = [6.3, -10.7]; const drops = COL.map((c, i) => { const m = ball(lit(c, 0.35), 0.24, 5.4 + i * 0.9, 1.95, -14); m.userData.k = 0; return m; }), mix = ball(lit(0xf4f0ff, 0.3), 0.3, 6.3, 2.95, -14.2); let t = 0, got = null;
-  run.things.push(dt => { t += dt; drops.forEach((m, i) => { m.userData.k = Math.max(0, m.userData.k - dt * 2.4); m.position.y = 1.95 + Math.sin(t * 2 + i * 2) * 0.06; m.scale.set(1, 1.12, 1).multiplyScalar(0.24 * (1 + m.userData.k * 0.35)); m.material.emissiveIntensity = 0.35 + m.userData.k; }); mix.scale.setScalar(0.3 * (1 + Math.sin(t * 3) * 0.04)); });
-  let cool = -9; drops.forEach((m, i) => { run.spots.push({ p: m.position, r: 0.3, on: () => !!got, ink: () => { if (t - cool < 0.5 || !aimed(drops.map(q => q.position), m.position)) return; cool = t; m.userData.k = 1; sfx.combo(2 + i); got(i); } }); });
+  const me = run; await talk(L.lab); run.slide = [6.3, -10.7]; const drops = COL.map((c, i) => { const m = ball(lit(c, 0.35), 0.2, 5.68 + i * 0.62, 1.9, -14); m.userData.k = 0; return m; }), mix = ball(lit(0xf4f0ff, 0.3), 0.27, 6.3, 2.6, -14.2); let t = 0, got = null;
+  run.things.push(dt => { t += dt; drops.forEach((m, i) => { m.userData.k = Math.max(0, m.userData.k - dt * 2.4); m.position.y = 1.9 + Math.sin(t * 2 + i * 2) * 0.06; m.scale.set(1, 1.12, 1).multiplyScalar(0.2 * (1 + m.userData.k * 0.35)); m.material.emissiveIntensity = 0.35 + m.userData.k; }); mix.scale.setScalar(0.27 * (1 + Math.sin(t * 3) * 0.04)); });
+  let cool = -9; drops.forEach((m, i) => { run.spots.push({ p: m.position, r: 0.28, on: () => !!got, ink: () => { if (t - cool < 0.5 || !aimed(drops.map(q => q.position), m.position)) return; cool = t; m.userData.k = 1; sfx.combo(2 + i); got(i); } }); });
   const show = c => { mix.material.color.set(c); mix.material.emissive.set(c); }, pick = async not => { for (;;) { const i = await new Promise(r => { got = r; }); got = null; if (!ok(me)) return never; if (i !== not) return i; } };
   await until(() => !run.slide);
   for (const [name, need, c] of [...NEW].sort(() => Math.random() - 0.5)) for (;;) {
@@ -143,13 +143,13 @@ async function lab() {
 }
 // 図書室：本のおばけと、古いノート
 async function library() {
-  await talk(L.lib); await fight({ kinds: ['ghost', 'dust', 'ghost', 'lamp', 'dust', 'ghost', 'lamp', 'ghost'], floor: 3, name: '読みかけの本たち', sub: 'すけていないときに、撃とう' }); await talk(L.libWin);
+  await talk(L.lib); await fight({ kinds: ['ghost', 'dust', 'clock', 'ghost', 'dust', 'dust', 'ghost'], floor: 3, name: '読みかけの本たち', sub: 'すけていないときに、撃とう' }); await talk(L.libWin);
   const [x, z] = mk('desk'), book = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.44), lit(0xffd21e, 0.35)); book.position.set(13.4, 1.1, -7.75); W.add(book); goal('ノートを読む', x, z); await new Promise(r => { act(x, z + 0.5, 1.7, 'ノートを読む', () => book.visible, () => { book.visible = false; r(); }); }); goal(null); await talk(L.diary);
 }
 // 美術室：ランドセル番長と、古い絵
 async function art() {
   await Promise.all([loadBeast('satchel'), loadKing()]); if (!run || W.zone?.id !== 'school') return never;
-  const me = run, pic = picture(), stand = (kind, size, x, z, y = 0) => { const m = makeMonster(kind, size, S.inks[1]), o = { m, on: true, d: { armor: true, st: 'roam', fuse: 9 } }; m.root.position.set(x, 0, z); W.add(m.root); if (!y) ground(m.root); else m.root.position.y = y; const y0 = m.root.position.y; let t = 0; run.things.push(dt => { if (!o.on) return; t += dt; m.tick(dt, 0, 0, o.d); m.root.rotation.y = Math.atan2(W.pos.x - x, W.pos.z - z); if (y) m.root.position.y = y0 + Math.sin(t * 1.4) * 0.08; }); o.off = () => { o.on = false; W.drop(m.root); m.dispose(); }; return o; };
+  const me = run, pic = picture(), stand = (kind, size, x, z, y = 0) => { const m = makeMonster(kind, size, kind === 'king' ? '#e85aa8' : S.inks[1]), o = { m, on: true, d: { armor: true, st: 'roam', fuse: 9 } }; m.root.position.set(x, 0, z); W.add(m.root); if (!y) ground(m.root); else m.root.position.y = y; const y0 = m.root.position.y; let t = 0; run.things.push(dt => { if (!o.on) return; t += dt; m.tick(dt, 0, 0, o.d); m.root.rotation.y = Math.atan2(W.pos.x - x, W.pos.z - z); if (y) m.root.position.y = y0 + Math.sin(t * 1.4) * 0.08; }); o.off = () => { o.on = false; W.drop(m.root); m.dispose(); }; return o; };
   goal('美術室へ', 0, -23.6); await until(() => W.pos.z < -15.5); G().life = G().max; persist('art'); await talk(L.rest2); const b0 = stand('satchel', 0.85, 0, -31.4); await until(() => W.pos.z < -22.4); await talk(L.boss2); b0.off(); pic.g.visible = false;
   await fight({ boss: 'satchel', floor: 6, name: 'ランドセル番長', sub: '体当たりは、もぐってかわせ', at: [0, -26.4] }); pic.g.visible = true; const b1 = stand('satchel', 0.8, 2.5, -33.2); b1.d.armor = false; await talk(L.bossWin2); b1.d.armor = true;
   let n = 0, k = 0; run.spots.push({ p: V3(0, 1.5, -34.3), r: 0.85, on: () => n < 5, ink: () => { n++; sfx.combo(1 + n); } }); goal('絵に色をもどす', 0, -33.2); run.things.push(() => { k += (n / 5 - k) * 0.08; pic.col.opacity = Math.min(1, k * 1.02); }); await until(() => n >= 5); goal(null); W.wave(0, -34, 15); fx.confetti(50); sfx.gift(); run.slide = [0, -31.7]; await wait(1.6); await talk(L.pic);

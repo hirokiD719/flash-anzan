@@ -76,7 +76,7 @@ export async function enter(id) {
   uni.lm.value = z.tex; uni.cen.value.set(...z.h.c); mesh = new THREE.Mesh(z.g, mat); mesh.scale.setScalar(z.h.s); mesh.position.set(...z.h.c); mesh.frustumCulled = false; root.add(mesh);
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const p = z.g.attributes.position; for (let i = 0; i < p.count; i += 3) { const a = p.getX(i) * z.h.s + z.h.c[0], b = p.getZ(i) * z.h.s + z.h.c[2]; x0 = Math.min(x0, a); x1 = Math.max(x1, a); z0 = Math.min(z0, b); z1 = Math.max(z1, b); }
   uni.box.value.set(x0, z0, x1 - x0, z1 - z0); zone.box = [x0, z0, x1 - x0, z1 - z0]; mask.fill(0); maskTex.needsUpdate = true; uni.all.value = 0; uni.sa.value.fill(9); for (const s of uni.sp.value) s.set(0, -99, 0, 0);
-  uni.fog.value.set(id === 'water' ? 0x1b1836 : id === 'house' ? 0x141a3c : id === 'school' ? 0x232a5c : 0x3a2358); uni.far.value = id === 'town' || id === 'school' ? 62 : 48; sky.visible = id !== 'water';
+  uni.fog.value.set(id === 'water' ? 0x1b1836 : id === 'house' ? 0x141a3c : id === 'school' ? 0x232a5c : id === 'park' ? 0x33245e : 0x3a2358); uni.far.value = id === 'park' ? 84 : id === 'town' || id === 'school' ? 62 : 48; sky.visible = id !== 'water';
   root.visible = true; return zone;
 }
 export function leave() { if (mesh) root.remove(mesh); mesh = null; zone = null; root.visible = false; [...props.children].forEach(o => props.remove(o)); ghosts = []; }
@@ -117,10 +117,10 @@ export function walk(p, dx, dz, r = body) {
   }
 }
 // ねらった先が何メートル先か（床・かべ・箱）
-const roof = (id, z) => id === 'house' ? 2.9 : id === 'school' ? z > 6 ? 99 : z < -20 ? 6 : 3.5 : z < -56 ? 7 : 4;      // 天井の高さ
+const roof = (id, z, x) => id === 'park' ? x < -10 && x > -23 && z < 1 && z > -13 ? 3.4 : 99 : id === 'house' ? 2.9 : id === 'school' ? z > 6 ? 99 : z < -20 ? 6 : 3.5 : z < -56 ? 7 : 4;      // 天井の高さ
 export function ray(d, from = pos, y = EYE, max = 30) {
   let t = max; if (d.y < -0.01) t = Math.min(t, -y / d.y);
-  if (zone.id !== 'town' && d.y > 0.01) t = Math.min(t, (roof(zone.id, from.z) - y) / d.y);
+  if (zone.id !== 'town' && d.y > 0.01) t = Math.min(t, (roof(zone.id, from.z, from.x) - y) / d.y);
   for (const s of [...zone.solids, ...extra]) {
     const [a, b, c, n] = inside(s, from.x, from.z), vx = d.x * c - d.z * n, vz = d.x * n + d.z * c; let lo = 0, hi = t, ok = true;
     for (const [o, v, h] of [[a, vx, s[2]], [b, vz, s[3]]]) { if (Math.abs(v) < 1e-6) { if (Math.abs(o) > h) ok = false; continue; } const p = (-h - o) / v, q = (h - o) / v; lo = Math.max(lo, Math.min(p, q)); hi = Math.min(hi, Math.max(p, q)); }

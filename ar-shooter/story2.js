@@ -53,7 +53,7 @@ async function chase() {
 }
 
 // ==== 古い絵（クレヨンの絵を、その場でかく） ====
-function drawing(colour) {
+export function drawing(colour) {
   const c = document.createElement('canvas'), x = c.getContext('2d'), w = c.width = 640, h = c.height = 512; let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647 - 0.5;
   const line = (pts, col, lw = 9, fill) => { x.lineCap = x.lineJoin = 'round'; for (let k = 0; k < 3; k++) { x.globalAlpha = 0.55; x.strokeStyle = col; x.lineWidth = lw * (0.6 + 0.3 * k); x.beginPath(); pts.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a + rnd() * 4, b + rnd() * 4)); x.stroke(); } x.globalAlpha = 1; if (fill) { x.save(); x.beginPath(); pts.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a, b)); x.closePath(); x.clip(); hatch(pts, fill); x.restore(); } };
   const hatch = (pts, col) => { const X = pts.map(p => p[0]), Y = pts.map(p => p[1]), a = Math.min(...X), b = Math.max(...X), t = Math.min(...Y), u = Math.max(...Y); x.strokeStyle = col; x.lineWidth = 8; x.globalAlpha = 0.72; for (let y = t - (b - a) * 0.4; y < u; y += 7) { x.beginPath(); x.moveTo(a, y + (b - a) * 0.4 + rnd() * 5); x.lineTo(b, y + rnd() * 5); x.stroke(); } x.globalAlpha = 1; };

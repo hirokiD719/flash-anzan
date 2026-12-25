@@ -6,7 +6,7 @@ import { loadModel, makeRig } from './king.js';
 const { sin, cos, abs, max, min, exp, PI } = Math, got = {}, wait = {};
 export const beastReady = id => !!got[id];
 export const loadBeast = id => wait[id] ||= loadModel(`./models/${id}.bin`).then(m => { got[id] = m; }).catch(() => { delete wait[id]; });
-export const DRONES = ['scout', 'gunner', 'heavy', 'pod', 'core'], BEASTS = ['slime', 'sneaker', 'ghost', 'nabe', 'clock', 'lamp', 'mimic', 'dust', 'chest', 'washer', 'remote', 'woofer', 'fridge', 'satchel', 'duck', 'buddy', 'bed'];
+export const DRONES = ['scout', 'gunner', 'heavy', 'pod', 'core'], BEASTS = ['slime', 'sneaker', 'ghost', 'nabe', 'clock', 'lamp', 'mimic', 'dust', 'chest', 'washer', 'remote', 'woofer', 'fridge', 'satchel', 'bear', 'horse', 'duck', 'buddy', 'bed'];
 export const loadDrones = () => Promise.all(DRONES.map(loadBeast));
 export async function loadAll() { for (const id of BEASTS) await loadBeast(id); }      // 1つずつ、じゃまにならないように
 
@@ -44,6 +44,14 @@ const MOVE = {
     by.body.position.set(sin(t * 60) * s, on ? -0.1 : abs(sin(t * (st === 'dash' ? 16 : 5))) * 0.09, 0); by.body.rotation.set(w ? -0.2 : st === 'dash' ? 0.35 : 0, 0, on ? sin(t * 5) * 0.09 : sin(t * 2.5) * 0.05); u.eye.value.copy(w || st === 'dash' ? HOT : PALE); u.alt.value.copy(sin(t * 16) > 0 ? PALE : SUN);
     by.hand1.rotation.set(w ? -0.9 : st === 'dash' ? 0.6 : on ? 0.5 : sin(t * 3) * 0.2, 0, 0); by.hand0.rotation.x = on ? 0.4 : sin(t * 3 + 2) * 0.25;
   }; },
+  bear: () => { let o = 0, f = 0; return (by, u, t, d, dt) => {          // くまの団長。風船で浮き、大玉をころがす。落ちると星が見える
+    const st = d?.st, on = d?.armor === false, w = st === 'wind'; o = ease(o, on ? 1 : 0, dt, 9); f = ease(f, on ? 0 : 1, dt, 6); by.heart.scale.setScalar(max(0.001, o * 1.15 + sin(t * 12) * 0.1 * o)); u.eye.value.copy(w || st === 'blow' ? HOT : PALE); u.alt.value.copy(PALE);
+    by.body.position.set(w ? sin(t * 50) * 0.03 : 0, on ? -0.12 : sin(t * 2) * 0.06, 0); by.body.rotation.set(on ? 0.12 : w ? -0.18 : 0, 0, on ? sin(t * 6) * 0.08 : sin(t * 1.6) * 0.1 * f);
+    by.head.rotation.set(on ? 0.2 : 0, sin(t * 0.9) * 0.15, on ? sin(t * 5) * 0.14 : sin(t * 1.6 - 1) * 0.08); by.hat.rotation.z = sin(t * 3) * 0.05 + o * 0.3; by.hat.position.y = home(by.hat).y + (on ? abs(sin(t * 5)) * 0.06 : 0);
+    by.hand0.rotation.set(w ? -1.2 : st === 'blow' ? 0.7 : sin(t * 2.4) * 0.25, 0, w ? 0.4 : 0); by.hand1.rotation.x = on ? 0.6 : sin(t * 2.4 + 2) * 0.3; for (const i of [0, 1]) { by[`foot${i}`].rotation.x = f * (0.35 + sin(t * 3 + i * PI) * 0.35); by[`tail${i}`].rotation.x = 0.1 + sin(t * 2.2 + i) * 0.12 * (1 + f); }
+    const b = by.ball, r = d?.roll || 0; b.visible = r > 0; if (r) { b.position.set(0, -0.55 + (w ? abs(sin(t * 9)) * 0.1 : 0), 0.9 + r * r * (d.dist / 1.2 - 1.4)); b.rotation.x = r * 14; b.scale.setScalar(0.62 * Math.min(1, r * 8)); }
+  }; },
+  horse: () => () => {},
   fridge: () => { let o = 0; return (by, u, t, d, dt) => {
     const st = d?.st, s = st === 'wind' ? 0.05 : st === 'blow' ? 0.025 : 0; o = ease(o, st === 'blow' || st === 'tired' ? 1 : 0, dt, 10); by.door.rotation.y = -o * 2;
     by.body.position.set(sin(t * 60) * s, st === 'tired' ? -0.12 + sin(t * 5) * 0.04 : abs(sin(t * 3)) * 0.06, 0); by.body.rotation.x = st === 'tired' ? 0.2 : st === 'wind' ? -0.12 : 0;
@@ -52,7 +60,8 @@ const MOVE = {
 };
 // 赤いねらいの光（リモコンスナイパー）
 const redL = () => new THREE.MeshBasicMaterial({ color: 0xff2a3d }), BEAM = new THREE.CylinderGeometry(0.012, 0.04, 1, 8), LOCK = new THREE.TorusGeometry(1.5, 0.075, 8, 32);
-const SETUP = { remote(by, extra) { const a = new THREE.Mesh(BEAM, redL()), b = new THREE.Mesh(LOCK, a.material); a.position.set(0, 0.42, 3.4); a.scale.y = 6.6; a.rotation.x = PI / 2 + 0.2; b.position.z = 0.35; a.visible = b.visible = false; by.body.add(a, b); by.beam = a; by.lock = b; extra.push(a); } };
+const BALL = new THREE.SphereGeometry(1, 24, 16).toNonIndexed(); { const p = BALL.attributes.position, c = [], k = new THREE.Color(); BALL.rotateZ(PI / 2); for (let i = 0; i < p.count; i += 3) { let y = 0, z = 0; for (let q = 0; q < 3; q++) { y += p.getY(i + q); z += p.getZ(i + q); } k.set(['#ff4a5a', '#fff4dc', '#ffc833', '#fff4dc', '#3fb0ff', '#fff4dc'][Math.floor((Math.atan2(z, y) / PI + 1) * 6) % 6]); for (let q = 0; q < 3; q++) c.push(k.r, k.g, k.b); } BALL.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); }
+const SETUP = { bear(by, extra) { const b = new THREE.Mesh(BALL, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 })); b.visible = false; by.body.add(b); by.ball = b; extra.push(b); }, remote(by, extra) { const a = new THREE.Mesh(BEAM, redL()), b = new THREE.Mesh(LOCK, a.material); a.position.set(0, 0.42, 3.4); a.scale.y = 6.6; a.rotation.x = PI / 2 + 0.2; b.position.z = 0.35; a.visible = b.visible = false; by.body.add(a, b); by.beam = a; by.lock = b; extra.push(a); } };
 // プロペラのかたむきは tools/zoo.py の fan() と同じ
 const TILT = { scout: 0.2, gunner: 0.25, heavy: 0.25, core: 0.3 }, AX = new THREE.Vector3(), qx = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.25), DISC = new THREE.CircleGeometry(1, 24), blur = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }), SIZE = { scout: [0.42], gunner: [0.4], heavy: [0.36], core: [0.32] };
 function droneMove(kind) {

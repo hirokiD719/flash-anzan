@@ -1,9 +1,9 @@
 # ストーリーモードの場所。Blenderで建てて、光を1枚の絵（ライトマップ）に焼きつけ、形と一緒に書き出す
-# 使い方: python town.py 場所(house|town|water|school) 絵の大きさ サンプル数 出力フォルダ フォント.ttf
+# 使い方: python town.py 場所(house|town|water|school|park) 絵の大きさ サンプル数 出力フォルダ フォント.ttf
 # 色は頂点に、光だけを絵にする。ゲームでは 色×光。白黒の街に色がもどるのは、色を灰色とまぜて作る（world.js）
 import sys,os,json,struct,gzip
 ID,RES,SPP,OUT,FONT=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),sys.argv[4],sys.argv[5]
-src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'rooms.py'),encoding='utf8').read();src=src[:src.index('def shell(')]
+src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'rooms.py'),encoding='utf8').read();full=src;src=src[:src.index('def shell(')]+full[full.index('def bear('):full.index('def R_kids(')]
 src=src.replace('ID,RES,SPP,OUT=','_=').replace("F,C,R=-1.6,3.2,7.5","F,C,R=0.,3.2,7.5").replace('q.segments=4','q.segments=BS').replace('seg=56','seg=16').replace('seg=40','seg=14').replace('seg=64','seg=22').replace('range(14)','range(6)').replace('j/14*2*PI','j/6*2*PI').replace('//14','//6').replace('i*14+','i*6+').replace('%n*14+','%n*6+').replace('(j+1)%14','(j+1)%6').replace('c.bevel_resolution=5','c.bevel_resolution=1').replace('res=10','res=4')
 sys.argv=['x','x','1','1','x'];BS=1;exec(src)
 import numpy as np
@@ -272,7 +272,7 @@ def Z_school():
     [S(M(cc),x,.0,z,r,.012,r*.8,seg=14) for x,z,r,cc in((-3,-23,.7,0xff5fa8),(2.6,-25.6,.9,0x3fd0ff),(-2.2,-29.6,.8,0xffd23a),(3.6,-30.8,.6,0xb6ec1b),(.4,-32.6,.5,0xff8a3c),(-4.6,-26.2,.4,0x7a5cff),(1.2,-22.4,.35,0xb6ec1b))]
     [tube(M(0xb87a48),[(s*.55,0,-34.4),(s*.1,2.1,-34.6)],.04) for s in(-1,1)];P(M(0xb87a48),0,.85,-34.35,1.3,.06,.16);solid(0,-34.6,1.3,.7,2);mark('picture',0,-33.4);mark('art',0,-27.6)
     light('SUN',0,30,0,.4,(.55,.62,1),.3,to=(6,0,-14));return (.30,.33,.62,.34)
-sky_=globals()['Z_'+ID]();at(0,0);BLK=time.time()-T0
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'park.py'),encoding='utf8').read());sky_=globals()['Z_'+ID]();at(0,0);BLK=time.time()-T0
 w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(*sky_[:3],1);w.node_tree.nodes['Background'].inputs[1].default_value=sky_[3]
 # ---- まとめて、展開して、焼く ----
 for o in list(sc.collection.objects):

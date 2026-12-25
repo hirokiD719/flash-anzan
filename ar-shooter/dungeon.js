@@ -101,7 +101,7 @@ export function enterRoom() {
   if (r.type === 'shop') { stage('duck'); later(0.5, shop); }
   if (r.type === 'bed') bedroom();
 }
-const BOSS = { satchel: ['ランドセル番長', '体当たりを、もぐってかわせ', 'フタが開いたら大チャンス'], dj: ['巨大スライムDJ', 'ビートにのまれるな', '音の波が来たら、もぐってかわせ'], washer: ['ぐるぐるウォッシャー', 'フタが開いたら撃て', 'フタが閉じている間は、攻撃が効かない'], fridge: ['ふぶき冷蔵庫', 'ふぶきが来たら、もぐってかわせ', 'ふぶきのあと、バテたときが大チャンス'], king: ['インク大王', '', ''] };
+const BOSS = { bear: ['くまの団長', '風船を3つとも割ろう', '落ちてきたら大チャンス'], satchel: ['ランドセル番長', '体当たりを、もぐってかわせ', 'フタが開いたら大チャンス'], dj: ['巨大スライムDJ', 'ビートにのまれるな', '音の波が来たら、もぐってかわせ'], washer: ['ぐるぐるウォッシャー', 'フタが開いたら撃て', 'フタが閉じている間は、攻撃が効かない'], fridge: ['ふぶき冷蔵庫', 'ふぶきが来たら、もぐってかわせ', 'ふぶきのあと、バテたときが大チャンス'], king: ['インク大王', '', ''] };
 const midBoss = r => BOSS[r.boss] ? r.boss : r.night > 1 && !save.dex.fridge ? 'fridge' : openNight() > 1 && Math.random() < 0.5 ? 'fridge' : 'washer';
 const covers = n => { for (let i = 0; i < n; i++) F.randomCover(i, 1.1); };
 function stage() { const R = S.G.run, m = makeDuck(), y = Q.base(); m.root.scale.setScalar(1.15); polar(m.root.position, y, -0.08, 4.4); m.root.lookAt(0, m.root.position.y, 0); scene.add(m.root); R.objs.push({ m, prop: true, base: m.root.position.y }); }
@@ -121,7 +121,7 @@ export function update(dt) {
   }
   if (t === 'bed') return bedStep(dt);
   if (!Q.chief()) return;
-  if (R.boss && typeof R.boss === 'string') { R.boss = spawn(R.boss, { yaw: Q.base(), el: 0.14, dist: 7, near: R.boss === 'king' ? 5.4 : 5 }); R.boss.home = R.boss.yaw; sfx.boom(true); Q.shout(BOSS[R.boss.kind][1], BOSS[R.boss.kind][2], 2600, 'boom'); return; }
+  if (R.boss && typeof R.boss === 'string') { R.boss = spawn(R.boss, { yaw: Q.base(), el: 0.14, dist: 7, near: { king: 5.4, bear: 6 }[R.boss] || 5 }); R.boss.home = R.boss.yaw; sfx.boom(true); Q.shout(BOSS[R.boss.kind][1], BOSS[R.boss.kind][2], 2600, 'boom'); return; }
   if (R.queue.length && (R.next -= dt) <= 0 && G.drones.length < Math.min(8, crowd(R.r.floor) + Q.heads() - 1)) { spawn(R.queue.shift(), { elite: Math.random() < elite(R.r.night) }); R.next = rand(0.5, 1.2); }
   if ((t === 'fight' || t === 'danger') && !R.queue.length && !G.drones.length) endRoom();
 }
@@ -129,7 +129,7 @@ export function spawn(kind, o = {}) {
   const G = S.G, R = G.run, boss = !!BOSS[kind], d = F.addDrone(kind, { yaw: Q.base() + rand(-0.95, 0.95), ...o }, R.danger && !boss ? '#ffd400' : S.inks[1]);
   d.hp = d.max = d.hp * (boss ? 1 + 0.25 * (R.r.night - 1) : tough(R.r.floor, R.r.night) * (R.danger ? 1.5 : 1) * (d.elite ? 1.8 : 1)) * (o.hpk || 1) * (R.ease || 1) * (kind === 'dust' || kind === 'fake' ? 1 : 1 + (boss ? 0.7 : 0.35) * (Q.heads() - 1));
   if (d.elite) { d.size *= 1.2; d.model.root.children[0].scale.multiplyScalar(1.2); addCrown(d.model.root, d.mon ? 0.85 : 0.35); }
-  d.slow = 0; if (d.mon) Object.assign(d, { st: 'roam', wait: rand(1.5, 3), fuse: 9 }, kind === 'nabe' || kind === 'washer' || kind === 'satchel' ? { armor: true } : {}, kind === 'ghost' ? { fade: 1 } : {});
+  d.slow = 0; if (d.mon) Object.assign(d, { st: 'roam', wait: rand(1.5, 3), fuse: 9 }, kind === 'nabe' || kind === 'washer' || kind === 'satchel' || kind === 'bear' ? { armor: true } : {}, kind === 'ghost' ? { fade: 1 } : {});
   return d;
 }
 // 協力ダンジョン：部屋の主から届いた敵を、こちらの画面にも出す
@@ -349,7 +349,7 @@ export function onKill(d, by) {
   const G = S.G, R = G.run, { r } = R, main = Q.chief(), my = by === (S.vs?.me ?? 0);
   if (d.kind === 'fake') return;
   if (DEX[d.kind]) { const n = save.dex[d.kind] = (save.dex[d.kind] || 0) + 1; if (n === 1) toast(`図鑑：${DEX[d.kind][0]}`); else if (n === starAt(d.kind)) toast(`弱点がわかった！　${DEX[d.kind][0]}`); }
-  if (d.kind !== 'dust') coins((R.danger ? COIN.danger : COIN.kill) * (d.elite ? 3 : 1), d.p); sfx.coin(); burst(d.p, '#ffd400', 5, 2.4);
+  if (d.kind !== 'dust' && d.kind !== 'balloon') coins((R.danger ? COIN.danger : COIN.kill) * (d.elite ? 3 : 1), d.p); sfx.coin(); burst(d.p, '#ffd400', 5, 2.4);
   if (my && lvl('vamp') && !(G.down > 0)) G.life = Math.min(G.max, G.life + 3 * lvl('vamp'));
   if (main && d.kind === 'slime' && !d.small) for (const s of [-1, 1]) { const c = spawn('slime', { yaw: yawTo(d.p) + s * 0.16, el: d.el, dist: d.dist, near: 4, small: true, hpk: 0.4 }); c.size *= 0.62; c.model.root.children[0].scale.multiplyScalar(0.62); c.age = 0.3; }
   if (d.kind === 'clock') blast(d.p, 0.42, 7);
@@ -477,6 +477,18 @@ const THINK = {
       if (mad) for (const o of [-0.5, 0.5]) spawn('dust', { yaw: d.yaw + o, dist: 3.4, el: 0.05 });
     } else if (d.next <= 0) { d.st = 'roam'; d.armor = true; d.next = mad ? 3.6 : 4.4; d.cool = 0.8; sfx.clank(); }
   },
+  bear(d, dt) {                              // 風船3つで浮いている。ぜんぶ割ると落ちてきて、弱点が見える。大玉は、もぐってよける
+    const k = d.hp / d.max, mad = k < 0.5, up = S.G.drones.filter(x => x.kind === 'balloon').length, low = d.st === 'tired'; approach(d, low ? 4.6 : d.near, 1.8, dt); d.el += ((low ? -0.02 : 0.16) - d.el) * (1 - Math.exp(-dt * (low ? 7 : 2))); if (!low) d.yaw = d.home + Math.sin(d.age * 0.5) * 0.34;
+    const more = () => { for (const i of [-1, 0, 1]) spawn('balloon', { yaw: d.yaw, el: 0.8, dist: d.dist, lane: i, by: d }); };
+    if (d.age < 1.6) return; if (!d.lift) { d.lift = true; return more(); }
+    d.cool -= dt; d.next = (d.next ?? 6.5) - dt;
+    if (!low && !up) { d.st = 'tired'; d.armor = false; d.roll = 0; d.next = mad ? 5 : 5.6; sfx.boom(true); fx.shake(14); ring(d.p, '#ffffff', 3, 0.4); say('団長が落ちてきた！', '今だ、ダメージ2倍！', 1300); return sfx.charged(); }
+    if (d.st === 'roam') { if (d.cool <= 0) { d.cool = mad ? 1.6 : 2.1; for (const o of mad ? [-0.24, 0, 0.24] : [-0.15, 0.15]) F.shootOrb(d, o); } if (d.next <= 0) { d.st = 'wind'; d.next = 1.7; d.roll = 0.001; say('大玉ころがしだ！', '自分の色をねらって、もぐれ', 1600); sfx.special(); } }
+    else if (d.st === 'wind') { d.roll = Math.min(0.12, d.roll + dt * 0.12); if (d.next <= 0) { d.st = 'blow'; sfx.boom(true); } }
+    else if (d.st === 'blow') { d.roll += dt * 1.3; if (d.roll < 1) return; d.roll = 0; d.st = 'roam'; d.next = mad ? 5 : 7; fx.shake(S.G.dive ? 8 : 18); touch(d, mad ? 15 : 12); if (gone(d)) return; }
+    else if (d.next <= 0) { d.st = 'roam'; d.armor = true; d.next = mad ? 4 : 5; d.cool = 1; say('風船、おかわり！', '', 1000); sfx.clank(); more(); }
+  },
+  balloon(d, dt) { const b = d.by; if (!b || !S.G.drones.includes(b)) return F.removeDrone(d); d.yaw = b.yaw + d.lane * 0.2; d.el = b.el + 0.42 - Math.abs(d.lane) * 0.07; d.dist = b.dist + 0.1; },
   washer(d, dt) {
     approach(d, d.near, 1.6, dt); d.yaw = d.home + Math.sin(d.age * 0.5) * 0.24; if (d.age < 1.6) return;
     d.wait -= dt; d.cool -= dt;

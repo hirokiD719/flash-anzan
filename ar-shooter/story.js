@@ -17,13 +17,14 @@ import { makeMama, loadMama } from './crew.js';
 import { makeChest, makeDuck } from './monsters.js';
 import { sfx } from './sound.js';
 import { quest, school } from './story2.js';
-export { run, V3, far, until, wait, goal, talk, black, zone, fight, callMom, dropMom, sentBack, chest, gate, picker, sole, told, persist, walking, town, never, ok };      // 第2章から使う
+import { quest as quest3, park } from './story3.js';
+export { run, V3, far, until, wait, goal, talk, black, zone, fight, callMom, dropMom, sentBack, chest, gate, picker, sole, told, persist, walking, town, never, ok };      // 第2章・第3章から使う
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), NEAR = V3(0, 0, 1), far = (x, z) => Math.hypot(W.pos.x - x, W.pos.z - z);
-const NAMES = { p: 'ポタ', m: 'ママ', d: 'スライムDJ', a: 'アヒル店長', b: 'しょうぞう画', s: 'ジンタ', r: 'ランドセル番長', k: 'インク大王' }, TINT = { p: '#ff7a1a', m: '#ff5a8a', d: '#c4f52a', a: '#ffd21a', b: '#c9a06a', s: '#7ad8ff', r: '#ff4a4a', k: '#c86bff' };
+const NAMES = { p: 'ポタ', m: 'ママ', d: 'スライムDJ', a: 'アヒル店長', b: 'しょうぞう画', s: 'ジンタ', r: 'ランドセル番長', k: 'インク大王', o: '園内放送', t: 'くまの団長', f: 'ポタ？' }, TINT = { p: '#ff7a1a', m: '#ff5a8a', d: '#c4f52a', a: '#ffd21a', b: '#c9a06a', s: '#7ad8ff', r: '#ff4a4a', k: '#c86bff', o: '#7ad8ff', t: '#ffb04a', f: '#ff7a1a' };
 const HOME = [0, 23.5], WALK = 2.7, DIVE = 4.1, LOW = 0.55, TALL = 1.5;
 export const progress = () => save.story?.step ? save.story : null;
-export const chapter = () => { const s = progress(); return !s ? 'はじめから' : s.step === 'free' && s.done ? s.done > 1 ? 'クリア！ 街を散歩' : '第2章 夜の学校へ' : ({ school: '第2章 夜の学校', art: '第2章 美術室', home: '序章', town: '第1章 商店街', drops: '第1章 商店街', water1: '第1章 地下水路', water2: '第1章 地下水路', rest: '第1章 地下ライブ' })[s.step] || 'つづき'; };
+export const chapter = () => { const s = progress(); return !s ? 'はじめから' : s.step === 'free' && s.done ? s.done > 2 ? 'クリア！ 街を散歩' : s.done > 1 ? '第3章 止まった遊園地へ' : '第2章 夜の学校へ' : ({ park: '第3章 止まった遊園地', school: '第2章 夜の学校', art: '第2章 美術室', home: '序章', town: '第1章 商店街', drops: '第1章 商店街', water1: '第1章 地下水路', water2: '第1章 地下水路', rest: '第1章 地下ライブ' })[s.step] || 'つづき'; };
 
 // ---- 進行中のあれこれ ----------------------------------------------------
 let run = null;                       // 1回のプレイ。やめると alive=false になり、待っている続きはもう動かない
@@ -137,10 +138,11 @@ async function fight({ kinds = [], floor = 1, boss = null, name, sub, at, gift =
 
 // ---- 場所を変える ----------------------------------------------------------
 async function zone(id, mark, keep) {
-  const me = run; me.waits.length = me.timers.length = 0; me.busy = false; me.slide = null; S.mode = 'talk'; F.setFiring(false); F.setDive(false); S.G.dive = false; goal(null);      // 前の場所の「待っている続き」は、もう動かさない await black(true, !W.zone); $('talk').hidden = true; dropMom();
+  const me = run; me.waits.length = me.timers.length = 0; me.busy = false; me.slide = me.ride = me.stay = null; S.mode = 'talk'; F.setFiring(false); F.setDive(false); S.G.dive = false; goal(null);      // 前の場所の「待っている続き」は、もう動かさない
+  await black(true, !W.zone); $('talk').hidden = true; dropMom();
   for (const n of run.npcs) n.dispose(); run.npcs = []; run.spots = []; run.acts = []; run.things = []; W.extra.length = 0; run.pota?.root.removeFromParent();
   for (;;) { try { await ready(W.enter(id)); break; } catch { say('読みこめませんでした', '電波のよい所で、もう一度ためします', 2500); await wait(3); } }
-  if (!ok(me)) return never; W.setInk(S.inks[0]); field.uni.fx.value = 0; const m = Array.isArray(mark) ? mark : W.zone.marks[mark]; W.pos.set(m[0], 0, m[1]); mood(id === 'water' ? 0xb0a0ff : 0xc8b8ff, 0x5a4a78, 1.25); room.visible = false;
+  if (!ok(me)) return never; W.setInk(S.inks[0]); field.uni.fx.value = 0; const m = Array.isArray(mark) ? mark : W.zone.marks[mark]; W.pos.set(m[0], 0, m[1]); mood(id === 'water' ? 0xb0a0ff : 0xc8b8ff, 0x5a4a78, 1.25); room.visible = false; W.setEye(TALL);
   if (keep && save.story.zone === id) unpack(save.story.mask); if (run.pota) W.add(run.pota.root); beacon(); drawMap(); run.at.copy(W.pos); await black(false); S.mode = 'play';
 }
 function beacon() {
@@ -171,17 +173,18 @@ function frame(dt) {
   if (!run || !W.zone) { jobs(dt); return; } const G = S.G, q = R(), on = walking() && S.mode === 'play', me = run;
   if (line) { const old = line.n | 0; line.n = Math.min(line.text.length, line.n + dt * 34); if ((line.n | 0) !== old || !$('talkT').textContent) type(Math.ceil(line.n)); $('talk').classList.toggle('end', line.n >= line.text.length); }
   if (run.slide) { const [x, z] = run.slide, k = 1 - Math.exp(-dt * 4); W.pos.x += (x - W.pos.x) * k; W.pos.z += (z - W.pos.z) * k; if (far(x, z) < 0.05 || !live()) run.slide = null; }
-  const low = under(), eye = W.EYE + ((G.dive && on || low ? LOW : TALL) - W.EYE) * (1 - Math.exp(-dt * 11)); W.setEye(low ? Math.min(eye, 0.95) : eye);
-  if (on) {
+  if (run.ride) { if (S.mode === 'play') run.ride(dt); } else { const low = under(), eye = W.EYE + ((G.dive && on || low ? LOW : TALL) - W.EYE) * (1 - Math.exp(-dt * 11)); W.setEye(low ? Math.min(eye, 0.95) : eye); }
+  if (on && !run.ride) {
     let x = stick.x, y = stick.y; if (keys.KeyW) y -= 1; if (keys.KeyS) y += 1; if (keys.KeyA) x -= 1; if (keys.KeyD) x += 1; const l = Math.hypot(x, y);
     if (l > 0.12) { const k = Math.min(1, l) / l * (G.dive ? DIVE : WALK) * dt, a = yawOf(camera.quaternion), c = Math.cos(a), s = Math.sin(a); W.walk(W.pos, (x * c + y * s) * k, (-x * s + y * c) * k); run.foot = (run.foot || 0) + dt * Math.min(1, l); if (run.foot > 0.42) { run.foot = 0; if (!G.dive) sfx.step(0.05); } }
     G.life = Math.min(G.max, G.life + dt * 5);
     let best = null, bd = 9; const ax = -Math.sin(yawOf(camera.quaternion)), az = -Math.cos(yawOf(camera.quaternion)); for (const a of run.acts) { const d = far(a.x, a.z); if (d < a.r && d < bd && a.on() && (d < 0.8 || ((a.x - W.pos.x) * ax + (a.z - W.pos.z) * az) / d > 0.35)) { best = a; bd = d; } }
     run.near = best;
   }
-  const b = on && run.near; $('act').hidden = !b; if (b) { const t = run.near.label(); if ($('act').textContent !== t) $('act').textContent = t; } document.body.classList.toggle('walk', R().phase === 'walk'); document.body.classList.toggle('talks', S.mode === 'talk'); $('stick').hidden = $('map').hidden = R().phase !== 'walk';
+  if (run.ride) run.near = null; $('diveB').hidden = !!run.ride;
+  const b = on && run.near; $('act').hidden = !b; if (b) { const t = run.near.label(); if ($('act').textContent !== t) $('act').textContent = t; } document.body.classList.toggle('walk', R().phase === 'walk'); document.body.classList.toggle('talks', S.mode === 'talk'); $('stick').hidden = $('map').hidden = R().phase !== 'walk' || !!run.ride;
   for (const n of run.npcs) n.tick(dt); for (const o of run.things) o(dt); if (S.mode === 'play' || run.show) momStep(dt); if (!ok(me)) return;
-  const g = run.goal; run.mark.visible = !!g && g.x !== undefined && walking() && far(g.x, g.z) > 2.4; if (run.mark.visible) { run.mark.position.set(g.x, 0, g.z); run.mark.userData.a.position.y = 2.35 + Math.sin(S.clock * 4) * 0.12; run.mark.userData.a.rotation.y = S.clock * 2; }
+  const g = run.goal; run.mark.visible = !!g && g.x !== undefined && S.mode === 'play' && walking() && far(g.x, g.z) > 2.4; if (run.mark.visible) { run.mark.position.set(g.x, 0, g.z); run.mark.userData.a.position.y = 2.35 + Math.sin(S.clock * 4) * 0.12; run.mark.userData.a.rotation.y = S.clock * 2; }
   potaStep(dt); W.frame(dt); if (walking() && (run.mapT = (run.mapT || 0) - dt) <= 0) { run.mapT = 0.08; mapStep(); }
   jobs(dt);
 }
@@ -197,10 +200,10 @@ function potaStep(dt) {
 }
 const hooks = {
   walking, frame,
-  paint(d, r) { const [t, s] = hits(d), p = inkAt.set(W.pos.x + d.x * t, Math.max(0.02, W.EYE + d.y * t), W.pos.z + d.z * t); W.splat(p, clamp(r * t * 1.15, 0.45, 1.5)); run.shots++; charge(0.004); s?.ink(); },
-  reach: d => walking() ? hits(d)[0] : 6.5,
-  own: () => W.coloured(W.pos.x, W.pos.z) || under(),
-  tune: () => R().phase === 'room' && R().r.type === 'mid' ? 'boss' : R().phase === 'room' ? 'dungeon' : run.mom?.sees ? 'mama' : W.zone?.id === 'water' ? 'funk' : W.zone?.id === 'school' ? 'school' : 'calm',
+  paint(d, r) { if (run.ride) return void run.shots++; const [t, s] = hits(d), p = inkAt.set(W.pos.x + d.x * t, Math.max(0.02, W.EYE + d.y * t), W.pos.z + d.z * t); W.splat(p, clamp(r * t * 1.15, 0.45, 1.5)); run.shots++; charge(0.004); s?.ink(); },
+  reach: d => { if (!walking()) return 6.5; const [t, s] = hits(d); if (run.ride) s?.ink(); return t; },      // 乗り物の上では、撃ったしゅんかんに当たりを決める
+  own: () => !run.ride && (W.coloured(W.pos.x, W.pos.z) || under()),
+  tune: () => R().phase === 'room' && R().r.type === 'mid' ? 'boss' : R().phase === 'room' ? 'dungeon' : run.mom?.sees ? 'mama' : W.zone?.id === 'water' ? 'funk' : W.zone?.id === 'school' ? 'school' : W.zone?.id === 'park' ? 'park' : 'calm',
   key(e) { if (e.repeat || !walking()) return false; if (e.code === 'KeyE') { act(); return true; } if (e.code === 'KeyC') { F.setDive(!S.diving); return true; } return false; },
   points: () => { const g = run.goal; return !walking() || g?.x === undefined ? [] : [[V3(g.x - W.pos.x, 0, g.z - W.pos.z), '#ffd400']]; },
   next() { const r = run.after; run.after = null; if (r) r(); else S.mode = 'play'; },
@@ -230,6 +233,7 @@ async function play(step) {
   const back = from === step && step !== 'home';
   if (step === 'town' || step === 'drops') { await town(back); step = 'water1'; }
   if (step.startsWith('water') || step === 'rest') { await water(back ? step : 'water1'); step = 'free'; await ending(); return; }
+  if (step === 'park') return park(true);
   if (step === 'school' || step === 'art') return school(true);
   await town(true, true);
 }
@@ -302,8 +306,8 @@ async function town(back, free) {
   await new Promise(r => { me.open = r; }); me.open = null; dropMom(); await talk(L.lid1); persist('water1');
 }
 function walkAround(people) {
-  W.flood(1); for (const n of run.npcs) n.glad = true; goal(null); if (save.story.done > 1) for (const k in people) { const old = people[k].say; let i = 0; people[k].say = () => i++ % 2 ? old() : talk(L[k + '10']); }
-  persist('free'); quest(people); talk(save.story.done === 1 && f().key !== 2 ? L.free2 : L.free);
+  W.flood(1); for (const n of run.npcs) n.glad = true; goal(null); if (save.story.done > 1) for (const k in people) { const old = people[k].say; let i = 0; people[k].say = () => i++ % 2 ? old() : talk(L[k + (save.story.done > 2 ? '11' : '10')]); }
+  persist('free'); quest(people); quest3(people); talk(save.story.done === 2 && !f().tk && !f().boat ? L.free3 : save.story.done === 1 && f().key !== 2 ? L.free2 : L.free);
 }
 async function dive2() { await zone('water', 'start'); W.flood(1); S.mode = 'play'; run.acts.push({ x: 0, z: 2.1, r: 1.7, label: () => '街へもどる', on: () => true, run: () => town(true, true) }, { x: 0, z: -62.5, r: 4, label: () => 'スライムDJと話す', on: () => true, run: () => talk(L.dj9) }); chest('secret', -10.4, -21, 30); goal('地下ライブへ', 0, -62.5); vent(); }
 

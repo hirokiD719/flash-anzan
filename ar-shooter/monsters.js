@@ -8,6 +8,11 @@ import { kit, outline, NAVY, SPH, BOX, CYL, CONE, STAR, BOLT, torus, taper, toon
 
 const PI = Math.PI, STEEL = 0xc9d3de, PIC = new THREE.PlaneGeometry(0.98, 1.715);
 const MAKE = {
+  // 風船：くまの団長をつっている
+  balloon(k, g, c) {
+    const u = k.M(c), w = k.L(0xffffff), n = k.M(NAVY); k.add(g, SPH, u, 0, 0.1, 0, 0.9, 1.05, 0.9); k.add(g, CONE, u, 0, -1.0, 0, 0.18, 0.22, 0.18); k.add(g, CYL, n, 0, -1.7, 0, 0.018, 1.3, 0.018); k.add(g, SPH, w, -0.34, 0.55, 0.66, 0.16, 0.24, 0.08, 0, -0.4, 0.4); k.add(g, STAR, w, 0, 0.05, 0.92, 0.3);
+    return t => { g.rotation.z = Math.sin(t * 1.7) * 0.12; g.position.y = Math.sin(t * 2.3) * 0.08; };
+  },
   // 暴走スニーカー：ためてから突っこんでくる
   sneaker(k, g, c) {
     const u = k.M(c), w = k.M(0xf6f7fb), n = k.M(NAVY), neon = k.L(0xffffff), fire = k.L(0xffd400);
@@ -125,6 +130,7 @@ export function makeMonster(kind, size, color) {
   if (kind === 'dj') kind = 'slime';                // 巨大なスライムDJ
   if ((kind === 'king' || kind === 'fake') && kingReady()) return makeKing(size, color);
   if (beastReady(kind)) return makeBeast(kind, size, color);
+  if (kind === 'bear') kind = 'nabe';
   if (!MAKE[kind]) kind = 'washer';
   const root = new THREE.Group(), g = new THREE.Group(), body = new THREE.Group(), k = kit(); root.add(g); g.add(body); g.scale.setScalar(size * 1.15);
   const move = MAKE[kind](k, body, color), lines = outline(g); let t = Math.random() * 9, seen = 1;

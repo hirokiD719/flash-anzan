@@ -62,6 +62,11 @@ SONGS = {
    lead='a4.2 c5.2 e5.2 a5.2 g#5.4 e5.4|g#4.2 b4.2 e5.2 d5.2 b4.6 -.2|a4.2 c5.2 e5.2 a5.2 c6.4 b5.2 a5.2|f5.4 d5.2 f5.2 a5.6 -.2|g5.3 f5.1 d5.2 b4.2 g5.4 f5.4|e5.3 d5.1 c5.2 g4.2 e5.6 -.2|f5.2 e5.2 d5.2 c5.2 a4.4 f5.4|e5.2 d5.2 b4.2 g#4.2 e4.4 -.4'),
   B=dict(kick='x.....x.x.....x.', snare='', rim='....x..x....x...', hat='x.x.x.x.x.x.x.xo', bass='0-..8-..5-..8-1.', gtr='', voice='pluck', pad=1, chords='Dm Am E7 Am F G C E7',
    lead='d5.2 f5.2 a5.4 f5.2 d5.2 a4.4|c5.2 e5.2 a5.4 e5.2 c5.2 a4.4|b4.2 d5.2 g#5.4 e5.2 d5.2 b4.4|c5.4 b4.2 c5.2 a4.6 -.2|a5.4 f5.2 c5.2 f5.4 a5.4|b5.4 g5.2 d5.2 g5.4 b5.4|c6.3 b5.1 g5.2 e5.2 c5.4 e5.4|g#5.4 b5.2 g#5.2 e5.6 -.2')),
+ 'park': dict(name='', bpm=132, swing=.1, form='A B A+ B+', gain=.66,      # 止まった遊園地
+  A=dict(kick='x.......x.......', snare='', rim='....x.......x...', hat='..x...x...x...x.', bass='0-..5-..0-..5-1.', stab='....x.......x...', gtr='', voice='organ', chords='C G7 Am Em F C D7 G7',
+   lead='g5.2 e5.2 c5.2 e5.2 g5.4 c6.4|b5.2 g5.2 f5.2 d5.2 b4.4 g4.4|a4.2 c5.2 e5.2 a5.2 g5.2 e5.2 c5.4|b4.2 e5.2 g5.2 b5.2 g5.6 -.2|a5.3 g5.1 f5.2 a5.2 c6.4 a5.4|g5.3 f5.1 e5.2 g5.2 c6.4 -.4|f#5.2 a5.2 d6.2 a5.2 c6.2 a5.2 f#5.4|g5.2 f5.2 d5.2 b4.2 g4.4 -.4'),
+  B=dict(kick='x.....x.x.......', snare='', rim='....x.......x..x', hat='x.x.x.x.x.x.x.x.', bass='0---5---8---5-1-', gtr='', voice='bell', pad=1, arp=1, chords='Am Em F C Dm Am E7 G7',
+   lead='c6.4 b5.2 a5.2 e5.6 -.2|b5.4 g5.2 e5.2 b4.6 -.2|a5.4 g5.2 f5.2 c5.4 f5.4|e5.4 g5.4 c6.6 -.2|d6.4 c6.2 a5.2 f5.4 a5.4|c6.4 b5.2 a5.2 e5.6 -.2|g#5.4 b5.4 e6.4 d6.4|d6.2 b5.2 g5.2 f5.2 d5.4 g4.4')),
  'mama': dict(name='', bpm=96, form='A A+', old='mama', gain=.7, vA='pluck', gA=''),
 }
 OLD = json.loads(r'''{
@@ -166,7 +171,7 @@ def render(id):
         i = int(at * SR) % n; j = (np.arange(len(x)) + i) % n; l, r = v * np.cos((p + 1) * np.pi / 4) * 1.41, v * np.sin((p + 1) * np.pi / 4) * 1.41
         np.add.at(bus[b], (j, 0), x * l) if len(x) > n else bus[b].__setitem__((j, 0), bus[b][j, 0] + x * l); bus[b][j, 1] += x * r
         if wet: bus['send'][j, 0] += x * l * wet; bus['send'][j, 1] += x * r * wet
-    low = lambda r: 36 + r - (12 if r > 7 else 0); vi = 0; steady = id in ('mama', 'calm', 'school')
+    low = lambda r: 36 + r - (12 if r > 7 else 0); vi = 0; steady = id in ('mama', 'calm', 'school', 'park')
     for bar, (p, c, nx, notes, b, nb, plus, sec) in enumerate(plan):
         at = lambda i: (bar * 16 + i + (sw if i % 2 else 0)) * step + rnd.normal(0, .0016) + .002; g = lambda k: (p.get(k) or '').ljust(16, '.'); last = b == nb - 1 and not steady; run = lambda s, i: next((k for k in range(1, 17 - i) if i + k >= 16 or s[i + k] != '-'), 1)
         up = [(m if m >= 63 else m + 12) for m in (60 + (c[0] + x) % 12 for x in c[1])]; ms = tuple(sorted(up))

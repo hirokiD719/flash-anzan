@@ -12,7 +12,7 @@ import { makeDuck, makeMonster } from './monsters.js';
 import { loadBeast } from './beast.js';
 import { loadKing } from './king.js';
 import { sfx } from './sound.js';
-import { run, V3, far, until, wait, goal, talk, black, zone, fight, callMom, dropMom, sentBack, chest, gate, aimed, sole, told, persist, walking, town, never, ok } from './story.js';
+import { run, V3, far, until, wait, goal, talk, black, zone, fight, callMom, dropMom, sentBack, chest, gate, picker, sole, told, persist, walking, town, never, ok } from './story.js';
 
 const f = () => save.story.f, G = () => S.G, lit = (color, k = 0.5) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: k, roughness: 0.3 }), SPHERE = new THREE.SphereGeometry(1, 20, 14);
 const ball = (m, r, x, y, z) => { const o = new THREE.Mesh(SPHERE, m); o.scale.setScalar(r); o.position.set(x, y, z); return W.add(o); };
@@ -133,11 +133,11 @@ const COL = [0xff3d4a, 0x3a7bff, 0xffd21e], NEW = [['むらさき', [0, 1], 0x9a
 async function lab() {
   const me = run; await talk(L.lab); run.slide = [6.3, -10.7]; const drops = COL.map((c, i) => { const m = ball(lit(c, 0.35), 0.2, 5.68 + i * 0.62, 1.9, -14); m.userData.k = 0; return m; }), mix = ball(lit(0xf4f0ff, 0.3), 0.27, 6.3, 2.6, -14.2); let t = 0, got = null;
   run.things.push(dt => { t += dt; drops.forEach((m, i) => { m.userData.k = Math.max(0, m.userData.k - dt * 2.4); m.position.y = 1.9 + Math.sin(t * 2 + i * 2) * 0.06; m.scale.set(1, 1.12, 1).multiplyScalar(0.2 * (1 + m.userData.k * 0.35)); m.material.emissiveIntensity = 0.35 + m.userData.k; }); mix.scale.setScalar(0.27 * (1 + Math.sin(t * 3) * 0.04)); });
-  let cool = -9; drops.forEach((m, i) => { run.spots.push({ p: m.position, r: 0.28, on: () => !!got, ink: () => { if (t - cool < 0.5 || !aimed(drops.map(q => q.position), m.position)) return; cool = t; m.userData.k = 1; sfx.combo(2 + i); got(i); } }); });
+  const tap = picker(drops.map(m => m.position), i => me.need?.includes(i)); drops.forEach((m, i) => { run.spots.push({ p: m.position, r: 0.28, on: () => !!got, ink: () => { if (!tap(i)) return; m.userData.k = 1; sfx.combo(2 + i); got(i); } }); });
   const show = c => { mix.material.color.set(c); mix.material.emissive.set(c); }, pick = async not => { for (;;) { const i = await new Promise(r => { got = r; }); got = null; if (!ok(me)) return never; if (i !== not) return i; } };
   await until(() => !run.slide);
   for (const [name, need, c] of [...NEW].sort(() => Math.random() - 0.5)) for (;;) {
-    me.need = need; show(0xf4f0ff); goal(`「${name}」を作る：2つ撃つ`, 6.3, -13.6); me.n = 0; const a = await pick(-1); me.n = 1; show(COL[a]); const b = await pick(a); me.n = 2; const r = NEW.find(q => q[1].includes(a) && q[1].includes(b)); show(r[2]); sfx.splat(); await wait(0.5); if (r[2] === c) { sfx.clear(); say(`${name}！`, 'ジンタ「せいかーい！」', 1200); fx.confetti(20); await wait(0.9); break; } sfx.empty(); say(`${r[0]}に、なっちゃった`, `作るのは「${name}」`, 1500); await wait(1);
+    me.need = need; show(0xf4f0ff); goal(`「${name}」を作る：2つ撃つ`, 6.3, -13.6); me.n = 0; tap.reset(); const a = await pick(-1); me.n = 1; show(COL[a]); const b = await pick(a); me.n = 2; const r = NEW.find(q => q[1].includes(a) && q[1].includes(b)); show(r[2]); sfx.splat(); await wait(0.5); if (r[2] === c) { sfx.clear(); say(`${name}！`, 'ジンタ「せいかーい！」', 1200); fx.confetti(20); await wait(0.9); break; } sfx.empty(); say(`${r[0]}に、なっちゃった`, `作るのは「${name}」`, 1500); await wait(1);
   }
   goal(null); me.need = null; for (const m of [...drops, mix]) W.drop(m); await talk(L.labWin);
 }

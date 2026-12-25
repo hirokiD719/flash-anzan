@@ -17,7 +17,7 @@ import { makeMama, loadMama } from './crew.js';
 import { makeChest, makeDuck } from './monsters.js';
 import { sfx } from './sound.js';
 import { quest, school } from './story2.js';
-export { run, V3, far, until, wait, goal, talk, black, zone, fight, callMom, dropMom, sentBack, chest, gate, aimed, sole, told, persist, walking, town, never, ok };      // 第2章から使う
+export { run, V3, far, until, wait, goal, talk, black, zone, fight, callMom, dropMom, sentBack, chest, gate, picker, sole, told, persist, walking, town, never, ok };      // 第2章から使う
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), NEAR = V3(0, 0, 1), far = (x, z) => Math.hypot(W.pos.x - x, W.pos.z - z);
 const NAMES = { p: 'ポタ', m: 'ママ', d: 'スライムDJ', a: 'アヒル店長', b: 'しょうぞう画', s: 'ジンタ', r: 'ランドセル番長', k: 'インク大王' }, TINT = { p: '#ff7a1a', m: '#ff5a8a', d: '#c4f52a', a: '#ffd21a', b: '#c9a06a', s: '#7ad8ff', r: '#ff4a4a', k: '#c86bff' };
@@ -311,6 +311,20 @@ async function dive2() { await zone('water', 'start'); W.flood(1); S.mode = 'pla
 const vent = () => W.extra.push([-6.2, -21, 0.35, 0.72, 0, 4, 1]);
 // ならんだ的のうち、ねらいにいちばん近い1つだけが反応する（スリーウェイなどで、となりまで当たらないように）
 const aimed = (list, p) => { const d = look3(), k = q => { const x = q.x - W.pos.x, y = q.y - W.EYE, z = q.z - W.pos.z; return (x * d.x + y * d.y + z * d.z) / Math.hypot(x, y, z); }; return list.every(q => q === p || k(q) < k(p)); };
+// 順番に撃つ的。押しっぱなしで次へ動かしても、さっき当てた的と、通りすぎただけの的は数えない。
+// 正しい的 want() はすぐ、ちがう的は、1発ずつ撃ったときか、ねらい続けたときだけ数える
+function picker(list, want) {
+  let last = -1, cand = -1, since = 0, hit = -9, clock = 0, shots = 0, idle = 9, rest = 9;
+  run.things.push(dt => { clock += dt; if (run.shots !== shots) { shots = run.shots; rest = idle; idle = 0; } else idle += dt; });
+  const tap = i => {
+    if (!aimed(list, list[i]) || i === last) return false;
+    const first = run.shots !== shots ? idle : rest;          // この弾の前に、どれだけ撃っていなかったか
+    if (i !== cand || clock - hit > 0.3) { cand = i; since = clock; } hit = clock;
+    if (!want(i) && first < 0.3 && clock - since < 0.4) return false;
+    last = i; cand = -1; return true;
+  };
+  tap.reset = () => { last = cand = -1; }; return tap;
+}
 function gate(z) {                      // インクのまく。撃ってもこわれない
   const g = new THREE.PlaneGeometry(2.8, 3, 14, 10), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: S.inks[1], roughness: 0.2, side: 2, transparent: true, opacity: 0.9 })), box = [0, z, 1.4, 0.15, 0, 3, 0], a = g.attributes.position; let t = 0, out = 0; m.position.set(0, 1.5, z); W.add(m); W.extra.push(box);
   run.things.push(dt => { if (!m.parent) return; t += dt; for (let i = 0; i < a.count; i++) a.setZ(i, Math.sin(a.getX(i) * 4 + t * 2) * 0.05 + Math.sin(a.getY(i) * 3 - t * 3) * 0.05); a.needsUpdate = true; g.computeVertexNormals(); if (out && (out += dt) > 0) { m.scale.y = Math.max(0.01, 1 - out * 1.2); m.position.y = 1.5 * m.scale.y; if (out > 0.85) W.drop(m); } });
@@ -318,11 +332,11 @@ function gate(z) {                      // インクのまく。撃ってもこ�
 }
 async function simon() {
   const cols = [0xff5a5a, 0xffd21a, 0x3fe08a, 0x4db4ff], lamps = [-1.35, -0.45, 0.45, 1.35].map((x, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.33, 20, 14), new THREE.MeshStandardMaterial({ color: cols[i], emissive: cols[i], emissiveIntensity: 0.12, roughness: 0.3 })); m.position.set(x, 3.75, -49.6); W.add(m); return { m, k: 0 }; });
-  const me = run, lit = i => { lamps[i].k = 1; sfx.combo(2 + i); }; let got = null, clock = 0; run.things.push(dt => { clock += dt; for (const l of lamps) { l.k = Math.max(0, l.k - dt * 1.8); l.m.material.emissiveIntensity = 0.12 + l.k * 1.6; l.m.scale.setScalar(1 + l.k * 0.25); } });
-  let last = -9; lamps.forEach((l, i) => { run.spots.push({ p: l.m.position, r: 0.44, on: () => !!got, ink: () => { if (clock - last < 0.45 || !aimed(lamps.map(q => q.m.position), l.m.position)) return; last = clock; lit(i); got(i); } }); });
+  const me = run, lit = i => { lamps[i].k = 1; sfx.combo(2 + i); }; let got = null; run.things.push(dt => { for (const l of lamps) { l.k = Math.max(0, l.k - dt * 1.8); l.m.material.emissiveIntensity = 0.12 + l.k * 1.6; l.m.scale.setScalar(1 + l.k * 0.25); } });
+  let next = -1; const tap = picker(lamps.map(l => l.m.position), i => i === next); lamps.forEach((l, i) => { run.spots.push({ p: l.m.position, r: 0.44, on: () => !!got, ink: () => { if (tap(i)) { lit(i); got(i); } } }); });
   for (const n of [3, 4]) for (;;) {
     const seq = []; while (seq.length < n) { const v = Math.floor(rand(0, 4)); if (v !== seq.at(-1)) seq.push(v); } me.seq = seq; goal('光る順番をおぼえる'); await wait(0.9); for (const i of seq) { lit(i); await wait(0.72); }
-    goal(`光った順に撃つ（${n}つ）`); let good = true; for (let k = 0; k < n && good; k++) { const i = await new Promise(r => { got = r; }); got = null; if (!ok(me)) return never; good = i === seq[k]; } if (good) { sfx.clear(); break; } sfx.empty(); await talk(L.simonNo);
+    goal(`光った順に撃つ（${n}つ）`); let good = true; tap.reset(); for (let k = 0; k < n && good; k++) { next = seq[k]; const i = await new Promise(r => { got = r; }); got = null; if (!ok(me)) return never; good = i === seq[k]; } if (good) { sfx.clear(); break; } sfx.empty(); await talk(L.simonNo);
   }
 }
 async function water(from) {

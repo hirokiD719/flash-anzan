@@ -1,6 +1,6 @@
 // INKROOM のオフライン対応。
 // ファイルを変えたら VERSION を上げる（上げないとスマホに新しい版が届かない）。
-const VERSION = 'v31';
+const VERSION = 'v32';
 const CACHE = 'inkroom-' + VERSION;
 const AI = 'inkroom-ai-1';          // 撃ち合い用AI（約20MB）。初めて使ったときに保存する。vendor/vision を変えたら番号を上げる
 const BGM = 'inkroom-bgm-1';        // 曲（約12MB）。流すときや、メニューにいる間に保存する。music/ を変えたら番号を上げる

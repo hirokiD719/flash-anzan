@@ -43,10 +43,14 @@ export function update(dt) {
     TILT.setFromAxisAngle(new THREE.Vector3(1, 0, 0), a.happy ? -0.06 : 0.42); a.suit.pose(p, 1, up, NEAR, 0, { head: TILT, mood: a.happy ? 'smile' : 'shut' });
   }
 }
+// 画面の上の、使えない高さ。iPhoneのアプリでは、時計の下までページがもぐりこむ
+const probe = document.body.appendChild(document.createElement('div')); probe.style.cssText = 'position:absolute;top:0;width:0;height:var(--t);visibility:hidden;pointer-events:none';
+const headroom = () => Math.max(probe.offsetHeight, navigator.standalone && V.H > V.W ? Math.min(62, screen.height - V.H) : 0);
 // 縦長の画面では上に、横長では左に立たせる
 export function render() {
-  const wide = V.W > V.H, w = Math.max(1.7, cast.length * 1.12), h = 2.75, box = wide ? [V.W * 0.46, V.H * 0.94] : [V.W, V.H * (V.H < 601 ? 0.34 : V.H < 681 ? 0.37 : 0.42)];
+  // 時計や電池の表示に頭がかくれないよう、その下から足もとまでに納める
+  const wide = V.W > V.H, w = Math.max(1.7, cast.length * 1.12), h = blocks.length ? 3.25 : 2.75, cx = wide ? V.W * 0.25 : V.W / 2, foot = wide ? V.H * 0.93 : V.H * (V.H < 601 ? 0.335 : V.H < 681 ? 0.365 : 0.405), box = [wide ? V.W * 0.46 : V.W, foot - headroom()];
   cam.aspect = V.W / V.H; const fit = Math.max(h / box[1], w / box[0]) * V.H, z = fit / 2 / Math.tan(cam.fov * Math.PI / 360);       // fit: 画面の高さぶんに入る長さ
-  const cx = wide ? V.W * 0.25 : V.W / 2, foot = wide ? V.H * 0.93 : V.H * (V.H < 601 ? 0.335 : V.H < 681 ? 0.365 : 0.415); cam.position.set((V.W / 2 - cx) / V.H * fit, (foot - V.H / 2) / V.H * fit, z); cam.rotation.set(0, 0, 0); cam.updateProjectionMatrix();
+  cam.position.set((V.W / 2 - cx) / V.H * fit, (foot - V.H / 2) / V.H * fit, z); cam.rotation.set(0, 0, 0); cam.updateProjectionMatrix();
   renderer.clear(); if (room) { field.flush(); field.mesh.visible = true; renderer.render(backScene, camera); renderer.clearDepth(); } renderer.render(scene, cam);
 }

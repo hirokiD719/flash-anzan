@@ -1,0 +1,48 @@
+# エルドレイク 〜竜契の四翼〜
+
+スマホの縦画面で遊ぶ、3DアクションRPGの Unity プロジェクトです。片手の操作、4人の仲間、竜への変身、赤い予告範囲を避けるボス戦があります。
+キャラクター・物語・絵・音はすべてオリジナルです。3Dモデルも音もコードから作るので、素材の購入や追加は不要です。
+
+## 動かし方
+
+1. Unity Hub で **Unity 6（6000.0 LTS）** を入れる（2022.3 LTS で開く場合は、`Packages/manifest.json` の `com.unity.ugui` を `1.0.0` にする）
+2. Unity Hub の「Add → Add project from disk」で、この `eldrake-unity` フォルダを選ぶ
+3. 初回に縦画面の設定とシーン `Assets/Scenes/Main.unity` が自動でできる
+4. Game ビューを縦長（1080×1920）にして再生
+
+スマホ用は、メニューの「Eldrake → ビルド」から Android / iOS / WebGL を選びます。公開するときは、アプリID `com.example.eldrake` を自分のものに変えてください。
+
+## 操作
+
+| 指 | キーボード | 動き |
+|---|---|---|
+| ずらす | WASD・矢印 | 移動 |
+| タップ | J | 攻撃（連打でつながる） |
+| はじく | K・スペース | 回避（0.36秒の無敵） |
+| 長押しして離す | L | ため攻撃（ブレイクゲージを大きく削る） |
+| 右下のボタン | 1・2・Q | スキル・竜化 |
+| 左下の絵 | Tab | 操作キャラの切りかえ |
+
+## 中身
+
+- 冒険者12人（剣・斧・双剣・槍・弓・杖）、竜5体、ふつうの敵4種、ボス6体、全6章（通常・上級）
+- 火→風→水→火、光⇔闇の属性。火傷・毒・凍結・気絶
+- レベル・武器・覚醒・竜の装備。召喚はゲーム内の石だけを使う（課金の仕組みはない）
+
+## コード
+
+- `Assets/Scripts/Core` 戦闘・育成・召喚のルール。Unity を使わない C#
+  - **`Db.cs` 冒険者・武器・竜・敵・クエスト・会話のデータ。調整や追加はまずここ**
+  - `Battle.cs`（進行・ダメージ）、`BattleHero.cs`（冒険者と仲間のAI）、`BattleEnemy.cs`（敵の行動）、`Meta.cs`（セーブ・成長・召喚・報酬）
+- `Assets/Scripts/Game` 表示・入力・音
+  - `App.cs` 入口、`BattleView.cs` 戦闘の見た目、`Hud.cs` 戦闘中の画面、`Screens.cs` そのほかの画面
+  - `Models.cs` モデル、`RigAnim.cs` 動き、`Stage.cs` 地形、`Fx.cs` エフェクト、`Sound.cs` 効果音とBGM、`Gestures.cs` 指の操作
+- `Assets/Resources/Shaders` アニメ調シェーダー（Built-in レンダーパイプライン用。URP では動かない）
+
+## Unity なしの確認（.NET 8）
+
+- `cd Tools/CoreTests && dotnet run -c Release` ルールのテストと、オートでの難易度測定
+- `cd Tools/TypeCheck && dotnet build` 本物の Unity API の定義に対する型チェック
+- `cd Tools/WebPreview && dotnet publish -c Release -o dist` 同じ C# をブラウザで動かす確認版。`dist/wwwroot` を HTTP で開く。Unity API の簡易版（`Shim`）を使うので、本物の Unity とは見た目や音が少し違う。文字を増やしたら `wwwroot/font.woff2`（使う文字だけのフォント）を作り直す
+
+フォント: M PLUS Rounded 1c（SIL Open Font License 1.1、`Assets/Resources/Fonts/OFL.txt`）

@@ -1,0 +1,57 @@
+using System;
+using Eldrake.Core;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Eldrake.Game
+{
+    /// <summary>ゲームの入口。どのシーンで再生しても、ここから全部が作られる。</summary>
+    public class App : MonoBehaviour
+    {
+        const string SaveKey = "eldrake.save";
+        public static App I; public SaveData save; public Camera cam; public Light sun; public Portraits portraits; public BattleView battle; Screens screens; QuestDef quest; bool hard; int lastW, lastH;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot() { if (I != null) return; var go = new GameObject("Eldrake"); DontDestroyOnLoad(go); go.AddComponent<App>(); }
+
+        void Awake()
+        {
+            I = this; Application.targetFrameRate = 60; Screen.sleepTimeout = SleepTimeout.NeverSleep; QualitySettings.shadowDistance = 60; Load();
+            // シーンにもともとあるカメラとライトは使わない
+            foreach (var c in Camera.allCameras) c.gameObject.SetActive(false); foreach (var g in SceneManager.GetActiveScene().GetRootGameObjects()) foreach (var l in g.GetComponentsInChildren<Light>()) l.gameObject.SetActive(false);
+            var cg = new GameObject("Main Camera"); cg.tag = "MainCamera"; cam = cg.AddComponent<Camera>(); cam.clearFlags = CameraClearFlags.SolidColor; cam.nearClipPlane = .3f; cam.farClipPlane = 90; cam.allowHDR = false; cam.allowMSAA = true; cg.AddComponent<AudioListener>();
+            var lg = new GameObject("Sun"); sun = lg.AddComponent<Light>(); sun.type = LightType.Directional; sun.shadows = LightShadows.Soft; sun.shadowStrength = 1; sun.transform.rotation = Quaternion.Euler(50, 28, 0); sun.intensity = 1;
+            gameObject.AddComponent<Sound>(); Sound.SetMuted(save.muted); Ui.Init(); portraits = new Portraits(); screens = new Screens(this); screens.Title();
+        }
+
+        void Load()
+        {
+            try { var s = PlayerPrefs.GetString(SaveKey, ""); if (s != "") save = JsonUtility.FromJson<SaveData>(s); } catch (Exception e) { Debug.LogWarning("セーブを読めませんでした: " + e.Message); }
+            if (save == null) save = SaveData.NewGame(); save.Repair();
+        }
+        public void Save() { PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(save)); PlayerPrefs.Save(); }
+        public void ResetSave() { save = SaveData.NewGame(); Save(); }
+        public void ToggleMute() { save.muted = !save.muted; Sound.SetMuted(save.muted); Save(); }
+
+        void Update()
+        {
+            float dt = Mathf.Min(Time.deltaTime, .1f); if (Screen.width != lastW || Screen.height != lastH) { lastW = Screen.width; lastH = Screen.height; Ui.UpdateInsets(); }
+            if (battle != null) { battle.Tick(dt); if (battle != null) battle.TickLater(dt); } else screens.Tick(dt);
+            Ui.Tick(dt);
+        }
+
+        public void StartQuest(QuestDef q, bool isHard)
+        {
+            quest = q; hard = isHard; bool story = !hard && save.Quest(q.id).clears == 0;
+            Action go = () => { screens.Leave(); battle = new BattleView(this, q, hard, Environment.TickCount); }; if (story) screens.Talk(q.before, q, go); else go();
+        }
+        public void BattleEnded(Battle b)
+        {
+            bool win = b.result == BattleResult.Victory, first = win && !hard && save.Quest(quest.id).clears == 0; var r = win ? Rewards.Apply(save, quest, hard, b) : null; Save(); CloseBattle();
+            Action result = () => screens.Result(quest, hard, b, r); if (first) screens.Talk(quest.after, quest, result); else result();
+        }
+        public void Retire() { CloseBattle(); screens.Quests(); }
+        void CloseBattle() { battle.Destroy(); battle = null; }
+        void OnApplicationPause(bool paused) { if (paused && save != null) Save(); }
+    }
+}

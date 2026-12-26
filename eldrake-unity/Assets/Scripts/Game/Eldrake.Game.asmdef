@@ -1,0 +1,1 @@
+{ "name": "Eldrake.Game", "rootNamespace": "Eldrake.Game", "references": ["Eldrake.Core", "UnityEngine.UI"], "autoReferenced": true }

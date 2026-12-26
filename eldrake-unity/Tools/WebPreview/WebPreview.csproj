@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!-- Assets/Scripts と同じコードを、Unity API の簡易版（Shim）と組み合わせてブラウザで動かす。確認用で、本物の Unity ではない -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);dist/**</DefaultItemExcludes><TargetFramework>net8.0</TargetFramework><LangVersion>latest</LangVersion><Nullable>disable</Nullable><ImplicitUsings>disable</ImplicitUsings><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization><TrimMode>partial</TrimMode><JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault><SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <WasmEnableWebcil>false</WasmEnableWebcil><CompressionEnabled>false</CompressionEnabled><NoWarn>CS0649;CS0169;CS0660;CS0661;CS0414;CS0067;CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup><Compile Include="../../Assets/Scripts/Core/**/*.cs" LinkBase="Core" /><Compile Include="../../Assets/Scripts/Game/**/*.cs" LinkBase="Game" /></ItemGroup>
+</Project>

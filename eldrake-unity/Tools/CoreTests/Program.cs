@@ -1,0 +1,89 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Eldrake.Core;
+
+// Unity なしで動く、ルールのテストと難易度の確認。 dotnet run -c Release
+static class Program
+{
+    static int failed;
+    static void Check(bool ok, string what) { if (!ok) { failed++; Console.WriteLine("  NG  " + what); } else Console.WriteLine("  ok  " + what); }
+
+    static PartyMember P(string id, int lv, int wp, string dragon = null) { return new PartyMember { def = Db.Hero(id), level = lv, weaponLevel = wp, dragon = dragon == null ? null : Db.Dragon(dragon) }; }
+    static PartyMember[] Party(int lv, int wp) { return new[] { P("allen", lv, wp, "vulka"), P("mirei", lv, wp), P("fio", lv, wp), P("gald", lv, wp) }; }
+
+    static Battle Run(QuestDef q, bool hard, PartyMember[] party, int seed)
+    {
+        var b = new Battle(q, hard, party, seed) { auto = true };
+        for (int i = 0; i < 60 * 400 && b.result == BattleResult.Playing; i++)
+        {
+            b.Step(new HeroInput()); b.events.Clear();
+            foreach (var h in b.heroes) if (h.Alive && !b.Walkable(h.pos, .3f)) throw new Exception("壁の外に出た " + q.id + " " + h.name + " " + h.pos.x + "," + h.pos.y);
+            foreach (var u in b.heroes.Cast<Unit>().Concat(b.enemies)) if (float.IsNaN(u.pos.x) || float.IsNaN(u.hp)) throw new Exception("NaN");
+        }
+        return b;
+    }
+
+    static int Main()
+    {
+        Console.WriteLine("[属性]");
+        Check(Elements.Multiplier(Element.Fire, Element.Wind) == 1.5f && Elements.Multiplier(Element.Wind, Element.Fire) == .5f, "火は風に強く、風は火に弱い");
+        Check(Elements.Multiplier(Element.Light, Element.Dark) == 1.5f && Elements.Multiplier(Element.Dark, Element.Light) == 1.5f, "光と闇は互いに弱点");
+        foreach (Element e in Enum.GetValues(typeof(Element))) Check(Elements.Beats(Elements.WeaknessOf(e), e), Elements.Name(e) + "の弱点は" + Elements.Name(Elements.WeaknessOf(e)));
+
+        Console.WriteLine("[当たり判定]");
+        Check(Battle.InArea(Shape.Cone, 3, 90, V2.Zero, 0, new V2(0, 2), .3f) && !Battle.InArea(Shape.Cone, 3, 90, V2.Zero, 0, new V2(0, -2), .3f), "扇は前だけに当たる");
+        Check(Battle.InArea(Shape.Line, 5, 2, V2.Zero, M.PI / 2, new V2(4, 0), .3f) && !Battle.InArea(Shape.Line, 5, 2, V2.Zero, M.PI / 2, new V2(4, 3), .3f), "帯は向きにそって当たる");
+
+        Console.WriteLine("[データ]");
+        Check(Db.Heroes.Select(h => h.id).Distinct().Count() == Db.Heroes.Length, "冒険者のIDに重複なし");
+        Check(Db.Quests.All(q => q.rooms.All(r => r.waves.All(w => w.All(id => Db.Enemy(id) != null)))), "クエストの敵がすべて存在する");
+        Check(Db.Quests.All(q => q.rooms.Skip(1).All(r => (r.dx == 0) != (r.dy == 0))), "部屋は縦か横につながる");
+        Check(Db.Quests.All(q => { var b = new Battle(q, false, Party(1, 1), 1); for (int i = 0; i < b.rooms.Count; i++) for (int j = i + 1; j < b.rooms.Count; j++) if (b.rooms[i].x0 < b.rooms[j].x1 && b.rooms[j].x0 < b.rooms[i].x1 && b.rooms[i].y0 < b.rooms[j].y1 && b.rooms[j].y0 < b.rooms[i].y1) return false; return true; }), "部屋どうしが重ならない");
+
+        Console.WriteLine("[操作]");
+        {
+            var b = new Battle(Db.Quests[0], false, Party(1, 1), 3); var h = b.Leader; for (int i = 0; i < 90; i++) b.Step(new HeroInput());
+            var from = h.pos; for (int i = 0; i < 30; i++) b.Step(new HeroInput { move = new V2(0, 1) }); Check(h.pos.y > from.y + 1.5f, "スワイプで移動する");
+            b.Step(new HeroInput { dodge = true, dodgeDir = new V2(1, 0) }); Check(h.state == UnitState.Dodge && h.invincible > 0, "フリックで無敵の回避");
+            for (int i = 0; i < 60; i++) b.Step(new HeroInput());
+            for (int i = 0; i < 60; i++) b.Step(new HeroInput { chargeHeld = true }); Check(b.ChargeRatio(h) >= 1, "長押しでためる"); b.Step(new HeroInput()); Check(h.state == UnitState.ChargeAttack, "離すとため攻撃");
+            for (int i = 0; i < 60; i++) b.Step(new HeroInput()); b.dragonGauge = 100; b.Step(new HeroInput { dragon = true }); Check(h.IsDragon && b.dragonGauge == 0, "竜化する");
+            Check(!b.SwitchLeader(1), "竜化中は操作キャラを替えられない"); for (int i = 0; i < 60 * 15; i++) b.Step(new HeroInput()); Check(!h.IsDragon, "時間がたつと竜化がとける");
+        }
+
+        Console.WriteLine("[召喚]");
+        {
+            var rng = new Random(5); int n5 = 0, n = 0, bad = 0; double pitySum = 0;
+            for (int k = 0; k < 2000; k++) { var s = SaveData.NewGame(); var r = Summon.Draw(s, 10, rng); n += 10; n5 += r.Count(x => x.rarity == 5); pitySum++; if (r.All(x => x.rarity == 3)) bad++; if (s.gems != 0) bad++; }
+            Check(Math.Abs(n5 / (double)n - .06) < .008, "★5は約6% (" + (100.0 * n5 / n).ToString("0.0") + "%)"); Check(bad == 0, "10連は★4以上が1つ以上。石は1500減る");
+            Check(Summon.Draw(new SaveData { gems = 100 }, 1, rng) == null, "石が足りなければ引けない");
+        }
+
+        Console.WriteLine("[育成・報酬]");
+        {
+            var s = SaveData.NewGame(); s.mana = 100000; var h = s.Hero("allen"); while (Growth.LevelUp(s, h)) { }
+            Check(h.level == Growth.MaxLevel, "レベルは上限で止まる"); s.dragons.Add(new DragonSave { id = "melvie" }); Growth.Equip(s, s.Hero("mirei"), "vulka"); Check(s.Hero("mirei").dragon == "vulka" && h.dragon == "", "竜の付けかえで二重に装備されない");
+            var b = Run(Db.Quests[0], false, Party(12, 6), 1); var r1 = Rewards.Apply(s, Db.Quests[0], false, b); var r2 = Rewards.Apply(s, Db.Quests[0], false, b); Check(r1.gem > r2.gem && s.Unlocked(1, false), "初回報酬は1度だけ。次の章が開く");
+            s.heroes.Add(new HeroSave { id = "nobody" }); s.party.Add("nobody"); s.Repair(); Check(s.party.All(p => s.Hero(p) != null) && s.Hero("nobody") == null, "壊れたセーブを直せる");
+        }
+
+        // オートで何度も戦わせて、おすすめレベルどおりの手ごたえかを見る
+        Console.WriteLine("[難易度]  オート・初期メンバー20戦ずつ（クリア率 / 平均時間 / 平均ダウン数）");
+        foreach (var q in Db.Quests)
+            foreach (bool hard in new[] { false, true })
+            {
+                int rec = hard ? q.hardRecommended : q.recommended; string line = "  " + q.id + (hard ? " 上級" : " 通常") + " 推奨Lv" + rec; double okRate = 0;
+                foreach (int d in new[] { -6, 0, 6 })
+                {
+                    int lv = Math.Clamp(rec + d, 1, 50), wp = Math.Clamp(lv * 2 / 5 + 1, 1, 20); var rs = new Battle[20];
+                    Parallel.For(0, rs.Length, i => rs[i] = Run(q, hard, Party(lv, wp), i + 1));
+                    double win = rs.Count(b => b.result == BattleResult.Victory) / 20.0; if (d == 0) okRate = win;
+                    line += string.Format(" | Lv{0}: {1,3:0}% {2,3:0}秒 {3:0.0}", lv, win * 100, rs.Average(b => b.time), rs.Average(b => b.totalDowns));
+                }
+                Console.WriteLine(line); if (okRate < .6) { failed++; Console.WriteLine("  NG  推奨レベルでのクリア率が低い"); }
+            }
+        Console.WriteLine(failed == 0 ? "すべて合格" : failed + "件の失敗"); return failed == 0 ? 0 : 1;
+    }
+}

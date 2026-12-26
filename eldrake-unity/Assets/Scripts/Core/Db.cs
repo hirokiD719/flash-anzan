@@ -1,0 +1,220 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Eldrake.Core
+{
+    /// <summary>ゲームの全データ。数値の調整や、冒険者・敵・クエストの追加はここで行う。</summary>
+    public static class Db
+    {
+        static Area Circle(float r) { return new Area(Shape.Circle, r, 0); }
+        static Area Cone(float r, float deg) { return new Area(Shape.Cone, r, deg); }
+        static Area Band(float len, float w) { return new Area(Shape.Line, len, w); }
+        static Area Bolt(float range, float radius, int n = 1) { return new Area(Shape.Bolt, range, radius, n); }
+        static Area Rain(float range, float radius, int n = 1) { return new Area(Shape.Rain, range, radius, n); }
+
+        // ================= 武器 =================
+        public static readonly Dictionary<WeaponType, WeaponDef> Weapons = new Dictionary<WeaponType, WeaponDef>
+        {
+            { WeaponType.Sword, new WeaponDef { type = WeaponType.Sword, name = "剣", reach = 2.0f, speed = 5.4f,
+                combo = new[] {
+                    new ComboStep(.34f, .13f, .75f, 1, .6f, Cone(2.6f, 130)), new ComboStep(.34f, .13f, .80f, 1, .6f, Cone(2.6f, 130)),
+                    new ComboStep(.38f, .15f, .95f, 1, .7f, Cone(2.7f, 140)), new ComboStep(.38f, .15f, 1.05f, 1, .7f, Cone(2.7f, 140)),
+                    new ComboStep(.62f, .24f, 1.9f, 1, 1.1f, Cone(3.1f, 170)) },
+                chargeTime = .55f, chargePower = 1.15f, chargeHits = 3, chargeLunge = 3.2f, chargeArea = Band(4.2f, 2.2f), chargeBreak = 5f } },
+            { WeaponType.Axe, new WeaponDef { type = WeaponType.Axe, name = "斧", reach = 2.2f, speed = 4.9f,
+                combo = new[] {
+                    new ComboStep(.58f, .26f, 1.6f, 1, .6f, Cone(3.0f, 150)), new ComboStep(.60f, .27f, 1.75f, 1, .6f, Cone(3.0f, 150)),
+                    new ComboStep(.66f, .30f, 2.0f, 1, .7f, Cone(3.1f, 180)), new ComboStep(.95f, .42f, 3.6f, 1, .9f, Circle(3.3f)) },
+                chargeTime = .8f, chargePower = 4.2f, chargeHits = 1, chargeLunge = 1.2f, chargeArea = Circle(3.9f), chargeBreak = 6f } },
+            { WeaponType.Dagger, new WeaponDef { type = WeaponType.Dagger, name = "双剣", reach = 1.7f, speed = 6.1f,
+                combo = new[] {
+                    new ComboStep(.24f, .08f, .34f, 2, .5f, Cone(2.2f, 120)), new ComboStep(.24f, .08f, .36f, 2, .5f, Cone(2.2f, 120)),
+                    new ComboStep(.26f, .09f, .40f, 2, .5f, Cone(2.2f, 120)), new ComboStep(.28f, .09f, .32f, 3, .6f, Cone(2.3f, 130)),
+                    new ComboStep(.50f, .16f, .45f, 4, .9f, Cone(2.6f, 180)) },
+                chargeTime = .4f, chargePower = .55f, chargeHits = 6, chargeLunge = 2.4f, chargeArea = Circle(2.7f), chargeBreak = 3.5f } },
+            { WeaponType.Lance, new WeaponDef { type = WeaponType.Lance, name = "槍", reach = 3.0f, speed = 5.2f,
+                combo = new[] {
+                    new ComboStep(.36f, .14f, .80f, 1, .5f, Band(3.7f, 1.3f)), new ComboStep(.36f, .14f, .44f, 2, .5f, Band(3.7f, 1.3f)),
+                    new ComboStep(.42f, .16f, .98f, 1, .6f, Cone(3.4f, 160)), new ComboStep(.44f, .16f, .37f, 3, .5f, Band(3.8f, 1.4f)),
+                    new ComboStep(.64f, .24f, .68f, 3, 1.4f, Band(4.4f, 1.6f)) },
+                chargeTime = .6f, chargePower = .8f, chargeHits = 5, chargeLunge = 4.2f, chargeArea = Band(5.2f, 2.0f), chargeBreak = 4.5f } },
+            { WeaponType.Bow, new WeaponDef { type = WeaponType.Bow, name = "弓", reach = 8.5f, speed = 5.2f,
+                combo = new[] {
+                    new ComboStep(.44f, .18f, .72f, 1, 0, Bolt(10, .35f)), new ComboStep(.44f, .18f, .76f, 1, 0, Bolt(10, .35f)),
+                    new ComboStep(.50f, .20f, .46f, 1, 0, Bolt(10, .35f, 2)), new ComboStep(.72f, .28f, .56f, 1, 0, Bolt(10, .35f, 3)) },
+                chargeTime = .7f, chargePower = .75f, chargeHits = 1, chargeLunge = -1.2f, chargeArea = Bolt(11, .45f, 5), chargeBreak = 3f } },
+            { WeaponType.Staff, new WeaponDef { type = WeaponType.Staff, name = "杖", reach = 7.0f, speed = 5.1f,
+                combo = new[] {
+                    new ComboStep(.50f, .22f, .74f, 1, 0, Bolt(8.5f, .4f)), new ComboStep(.50f, .22f, .78f, 1, 0, Bolt(8.5f, .4f)),
+                    new ComboStep(.80f, .32f, .55f, 1, 0, Bolt(8.5f, .4f, 3)) },
+                chargeTime = .75f, chargePower = 2.6f, chargeHits = 1, chargeLunge = 0, chargeArea = Rain(8, 2.4f), chargeBreak = 3f } },
+        };
+
+        // ================= 冒険者 =================
+        static SkillDef Atk(string name, string desc, float cost, Area area, float power, int hits, Status st = Status.None, float chance = 0, float time = 0, float dash = 0)
+        {
+            return new SkillDef { name = name, desc = desc, cost = cost, area = area, power = power, hits = hits, status = st, statusChance = chance, statusTime = time, dash = dash };
+        }
+        static SkillDef Buff(string name, string desc, float cost, BuffKind kind, float value, float time, float heal = 0)
+        {
+            return new SkillDef { name = name, desc = desc, cost = cost, hasBuff = true, buff = kind, buffValue = value, buffTime = time, heal = heal, castTime = .8f };
+        }
+
+        public static readonly HeroDef[] Heroes =
+        {
+            new HeroDef { id = "allen", name = "アレン", title = "竜契の少年", element = Element.Fire, weapon = WeaponType.Sword, rarity = 4, hp = 640, atk = 100,
+                profile = "辺境の村で育った剣士。幼いころに竜の卵を拾ったことから、竜と契約する力に目覚めた。", quote = "だいじょうぶ。みんなで帰ろう！",
+                s1 = Atk("紅蓮斬", "前方をなぎ払い、火傷を与える", 24, Cone(4.4f, 170), 1.7f, 4, Status.Burn, .7f, 8, 1.5f),
+                s2 = Buff("竜の鼓動", "味方全体の攻撃力を上げる", 38, BuffKind.Attack, .25f, 14),
+                look = new Look { hair = HairStyle.Spiky, hairColor = 0x8c3b22, main = 0xd9402f, sub = 0xf5ead8, accent = 0xf2b13a, eye = 0xb8461f, cape = true } },
+            new HeroDef { id = "mirei", name = "ミレイ", title = "雫の巫女", element = Element.Water, weapon = WeaponType.Staff, rarity = 4, hp = 560, atk = 84,
+                profile = "水の神殿に仕える見習い巫女。おっとりしているが、けが人を前にすると誰より早く動く。", quote = "いたいの、とんでいきますように。",
+                s1 = Buff("癒しの雫", "味方全体のHPを回復し、少しずつ回復し続ける", 26, BuffKind.Regen, .02f, 8, .26f),
+                s2 = Atk("水霊の輪舞", "自分のまわりに水柱を起こす", 34, Circle(5f), 1.5f, 4),
+                look = new Look { hair = HairStyle.Long, hairColor = 0x6fb7e8, main = 0xf4f7ff, sub = 0x3f7fd0, accent = 0xf0c85a, eye = 0x2f6fd0, skirt = true } },
+            new HeroDef { id = "fio", name = "フィオ", title = "森の狩人", element = Element.Wind, weapon = WeaponType.Bow, rarity = 3, hp = 520, atk = 92,
+                profile = "森の民の少女。狩りの腕は大人顔負けだが、キノコの見分けだけは苦手。", quote = "見えてるよ、はしっこまで！",
+                s1 = Atk("疾風の矢", "風の矢を扇状に放つ", 22, Bolt(12, .5f, 7), 1.35f, 1),
+                s2 = Buff("狩人の眼", "味方全体の会心率を上げる", 34, BuffKind.Crit, .2f, 14),
+                look = new Look { hair = HairStyle.Pony, hairColor = 0xe9b85c, main = 0x3f9c5a, sub = 0xf1e6c8, accent = 0x7a4b2a, eye = 0x2d8a4a, ears = true, skirt = true } },
+            new HeroDef { id = "gald", name = "ガルド", title = "城門の重戦士", element = Element.Light, weapon = WeaponType.Axe, rarity = 3, hp = 780, atk = 96,
+                profile = "王都の門を二十年守った元門番。口数は少ないが、焼き菓子を作らせると王都一。", quote = "後ろは任せろ。前もだ。",
+                s1 = Atk("轟雷撃", "地面をたたき割り、気絶させる", 27, Circle(4.2f), 5.2f, 1, Status.Stun, .45f, 3),
+                s2 = Buff("鉄壁の構え", "味方全体の防御力を上げる", 32, BuffKind.Defense, .3f, 14),
+                look = new Look { hair = HairStyle.Short, hairColor = 0x5b4636, main = 0xb9a067, sub = 0x5a6170, accent = 0xf4dc7a, eye = 0x5b4636, bulky = true } },
+            new HeroDef { id = "riese", name = "リーゼ", title = "風車町の槍兵", element = Element.Wind, weapon = WeaponType.Lance, rarity = 3, hp = 650, atk = 90,
+                profile = "風車の町の自警団員。朝のランニングを欠かさない。町の子どもたちのあこがれ。", quote = "突っ走るのは、とくいなんだ！",
+                s1 = Atk("旋風突き", "風をまとって突進する", 23, Band(6.5f, 2.4f), 1.25f, 5, Status.None, 0, 0, 4.5f),
+                s2 = Atk("風車陣", "槍を回して周囲を切りきざむ", 32, Circle(4.2f), .95f, 7),
+                look = new Look { hair = HairStyle.Bob, hairColor = 0x4fae8f, main = 0xeef2ea, sub = 0x3a9b7c, accent = 0xe88b3c, eye = 0x2c7d64, skirt = true } },
+            new HeroDef { id = "toto", name = "トト", title = "宝さがしの盗賊", element = Element.Wind, weapon = WeaponType.Dagger, rarity = 4, hp = 560, atk = 97,
+                profile = "「借りてるだけ」が口ぐせの少年盗賊。盗んだ宝は、だいたい孤児院に置いてくる。", quote = "お宝の気配、びんびんだぜ！",
+                s1 = Atk("影ぬい", "すばやく切りこみ、毒を与える", 21, Cone(3.6f, 140), .8f, 8, Status.Poison, .8f, 10, 2.5f),
+                s2 = Buff("早わざ", "味方全体のスキルゲージが早くたまる", 36, BuffKind.SkillGain, .35f, 14),
+                look = new Look { hair = HairStyle.Hood, hairColor = 0x7d5a3a, main = 0x2f7a5a, sub = 0xd8c08a, accent = 0xd04a3a, eye = 0x4a7a2a, cape = true } },
+            new HeroDef { id = "igna", name = "イグナ", title = "火祭りの射手", element = Element.Fire, weapon = WeaponType.Bow, rarity = 4, hp = 540, atk = 101,
+                profile = "花火師の家に生まれた射手。矢には特製の火薬が詰まっている。", quote = "派手にいこう、派手に！",
+                s1 = Atk("大輪花火", "敵の頭上に花火を落とす", 25, Rain(10, 2.6f, 3), 2.7f, 1, Status.Burn, .6f, 8),
+                s2 = Atk("連環火矢", "火矢を何本も放つ", 33, Bolt(12, .5f, 9), 1.4f, 1),
+                look = new Look { hair = HairStyle.Twin, hairColor = 0xf0803c, main = 0x7a2f4f, sub = 0xffd9a0, accent = 0xffc02e, eye = 0xd05a1c, skirt = true } },
+            new HeroDef { id = "nox", name = "ノクス", title = "星読みの魔術師", element = Element.Dark, weapon = WeaponType.Staff, rarity = 4, hp = 530, atk = 104,
+                profile = "塔にこもって星を読む青年。夜型なので、朝の冒険ではほぼ寝ている。", quote = "……星が、きみの勝ちだと言っている。",
+                s1 = Atk("黒星", "敵の足もとに重力の星を落とす", 26, Rain(9, 3.4f), 1.45f, 5),
+                s2 = Buff("星の加護", "味方全体にダメージを防ぐ盾を張る", 34, BuffKind.Shield, .22f, 15),
+                look = new Look { hair = HairStyle.Bob, hairColor = 0x57508c, main = 0x3a3163, sub = 0x8f7fd0, accent = 0xf3d66b, eye = 0x7a5ad0, cape = true } },
+            new HeroDef { id = "valerie", name = "ヴァレリー", title = "紅蓮の団長", element = Element.Fire, weapon = WeaponType.Axe, rarity = 5, hp = 820, atk = 116,
+                profile = "赤獅子傭兵団をひきいる女傑。戦場では先頭、酒場では最後まで立っている。", quote = "あたしの背中だけ見てな！",
+                s1 = Atk("獅子王断", "大斧の一撃で敵を吹きとばす", 28, Cone(5.2f, 150), 6.8f, 1, Status.Burn, .8f, 10, 1.5f),
+                s2 = Buff("赤獅子の号令", "味方全体の攻撃力を大きく上げる", 40, BuffKind.Attack, .35f, 14),
+                look = new Look { hair = HairStyle.Long, hairColor = 0xc22a3a, main = 0x4a2430, sub = 0xd9a441, accent = 0xff6a3a, eye = 0xe0a020, cape = true } },
+            new HeroDef { id = "celes", name = "セレス", title = "氷華の剣聖", element = Element.Water, weapon = WeaponType.Sword, rarity = 5, hp = 690, atk = 118,
+                profile = "若くして剣聖と呼ばれる剣士。冷静沈着に見えて、甘いものには目がない。", quote = "静かに。……すぐ終わります。",
+                s1 = Atk("氷華一閃", "一直線に駆けぬけ、敵を凍らせる", 25, Band(7.5f, 2.6f), 2.0f, 4, Status.Freeze, .5f, 3, 5.5f),
+                s2 = Atk("千年氷河", "まわり一帯を氷で閉ざす", 36, Circle(5.6f), 1.5f, 6, Status.Freeze, .35f, 3),
+                look = new Look { hair = HairStyle.Pony, hairColor = 0xdfefff, main = 0x2f4fa0, sub = 0xf2f6ff, accent = 0x8fd8ff, eye = 0x3fa0e0, cape = true, skirt = true } },
+            new HeroDef { id = "luxia", name = "ルクシア", title = "暁の聖騎士", element = Element.Light, weapon = WeaponType.Lance, rarity = 5, hp = 760, atk = 112,
+                profile = "夜明けの騎士団の若き団長。まっすぐすぎて、曲がり角でよく迷子になる。", quote = "光は、かならず届きます！",
+                s1 = Atk("暁光槍", "光の槍で前方をつらぬく", 26, Band(8.5f, 2.6f), 1.75f, 5, Status.Stun, .3f, 2.5f, 2),
+                s2 = Buff("聖騎士の誓い", "HPを回復し、味方全体の防御力を上げる", 38, BuffKind.Defense, .25f, 14, .18f),
+                look = new Look { hair = HairStyle.Twin, hairColor = 0xffe28a, main = 0xffffff, sub = 0xe0b040, accent = 0xff8fa8, eye = 0xe0a030, cape = true, skirt = true } },
+            new HeroDef { id = "shion", name = "シオン", title = "月影の暗殺者", element = Element.Dark, weapon = WeaponType.Dagger, rarity = 5, hp = 620, atk = 120,
+                profile = "元・暗殺者。いまは「殺さない仕事」だけを受けている。猫にだけ笑顔を見せる。", quote = "……背中、見せたね。",
+                s1 = Atk("月輪乱舞", "敵のふところへ飛びこみ、連続で切る", 23, Circle(3.6f), .82f, 10, Status.Poison, .7f, 10, 3.5f),
+                s2 = Atk("朧月", "闇の刃を扇状に放つ", 31, Bolt(9, .7f, 7), 2.0f, 1),
+                look = new Look { hair = HairStyle.Short, hairColor = 0x2b2740, main = 0x23203a, sub = 0x8a4fc0, accent = 0xd9d3f5, eye = 0xc060e0, cape = true } },
+        };
+
+        // ================= 竜 =================
+        public static readonly DragonDef[] Dragons =
+        {
+            new DragonDef { id = "vulka", name = "ヴルカ", title = "焔の幼竜", element = Element.Fire, rarity = 4, atkAura = .22f, hpAura = .08f, horns = 2,
+                main = 0xd8432c, sub = 0xffd08a, accent = 0xff9a2e, profile = "アレンが拾った卵から生まれた竜。焼きすぎた肉が好き。",
+                breath = Atk("フレイムブレス", "前方に炎を吐く", 0, Cone(8f, 70), 1.9f, 6, Status.Burn, 1, 8) },
+            new DragonDef { id = "melvie", name = "メルヴィ", title = "潮騒の竜", element = Element.Water, rarity = 4, atkAura = .15f, hpAura = .18f, horns = 1,
+                main = 0x3f8fe0, sub = 0xe6f6ff, accent = 0x7fe0e8, profile = "歌うのが好きな水竜。その歌声は、嵐の前ぶれとも言われる。",
+                breath = Atk("タイダルソング", "まわりに大波を起こす", 0, Circle(6.5f), 1.7f, 6) },
+            new DragonDef { id = "zephyr", name = "ゼファール", title = "翠風の竜", element = Element.Wind, rarity = 4, atkAura = .20f, hpAura = .10f, horns = 2,
+                main = 0x3fae6a, sub = 0xf0f5c8, accent = 0xb8e85a, profile = "世界を一周するのに三日しかかからないという、せっかちな竜。",
+                breath = Atk("テンペスト", "一直線に暴風を放つ", 0, Band(11f, 4f), 1.8f, 6) },
+            new DragonDef { id = "solaris", name = "ソラリス", title = "天照の竜", element = Element.Light, rarity = 5, atkAura = .32f, hpAura = .12f, horns = 3,
+                main = 0xf7f0d8, sub = 0xf2c14a, accent = 0xffe88a, profile = "太陽の化身とされる竜。日の出とともに起き、日の入りで必ず寝る。",
+                breath = Atk("サンライトレイ", "光の柱を次々に落とす", 0, Rain(9, 3f, 3), 4.2f, 1, Status.Stun, .5f, 3) },
+            new DragonDef { id = "nidra", name = "ニドラ", title = "冥夜の竜", element = Element.Dark, rarity = 5, atkAura = .36f, hpAura = .06f, horns = 4,
+                main = 0x3a2a5c, sub = 0xa67fe0, accent = 0xff5a8a, profile = "千年ねむっていた竜。まだ少し眠い。",
+                breath = Atk("アビスブレス", "闇の炎を吐く", 0, Cone(9f, 80), 2.2f, 6, Status.Poison, 1, 10) },
+        };
+
+        // ================= 敵 =================
+        static EnemyAttack EA(string name, Area area, float power, float windup, float trigger, float recover = .7f, float dash = 0, Status st = Status.None, float chance = 0, int repeat = 1, bool enraged = false, float weight = 1)
+        {
+            return new EnemyAttack { name = name, area = area, power = power, windup = windup, trigger = trigger, recover = recover, dash = dash, status = st, statusChance = chance, repeat = repeat, onlyEnraged = enraged, weight = weight };
+        }
+
+        public static readonly EnemyDef[] Enemies =
+        {
+            new EnemyDef { id = "slime", name = "スライム", look = EnemyLook.Slime, hp = 420, atk = 46, speed = 2.2f, radius = .55f, cooldown = 1.8f,
+                attacks = new[] { EA("とびつき", Circle(1.7f), 1f, .85f, 1.7f) } },
+            new EnemyDef { id = "goblin", name = "ゴブリン", look = EnemyLook.Goblin, hp = 560, atk = 58, speed = 3.1f, radius = .5f, cooldown = 1.7f,
+                attacks = new[] { EA("こんぼう", Cone(2.4f, 110), 1f, .75f, 2.0f) } },
+            new EnemyDef { id = "bat", name = "コウモリ", look = EnemyLook.Bat, hp = 340, atk = 50, speed = 3.8f, radius = .45f, cooldown = 2.2f,
+                attacks = new[] { EA("急降下", Band(4.2f, 1.2f), .9f, .7f, 3.6f, .6f, 3.6f) } },
+            new EnemyDef { id = "mage", name = "あやしい術士", look = EnemyLook.Mage, hp = 430, atk = 60, speed = 2.4f, radius = .5f, cooldown = 2.4f,
+                attacks = new[] { EA("魔弾", Bolt(9, .45f), .9f, .8f, 7.5f), EA("落とし火", Rain(8, 1.7f), 1.1f, 1.2f, 7.5f) } },
+            new EnemyDef { id = "treant", name = "大樹トレント", look = EnemyLook.Treant, boss = true, hp = 9500, atk = 74, speed = 1.7f, radius = 1.35f, scale = 1.25f, breakGauge = 900, cooldown = 1.7f,
+                attacks = new[] { EA("なぎ払い", Cone(5.2f, 140), 1.1f, 1.15f, 4.2f), EA("根の槍", Rain(10, 1.9f, 4), 1.05f, 1.3f, 9f), EA("地ならし", Circle(5.4f), 1.4f, 1.6f, 4.8f), EA("若葉の嵐", Rain(12, 2.1f, 4), 1.1f, 1.1f, 12f, 1f, 0, Status.None, 0, 2, true, 2) } },
+            new EnemyDef { id = "golem", name = "溶岩ゴーレム", look = EnemyLook.Golem, boss = true, hp = 11500, atk = 84, speed = 1.9f, radius = 1.4f, scale = 1.3f, breakGauge = 1100, cooldown = 1.8f,
+                attacks = new[] { EA("ロケットパンチ", Band(9f, 2.4f), 1.3f, 1.1f, 7.5f), EA("たたきつけ", Circle(4.6f), 1.3f, 1.3f, 4f), EA("火の雨", Rain(11, 2f, 4), 1f, 1.3f, 10f, .8f, 0, Status.Burn, .5f), EA("大噴火", Circle(7.5f), 1.8f, 2.2f, 7f, 1.4f, 0, Status.Burn, .8f, 1, true, 2) } },
+            new EnemyDef { id = "icedragon", name = "氷竜グラシエ", look = EnemyLook.Dragon, boss = true, hp = 13000, atk = 92, speed = 2.3f, radius = 1.5f, scale = 1.25f, breakGauge = 1250, cooldown = 1.6f,
+                attacks = new[] { EA("かみつき", Cone(4.4f, 100), 1.1f, .95f, 3.6f), EA("アイスブレス", Cone(9.5f, 60), 1.3f, 1.4f, 8f, .9f, 0, Status.Freeze, .35f), EA("氷柱落とし", Rain(12, 1.9f, 4), 1.05f, 1.2f, 11f), EA("突進", Band(11f, 3f), 1.4f, 1.2f, 10f, .9f, 9f), EA("絶対零度", Circle(8.5f), 1.9f, 2.4f, 9f, 1.6f, 0, Status.Freeze, .6f, 1, true, 2) } },
+            new EnemyDef { id = "guardian", name = "白亜の番人", look = EnemyLook.Knight, boss = true, hp = 14500, atk = 100, speed = 2.6f, radius = 1.2f, scale = 1.9f, breakGauge = 1400, cooldown = 1.45f,
+                attacks = new[] { EA("大剣払い", Cone(5.4f, 150), 1.15f, .95f, 4.4f), EA("聖光突き", Band(9.5f, 2.2f), 1.35f, 1.05f, 8f, .7f, 6.5f), EA("裁きの光", Rain(12, 2f, 5), 1.1f, 1.2f, 11f, .8f, 0, Status.Stun, .25f), EA("光輪", Circle(7.8f), 1.8f, 2.0f, 8f, 1.3f, 0, Status.None, 0, 1, true, 2) } },
+            new EnemyDef { id = "vald", name = "黒騎士ヴァルド", look = EnemyLook.Knight, boss = true, hp = 16000, atk = 108, speed = 3.2f, radius = 1.0f, scale = 1.6f, breakGauge = 1500, cooldown = 1.2f,
+                attacks = new[] { EA("黒閃", Band(8f, 2f), 1.15f, .8f, 7f, .5f, 6.5f), EA("斬月", Cone(5f, 170), 1.2f, .85f, 4.2f), EA("闇の槍", Bolt(13, .6f, 5), 1.0f, .9f, 11f), EA("奈落", Rain(12, 2.3f, 4), 1.1f, 1.05f, 11f, .8f, 0, Status.Poison, .5f), EA("終の一太刀", Band(13f, 4.2f), 2.0f, 1.6f, 11f, 1.2f, 10f, Status.None, 0, 1, true, 2) } },
+            new EnemyDef { id = "valganos", name = "竜王ヴァルガノス", look = EnemyLook.Dragon, boss = true, hp = 22000, atk = 116, speed = 2.4f, radius = 1.9f, scale = 1.7f, breakGauge = 1900, cooldown = 1.35f,
+                attacks = new[] { EA("竜爪", Cone(5.8f, 130), 1.2f, .95f, 4.8f), EA("滅びのブレス", Cone(12f, 55), 1.5f, 1.45f, 10f, .9f, 0, Status.Burn, .5f), EA("流星群", Rain(13, 2.1f, 6), 1.1f, 1.25f, 12f), EA("王の突進", Band(13f, 3.8f), 1.5f, 1.2f, 11f, .9f, 10f), EA("黒翼の嵐", Circle(6.8f), 1.5f, 1.5f, 6.5f), EA("終焉", Circle(10f), 2.1f, 2.6f, 12f, 1.8f, 0, Status.None, 0, 1, true, 1.6f) } },
+        };
+
+        // ================= クエスト =================
+        static RoomDef Room(float dx, float dy, float w, float h, bool chest, params string[] waves)
+        {
+            return new RoomDef { dx = dx, dy = dy, w = w, h = h, chest = chest, waves = waves.Select(x => x.Split(' ')).ToArray() };
+        }
+        static Line L(string who, string text) { return new Line(who, text); }
+
+        public static readonly QuestDef[] Quests =
+        {
+            new QuestDef { id = "q1", chapter = "第1章", name = "はじまりの森", place = "ささやきの森", enemyElement = Element.Wind, theme = 0, power = 1f, hardPower = 2.3f, recommended = 1, hardRecommended = 16, coin = 800, mana = 700, gem = 300, exp = 120,
+                rooms = new[] { Room(0, 0, 15, 15, false, "slime slime slime"), Room(0, 24, 16, 15, true, "goblin slime slime", "goblin goblin bat"), Room(23, 0, 16, 16, false, "goblin goblin bat bat"), Room(0, 27, 21, 21, false, "treant") },
+                before = new[] { L("allen", "この森の奥から、竜の声が聞こえたんだ。"), L("mirei", "わたしも聞きました。……苦しそうな声でした。"), L("fio", "森のみんなが暴れてる。いつもは、こんな子たちじゃないのに。"), L("gald", "話はあとだ。来るぞ。") },
+                after = new[] { L("fio", "見て。トレントの幹に、黒い鱗が刺さってる。"), L("allen", "竜の鱗……。だれかが、わざとやったのか？"), L("mirei", "鱗から、熱い山のにおいがします。東の坑道でしょうか。") } },
+            new QuestDef { id = "q2", chapter = "第2章", name = "炎の坑道", place = "ドルガ坑道", enemyElement = Element.Fire, theme = 1, power = 1.35f, hardPower = 3.2f, recommended = 6, hardRecommended = 24, coin = 1100, mana = 1000, gem = 300, exp = 180,
+                rooms = new[] { Room(0, 0, 15, 15, false, "goblin goblin goblin"), Room(-23, 0, 16, 15, true, "bat bat bat", "mage goblin goblin"), Room(0, 24, 16, 16, false, "mage mage slime slime"), Room(0, 27, 21, 21, false, "golem") },
+                before = new[] { L("gald", "この坑道は、二十年前に閉じたはずだ。"), L("allen", "なのに、つるはしの音がする。"), L("mirei", "火の気が強すぎます。水の力で、すこし冷ましますね。") },
+                after = new[] { L("gald", "ゴーレムの胸にも、黒い鱗か。"), L("allen", "鱗で心をしばって、あやつっているんだ。"), L("fio", "次の鱗は……北。うう、寒いところはにがて。") } },
+            new QuestDef { id = "q3", chapter = "第3章", name = "凍てつく神殿", place = "ネーヴェ神殿", enemyElement = Element.Water, theme = 2, power = 1.9f, hardPower = 4.2f, recommended = 12, hardRecommended = 32, coin = 1500, mana = 1400, gem = 300, exp = 260,
+                rooms = new[] { Room(0, 0, 15, 15, false, "slime slime bat bat"), Room(0, 24, 16, 15, false, "mage goblin goblin", "bat bat bat mage"), Room(23, 0, 16, 16, true, "goblin goblin mage mage"), Room(0, 28, 23, 23, false, "icedragon") },
+                before = new[] { L("mirei", "ここは、わたしが修行した神殿です。"), L("mirei", "守り神のグラシエさまは、とてもやさしい竜だったのに……。"), L("allen", "助けよう。まだ、間にあう。") },
+                after = new[] { L("mirei", "グラシエさまが、目をさましました！"), L("fio", "「白い塔に、竜を縛る鎖がある」……だって。"), L("allen", "行こう。これ以上、竜を苦しませない。") } },
+            new QuestDef { id = "q4", chapter = "第4章", name = "白亜の塔", place = "セラフィン塔", enemyElement = Element.Light, theme = 3, power = 2.5f, hardPower = 5.1f, recommended = 18, hardRecommended = 38, coin = 2000, mana = 1900, gem = 300, exp = 360,
+                rooms = new[] { Room(0, 0, 15, 15, false, "goblin goblin mage"), Room(23, 0, 16, 15, false, "bat bat mage mage"), Room(0, 24, 16, 16, true, "goblin goblin goblin mage", "slime slime slime bat bat"), Room(-23, 0, 15, 15, false, "mage mage goblin goblin"), Room(0, 28, 23, 23, false, "guardian") },
+                before = new[] { L("gald", "王都が建てた塔だ。竜を「守る」ためと、聞いていた。"), L("allen", "この鎖の、どこが守るためなんだ。"), L("???", "それ以上、進むな。竜は災いだ。"), L("fio", "だれ！？ ……消えた。黒い鎧の、騎士？") },
+                after = new[] { L("gald", "いまの声、まちがいない。ヴァルドだ。"), L("gald", "昔、竜に村を焼かれた男だ。おれの、部下だった。"), L("allen", "……会って、話をしよう。") } },
+            new QuestDef { id = "q5", chapter = "第5章", name = "黒騎士の城", place = "廃城グラウ", enemyElement = Element.Dark, theme = 4, power = 3.0f, hardPower = 5.4f, recommended = 25, hardRecommended = 44, coin = 2600, mana = 2500, gem = 300, exp = 480,
+                rooms = new[] { Room(0, 0, 16, 15, false, "goblin goblin mage bat"), Room(0, 24, 16, 16, true, "mage mage bat bat bat"), Room(-23, 0, 16, 16, false, "goblin goblin goblin mage mage", "slime slime slime slime mage"), Room(0, 28, 23, 23, false, "vald") },
+                before = new[] { L("ヴァルド", "来たか、竜と契った子よ。"), L("gald", "ヴァルド！ お前の憎しみに、こいつらを巻きこむな。"), L("ヴァルド", "巻きこむ？ 救うのだ。竜王の力で、すべての竜を滅ぼしてな。"), L("allen", "竜の中にも、泣いてるやつがいる。だから、止める！") },
+                after = new[] { L("ヴァルド", "なぜ、とどめを刺さない……。"), L("allen", "ヴルカが言ってる。「この人も、泣いてる」って。"), L("ヴァルド", "……もう遅い。竜王は、目をさました。"), L("mirei", "空が……！") } },
+            new QuestDef { id = "q6", chapter = "最終章", name = "竜王の座", place = "天空の祭壇", enemyElement = Element.Dark, theme = 5, power = 3.7f, hardPower = 6.0f, recommended = 32, hardRecommended = 50, coin = 4000, mana = 3600, gem = 600, exp = 700,
+                rooms = new[] { Room(0, 0, 16, 16, true, "mage mage goblin goblin", "bat bat bat mage mage"), Room(0, 30, 25, 25, false, "valganos") },
+                before = new[] { L("mirei", "雲の上に、祭壇が……。"), L("gald", "ここから先は、帰り道の保証はないぞ。"), L("fio", "じゃあ、みんなで帰り道をつくろう！"), L("allen", "行こう。ヴルカ、力を貸して！") },
+                after = new[] { L("allen", "竜王の声が、聞こえた。「ありがとう」って。"), L("mirei", "千年ずっと、ひとりだったのですね。"), L("ヴァルド", "……おれも、やり直せるだろうか。"), L("gald", "焼き菓子の作り方なら、教えてやる。"), L("fio", "あはは！ それじゃ、帰ろう！"), L("allen", "うん。みんなで！") } },
+        };
+
+        public static HeroDef Hero(string id) { return Heroes.First(h => h.id == id); }
+        public static DragonDef Dragon(string id) { return Dragons.FirstOrDefault(d => d.id == id); }
+        public static EnemyDef Enemy(string id) { return Enemies.First(e => e.id == id); }
+        public static QuestDef Quest(string id) { return Quests.First(q => q.id == id); }
+
+        /// <summary>同じクエストの「上級」。敵が強くなり、報酬も増える。</summary>
+        public const float HardReward = 2.2f;
+    }
+}

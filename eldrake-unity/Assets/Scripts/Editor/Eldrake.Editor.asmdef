@@ -1,0 +1,1 @@
+{ "name": "Eldrake.Editor", "rootNamespace": "Eldrake.EditorTools", "references": ["Eldrake.Core", "Eldrake.Game"], "includePlatforms": ["Editor"], "autoReferenced": true }

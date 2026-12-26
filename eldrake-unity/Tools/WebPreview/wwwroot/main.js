@@ -39,11 +39,11 @@ const flip = (l, o) => { const a = [l[o + 4], l[o + 5], l[o + 6]], b = [l[o + 7]
 
 // ---------- 人物モデル（骨と絵） ----------
 const files = new Map(), pics = new Map(); let pal = null, use = [];
-const HEROES = 'allen mirei fio gald riese toto igna nox valerie celes luxia shion'.split(' ');
+const HEROES = 'allen mirei fio gald riese toto igna nox valerie celes luxia shion vulka melvie zephyr solaris nidra icedragon valganos vald guardian'.split(' ');
 const white = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, white); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
 async function fetchChar(id) {
   const get = async f => { const r = await fetch('chars/' + f); if (!r.ok) throw Error(f + ' ' + r.status); return r; };
-  const [d, im] = await Promise.all([get(id + '.bytes').then(r => r.arrayBuffer()), get(id + '.png').then(r => r.blob()).then(b => createImageBitmap(b, { imageOrientation: 'flipY' }))]); files.set(id, new Uint8Array(d));
+  const [d, im] = await Promise.all([get(id + '.bytes.gz').then(r => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), get(id + '.png').then(r => r.blob()).then(b => createImageBitmap(b, { imageOrientation: 'flipY' }))]); files.set(id, new Uint8Array(d));
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); pics.set(id, t);
 }
 const asset = name => files.get(name);

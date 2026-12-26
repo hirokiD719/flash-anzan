@@ -6,6 +6,6 @@
     <WasmEnableWebcil>false</WasmEnableWebcil><CompressionEnabled>false</CompressionEnabled><NoWarn>CS0649;CS0169;CS0660;CS0661;CS0414;CS0067;CA1416</NoWarn>
   </PropertyGroup>
   <ItemGroup><Compile Include="../../Assets/Scripts/Core/**/*.cs" LinkBase="Core" /><Compile Include="../../Assets/Scripts/Game/**/*.cs" LinkBase="Game" /></ItemGroup>
-  <!-- 人物モデルは Unity と同じファイルを、そのまま wwwroot/chars に置く -->
-  <Target Name="CopyChars" AfterTargets="Publish"><ItemGroup><CharFile Include="../../Assets/Resources/Characters/*.bytes;../../Assets/Resources/Characters/*.png" /></ItemGroup><Copy SourceFiles="@(CharFile)" DestinationFolder="$(PublishDir)wwwroot/chars" /></Target>
+  <!-- 人物モデルは Unity と同じファイルを、wwwroot/chars に置く（.bytes は gzip で縮める） -->
+  <Target Name="CopyChars" AfterTargets="Publish"><ItemGroup><CharFile Include="../../Assets/Resources/Characters/*.bytes;../../Assets/Resources/Characters/*.png" /></ItemGroup><Copy SourceFiles="@(CharFile)" DestinationFolder="$(PublishDir)wwwroot/chars" /><Exec Command="gzip -9nf *.bytes" WorkingDirectory="$(PublishDir)wwwroot/chars" /></Target>
 </Project>

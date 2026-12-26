@@ -77,52 +77,8 @@ namespace Eldrake.Game
         }
 
         // ================= 竜 =================
-        public static Rig Dragon(DragonDef d, Transform parent = null) { return Dragon("dragon/" + d.id, d.main, d.sub, d.accent, d.horns, parent); }
-        static Rig Dragon(string id, uint main, uint sub, uint accent, int horns, Transform parent)
-        {
-            var rig = new Rig { height = 2.9f, floating = true }; var m = H(main); var dark = H(MeshKit.Shade(main, .78f)); var belly = H(sub); var ac = H(accent);
-            rig.root = Joint(parent, "Dragon", Vector3.zero); rig.hips = Joint(rig.root, "hips", V(0, 1.15f, 0));
-            Part(rig, rig.hips, id + "/body", k =>
-            {
-                k.Ball(V(0, .05f, 0), V(.52f, .55f, .82f), m, V(-22, 0, 0), 18, 12).Ball(V(0, -.05f, .16f), V(.42f, .47f, .7f), belly, V(-22, 0, 0), 16, 10)
-                 .Tube(V(0, .3f, .5f), V(0, .92f, .88f), .34f, .23f, m, 12).Tube(V(0, .24f, .62f), V(0, .82f, .98f), .25f, .16f, belly, 10);
-                for (int i = 0; i < 6; i++) k.Tube(V(0, .92f - i * .11f, .72f - i * .24f), V(0, 1.16f - i * .12f, .54f - i * .26f), .1f, .004f, ac, 5, .5f);
-            });
-            rig.head = Joint(rig.hips, "head", V(0, .95f, .92f));
-            Part(rig, rig.head, id + "/head", k =>
-            {
-                k.Ball(V(0, .12f, .08f), V(.33f, .3f, .36f), m, default(Vector3), 16, 11).Ball(V(0, .06f, .4f), V(.21f, .17f, .3f), m).Ball(V(0, .1f, .62f), V(.13f, .09f, .1f), dark);
-                foreach (int s in new[] { -1, 1 })
-                {
-                    k.NoLine().Ball(V(s * .2f, .19f, .3f), V(.075f, .062f, .07f), H(Ink), V(0, s * 38, s * 18)).Ball(V(s * .207f, .19f, .316f), V(.06f, .046f, .06f), MeshKit.Glow(accent), V(0, s * 38, s * 18)).Ball(V(s * .205f, .188f, .345f), V(.015f, .042f, .036f), H(Ink), V(0, s * 30, 0)).Ball(V(s * .19f, .215f, .366f), V(.012f, .012f, .012f), MeshKit.Glow(0xffffff)).WithLine()
-                     .Tube(V(s * .07f, .245f, .37f), V(s * .3f, .32f, .17f), .05f, .035f, dark, 6).Ball(V(s * .06f, .165f, .68f), .022f, H(Ink)).Tube(V(s * .1f, -.02f, .58f), V(s * .1f, -.1f, .6f), .025f, .002f, H(0xffffff), 5);
-                    for (int h = 0; h < horns; h++) { float a = .12f + h * .085f; k.Tube(V(s * a, .34f - h * .07f, -.05f - h * .02f), V(s * (a + .13f + h * .05f), .62f - h * .16f, -.36f), .075f - h * .008f, .003f, belly, 7); }
-                    k.Plate(ac, V(s * .3f, .12f, 0), V(s * .56f, .22f, -.22f), V(s * .48f, .04f, -.2f), V(s * .28f, 0, 0));
-                }
-            });
-            rig.jaw = Joint(rig.head, "jaw", V(0, -.02f, .15f)); Part(rig, rig.jaw, id + "/jaw", k => k.Ball(V(0, -.04f, .22f), V(.17f, .07f, .27f), dark));
-            for (int i = 0; i < 2; i++)
-            {
-                int s = i == 0 ? -1 : 1; var wing = Joint(rig.hips, "wing" + i, V(s * .34f, .42f, -.02f)); if (i == 0) rig.armL = wing; else rig.armR = wing;
-                Part(rig, wing, id + "/wing" + i, k =>
-                {
-                    Vector3 o = Vector3.zero, a = V(s * .75f, .62f, -.1f), b = V(s * 1.95f, .55f, -.45f), c = V(s * 1.72f, -.12f, -.72f), e = V(s * 1.18f, -.36f, -.72f), f = V(s * .58f, -.42f, -.55f), g = V(s * .05f, -.25f, -.35f);
-                    k.Tube(o, a, .1f, .075f, m, 7).Tube(a, b, .075f, .012f, m, 7).Tube(a, c, .035f, .008f, m, 5).Tube(a, e, .035f, .008f, m, 5).Tube(a, f, .035f, .008f, m, 5).Tube(a, a + V(0, .2f, .06f), .05f, .003f, belly, 5);
-                    k.Plate(belly, a, b, c).Plate(ac, a, c, e).Plate(belly, a, e, f).Plate(ac, a, f, g, o);
-                });
-                var leg = Joint(rig.hips, "leg" + i, V(s * .34f, -.18f, -.2f)); if (i == 0) rig.legL = leg; else rig.legR = leg;
-                Part(rig, leg, id + "/leg" + i, k =>
-                {
-                    k.Ball(V(s * .05f, -.08f, 0), V(.23f, .32f, .3f), m).Tube(V(s * .06f, -.28f, .04f), V(s * .08f, -.66f, -.03f), .15f, .1f, m, 9).Ball(V(s * .08f, -.7f, .1f), V(.15f, .09f, .24f), dark);
-                    for (int t = -1; t <= 1; t++) k.Tube(V(s * .08f + t * .08f, -.71f, .28f), V(s * .08f + t * .09f, -.76f, .42f), .036f, .003f, H(0xfff6e4), 5);
-                    k.Tube(V(s * .02f, .2f, .62f), V(s * .12f, -.02f, .86f), .09f, .06f, m, 7).Ball(V(s * .12f, -.05f, .89f), .075f, dark);
-                });
-            }
-            rig.tail = Joint(rig.hips, "tail", V(0, -.12f, -.62f));
-            Part(rig, rig.tail, id + "/tail", k => k.Tube(V(0, 0, .1f), V(0, -.26f, -.5f), .32f, .2f, m, 10).Tube(V(0, -.26f, -.5f), V(0, -.28f, -1.05f), .2f, .1f, m, 9).Tube(V(0, -.28f, -1.05f), V(0, -.12f, -1.5f), .1f, .02f, m, 8)
-                .Plate(ac, V(0, -.16f, -1.38f), V(-.24f, -.05f, -1.6f), V(0, .02f, -1.92f), V(.24f, -.05f, -1.6f)).Tube(V(0, -.04f, -.5f), V(0, .14f, -.7f), .07f, .003f, ac, 5).Tube(V(0, -.14f, -.85f), V(0, .02f, -1.02f), .055f, .003f, ac, 5));
-            return rig;
-        }
+        public static Rig Dragon(DragonDef d, Transform parent = null) { return Dragon(d.id, parent); }
+        static Rig Dragon(string id, Transform parent) { var rig = new Rig { height = 2.9f, floating = true }; CharModel.Load(id).Build(rig, parent, "Dragon"); return rig; }
 
         // ================= 敵 =================
         public static Rig Enemy(EnemyDef d, Element el, Transform parent = null)
@@ -136,8 +92,8 @@ namespace Eldrake.Game
                 case EnemyLook.Mage: r = Mage(c, parent); break;
                 case EnemyLook.Golem: r = Golem(parent); break;
                 case EnemyLook.Treant: r = Treant(parent); break;
-                case EnemyLook.Knight: r = d.id == "guardian" ? Knight(d.id, 0xf4f1e6, 0xe0b54a, 0xffe27a, parent) : Knight(d.id, 0x2c2836, 0x6a3f9c, 0xff4a7a, parent); break;
-                default: r = d.id == "icedragon" ? Dragon(d.id, 0x6fc0ea, 0xf2fbff, 0x2f7fd0, 2, parent) : Dragon(d.id, 0x352b3d, 0x8f3550, 0xffb03a, 4, parent); break;
+                case EnemyLook.Knight: r = Knight(d.id, parent); break;
+                default: r = Dragon(d.id, parent); break;
             }
             r.scale = d.scale; r.root.localScale = Vector3.one * d.scale; r.root.gameObject.name = d.name; return r;
         }
@@ -226,16 +182,6 @@ namespace Eldrake.Game
             return r;
         }
 
-        static Rig Knight(string id, uint armor, uint cloth, uint glow, Transform parent)
-        {
-            var r = new Rig { height = 1.85f, humanoid = true, weaponType = WeaponType.Sword }; uint dark = MeshKit.Shade(armor, .72f); r.root = Joint(parent, "Knight", Vector3.zero); r.hips = Joint(r.root, "hips", V(0, .68f, 0));
-            r.legL = Joint(r.hips, "legL", V(-.15f, 0, 0)); r.legR = Joint(r.hips, "legR", V(.15f, 0, 0)); foreach (var l in new[] { r.legL, r.legR }) Part(r, l, id + "/leg", k => k.Tube(V(0, .04f, 0), V(0, -.32f, 0), .12f, .1f, H(dark)).Tube(V(0, -.28f, 0), V(0, -.62f, 0), .14f, .12f, H(armor)).Ball(V(0, -.3f, .06f), .09f, H(cloth)).Ball(V(0, -.61f, .07f), V(.12f, .08f, .2f), H(dark)));
-            Part(r, r.hips, id + "/body", k => { k.Tube(V(0, 0, 0), V(0, .3f, 0), .2f, .24f, H(dark), 12, .85f).Ball(V(0, .42f, .01f), V(.33f, .25f, .24f), H(armor)).Tube(V(0, .06f, 0), V(0, -.24f, 0), .23f, .34f, H(armor), 8, .85f, true).Ball(V(0, .43f, .22f), .07f, MeshKit.Glow(glow)); foreach (int s in new[] { -1, 1 }) k.Tube(V(s * .05f, .5f, .22f), V(s * .24f, .56f, .14f), .025f, .025f, H(cloth), 5); });
-            r.head = Joint(r.hips, "head", V(0, .65f, 0)); Part(r, r.head, id + "/head", k => { k.Ball(V(0, .19f, 0), V(.23f, .26f, .24f), H(armor), default(Vector3), 16, 11).Box(V(0, .18f, .2f), V(.3f, .06f, .1f), H(Ink)).Box(V(0, .09f, .19f), V(.07f, .2f, .12f), H(dark)); foreach (int s in new[] { -1, 1 }) k.Ball(V(s * .08f, .18f, .25f), V(.04f, .022f, .02f), MeshKit.Glow(glow)).Tube(V(s * .19f, .28f, 0), V(s * .4f, .62f, -.1f), .07f, .004f, H(cloth), 6); k.Tube(V(0, .4f, .06f), V(0, .5f, -.34f), .08f, .02f, H(glow), 6, 1); });
-            r.armL = Joint(r.hips, "armL", V(-.36f, .52f, 0)); r.armR = Joint(r.hips, "armR", V(.36f, .52f, 0)); foreach (var a in new[] { r.armL, r.armR }) Part(r, a, id + "/arm", k => k.Ball(V(0, .05f, 0), V(.2f, .16f, .2f), H(armor)).Tube(V(0, .12f, 0), V(0, .3f, -.02f), .07f, .004f, H(cloth), 5).Tube(V(0, 0, 0), V(0, -.26f, 0), .08f, .08f, H(dark)).Tube(V(0, -.22f, 0), V(0, -.42f, 0), .12f, .1f, H(armor)).Ball(V(0, -.46f, 0), .085f, H(dark)));
-            r.weapon = Joint(r.armR, "weapon", V(0, -.46f, 0)); Part(r, r.weapon, id + "/sword", k => k.Tube(V(0, 0, -.22f), V(0, 0, .16f), .035f, .035f, H(Wood), 8).Box(V(0, 0, .2f), V(.46f, .08f, .1f), H(cloth)).Tube(V(0, 0, .22f), V(0, 0, 1.25f), .15f, .12f, H(armor), 4, .28f, true).Tube(V(0, 0, 1.25f), V(0, 0, 1.55f), .12f, .002f, H(armor), 4, .28f, true).Tube(V(0, 0, .25f), V(0, 0, 1.2f), .05f, .03f, MeshKit.Glow(glow), 4, 1));
-            r.cape = Joint(r.hips, "cape", V(0, .58f, -.2f)); Part(r, r.cape, id + "/cape", k => { for (int i = -2; i < 2; i++) k.Plate(H(i % 2 == 0 ? cloth : MeshKit.Shade(cloth, .85f)), V(i * .15f, 0, 0), V((i + 1) * .15f, 0, 0), V((i + 1) * .26f, -1.05f - (i % 2 == 0 ? .1f : 0), -.28f), V(i * .26f, -1.05f - (i % 2 == 0 ? 0 : .1f), -.28f)); });
-            return r;
-        }
+        static Rig Knight(string id, Transform parent) { var rig = new Rig { height = 1.85f, humanoid = true, weaponType = WeaponType.Sword }; CharModel.Load(id).Build(rig, parent, "Knight"); return rig; }
     }
 }

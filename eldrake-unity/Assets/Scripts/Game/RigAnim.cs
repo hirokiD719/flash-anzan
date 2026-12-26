@@ -53,7 +53,7 @@ namespace Eldrake.Game
                 case UnitState.Stagger: hips = E(-20, 0, 8); head = E(-16); armL = E(-44, 0, -52); armR = E(-44, 0, 52); legL = E(-18); foreL = foreR = 40; shinL = 30; break;
                 case UnitState.Broken: hips = E(34, 0, Mathf.Sin(time * 3) * 3); head = E(28); armL = E(-30, 0, -6); armR = E(-30, 0, 6); bob = -.14f * r.height / 1.8f; legL = E(-46); legR = E(-14); foreL = foreR = 12; shinL = 74; shinR = 46; break;
                 case UnitState.Dead: k = 1; hips = E(-88 * Out(p * 2.2f)); bob = -RestHeight(r) * .62f * Out(p * 2.2f); armL = E(-20, 0, -70); armR = E(-20, 0, 70); break;
-                case UnitState.Transform: armR = armL = E(-160, 0, 0); hips = E(-12); head = E(-20); bob = p * .3f; foreL = foreR = 10; shinR = 34; break;
+                case UnitState.Transform: armR = E(-164, 0, 16); armL = E(-8, 0, -46); weapon = Quaternion.Inverse(armR) * E(staff || lance ? -88 : -78, 0, -8); hips = E(-7, 10, 0); head = E(-10, -8, 0); bob = p * .1f; foreL = 88; foreR = 8; legL = E(-6, 0, -9); legR = E(4, 0, 9); break;
             }
             if (r.floating && s != UnitState.Dead) bob += Mathf.Sin(time * 2.4f) * .07f;
             To(r.armR, armR, k); To(r.armL, armL, k); To(r.legL, legL, k); To(r.legR, legR, k); To(r.head, head, k); To(r.weapon, weapon, k); To(r.weaponL, weaponL, k);
@@ -88,6 +88,9 @@ namespace Eldrake.Game
                 case UnitState.Dead: k = .15f; hips = E(0, 0, 76); flap = -50; bob = -rest * .66f; break;
             }
             To(r.hips, hips, k); To(r.head, head, k); To(r.jaw, jaw, Mathf.Max(k, .3f)); if (r.armL != null) To(r.armL, E(0, 0, -flap), .5f); if (r.armR != null) To(r.armR, E(0, 0, flap), .5f);
+            // つばさの先は、つけ根より少しおくれてしなる。足先はぶらりとさげる
+            if (r.foreL != null) { float tipFlap = s == UnitState.Idle || s == UnitState.Move ? Mathf.Sin(time * (s == UnitState.Move ? 9 : 3.2f) - 1.1f) * 16 : flap * .45f; To(r.foreL, E(0, 0, -tipFlap), .3f); To(r.foreR, E(0, 0, tipFlap), .3f); float sag = s == UnitState.Move ? 34 : 6; To(r.shinL, E(sag), .2f); To(r.shinR, E(sag * .7f), .2f); }
+            if (r.springs.Count > 0) { float dt = r.lastTime < 0 ? 0 : Mathf.Clamp(time - r.lastTime, 0, .1f); r.lastTime = time; for (int i = 0; i < r.springs.Count; i++) r.springs[i].Tick(r, dt); }
             To(r.tail, E(Mathf.Sin(time * 2.2f) * 7, Mathf.Sin(time * 1.7f) * 17, 0), .3f); To(r.legL, E(s == UnitState.Move ? 28 : 6), .2f); To(r.legR, E(s == UnitState.Move ? 34 : 0), .2f);
             var hp = r.hips.localPosition; r.hips.localPosition = new Vector3(0, Mathf.Lerp(hp.y, rest + bob, .3f), 0);
         }

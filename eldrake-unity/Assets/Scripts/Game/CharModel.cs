@@ -47,7 +47,7 @@ namespace Eldrake.Game
             for (int i = 0; i < b.Length; i++) { bool top = parents[i] < 0; b[i] = Joint(top ? rig.root : b[parents[i]], names[i], top ? at[i] : at[i] - at[parents[i]]); }
             Func<string, Transform> find = s => { int i = Array.IndexOf(names, s); return i < 0 ? null : b[i]; };
             rig.hips = find("hips"); rig.chest = find("chest"); rig.head = find("head"); rig.blink = find("blink"); rig.weapon = find("weapon"); rig.weaponL = find("weaponL");
-            rig.armL = find("armL"); rig.armR = find("armR"); rig.foreL = find("foreL"); rig.foreR = find("foreR"); rig.legL = find("legL"); rig.legR = find("legR"); rig.shinL = find("shinL"); rig.shinR = find("shinR");
+            rig.armL = find("armL"); rig.armR = find("armR"); rig.foreL = find("foreL"); rig.foreR = find("foreR"); rig.legL = find("legL"); rig.legR = find("legR"); rig.shinL = find("shinL"); rig.shinR = find("shinR"); rig.tail = find("tail"); rig.jaw = find("jaw");
             for (int i = 0; i < b.Length; i++)
                 if (names[i][0] == '~')
                 {

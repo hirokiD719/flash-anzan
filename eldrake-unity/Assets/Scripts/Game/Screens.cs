@@ -202,7 +202,7 @@ namespace Eldrake.Game
         // ---------- 結果 ----------
         public void Result(QuestDef q, bool hard, Battle b, QuestReward r)
         {
-            bool win = r != null; var p = Open(); Set("result" + win, win ? 5 : 4, new Vector3(0, 3.0f, -13.5f), new Vector3(0, .3f, 0), () => { float[] x = { -.75f, .75f, -2.1f, 2.1f }; for (int i = 0; i < S.party.Count; i++) Put(Models.Hero(Db.Hero(S.party[i])), x[i], -1.6f + (i > 1 ? .7f : 0), 180, 1, win ? UnitState.Transform : UnitState.Idle); }); if (win) Sound.Music("home"); Money(p);
+            bool win = r != null; var p = Open(); Set("result" + win, win ? 5 : 4, new Vector3(0, 3.0f, -13.5f), new Vector3(0, .3f, 0), () => { float[] x = { -.48f, .52f, -1.4f, 1.45f }; for (int i = 0; i < S.party.Count; i++) Put(Models.Hero(Db.Hero(S.party[i])), x[i], -1.6f + (i > 1 ? .7f : 0), 180, 1, win ? UnitState.Transform : UnitState.Idle); }); if (win) Sound.Music("home"); Money(p);
             Ui.Txt(p, win ? "クエスト クリア！" : "クエスト 失敗…", 92, win ? Ui.Gold : Ui.C(0xa9b6ea), TextAnchor.MiddleCenter, true).At(.5f, 1, 0, -Ui.TopInset - 130, 1080, 120); Ui.Txt(p, q.chapter + "　" + q.name + (hard ? "（上級）" : ""), 40, Color.white, TextAnchor.MiddleCenter, true).At(.5f, 1, 0, -Ui.TopInset - 250, 1080, 50); var box = Ui.PanelBox(p).At(.5f, 0, 0, Ui.BottomInset + 40, 1020, 900); var t = box.transform;
             if (win)
             {

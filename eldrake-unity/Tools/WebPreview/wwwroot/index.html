@@ -18,6 +18,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 <body>
 <div id="box"><canvas id="gl"></canvas><canvas id="ui"></canvas><div id="msg">読みこみ中</div></div>
 <script>
+  // 同じサイトの別のページが古いオフライン保存を使っていたら、最新にしてもらう
+  if (navigator.serviceWorker) navigator.serviceWorker.getRegistration('../').then(r => r && r.update()).catch(() => {});
+</script>
+<script>
 // 起動前に止まったら、読みこみ中のままにせず知らせる
 for (const t of ['error', 'unhandledrejection']) addEventListener(t, () => { const m = document.getElementById('msg'); if (m) m.textContent = '起動できませんでした。ブラウザを新しくするか、読みこみ直してください。'; }, true);
 </script>

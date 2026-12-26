@@ -29,6 +29,15 @@
 - 火→風→水→火、光⇔闇の属性。火傷・毒・凍結・気絶
 - レベル・武器・覚醒・竜の装備。召喚はゲーム内の石だけを使う（課金の仕組みはない）
 
+## キャラクターのモデル
+
+冒険者12人・竜7体・騎士2体は `Tools/Characters`（Python）で形と絵を作り、`Assets/Resources/Characters` に骨入りモデルとして書き出してあります。Unity で遊ぶだけなら作り直しは不要です。
+
+- 準備: `pip install numpy scipy skia-python trimesh embreex`
+- 作り直し: `cd Tools/Characters && python heroes.py ../../Assets/Resources/Characters && python foes.py ../../Assets/Resources/Characters`（名前を付けると1体だけ。例: `python heroes.py 出力先 allen`）
+- `heroes.py` 冒険者のデザイン、`foes.py` 竜と騎士、`body.py` 顔・髪・服の部品、`arms.py` 武器、`kit.py` 形・絵・書き出しの道具
+- 読みこみは `CharModel.cs`、ひじ・ひざ・まばたき・髪やマントのゆれは `RigAnim.cs` と `CharModel.cs` の `Spring`
+
 ## コード
 
 - `Assets/Scripts/Core` 戦闘・育成・召喚のルール。Unity を使わない C#
@@ -44,5 +53,9 @@
 - `cd Tools/CoreTests && dotnet run -c Release` ルールのテストと、オートでの難易度測定
 - `cd Tools/TypeCheck && dotnet build` 本物の Unity API の定義に対する型チェック
 - `cd Tools/WebPreview && dotnet publish -c Release -o dist` 同じ C# をブラウザで動かす確認版。`dist/wwwroot` を HTTP で開く。Unity API の簡易版（`Shim`）を使うので、本物の Unity とは見た目や音が少し違う。文字を増やしたら `wwwroot/font.woff2`（使う文字だけのフォント）を作り直す
+
+### ブラウザ版（GitHub Pages）の更新
+
+確認版をビルドし、`dist/wwwroot` の中身と `Assets/Resources/Fonts/OFL.txt` をリポジトリ直下の `eldrake/` に置きかえて、`main` に入れる。
 
 フォント: M PLUS Rounded 1c（SIL Open Font License 1.1、`Assets/Resources/Fonts/OFL.txt`）

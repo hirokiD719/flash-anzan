@@ -1,0 +1,33 @@
+{
+  "mainAssemblyName": "WebPreview",
+  "resources": {
+    "hash": "sha256-WhsB1QJfWPTP12R7uuIzv78kmGKFICVIBjtuHRiEzm0=",
+    "jsModuleNative": {
+      "dotnet.native.8.0.34.cjfico3ys8.js": "sha256-jM5CDYGrtS2pA0oytUArKrGJ9S6Ovlw0f8d56LMfReg="
+    },
+    "jsModuleRuntime": {
+      "dotnet.runtime.8.0.34.8s0kggyei6.js": "sha256-yfeZF+44sm5Vmntzx5cJUWTQnreqOew1wNJPII7IWP4="
+    },
+    "wasmNative": {
+      "dotnet.native.wasm": "sha256-817zp1AYHWhKIwK4YDNg7ohSAJhVINr8+N3b2guP58c="
+    },
+    "assembly": {
+      "System.Collections.Concurrent.dll": "sha256-1IKfXi6Sy9f1lZEOk+pRl7+U6TTCrKpylLOmln39Wbc=",
+      "System.Collections.dll": "sha256-y13Exo4rnT4DXM3YZCUM3slhRmnB3RLtcwVGheJcpO0=",
+      "System.Console.dll": "sha256-+BeCXfzxHMkms67XWlQYMfOmDwWfosxy00gbeKzfDjs=",
+      "System.Linq.dll": "sha256-QXE9p2nPBcAOdRoI1/LvT/APiL5aVPTIAMKjZQar0sY=",
+      "System.Memory.dll": "sha256-sSuiiBsuTCUu0pS/dtJqZnAzHMkmAFUtUxkKz+s3oB4=",
+      "System.Private.CoreLib.dll": "sha256-th77NLIXwOH/7sEOrlnG+VlX7O+KfDgPXzX5CCcj5k0=",
+      "System.Private.Uri.dll": "sha256-eQhdtM+I1jknfdfuaDl7lxpcz53qhTEg6MxOHbvmvgI=",
+      "System.Runtime.dll": "sha256-sDmp5okoq3QB48vyl6E/8tqbCnen+oM6k5tFDOr9Dms=",
+      "System.Runtime.InteropServices.JavaScript.dll": "sha256-ZVoKGOmpZ2gG6WgN4jqQ1nTaZw4H4lb8rnJcxzXhgFk=",
+      "System.Text.Encodings.Web.dll": "sha256-Obm8Kh/XAZfQCLpGrha/rasz9BFCdjRYm7hwXwSsFJ4=",
+      "System.Text.Json.dll": "sha256-95uuCmEqaPjztuI0DAX1XlR8sbRUdfGqfLRKfbC7InE=",
+      "WebPreview.dll": "sha256-pAjI5foVKcwR0KXAd1HItRUgWDxYkhKDCaPBf2LhfaI="
+    }
+  },
+  "cacheBootResources": true,
+  "debugLevel": 0,
+  "linkerEnabled": true,
+  "globalizationMode": "invariant"
+}

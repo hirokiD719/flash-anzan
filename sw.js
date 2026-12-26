@@ -1,6 +1,6 @@
 // フラッシュ暗算 service worker: keeps every file on the phone so the game works offline.
 // When you change any file, bump VERSION so phones pick up the new files.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'flash-anzan-' + VERSION;
 const FILES = [
   './',
@@ -29,8 +29,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  // The AR shooter is a separate game: leave it to the network so it never replaces the saved page.
-  if (new URL(req.url).pathname.startsWith(new URL('./ar-shooter/', self.registration.scope).pathname)) return;
+  // The AR shooter and Eldrake are separate games: leave them to the network so they never replace the saved page.
+  if (['./ar-shooter/', './eldrake/'].some(d => new URL(req.url).pathname.startsWith(new URL(d, self.registration.scope).pathname))) return;
   if (req.mode === 'navigate') {
     // Page: try the network for the latest version, fall back to the saved copy offline.
     e.respondWith(

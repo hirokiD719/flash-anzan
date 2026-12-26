@@ -36,4 +36,4 @@ PCでは、ドラッグか矢印キーで向き、スペースで発射、Fで�
 
 ## エルドレイク 〜竜契の四翼〜（eldrake-unity/）
 
-Unity 製の3DアクションRPG。開き方は [eldrake-unity/README.md](eldrake-unity/README.md) を参照。
+Unity 製の3DアクションRPG。ブラウザ版は [eldrake/](https://hirokid719.github.io/flash-anzan/eldrake/)（`eldrake/` フォルダ）。Unity での開き方は [eldrake-unity/README.md](eldrake-unity/README.md) を参照。

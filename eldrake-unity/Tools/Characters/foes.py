@@ -101,7 +101,7 @@ def dragon(name, main, sub, acc, horns=2, style='spike', eye=None, big=1.):
         wb = lambda p, n=n: ('arm' + n, 'fore' + n, smooth(.95, 1.22, abs(p[0]) - max(0, 1.6 - p[1]) * .35)); O, W = V(x(.28), 1.6, 0), V(x(1.1), 2.32, -.12)
         M.tube([O, (x(.6), 1.78, -.1), (x(.88), 2.08, -.1), W], [.15, .105, .078, .085], 'skin', wb, m=12, n=16); M.tube([W + V(0, -.02, 0), W + V(x(.0), .14, .06), W + V(x(-.05), .27, -.02)], [.045, .032, .001], 'horn', 'fore' + n, m=7, n=8)
         F_ = [[W, (x(1.75), 2.62, -.3), (x(2.65), 2.42, -.62)], [W, (x(1.75), 2.2, -.42), (x(2.42), 1.52, -.82)], [W, (x(1.5), 1.85, -.42), (x(1.82), 1.02, -.86)], [W, (x(1.12), 1.72, -.36), (x(1.12), .92, -.76)], [O + V(0, .05, -.1), (x(.36), 1.42, -.32), (x(.36), 1.12, -.5)]]
-        for i, f in enumerate(F_[:4]): M.tube(f, [.07 if i == 0 else .042, .04 if i == 0 else .026, .004], 'skin', wb, m=8, n=16); M.tube([V(*f[2]) + (V(*f[2]) - V(*f[1])) * q for q in (-.03, .1)], [.014, .001], 'nail', 'fore' + n, m=5, n=3)
+        for i, f in enumerate(F_[:4]): M.tube(f, [.07 if i == 0 else .042, .04 if i == 0 else .026, .004], 'skin', wb, m=8, n=16); M.tube([V(*f[2]) + (V(*f[2]) - V(*f[1])) * q for q in (-.03, .1)], [.014, .001], 'nail', lambda p, w=wb(f[2]): w, m=5, n=3)
         cu = [curve(f, 13) for f in F_]; G = []
         for i in range(4):
             for u in np.linspace(0, 1, 9)[:8 if i < 3 else 9]:

@@ -57,10 +57,10 @@ namespace Eldrake.Game
         // ---------- ホーム ----------
         public void Home()
         {
-            var p = Open(); Sound.Music("home"); Set("home:" + string.Join(",", S.party.Select(x => x + S.Hero(x).dragon).ToArray()), 0, new Vector3(0, 3.9f, -15.6f), new Vector3(0, 1.2f, 0), () =>
+            var p = Open(); Sound.Music("home"); Set("home:" + string.Join(",", S.party.Select(x => x + S.Hero(x).dragon).ToArray()), 0, new Vector3(0, 3.0f, -12.6f), new Vector3(0, .72f, 0), () =>
             {
-                float[] x = { -.62f, .68f, -1.85f, 1.9f }, z = { -2.4f, -2.2f, -1.4f, -1.3f }, a = { 170, 188, 160, 200 }; for (int i = 0; i < S.party.Count; i++) Put(Models.Hero(Db.Hero(S.party[i])), x[i], z[i], a[i]);
-                var d = S.party.Select(q => S.Hero(q).dragon).FirstOrDefault(q => q != ""); if (d != null) Put(Models.Dragon(Db.Dragon(d)), .3f, 2.9f, 196, 1.35f);
+                float[] x = { -.47f, .52f, -1.36f, 1.42f }, z = { -2.4f, -2.2f, -1.3f, -1.2f }, a = { 170, 188, 160, 200 }; for (int i = 0; i < S.party.Count; i++) Put(Models.Hero(Db.Hero(S.party[i])), x[i], z[i], a[i]);
+                var d = S.party.Select(q => S.Hero(q).dragon).FirstOrDefault(q => q != ""); if (d != null) Put(Models.Dragon(Db.Dragon(d)), .3f, 3.4f, 196, 1.3f);
             });
             Money(p); Ui.Txt(p, "エルドレイク", 66, Ui.Cream, TextAnchor.MiddleLeft, true).At(0, 1, 40, -Ui.TopInset - 120, 700, 90); int next = NextQuest(); var q0 = Db.Quests[next];
             Ui.Btn(p, S.muted ? "音 なし" : "音 あり", C(0x2b387c, .9f), () => { app.ToggleMute(); Home(); }, 32).At(1, 1, -24, -Ui.TopInset - 124, 190, 84); Ui.Btn(p, "データ消去", C(0x2b387c, .9f), ConfirmReset, 28).At(1, 1, -230, -Ui.TopInset - 124, 190, 84);
@@ -128,7 +128,7 @@ namespace Eldrake.Game
         void Detail(string id)
         {
             var d = Db.Hero(id); var h = S.Hero(id); var m = S.Member(id); var st = Growth.Stats(m); var p = Open(); Set("detail:" + id + h.dragon, 3, new Vector3(0, 2.6f, -12.2f), new Vector3(0, -.75f, 0), () => { Put(Models.Hero(d), m.dragon != null ? -.7f : 0, -1.2f, 172, 1.15f); if (m.dragon != null) Put(Models.Dragon(m.dragon), 1.5f, 2.2f, 205, 1.0f); }); Money(p);
-            Ui.ElementIcon(p, d.element, 84).At(0, 1, 40, -Ui.TopInset - 124, 84, 84); Ui.Txt(p, d.title, 34, Ui.Cream, TextAnchor.MiddleLeft, true).At(0, 1, 144, -Ui.TopInset - 116, 800, 44); Ui.Txt(p, d.name, 66, Color.white, TextAnchor.MiddleLeft, true).At(0, 1, 142, -Ui.TopInset - 156, 800, 84); Ui.Txt(p, new string('★', d.rarity), 44, Ui.Gold, TextAnchor.MiddleRight, true).At(1, 1, -40, -Ui.TopInset - 124, 400, 60); Ui.Txt(p, Db.Weapons[d.weapon].name + (h.awaken > 0 ? "　覚醒 +" + h.awaken : ""), 36, Ui.Cream, TextAnchor.MiddleRight, true).At(1, 1, -40, -Ui.TopInset - 186, 400, 50);
+            Ui.Btn(p, "じっくり見る", C(0x2b387c, .9f), () => Gaze(id), 32).At(0, 1, 40, -Ui.TopInset - 270, 260, 84); Ui.ElementIcon(p, d.element, 84).At(0, 1, 40, -Ui.TopInset - 124, 84, 84); Ui.Txt(p, d.title, 34, Ui.Cream, TextAnchor.MiddleLeft, true).At(0, 1, 144, -Ui.TopInset - 116, 800, 44); Ui.Txt(p, d.name, 66, Color.white, TextAnchor.MiddleLeft, true).At(0, 1, 142, -Ui.TopInset - 156, 800, 84); Ui.Txt(p, new string('★', d.rarity), 44, Ui.Gold, TextAnchor.MiddleRight, true).At(1, 1, -40, -Ui.TopInset - 124, 400, 60); Ui.Txt(p, Db.Weapons[d.weapon].name + (h.awaken > 0 ? "　覚醒 +" + h.awaken : ""), 36, Ui.Cream, TextAnchor.MiddleRight, true).At(1, 1, -40, -Ui.TopInset - 186, 400, 50);
             var b = Ui.PanelBox(p).At(.5f, 0, 0, NavTop + 6, 1020, 1000); var t = b.transform; Ui.Txt(t, "HP " + st.hp.ToString("#,0") + "　　攻撃 " + st.atk.ToString("#,0") + "　　戦力 " + Growth.Power(m).ToString("#,0"), 42, Color.white).At(.5f, 1, 0, -26, 960, 60);
             bool maxL = h.level >= Growth.MaxLevel, maxW = h.weaponLevel >= Growth.MaxWeapon; int lc = Growth.LevelManaCost(h.level), wc = Growth.WeaponCost(h.weaponLevel);
             var l1 = Ui.Btn(t, null, maxL ? C(0x3a4160) : C(0x7a52d8), () => { if (Growth.LevelUp(S, h)) Grown(id); else Ui.Toast(maxL ? "レベルは最大です" : "マナが足りません"); }).At(0, 1, 36, -104, 466, 130); Ui.Txt(l1.transform, "レベル " + h.level + (maxL ? "（最大）" : " → " + (h.level + 1)), 40, Color.white, TextAnchor.MiddleCenter, true).At(.5f, 1, 0, -14, 440, 54); Ui.Txt(l1.transform, maxL ? "" : "マナ " + lc.ToString("#,0"), 32, S.mana >= lc ? Ui.Cream : C(0xffb0b0), TextAnchor.MiddleCenter, true).At(.5f, 0, 0, 16, 440, 44);
@@ -141,6 +141,21 @@ namespace Eldrake.Game
                 var pic = Ui.Pic(c.transform, app.portraits.Get(g.id)).At(.5f, 1, 0, -2, 150, 150); pic.color = own ? Color.white : new Color(.08f, .1f, .2f, .9f); Ui.ElementIcon(c.transform, g.element, 42).At(0, 1, 6, -6, 42, 42); Ui.Txt(c.transform, own ? g.name : "未契約", 28, Color.white, TextAnchor.MiddleCenter, true).At(.5f, 0, 0, 8, 176, 38); if (owner != null && !on) Ui.Txt(c.transform, Db.Hero(owner.id).name, 24, Ui.Cream, TextAnchor.MiddleRight, true).At(1, 1, -6, -6, 120, 34);
             }
             Ui.Txt(t, d.profile, 32, Ui.Sub, TextAnchor.UpperLeft).Wrap(1.1f).At(.5f, 1, 0, -726, 936, 100); Ui.Btn(t, "もどる", Ui.Panel, Party, 44).At(.5f, 0, 0, 30, 500, 110); Nav(p, 2);
+        }
+        /// <summary>キャラクターを間近でながめる画面。指で回し、顔・全身・ポーズを切りかえる。</summary>
+        void Gaze(string id, bool face = false, int pose = 0)
+        {
+            var d = Db.Hero(id); int[] themes = { 1, 3, 0, 5, 4 }; var p = Open(); var at = new Vector3(0, 0, -1);
+            Set("gaze" + id, themes[Mathf.Clamp((int)d.element, 0, 4)], new Vector3(0, 1.3f, -6.3f), new Vector3(0, .8f, -1), () => Put(Models.Hero(d), 0, -1, 172)); if (face) { camPos = new Vector3(0, 1.42f, -3.5f); camLook = new Vector3(0, 1.22f, -1); } else { camPos = new Vector3(0, 1.3f, -6.3f); camLook = new Vector3(0, .8f, -1); }
+            UnitState[] states = { UnitState.Idle, UnitState.Attack, UnitState.Charging, UnitState.Skill, UnitState.Move, UnitState.Transform }; string[] names = { "たち姿", "攻撃", "ため", "スキル", "走る", "竜化" }; poses[0] = states[pose];
+            Ui.Img(p, "fade", C(0x10163a, .7f)).At(.5f, 1, 0, 0, 2400, 460); Ui.ElementIcon(p, d.element, 84).At(0, 1, 40, -Ui.TopInset - 34, 84, 84); Ui.Txt(p, d.title, 36, Ui.Cream, TextAnchor.MiddleLeft, true).At(0, 1, 146, -Ui.TopInset - 22, 800, 46); Ui.Txt(p, d.name, 72, Color.white, TextAnchor.MiddleLeft, true).At(0, 1, 144, -Ui.TopInset - 66, 800, 90);
+            Ui.Txt(p, "指をすべらせると回せます", 32, Ui.Cream, TextAnchor.MiddleCenter, true).At(.5f, 0, 0, Ui.BottomInset + 190, 900, 50);
+            Ui.Btn(p, "もどる", C(0x2b387c), () => Detail(id), 42).At(0, 0, 40, Ui.BottomInset + 40, 300, 124); Ui.Btn(p, face ? "全身" : "顔を見る", Ui.Orange, () => Gaze(id, !face, pose), 42).At(.5f, 0, 0, Ui.BottomInset + 40, 340, 124); Ui.Btn(p, "ポーズ: " + names[pose], C(0x7a52d8), () => Gaze(id, face, (pose + 1) % states.Length), 36).At(1, 0, -40, Ui.BottomInset + 40, 300, 124);
+            float last = 0; bool held = false; tick = dt =>
+            {
+                bool on = Input.touchCount > 0 || Input.GetMouseButton(0); float x = Input.touchCount > 0 ? Input.GetTouch(0).position.x : Input.mousePosition.x;
+                if (on && held) actors[0].root.Rotate(0, (last - x) / Screen.width * 260, 0); held = on; last = x;
+            };
         }
         static string AuraText(PartyMember m) { float k = m.dragon.element == m.def.element ? 1 : .4f; return "攻撃 +" + Mathf.RoundToInt(m.dragon.atkAura * k * 100) + "%　HP +" + Mathf.RoundToInt(m.dragon.hpAura * k * 100) + "%" + (k < 1 ? "（属性ちがい）" : "（属性一致）"); }
         void Grown(string id) { app.Save(); Sound.Play("buff"); Detail(id); fx.Pillar(new Vector3(actors[0].root.localPosition.x, 0, -1.2f), Ui.Gold, .8f, 4, .6f); fx.Rise(new Vector3(actors[0].root.localPosition.x, 0, -1.2f), Ui.Gold, 14, .8f); }
@@ -173,7 +188,7 @@ namespace Eldrake.Game
         // ---------- 会話 ----------
         public void Talk(Line[] lines, QuestDef q, Action done)
         {
-            var p = Open(); Sound.Music("home"); Set("talk" + q.id, q.theme, new Vector3(0, 3.4f, -14), new Vector3(0, 1.0f, 0), () => { float[] x = { -.62f, .62f, -1.8f, 1.8f }; for (int i = 0; i < S.party.Count; i++) Put(Models.Hero(Db.Hero(S.party[i])), x[i], -1.4f + (i > 1 ? .8f : 0), i % 2 == 0 ? 168 : 192); });
+            var p = Open(); Sound.Music("home"); Set("talk" + q.id, q.theme, new Vector3(0, 2.8f, -11.6f), new Vector3(0, .5f, 0), () => { float[] x = { -.48f, .48f, -1.36f, 1.36f }; for (int i = 0; i < S.party.Count; i++) Put(Models.Hero(Db.Hero(S.party[i])), x[i], -1.4f + (i > 1 ? .8f : 0), i % 2 == 0 ? 168 : 192); });
             Ui.Txt(p, q.chapter + "　" + q.name, 46, Ui.Cream, TextAnchor.MiddleCenter, true).At(.5f, 1, 0, -Ui.TopInset - 60, 1000, 70); var b = Ui.PanelBox(p, .95f, false).At(.5f, 0, 0, Ui.BottomInset + 120, 1020, 380); var pic = Ui.Pic(p, null).At(0, 0, 40, Ui.BottomInset + 470, 400, 400); var tag = Ui.Img(p, "round", Ui.Orange).At(0, 0, 60, Ui.BottomInset + 464, 380, 76); var name = Ui.Txt(tag.transform, "", 42, Color.white).Fill(); var text = Ui.Txt(b.transform, "", 46, Ui.Cream, TextAnchor.UpperLeft).Wrap(1.2f); text.Fill(56, 40, 56, 66); var mark = Ui.Txt(b.transform, "▼", 40, Ui.Gold).At(1, 0, -36, 20, 60, 50); int at = -1; float shown = 0; string full = "";
             Action next = () =>
             {

@@ -123,7 +123,7 @@ namespace Eldrake.Game
             if (rt == null) { rt = new RenderTexture(256, 256, 16, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = "portrait_" + id }; rt.Create(); cache[id] = rt; }
             Rig rig; float y, dist, turn = 16;
             var hero = Array.Find(Db.Heroes, h => h.id == id); var dragon = Db.Dragon(id);
-            if (hero != null) { rig = Models.Hero(hero, root); y = 1.24f; dist = 3.0f; }
+            if (hero != null) { rig = Models.Hero(hero, root); y = 1.27f; dist = 2.55f; }
             else if (dragon != null) { rig = Models.Dragon(dragon, root); y = 1.75f; dist = 8.2f; turn = 32; }
             else { var e = Db.Enemy(id); rig = Models.Enemy(e, Element.Dark, root); rig.root.localScale = Vector3.one; y = e.look == EnemyLook.Knight ? 1.45f : 1.4f; dist = e.look == EnemyLook.Knight ? 3.6f : 8; }
             rig.root.localRotation = Quaternion.Euler(0, 180 + turn, 0); for (int i = 0; i < 3; i++) RigAnim.Pose(rig, UnitState.Idle, 0, .4f, 0, 0, 1); cam.transform.localPosition = new Vector3(0, y + dist * .05f, -dist); cam.transform.localRotation = Quaternion.Euler(3, 0, 0);

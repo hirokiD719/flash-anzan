@@ -23,38 +23,50 @@ namespace Eldrake.Game
             float breath = Mathf.Sin(time * 2.6f);
             Quaternion armR = E(-14, 0, 8), armL = E(-6, 0, -8), legL = E(0), legR = E(0), hips = E(0), head = E(breath * 1.5f), weapon = E(28, 0, 0); float bob = breath * .012f, spin = 0;
             bool bow = r.weaponType == WeaponType.Bow, staff = r.weaponType == WeaponType.Staff, lance = r.weaponType == WeaponType.Lance, twin = r.weaponType == WeaponType.Dagger;
-            if (staff || lance) { weapon = E(-72, 0, 0); armR = E(-22, 0, 30); }
+            if (staff || lance) { armR = E(-24, 0, 24); weapon = Quaternion.Inverse(armR) * E(0, 0, -7) * E(-85); }
+            if (r.chest != null && s == UnitState.Idle) { float sway = Mathf.Sin(time * .9f); hips = E(0, sway * 2.5f, sway * 1.2f); head = E(breath * 1.2f, sway * -4, sway * -1.5f); legL = E(-5, -6, -5 - sway * 1.2f); legR = E(3, 8, 5 - sway * 1.2f); armL = E(-4 + breath, 0, -11); }
+            // ひじ・ひざの曲げ（度）。人物モデルにだけ効く
+            float foreR = 16, foreL = 22, shinL = 4, shinR = 4; bool twist = false;
             Quaternion weaponL = twin ? E(28) : E(bow ? 14 : 0);
             switch (s)
             {
                 case UnitState.Move:
-                    float c = time * 11.5f, sw = Mathf.Sin(c); legL = E(sw * 46); legR = E(-sw * 46); armL = E(-sw * 38, 0, -12); armR = E(sw * 26 - 8, 0, 14); hips = E(9, 0, sw * 2); head = E(-6); bob = Mathf.Abs(Mathf.Cos(c)) * .06f; if (staff || lance) weapon = E(-52); break;
+                    float c = time * 11.5f, sw = Mathf.Sin(c); legL = E(sw * 46); legR = E(-sw * 46); armL = E(-sw * 38, 0, -12); armR = E(sw * 26 - 8, 0, 14); hips = E(9, 0, sw * 2); head = E(-6); bob = Mathf.Abs(Mathf.Cos(c)) * .06f; if (staff || lance) weapon = E(-52); foreL = 52 + sw * 22; foreR = 46 - sw * 20; shinL = 14 + 66 * Mathf.Max(0, -Mathf.Cos(c)); shinR = 14 + 66 * Mathf.Max(0, Mathf.Cos(c)); twist = true; break;
                 case UnitState.Attack: case UnitState.Strike: case UnitState.ChargeAttack:
-                    k = 1; float hit = Out((p - .12f) / .38f), back = Ease((p - .68f) / .32f); hit *= 1 - back * .75f; if (s == UnitState.ChargeAttack) spin = Out(p * 1.4f) * 360;
+                    k = 1; twist = true; float hit = Out((p - .12f) / .38f), back = Ease((p - .68f) / .32f); hit *= 1 - back * .75f; if (s == UnitState.ChargeAttack) spin = Out(p * 1.4f) * 360;
                     if (bow) { armL = E(-90, 12, 0); armR = E(-84, -28, 0) * E(0, 0, Mathf.Sin(p * 3.1f) * 12); hips = E(0, 26, 0); head = E(0, -24, 0); weaponL = E(90); spin = 0; }
                     else if (staff) { armR = E(Mathf.Lerp(-20, -118, hit), 0, 10); weapon = E(-20); hips = E(Mathf.Lerp(-8, 10, hit), 0, 0); armL = E(-50 * hit, 0, -24); spin = 0; }
                     else if (lance && combo % 5 != 2) { armR = E(Mathf.Lerp(-30, -88, hit), 0, 0); weapon = E(Mathf.Lerp(-55, 88, hit)); hips = E(10 * hit, Mathf.Lerp(34, -22, hit), 0); legL = E(-34 * hit); legR = E(30 * hit); spin = 0; }
                     else if (combo % 2 == 0) { armR = E(Mathf.Lerp(-172, -36, hit), Mathf.Lerp(18, -30, hit), 0); weapon = E(Mathf.Lerp(-10, 62, hit)); hips = E(Mathf.Lerp(-8, 16, hit), Mathf.Lerp(26, -30, hit), 0); legL = E(-30 * hit); legR = E(26 * hit); }
                     else { armR = E(-82, Mathf.Lerp(-96, 78, hit), 0); weapon = E(78); hips = E(9, Mathf.Lerp(-44, 40, hit), 0); legR = E(-28 * hit); legL = E(24 * hit); }
-                    if (twin) { armL = combo % 2 == 0 ? E(-84, Mathf.Lerp(80, -72, hit), 0) : E(Mathf.Lerp(-168, -40, hit), 0, 0); weaponL = E(76); }
+                    foreR = bow ? 96 : Mathf.Lerp(78, 6, hit); foreL = bow ? 2 : Mathf.Lerp(30, 62, hit); shinL = 34 * hit; shinR = 26 * hit; bob -= .035f * hit;
+                    if (twin) { foreL = foreR; armL = combo % 2 == 0 ? E(-84, Mathf.Lerp(80, -72, hit), 0) : E(Mathf.Lerp(-168, -40, hit), 0, 0); weaponL = E(76); }
                     break;
                 case UnitState.Charging:
-                    armR = bow ? E(-84, -36, 0) : E(-24, 46, 26); armL = bow ? E(-90, 12, 0) : E(-46, 24, 0); weapon = staff || lance ? E(-30) : E(124, 0, 0); if (bow) weaponL = E(90); hips = E(14, bow ? 26 : 36, Mathf.Sin(time * 50) * .8f); head = E(-8, bow ? -24 : -30, 0); legL = E(-30); legR = E(24); bob = -.06f; break;
-                case UnitState.Dodge: k = 1; hips = E(Out(p) * 360); armL = armR = E(-100, 0, 0); legL = legR = E(-70); bob = -.12f + Mathf.Sin(p * Mathf.PI) * .16f; break;
+                    armR = bow ? E(-84, -36, 0) : E(-24, 46, 26); armL = bow ? E(-90, 12, 0) : E(-46, 24, 0); weapon = staff || lance ? E(-30) : E(124, 0, 0); if (bow) weaponL = E(90); hips = E(14, bow ? 26 : 36, Mathf.Sin(time * 50) * .8f); head = E(-8, bow ? -24 : -30, 0); legL = E(-30); legR = E(24); bob = -.06f; foreR = bow ? 104 : 62; foreL = bow ? 2 : 48; shinL = 46; shinR = 30; twist = true; break;
+                case UnitState.Dodge: k = 1; hips = E(Out(p) * 360); armL = armR = E(-100, 0, 0); legL = legR = E(-70); bob = -.12f + Mathf.Sin(p * Mathf.PI) * .16f; foreL = foreR = 84; shinL = shinR = 112; break;
                 case UnitState.Skill:
-                    if (p < .3f) { armR = E(-172, 0, 8); armL = E(-50, 0, -34); weapon = E(-4); hips = E(-9, 0, 0); head = E(-14); bob = .05f; }
-                    else { k = 1; float q = (p - .3f) / .7f; spin = bow || staff ? 0 : Out(q) * 720; armR = E(-92, 20, 0); armL = E(-80, -20, 0); weapon = staff ? E(-6) : E(78); weaponL = E(bow ? 90 : 78); hips = E(10); bob = Mathf.Sin(q * Mathf.PI) * .2f; }
+                    if (p < .3f) { armR = E(-172, 0, 8); armL = E(-50, 0, -34); weapon = E(-4); hips = E(-9, 0, 0); head = E(-14); bob = .05f; foreL = 58; shinR = 22; }
+                    else { k = 1; float q = (p - .3f) / .7f; spin = bow || staff ? 0 : Out(q) * 720; armR = E(-92, 20, 0); armL = E(-80, -20, 0); weapon = staff ? E(-6) : E(78); weaponL = E(bow ? 90 : 78); hips = E(10); bob = Mathf.Sin(q * Mathf.PI) * .2f; foreR = 6; foreL = bow ? 2 : 24; shinL = 38; shinR = 58; }
                     break;
-                case UnitState.Windup: float sh = Mathf.Sin(time * 44) * 1.6f; armR = E(-166 + sh, 14, 0); armL = E(-60, 0, -20); weapon = E(staff ? -6 : -20); hips = E(-11, 22, sh); head = E(6, -16, 0); legR = E(14); legL = E(-12); break;
-                case UnitState.Stagger: hips = E(-20, 0, 8); head = E(-16); armL = E(-44, 0, -52); armR = E(-44, 0, 52); legL = E(-18); break;
-                case UnitState.Broken: hips = E(34, 0, Mathf.Sin(time * 3) * 3); head = E(28); armL = E(-30, 0, -6); armR = E(-30, 0, 6); bob = -.14f * r.height / 1.8f; legL = E(-46); legR = E(-14); break;
+                case UnitState.Windup: float sh = Mathf.Sin(time * 44) * 1.6f; armR = E(-166 + sh, 14, 0); armL = E(-60, 0, -20); weapon = E(staff ? -6 : -20); hips = E(-11, 22, sh); head = E(6, -16, 0); legR = E(14); legL = E(-12); foreR = 50; foreL = 40; twist = true; break;
+                case UnitState.Stagger: hips = E(-20, 0, 8); head = E(-16); armL = E(-44, 0, -52); armR = E(-44, 0, 52); legL = E(-18); foreL = foreR = 40; shinL = 30; break;
+                case UnitState.Broken: hips = E(34, 0, Mathf.Sin(time * 3) * 3); head = E(28); armL = E(-30, 0, -6); armR = E(-30, 0, 6); bob = -.14f * r.height / 1.8f; legL = E(-46); legR = E(-14); foreL = foreR = 12; shinL = 74; shinR = 46; break;
                 case UnitState.Dead: k = 1; hips = E(-88 * Out(p * 2.2f)); bob = -RestHeight(r) * .62f * Out(p * 2.2f); armL = E(-20, 0, -70); armR = E(-20, 0, 70); break;
-                case UnitState.Transform: armR = armL = E(-160, 0, 0); hips = E(-12); head = E(-20); bob = p * .3f; break;
+                case UnitState.Transform: armR = armL = E(-160, 0, 0); hips = E(-12); head = E(-20); bob = p * .3f; foreL = foreR = 10; shinR = 34; break;
             }
             if (r.floating && s != UnitState.Dead) bob += Mathf.Sin(time * 2.4f) * .07f;
             To(r.armR, armR, k); To(r.armL, armL, k); To(r.legL, legL, k); To(r.legR, legR, k); To(r.head, head, k); To(r.weapon, weapon, k); To(r.weaponL, weaponL, k);
+            if (r.chest != null)
+            {
+                // 腰と胸にねじりを分け、ひじを曲げても武器の向きは変えない
+                var bend = Quaternion.identity; if (twist) { bend = Quaternion.Slerp(Quaternion.identity, hips, .62f); hips = Quaternion.Slerp(Quaternion.identity, hips, .45f); } else bend = E(breath * .9f);
+                To(r.chest, bend, k); To(r.foreL, E(-foreL), k); To(r.foreR, E(-foreR), k); To(r.shinL, E(shinL), k); To(r.shinR, E(shinR), k); To(r.weapon, E(foreR) * weapon, k); To(r.weaponL, E(foreL) * weaponL, k);
+                float blink = time % 3.9f; bool shut = blink < .11f || s == UnitState.Dead || s == UnitState.Stagger || (blink > .28f && blink < .36f && (int)(time / 3.9f) % 3 == 0); r.blink.localScale = shut ? Vector3.one : new Vector3(.001f, .001f, .001f);
+            }
             To(r.hips, E(0, spin, 0) * hips, k);
             var hp = r.hips.localPosition; r.hips.localPosition = new Vector3(0, Mathf.Lerp(hp.y, RestHeight(r) + bob, Mathf.Max(k, .3f)), 0);
+            if (r.springs.Count > 0) { float dt = r.lastTime < 0 ? 0 : Mathf.Clamp(time - r.lastTime, 0, .1f); r.lastTime = time; for (int i = 0; i < r.springs.Count; i++) r.springs[i].Tick(r, dt); }
             To(r.cape, E(-6 + (s == UnitState.Move || s == UnitState.Dodge ? 38 : 0) + Mathf.Sin(time * 5) * 4, 0, Mathf.Sin(time * 3.1f) * 2), .2f);
         }
         // 腰の高さは、足の長さから決まる

@@ -69,6 +69,14 @@ static class Program
             s.heroes.Add(new HeroSave { id = "nobody" }); s.party.Add("nobody"); s.Repair(); Check(s.party.All(p => s.Hero(p) != null) && s.Hero("nobody") == null, "壊れたセーブを直せる");
         }
 
+        // 強いパーティは敵をすぐ倒すので、部屋のどこにいても次へ進めるかを見る
+        Console.WriteLine("[進行]");
+        foreach (var q in Db.Quests)
+        {
+            int stuck = 0; Parallel.For(0, 40, i => { var pt = i % 2 == 0 ? Party(60, 20) : new[] { P("luxia", 60, 20, "solaris"), P("shion", 60, 20, "nidra"), P("celes", 60, 20), P("mirei", 60, 20) }; if (Run(q, false, pt, i + 1).result != BattleResult.Victory) System.Threading.Interlocked.Increment(ref stuck); });
+            Check(stuck == 0, q.id + " Lv60で40戦とも最後まで進む（止まった回数 " + stuck + "）");
+        }
+
         // オートで何度も戦わせて、おすすめレベルどおりの手ごたえかを見る
         Console.WriteLine("[難易度]  オート・初期メンバー20戦ずつ（クリア率 / 平均時間 / 平均ダウン数）");
         foreach (var q in Db.Quests)

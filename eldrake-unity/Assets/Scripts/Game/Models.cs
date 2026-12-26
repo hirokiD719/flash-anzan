@@ -8,8 +8,10 @@ namespace Eldrake.Game
     public class Rig
     {
         public Transform root, hips, head, armL, armR, legL, legR, weapon, weaponL, cape, tail, jaw;
+        /// <summary>作り込んだ人物モデルだけにある関節。</summary>
+        public Transform chest, foreL, foreR, shinL, shinR, blink; public readonly List<Spring> springs = new List<Spring>(); public float lastTime = -1;
         public bool humanoid, floating, slime; public float height = 1.6f, scale = 1, restY = -1; public WeaponType weaponType;
-        public readonly List<MeshRenderer> renderers = new List<MeshRenderer>();
+        public readonly List<Renderer> renderers = new List<Renderer>();
         static MaterialPropertyBlock block;
         Color lastFlash = new Color(0, 0, 0, 0);
 
@@ -44,121 +46,7 @@ namespace Eldrake.Game
         // ================= 冒険者 =================
         public static Rig Hero(HeroDef d, Transform parent = null)
         {
-            var L = d.look; float w = L.bulky ? 1.22f : 1; string id = d.id + "/";
-            var rig = new Rig { humanoid = true, weaponType = d.weapon, height = 1.7f };
-            rig.root = Joint(parent, "Hero " + d.name, Vector3.zero); rig.hips = Joint(rig.root, "hips", V(0, .5f, 0));
-            rig.legL = Joint(rig.hips, "legL", V(-.13f * w, 0, 0)); rig.legR = Joint(rig.hips, "legR", V(.13f * w, 0, 0));
-            foreach (var leg in new[] { rig.legL, rig.legR })
-                Part(rig, leg, id + "leg", k => k.Tube(V(0, .04f, 0), V(0, -.28f, 0), .095f * w, .085f * w, H(L.skirt ? L.skin : MeshKit.Shade(L.sub, .75f)))
-                    .Tube(V(0, -.18f, 0), V(0, -.44f, 0), .12f * w, .105f * w, H(MeshKit.Shade(L.main, .62f))).Tube(V(0, -.16f, 0), V(0, -.2f, 0), .135f * w, .135f * w, H(L.accent))
-                    .Ball(V(0, -.43f, .05f), V(.115f * w, .075f, .17f), H(MeshKit.Shade(L.main, .5f))));
-            Part(rig, rig.hips, id + "body", k => Torso(k, L, w));
-            rig.head = Joint(rig.hips, "head", V(0, .5f, 0)); Part(rig, rig.head, id + "head", k => Head(k, L));
-            float ax = .235f * w;
-            rig.armL = Joint(rig.hips, "armL", V(-ax, .38f, 0)); rig.armR = Joint(rig.hips, "armR", V(ax, .38f, 0));
-            for (int i = 0; i < 2; i++)
-            {
-                int s = i == 0 ? -1 : 1;
-                Part(rig, i == 0 ? rig.armL : rig.armR, id + "arm" + i, k =>
-                {
-                    k.Ball(V(s * .02f, 0, 0), V(.105f * w, .1f * w, .105f * w), H(L.bulky ? L.sub : L.main)).Tube(V(s * .02f, 0, 0), V(s * .05f, -.2f, 0), .075f * w, .07f * w, H(L.main))
-                     .Tube(V(s * .05f, -.17f, 0), V(s * .06f, -.29f, 0), .1f * w, .085f * w, H(L.sub)).Ball(V(s * .06f, -.33f, 0), .072f * w, H(L.skin));
-                    if (L.bulky) k.Ball(V(s * .05f, .05f, 0), V(.17f, .12f, .17f), H(Steel)).Ball(V(s * .05f, .1f, 0), V(.07f, .07f, .07f), H(Gold));
-                });
-            }
-            rig.weapon = Joint(rig.armR, "weapon", V(.06f, -.34f, 0)); rig.weaponL = Joint(rig.armL, "weaponL", V(-.06f, -.34f, 0));
-            uint el = ElementHex[(int)d.element];
-            bool left = d.weapon == WeaponType.Bow || d.weapon == WeaponType.Dagger;
-            if (d.weapon != WeaponType.Bow) Part(rig, rig.weapon, "weapon" + d.weapon + d.element + (d.rarity >= 5), k => Weapon(k, d.weapon, el, d.rarity >= 5));
-            if (left) Part(rig, rig.weaponL, "weapon" + d.weapon + d.element + (d.rarity >= 5), k => Weapon(k, d.weapon, el, d.rarity >= 5));
-            if (L.cape)
-            {
-                rig.cape = Joint(rig.hips, "cape", V(0, .42f, -.13f));
-                Part(rig, rig.cape, id + "cape", k =>
-                {
-                    for (int i = -2; i < 2; i++)
-                    {
-                        float x0 = i * .11f, x1 = (i + 1) * .11f, z0 = -.05f * Mathf.Cos(x0 * 6), z1 = -.05f * Mathf.Cos(x1 * 6);
-                        k.Plate(H(i % 2 == 0 ? L.accent == 0xf2b13a ? L.main : L.sub : MeshKit.Shade(L.accent == 0xf2b13a ? L.main : L.sub, .9f)), V(x0, 0, z0), V(x1, 0, z1), V(x1 * 1.75f, -.66f - (i % 2 == 0 ? .05f : 0), z1 - .16f), V(x0 * 1.75f, -.66f - (i % 2 == 0 ? 0 : .05f), z0 - .16f));
-                    }
-                });
-            }
-            return rig;
-        }
-
-        static void Torso(MeshKit k, Look L, float w)
-        {
-            k.Tube(V(0, -.04f, 0), V(0, .42f, 0), .19f * w, .165f * w, H(L.main), 14, .82f);
-            k.Ball(V(0, .4f, 0), V(.2f * w, .09f, .15f * w), H(L.main));
-            k.Tube(V(0, .06f, 0), V(0, .12f, 0), .202f * w, .2f * w, H(MeshKit.Shade(L.sub, .55f)), 14, .85f).Box(V(0, .09f, .165f * w), V(.09f, .075f, .03f), H(Gold));
-            // 前だて・えり・胸の飾り
-            k.Box(V(0, .25f, .137f * w), V(.13f * w, .26f, .05f), H(L.sub), V(-3, 0, 0)).Ball(V(0, .36f, .16f * w), .045f, H(L.accent));
-            k.Tube(V(0, .41f, 0), V(0, .5f, .01f), .12f, .085f, H(L.sub));
-            if (L.skirt)
-            {
-                for (int i = 0; i < 10; i++)
-                {
-                    float a = i * 36 * Mathf.Deg2Rad, b = (i + 1) * 36 * Mathf.Deg2Rad; Vector3 d0 = V(Mathf.Sin(a), 0, Mathf.Cos(a)), d1 = V(Mathf.Sin(b), 0, Mathf.Cos(b));
-                    k.Plate(H(i % 2 == 0 ? L.main : MeshKit.Shade(L.main, .92f)), d0 * .19f + V(0, .08f, 0), d1 * .19f + V(0, .08f, 0), d1 * .35f + V(0, -.17f, 0), d0 * .35f + V(0, -.17f, 0));
-                    k.Plate(H(L.accent), d0 * .35f + V(0, -.165f, 0), d1 * .35f + V(0, -.165f, 0), d1 * .365f + V(0, -.2f, 0), d0 * .365f + V(0, -.2f, 0));
-                }
-            }
-            else k.Tube(V(0, .06f, 0), V(0, -.13f, 0), .2f * w, .25f * w, H(L.main), 14, .85f).Tube(V(0, -.12f, 0), V(0, -.15f, 0), .255f * w, .258f * w, H(L.accent), 14, .85f);
-            if (L.bulky) k.Ball(V(0, .24f, .04f), V(.24f, .19f, .17f), H(Steel)).Box(V(0, .24f, .2f), V(.05f, .22f, .04f), H(Gold));
-        }
-
-        static void Head(MeshKit k, Look L)
-        {
-            var hair = H(L.hairColor); var hair2 = H(MeshKit.Shade(L.hairColor, .84f)); var c = V(0, .31f, 0); var skin = H(L.skin);
-            k.Ball(c, V(.315f, .3f, .3f), skin, default(Vector3), 20, 14).Ball(V(0, .13f, .1f), V(.17f, .1f, .16f), skin);
-            // 顔。大きめの目と、小さな口
-            k.NoLine();
-            foreach (int s in new[] { -1, 1 })
-            {
-                k.Ball(V(s * .118f, .275f, .262f), V(.066f, .092f, .038f), MeshKit.Hex(0xffffff), V(0, s * 21, 0))
-                 .Ball(V(s * .116f, .27f, .278f), V(.052f, .08f, .032f), H(MeshKit.Shade(L.eye, .75f)), V(0, s * 21, 0))
-                 .Ball(V(s * .115f, .255f, .292f), V(.034f, .045f, .024f), H(L.eye), V(0, s * 21, 0)).Ball(V(s * .116f, .275f, .297f), V(.021f, .036f, .02f), H(Ink), V(0, s * 21, 0))
-                 .Ball(V(s * .132f, .312f, .3f), V(.018f, .021f, .013f), MeshKit.Glow(0xffffff)).Ball(V(s * .098f, .235f, .306f), V(.01f, .011f, .009f), MeshKit.Glow(0xffffff))
-                 .Tube(V(s * .055f, .358f, .298f), V(s * .172f, .354f, .262f), .013f, .016f, H(Ink), 6).Tube(V(s * .06f, .41f, .29f), V(s * .165f, .418f, .256f), .009f, .013f, H(MeshKit.Shade(L.hairColor, .6f)), 6)
-                 .Ball(V(s * .185f, .185f, .222f), V(.042f, .02f, .02f), H(0xffb0a0), V(0, s * 38, 0)).Ball(V(s * .312f, .27f, 0), V(.035f, .065f, .05f), skin);
-                if (L.ears) k.WithLine().Tube(V(s * .3f, .28f, -.02f), V(s * .5f, .37f, -.09f), .06f, .004f, skin, 8, .5f).NoLine();
-            }
-            k.Ball(V(0, .165f, .272f), V(.028f, .011f, .012f), H(0xb5564e)).WithLine();
-            if (L.hair == HairStyle.Hood)
-            {
-                var hood = H(L.main); k.Ball(V(0, .33f, -.06f), V(.375f, .37f, .34f), hood, V(-32, 0, 0), 18, 12, 0, .6f).Ball(V(0, .2f, -.15f), V(.33f, .28f, .23f), hood).Tube(V(0, .52f, -.24f), V(0, .42f, -.56f), .15f, .01f, hood);
-                foreach (int s in new[] { -1, 1 }) k.Tube(V(s * .16f, .6f, -.04f), V(s * .23f, .82f, -.07f), .1f, .008f, hood, 8, .6f);
-            }
-            else k.Ball(V(0, .345f, -.035f), V(.345f, .325f, .33f), hair, V(-24, 0, 0), 20, 12, 0, .56f).Ball(V(0, .27f, -.11f), V(.31f, .28f, .235f), hair);
-            // 前髪。額の上に、ふさを並べる
-            float[] bx = { -.25f, -.15f, -.045f, .07f, .17f, .26f }; float[] by = { .3f, .36f, .4f, .375f, .355f, .29f };
-            for (int i = 0; i < bx.Length; i++)
-            {
-                float x = bx[i], z = Mathf.Sqrt(Mathf.Max(0, .115f - x * x)); k.Tube(V(x * .75f, .55f, z * .55f + .02f), V(x * 1.08f, by[i], z + .012f), .1f, .012f, i % 2 == 0 ? hair : hair2, 8, .55f);
-            }
-            switch (L.hair)
-            {
-                case HairStyle.Spiky:
-                    for (int i = 0; i < 11; i++) { float a = i * 2.4f, r = .1f + i * .021f; var d = V(Mathf.Sin(a) * r, .62f - i * .026f, -Mathf.Abs(Mathf.Cos(a)) * r - .04f); k.Tube(d * .9f, d + (d - c).normalized * .2f + V(0, .03f, -.05f), .11f, .006f, i % 2 == 0 ? hair : hair2, 7); }
-                    break;
-                case HairStyle.Long:
-                    for (int i = -2; i <= 2; i++) k.Tube(V(i * .11f, .36f, -.2f), V(i * .15f, -.26f - (i % 2 == 0 ? .1f : 0), -.27f + Mathf.Abs(i) * .025f), .15f, .025f, i % 2 == 0 ? hair : hair2, 9, .75f);
-                    foreach (int s in new[] { -1, 1 }) k.Tube(V(s * .28f, .36f, .06f), V(s * .27f, -.05f, .13f), .075f, .015f, hair2, 8);
-                    break;
-                case HairStyle.Twin:
-                    foreach (int s in new[] { -1, 1 }) k.Ball(V(s * .33f, .48f, -.08f), .065f, H(L.accent)).Tube(V(s * .33f, .48f, -.08f), V(s * .53f, .2f, -.13f), .07f, .125f, hair, 9).Tube(V(s * .53f, .21f, -.13f), V(s * .5f, -.2f, -.12f), .125f, .01f, hair2, 9);
-                    break;
-                case HairStyle.Pony:
-                    k.Ball(V(0, .54f, -.29f), .075f, H(L.accent)).Tube(V(0, .54f, -.29f), V(0, .43f, -.54f), .08f, .14f, hair, 9).Tube(V(0, .44f, -.54f), V(0, -.12f, -.5f), .14f, .01f, hair2, 9);
-                    break;
-                case HairStyle.Bob:
-                    foreach (int s in new[] { -1, 1 }) k.Ball(V(s * .245f, .18f, -.02f), V(.115f, .19f, .17f), s < 0 ? hair : hair2, V(0, 0, s * 9));
-                    k.Ball(V(0, .15f, -.2f), V(.27f, .18f, .13f), hair); break;
-                case HairStyle.Short:
-                    for (int i = -2; i <= 2; i++) k.Tube(V(i * .1f, .2f, -.24f), V(i * .12f, .03f, -.25f), .1f, .015f, i % 2 == 0 ? hair : hair2, 7, .7f);
-                    if (L.bulky) k.Ball(V(0, .115f, .17f), V(.15f, .085f, .1f), hair2).Ball(V(0, .165f, .275f), V(.075f, .02f, .02f), hair2);
-                    else k.Tube(V(.05f, .62f, .02f), V(-.12f, .76f, .06f), .05f, .005f, hair, 6); break;
-            }
+            var rig = new Rig { humanoid = true, weaponType = d.weapon, height = 1.7f }; CharModel.Load(d.id).Build(rig, parent, "Hero " + d.name); return rig;
         }
 
         static void Weapon(MeshKit k, WeaponType t, uint el, bool rich)

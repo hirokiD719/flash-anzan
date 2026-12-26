@@ -3,6 +3,8 @@ Shader "Eldrake/Toon"
 {
     Properties
     {
+        _MainTex ("Texture", 2D) = "white" {}
+        _Painted ("Painted character", Float) = 0
         _Color ("Color", Color) = (1,1,1,1)
         _Flash ("Flash", Color) = (1,1,1,0)
         _Outline ("Outline width", Float) = 0.022

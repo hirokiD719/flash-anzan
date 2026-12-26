@@ -279,11 +279,15 @@ namespace Eldrake.Core
                     // 近くの宝箱を先に開ける
                     foreach (var c in chests) if (!c.opened && !roomActive && SameRoom(c.pos, h.pos)) goal = c.pos;
                     if (!roomActive && room > 0 && goal.x == rooms[room].Center.x && goal.y == rooms[room].Center.y && !corridors[room - 1].Contains(h.pos, .8f) && !rooms[room].Contains(h.pos, .5f))
-                    { var pc = rooms[room - 1].Center; if (V2.Dist(pc, h.pos) > 1f) goal = pc; }
+                    {
+                        // 通路の正面までは横にだけ動く（中央へ戻ると、行ったり来たりして進めなくなる）
+                        var pc = rooms[room - 1].Center; bool up = pc.x == goal.x; float off = up ? pc.x - h.pos.x : pc.y - h.pos.y;
+                        if (Math.Abs(off) > .4f) goal = h.pos + (up ? new V2(off, 0) : new V2(0, off));
+                    }
                 }
                 else goal = Leader.pos - V2.FromAngle(Leader.angle) * (1.6f + h.slot * .5f) + new V2(h.slot % 2 == 0 ? .8f : -.8f, 0);
                 var d = goal - h.pos;
-                if (d.Length > (h.slot == leader ? .5f : 1.2f)) cmd.move = d.Normalized;
+                if (d.Length > (h.slot == leader ? .3f : 1.2f)) cmd.move = d.Normalized;
                 return cmd;
             }
             float dist = V2.Dist(t.pos, h.pos) - t.radius - h.radius;

@@ -31,7 +31,7 @@ namespace UnityEngine
         public static Quaternion Euler(Vector3 e) => Euler(e.x, e.y, e.z);
         public static Quaternion operator *(Quaternion a, Quaternion b) => new(a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y, a.w * b.y + a.y * b.w + a.z * b.x - a.x * b.z, a.w * b.z + a.z * b.w + a.x * b.y - a.y * b.x, a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z);
         public static Vector3 operator *(Quaternion q, Vector3 v) { var u = new Vector3(q.x, q.y, q.z); var t = Vector3.Cross(u, v) * 2; return v + t * q.w + Vector3.Cross(u, t); }
-        Quaternion Norm() { float m = MathF.Sqrt(x * x + y * y + z * z + w * w); return m < 1e-9f ? identity : new(x / m, y / m, z / m, w / m); } public Quaternion Inv() => new(-x, -y, -z, w);
+        Quaternion Norm() { float m = MathF.Sqrt(x * x + y * y + z * z + w * w); return m < 1e-9f ? identity : new(x / m, y / m, z / m, w / m); } public Quaternion Inv() => new(-x, -y, -z, w); public static Quaternion Inverse(Quaternion q) => q.Inv(); public static float Angle(Quaternion a, Quaternion b) => 2 * MathF.Acos(MathF.Min(1, MathF.Abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w))) * Mathf.Rad2Deg;
         public static Quaternion Slerp(Quaternion a, Quaternion b, float t)
         {
             t = Mathf.Clamp01(t); if (t >= 1) return b; if (t <= 0) return a; float d = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; if (d < 0) { b = new(-b.x, -b.y, -b.z, -b.w); d = -d; } float ka = 1 - t, kb = t; if (d < .9995f) { float th = MathF.Acos(d), s = MathF.Sin(th); ka = MathF.Sin(ka * th) / s; kb = MathF.Sin(kb * th) / s; }
@@ -40,6 +40,7 @@ namespace UnityEngine
         public static Quaternion FromToRotation(Vector3 a, Vector3 b) { a = a.normalized; b = b.normalized; float d = Vector3.Dot(a, b); if (d < -.99999f) { var ax = Vector3.Cross(a, MathF.Abs(a.x) < .9f ? new Vector3(1, 0, 0) : Vector3.up); return AngleAxis(180, ax); } var c = Vector3.Cross(a, b); return new Quaternion(c.x, c.y, c.z, 1 + d).Norm(); }
         public static Quaternion LookRotation(Vector3 f) { f = f.normalized; float yaw = MathF.Atan2(f.x, f.z) * Mathf.Rad2Deg, pitch = -MathF.Asin(Mathf.Clamp(f.y, -1, 1)) * Mathf.Rad2Deg; return Euler(pitch, yaw, 0); }
     }
+    public struct Matrix4x4 { internal Vector3 t; public static Matrix4x4 Translate(Vector3 v) => new() { t = v }; } public struct Bounds { public Bounds(Vector3 c, Vector3 s) { } } public struct BoneWeight { public int boneIndex0, boneIndex1; public float weight0, weight1; }
     public struct Color
     {
         public float r, g, b, a; public Color(float r, float g, float b, float a = 1) { this.r = r; this.g = g; this.b = b; this.a = a; } public static Color white => new(1, 1, 1, 1);
@@ -54,7 +55,7 @@ namespace UnityEngine
     public struct Rect { public float x, y, width, height; public Rect(float x, float y, float w, float h) { this.x = x; this.y = y; width = w; height = h; } public float yMin => y; public float yMax => y + height; }
     public static class Mathf
     {
-        public const float PI = MathF.PI, Deg2Rad = PI / 180, Rad2Deg = 180 / PI; public static float Sin(float v) => MathF.Sin(v); public static float Cos(float v) => MathF.Cos(v); public static float Sqrt(float v) => MathF.Sqrt(v); public static float Pow(float a, float b) => MathF.Pow(a, b); public static float Exp(float v) => MathF.Exp(v);
+        public const float PI = MathF.PI, Deg2Rad = PI / 180, Rad2Deg = 180 / PI; public static float Sin(float v) => MathF.Sin(v); public static float Cos(float v) => MathF.Cos(v); public static float Sqrt(float v) => MathF.Sqrt(v); public static float Pow(float a, float b) => MathF.Pow(a, b); public static float Exp(float v) => MathF.Exp(v); public static float Atan2(float y, float x) => MathF.Atan2(y, x);
         public static float Abs(float v) => MathF.Abs(v); public static int Abs(int v) => Math.Abs(v); public static float Sign(float v) => v >= 0 ? 1 : -1; public static float Min(float a, float b) => a < b ? a : b; public static float Max(float a, float b) => a > b ? a : b; public static int Min(int a, int b) => a < b ? a : b; public static int Max(int a, int b) => a > b ? a : b;
         public static float Clamp(float v, float a, float b) => v < a ? a : v > b ? b : v; public static int Clamp(int v, int a, int b) => v < a ? a : v > b ? b : v; public static float Clamp01(float v) => Clamp(v, 0, 1); public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t); public static float MoveTowards(float a, float b, float d) => Abs(b - a) <= d ? b : a + Sign(b - a) * d;
         public static int RoundToInt(float v) => (int)MathF.Round(v); public static int FloorToInt(float v) => (int)MathF.Floor(v); public static int CeilToInt(float v) => (int)MathF.Ceiling(v);

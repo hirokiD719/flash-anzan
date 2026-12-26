@@ -47,6 +47,7 @@ export const GOALS = {
   tale1: ['ストーリーの第1章をクリアする', () => save.story.done >= 1],
   tale2: ['ストーリーの第2章をクリアする', () => save.story.done >= 2],
   tale3: ['ストーリーの第3章をクリアする', () => save.story.done >= 3],
+  tale4: ['ストーリーの最終章をクリアする', () => save.story.done >= 4],
   lost: ['ストーリーで、遊園地の落とし物を5つひろう', () => save.story.f?.los >= 5],
   pops: ['ストーリーで、コースターの風船を24個ぜんぶ割る', () => save.story.f?.cb >= 24],
   wonder: ['ストーリーで、学校の七不思議をぜんぶ見つける', () => save.story.f?.won >= 7],

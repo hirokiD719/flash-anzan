@@ -185,6 +185,7 @@ function updateGun(dt) {
   if (kind === 'bucket') { const s = Math.sin(recoil * Math.PI); r.rotation.x = -s * 0.9; r.position.z -= s * 0.12; r.position.y += s * 0.1; }
   if (kind === 'roller' && (S.firing || S.auto) && !rl) { r.rotation.x = -0.06; r.position.z -= 0.05; }
   if (kind === 'auto') gun.barrels.rotation.z += dt * 26 * (G.power || 0);
+  if (document.body.classList.contains('roll')) r.position.y -= 3;      // エンドロールの間は、しまう
   gun.sight(S.adsK); gun.level(G ? G.ink : 1);
   gun.flash.visible = S.flash > 0.05 && !tool;
   if (gun.flash.visible) { gun.flash.scale.setScalar(0.6 + S.flash * 0.7); gun.flash.rotation.z = S.clock * 40; }

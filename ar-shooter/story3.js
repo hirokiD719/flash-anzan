@@ -69,7 +69,7 @@ export async function park(back) {
   } else stand('bear', 0.85, 2.2, -32.6);
   goal('観覧車に乗る', ...mk('wheel')); await new Promise(r => act(...mk('wheel'), 2.6, '観覧車に乗る', () => !me.up, () => { me.up = true; r(); })); goal(null); await talk(L.wh0); await top(world.wheel); await finish(world);
 }
-function stand(kind, size, x, z, y = 0) {
+export function stand(kind, size, x, z, y = 0) {
   const m = makeMonster(kind, size, kind === 'king' ? '#e85aa8' : S.inks[1]), o = { m, on: true, d: { armor: true, st: 'roam', fuse: 9 } }; m.root.position.set(x, 0, z); W.add(m.root); if (!y) m.root.position.y -= sole(m.root); else m.root.position.y = y; const y0 = m.root.position.y; let t = 0; if (!y) W.extra.push([x, z, 0.6, 0.6, 0, 1.8, 0]);
   push(dt => { if (!o.on) return; t += dt; m.tick(dt, 0, 0, o.d); m.root.rotation.y = Math.atan2(W.pos.x - x, W.pos.z - z); if (y) m.root.position.y = y0 + sin(t * 1.4) * 0.1; }); o.off = () => { o.on = false; W.drop(m.root); m.dispose(); }; return o;
 }
@@ -169,3 +169,4 @@ async function stroll(world) {
   act(...mk('wheel'), 2.6, '観覧車に乗る', () => !me.busy, async () => { me.busy = true; const w = world.wheel; await board(w); w.v = 0.21; const t0 = w.a; for (let i = 0; i < 5; i++) { await until(() => w.a > PI / 2 + i * 0.3 - 0.4); bang(); } await until(() => w.a - t0 > 2 * PI - 0.05); await leave(w); me.busy = false; });
   goal(null); await talk(L.back3); persist('free');
 }
+export { act, push, mk, toward, lit };

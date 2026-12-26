@@ -24,13 +24,13 @@ export const load = id => cache[id] ||= read(id).catch(e => { delete cache[id]; 
 const mask = new Uint8Array(N * N), maskTex = new THREE.DataTexture(mask, N, N, THREE.RedFormat); maskTex.minFilter = maskTex.magFilter = THREE.LinearFilter; maskTex.unpackAlignment = 1;
 const uni = {
   lm: { value: null }, mk: { value: maskTex }, box: { value: new THREE.Vector4() }, all: { value: 0 }, me: { value: new THREE.Vector3() }, time: { value: 0 },
-  sp: { value: Array.from({ length: SPOTS }, () => new THREE.Vector4(0, -99, 0, 0)) }, sa: { value: new Float32Array(SPOTS).fill(9) }, ic: { value: new THREE.Color() }, bon: { value: 0 }, bf: field.uni.map, bc: field.uni.c, fog: { value: new THREE.Color() }, far: { value: 60 },
+  sp: { value: Array.from({ length: SPOTS }, () => new THREE.Vector4(0, -99, 0, 0)) }, sa: { value: new Float32Array(SPOTS).fill(9) }, ic: { value: new THREE.Color() }, bon: { value: 0 }, bf: field.uni.map, bc: field.uni.c, fog: { value: new THREE.Color() }, dawn: { value: 0 }, far: { value: 60 },
 };
 const mat = new THREE.ShaderMaterial({
   uniforms: uni, side: THREE.DoubleSide,
   vertexShader: `attribute vec2 luv; attribute vec4 ink; varying vec2 u; varying vec3 c, w, v; varying float k;
     void main(){ u=luv; c=ink.rgb; k=ink.a*255.; vec4 p=modelMatrix*vec4(position,1.); w=(p.xyz-modelMatrix[3].xyz)+CEN; vec4 q=viewMatrix*p; v=q.xyz; gl_Position=projectionMatrix*q; }`.replace('CEN', 'cen').replace('attribute vec2 luv;', 'uniform vec3 cen; attribute vec2 luv;'),
-  fragmentShader: `uniform sampler2D lm, mk; uniform vec4 box, sp[${SPOTS}]; uniform float sa[${SPOTS}], all, time, far; uniform vec3 ic, fog, me, bc[4]; uniform float bon; uniform sampler2D bf; varying vec2 u; varying vec3 c, w, v; varying float k;
+  fragmentShader: `uniform sampler2D lm, mk; uniform vec4 box, sp[${SPOTS}]; uniform float sa[${SPOTS}], all, time, far; uniform float dawn; uniform vec3 ic, fog, me, bc[4]; uniform float bon; uniform sampler2D bf; varying vec2 u; varying vec3 c, w, v; varying float k;
     float h2(vec2 p){ return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5); }
     float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
     float tile(vec2 p, vec2 s, float g, out vec2 id){ p/=s; id.y=floor(p.y); p.x+=mod(id.y,2.)*.5; id.x=floor(p.x); vec2 f=abs(fract(p)-.5); vec2 e=(.5-f)*s, d=fwidth(p)*s; float l=max(d.x,d.y); return mix(smoothstep(g*.4-l*.5,g+l,min(e.x,e.y)),.9,clamp(l/min(s.x,s.y)*1.6,0.,1.)); }
@@ -42,7 +42,7 @@ const mat = new THREE.ShaderMaterial({
       else if(pat>2.5&&pat<3.5) { t=tile(q,vec2(.5,.22),.018,id); a*=mix(.55,1.,t)*(.8+.32*h2(id)); }
       else if(pat>3.5&&pat<4.5) { float r=ns(q*3.+time*.7)+ns(q*5.-time*.9); a=a*(.7+.5*r)+smoothstep(1.35,1.6,r)*.35; }
       else if(pat>4.5) a*=.92+.1*ns(q*5.)+.05*ns(q*19.);
-      vec3 l=texture2D(lm,u).rgb; l=l*l*4.; vec3 o=a*(l+.05)+a*em;
+      vec3 l=texture2D(lm,u).rgb; l=l*l*4.; if(dawn>0.) { vec3 fn=normalize(cross(dFdx(w),dFdy(w))); float up=.55+.45*abs(fn.y), ft=max(0.,dot(fn,normalize(vec3(-.3,.5,-1.)))); l=mix(l,l*.45+vec3(.62,.6,.66)*up+vec3(1.05,.68,.36)*ft*.8,dawn); } vec3 o=a*(l+.05)+a*em*(1.-dawn*.5);
       o=o*1.5; o=o/(1.+max(o.r,max(o.g,o.b))*.42);
       float g=dot(o,vec3(.3,.59,.11)), m=max(all,smoothstep(.25,.7,texture2D(mk,(w.xz-box.xy)/box.zw).r+.18*(ns(w.xz*2.2+w.y)-.5))), ed=0.; vec3 wet=vec3(0.);
       for(int i=0;i<${SPOTS};i++){ vec3 d=w-sp[i].xyz; float r=length(d); if(r>sp[i].w*1.5) continue; float e=sp[i].w*(.72+.42*ns(d.xy*5.+d.z*4.+float(i)*7.)); float b=1.-smoothstep(e-.05,e,r); m=max(m,b); ed=max(ed,b*(1.-smoothstep(2.6,5.,sa[i]))); }
@@ -56,13 +56,13 @@ const mat = new THREE.ShaderMaterial({
 });
 uni.cen = { value: new THREE.Vector3() };
 
-const sky = new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { all: uni.all, time: uni.time, hue: { value: 0 } },
+const sky = new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { all: uni.all, time: uni.time, hue: uni.dawn },
   vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader: `uniform float all, time, hue; varying vec3 d; float h(vec3 p){ return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5); }
     void main(){ vec3 n=normalize(d); float y=max(0.,n.y); vec3 c=mix(vec3(.30,.16,.42),vec3(.035,.05,.19),pow(y,.45));
       vec3 q=n*46., i=floor(q); float s=h(i); if(s>.988&&n.y>.02) c+=vec3(1.,.95,.8)*(1.-smoothstep(.05,.42,length(fract(q)-.5)))*(.55+.45*sin(time*2.+s*900.));
       vec3 m=normalize(vec3(.32,.62,-.72)); float r=acos(clamp(dot(n,m),-1.,1.)); vec3 mo=vec3(1.,.93,.7)*(1.-.12*smoothstep(.02,.03,length(n-m-vec3(.02,.015,0.)))); c=mix(c,mo,1.-smoothstep(.085,.09,r)); c+=vec3(.5,.42,.5)*.4*exp(-r*7.);
-      float g=dot(c,vec3(.3,.59,.11)); c=mix(vec3(g)*vec3(.95,.98,1.08),c,all); gl_FragColor=vec4(c,1.);
+      vec3 mr=mix(vec3(1.,.62,.36),vec3(.36,.62,.95),smoothstep(0.,.55,y)); float su=dot(n,normalize(vec3(0.,.1,-1.))); mr+=vec3(1.,.8,.45)*(smoothstep(.985,.99,su)+.45*pow(max(0.,su),24.)); c=mix(c,mr,hue); float g=dot(c,vec3(.3,.59,.11)); c=mix(vec3(g)*vec3(.95,.98,1.08),c,all); gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }` }));
 sky.renderOrder = -5;
@@ -75,13 +75,14 @@ export async function enter(id) {
   const z = await load(id); leave(); zone = { id, ...z.h };
   uni.lm.value = z.tex; uni.cen.value.set(...z.h.c); mesh = new THREE.Mesh(z.g, mat); mesh.scale.setScalar(z.h.s); mesh.position.set(...z.h.c); mesh.frustumCulled = false; root.add(mesh);
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const p = z.g.attributes.position; for (let i = 0; i < p.count; i += 3) { const a = p.getX(i) * z.h.s + z.h.c[0], b = p.getZ(i) * z.h.s + z.h.c[2]; x0 = Math.min(x0, a); x1 = Math.max(x1, a); z0 = Math.min(z0, b); z1 = Math.max(z1, b); }
-  uni.box.value.set(x0, z0, x1 - x0, z1 - z0); zone.box = [x0, z0, x1 - x0, z1 - z0]; mask.fill(0); maskTex.needsUpdate = true; uni.all.value = 0; uni.sa.value.fill(9); for (const s of uni.sp.value) s.set(0, -99, 0, 0);
-  uni.fog.value.set(id === 'water' ? 0x1b1836 : id === 'house' ? 0x141a3c : id === 'school' ? 0x232a5c : id === 'park' ? 0x33245e : 0x3a2358); uni.far.value = id === 'park' ? 84 : id === 'town' || id === 'school' ? 62 : 48; sky.visible = id !== 'water';
+  uni.box.value.set(x0, z0, x1 - x0, z1 - z0); zone.box = [x0, z0, x1 - x0, z1 - z0]; mask.fill(0); maskTex.needsUpdate = true; uni.all.value = 0; uni.dawn.value = 0; uni.sa.value.fill(9); for (const s of uni.sp.value) s.set(0, -99, 0, 0);
+  uni.fog.value.set(id === 'water' ? 0x1b1836 : id === 'house' ? 0x141a3c : id === 'school' ? 0x232a5c : id === 'park' ? 0x33245e : id === 'attic' ? 0x1a2048 : id === 'box' ? 0x3a2a6a : 0x3a2358); uni.far.value = id === 'park' || id === 'box' ? 84 : id === 'town' || id === 'school' ? 62 : 48; sky.visible = id !== 'water';
   root.visible = true; return zone;
 }
 export function leave() { if (mesh) root.remove(mesh); mesh = null; zone = null; root.visible = false; [...props.children].forEach(o => props.remove(o)); ghosts = []; }
 export const add = o => { props.add(o); return o; }, drop = o => props.remove(o);
 export const battle = on => { uni.bon.value = on ? 1 : 0; };
+export const dawn = v => { uni.dawn.value = v; if (v) uni.fog.value.set(0xffc9a0); };          // 朝の光
 export const setInk = c => uni.ic.value.set(c);
 
 // ---- 色をもどす ----
@@ -92,6 +93,7 @@ export function heal(x, z, r) {
   maskTex.needsUpdate = true;
 }
 export const coloured = (x, z) => { const [u, v] = cell(x, z); return uni.all.value > 0.9 || mask[clamp(v | 0, 0, N - 1) * N + clamp(u | 0, 0, N - 1)] > 110; };
+export const dawning = () => uni.dawn.value > 0, drain = () => { mask.fill(0); maskTex.needsUpdate = true; ghosts = []; for (const s of uni.sp.value) s.set(0, -99, 0, 0); };
 export const flood = v => { uni.all.value = v; };
 export const flooded = () => uni.all.value;
 export const maskOf = () => mask, touch = () => { maskTex.needsUpdate = true; };
@@ -117,7 +119,7 @@ export function walk(p, dx, dz, r = body) {
   }
 }
 // ねらった先が何メートル先か（床・かべ・箱）
-const roof = (id, z, x) => id === 'park' ? x < -10 && x > -23 && z < 1 && z > -13 ? 3.4 : 99 : id === 'house' ? 2.9 : id === 'school' ? z > 6 ? 99 : z < -20 ? 6 : 3.5 : z < -56 ? 7 : 4;      // 天井の高さ
+const roof = (id, z, x) => id === 'park' ? x < -10 && x > -23 && z < 1 && z > -13 ? 3.4 : 99 : id === 'house' ? 2.9 : id === 'attic' ? 3 : id === 'box' ? 99 : id === 'school' ? z > 6 ? 99 : z < -20 ? 6 : 3.5 : z < -56 ? 7 : 4;      // 天井の高さ
 export function ray(d, from = pos, y = EYE, max = 30) {
   let t = max; if (d.y < -0.01) t = Math.min(t, -y / d.y);
   if (zone.id !== 'town' && d.y > 0.01) t = Math.min(t, (roof(zone.id, from.z, from.x) - y) / d.y);

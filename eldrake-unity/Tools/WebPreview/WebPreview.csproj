@@ -8,4 +8,6 @@
   <ItemGroup><Compile Include="../../Assets/Scripts/Core/**/*.cs" LinkBase="Core" /><Compile Include="../../Assets/Scripts/Game/**/*.cs" LinkBase="Game" /></ItemGroup>
   <!-- 人物モデルは Unity と同じファイルを、wwwroot/chars に置く（.bytes は gzip で縮める） -->
   <Target Name="CopyChars" AfterTargets="Publish"><ItemGroup><CharFile Include="../../Assets/Resources/Characters/*.bytes;../../Assets/Resources/Characters/*.png" /></ItemGroup><Copy SourceFiles="@(CharFile)" DestinationFolder="$(PublishDir)wwwroot/chars" /><Exec Command="gzip -9nf *.bytes" WorkingDirectory="$(PublishDir)wwwroot/chars" /></Target>
+  <!-- 立ち絵（あれば） -->
+  <Target Name="CopyIllust" AfterTargets="Publish"><ItemGroup><ArtFile Include="../../Assets/Resources/Illust/*.png" /></ItemGroup><Copy SourceFiles="@(ArtFile)" DestinationFolder="$(PublishDir)wwwroot/illust" /><WriteLinesToFile File="$(PublishDir)wwwroot/illust/list.txt" Lines="@(ArtFile->'%(Filename)%(Extension)')" Overwrite="true" /></Target>
 </Project>

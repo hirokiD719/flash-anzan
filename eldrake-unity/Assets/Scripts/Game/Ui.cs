@@ -87,6 +87,11 @@ namespace Eldrake.Game
             if (label != null) { bool light = color.r * .3f + color.g * .59f + color.b * .11f > .72f; Txt(i.transform, label, size, light ? C(0x3a2a14) : Color.white).Fill(8, 8, 8, 0); }
             return b;
         }
+        /// <summary>立ち絵（Resources/Illust/(id).png）。用意されていない人物は null。</summary>
+        public static Texture2D Illust(string id) { Texture2D t; if (!illust.TryGetValue(id, out t)) illust[id] = t = Resources.Load<Texture2D>("Illust/" + id); return t; }
+        static readonly Dictionary<string, Texture2D> illust = new Dictionary<string, Texture2D>();
+        /// <summary>縦横の比を保って、枠におさまる大きさにする。</summary>
+        public static Vector2 Fit(Texture2D t, float w, float h) { float k = Mathf.Min(w / t.width, h / t.height); return new Vector2(t.width * k, t.height * k); }
         public static RawImage Pic(Transform parent, Texture tex) { var r = Rect(parent, "Pic"); var i = r.gameObject.AddComponent<RawImage>(); i.texture = tex; i.raycastTarget = false; return i; }
         public static Image PanelBox(Transform parent, float alpha = .94f, bool block = true) { var p = Img(parent, "round", C(0x222d63, alpha), block); Img(p.transform, "frame", C(0x6d84dc, .7f)).Fill(); return p; }
 
@@ -126,7 +131,7 @@ namespace Eldrake.Game
             if (hero != null) { rig = Models.Hero(hero, root); y = 1.27f; dist = 2.55f; }
             else if (dragon != null) { rig = Models.Dragon(dragon, root); y = 1.75f; dist = 8.2f; turn = 32; }
             else { var e = Db.Enemy(id); rig = Models.Enemy(e, Element.Dark, root); rig.root.localScale = Vector3.one; y = e.look == EnemyLook.Knight ? 1.45f : 1.4f; dist = e.look == EnemyLook.Knight ? 3.6f : 8; }
-            rig.root.localRotation = Quaternion.Euler(0, 180 + turn, 0); for (int i = 0; i < 3; i++) RigAnim.Pose(rig, UnitState.Idle, 0, .4f, 0, 0, 1); cam.transform.localPosition = new Vector3(0, y + dist * .05f, -dist); cam.transform.localRotation = Quaternion.Euler(3, 0, 0);
+            rig.root.localRotation = Quaternion.Euler(0, 180 + turn, 0); for (int i = 0; i < 3; i++) RigAnim.Pose(rig, UnitState.Idle, 0, .4f, 0, 0, 1); if (hero != null) y = rig.head.position.y - root.position.y + .19f; cam.transform.localPosition = new Vector3(0, y + dist * .05f, -dist); cam.transform.localRotation = Quaternion.Euler(3, 0, 0);
             var shade = Shader.GetGlobalColor("_EldrakeShade"); var fog = Shader.GetGlobalVector("_EldrakeFog"); Shader.SetGlobalColor("_EldrakeShade", new Color(.72f, .7f, .9f)); Shader.SetGlobalVector("_EldrakeFog", new Vector4(900, 1000, 0, 0));
             cam.targetTexture = rt; cam.Render(); cam.targetTexture = null; Shader.SetGlobalColor("_EldrakeShade", shade); Shader.SetGlobalVector("_EldrakeFog", fog); rig.root.gameObject.SetActive(false); rig.Destroy(); return rt;
         }

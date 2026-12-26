@@ -36,6 +36,8 @@
 - 準備: `pip install numpy scipy skia-python trimesh embreex`
 - 作り直し: `cd Tools/Characters && python heroes.py ../../Assets/Resources/Characters && python foes.py ../../Assets/Resources/Characters`（名前を付けると1体だけ。例: `python heroes.py 出力先 allen`）
 - `heroes.py` 冒険者のデザイン、`foes.py` 竜と騎士、`body.py` 顔・髪・服の部品、`arms.py` 武器、`kit.py` 形・絵・書き出しの道具
+- `allen.py` アレンの作り込み版（描き直した顔、笑顔・にらむ・叫ぶ・食いしばるの表情、2048の絵、つや）
+- 立ち絵は `Assets/Resources/Illust/(id).png`（背景が透明の縦長PNG。例: `allen.png`）に置くと、会話・1回召喚・「じっくり見る」に出ます。無い人物は今までどおり3Dの顔で表示します
 - 読みこみは `CharModel.cs`、ひじ・ひざ・まばたき・髪やマントのゆれは `RigAnim.cs` と `CharModel.cs` の `Spring`
 
 ## コード

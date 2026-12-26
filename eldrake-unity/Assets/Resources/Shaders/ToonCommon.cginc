@@ -63,6 +63,12 @@ fixed4 ToonFrag(ToonV2F i) : SV_Target
     float rim = pow(1 - saturate(dot(n, normalize(i.view))), 3);
     c += rim * ramp * 0.16;
     // 頂点カラーの a が 0 の部分は、影の影響を受けずに光る（目のハイライト・溶岩など）
+    if (_Painted > 0.5 && i.color.g > 0.01)
+    {
+        // 金属や革のつや: くっきりした光の帯
+        float s = smoothstep(0.955, 0.975, dot(normalize(i.normal), normalize(normalize(i.view) + _WorldSpaceLightPos0.xyz))) * ramp * i.color.g;
+        c = lerp(c, min(fixed3(1, 1, 1), base * 1.5 + 0.35), s * 0.7);
+    }
     c = lerp(base, c, i.color.a);
     c = lerp(c, _Flash.rgb, _Flash.a);
     return fixed4(ApplyFog(c, i.depth), 1);

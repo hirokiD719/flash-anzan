@@ -9,7 +9,9 @@ namespace Eldrake.Game
     {
         public Transform root, hips, head, armL, armR, legL, legR, weapon, weaponL, cape, tail, jaw;
         /// <summary>作り込んだ人物モデルだけにある関節。</summary>
-        public Transform chest, foreL, foreR, shinL, shinR, blink; public readonly List<Spring> springs = new List<Spring>(); public float lastTime = -1;
+        public Transform chest, foreL, foreR, shinL, shinR, blink;
+        /// <summary>表情の面: 目を閉じる・笑う・にらむ・叫ぶ・食いしばる。無いものは null。</summary>
+        public Transform[] faces; public readonly List<Spring> springs = new List<Spring>(); public float lastTime = -1;
         public bool humanoid, floating, slime; public float height = 1.6f, scale = 1, restY = -1; public WeaponType weaponType;
         public readonly List<Renderer> renderers = new List<Renderer>();
         static MaterialPropertyBlock block;

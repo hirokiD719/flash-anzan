@@ -19,7 +19,7 @@ float shadow(){vec3 s=vs.xyz*.5+.5;if(s.x<0.||s.x>1.||s.y<0.||s.y>1.||s.z>1.)ret
 vec3 fg(vec3 c){return mix(c,fogc,clamp((length(vv)-fog.x)/max(.01,fog.y-fog.x),0.,1.));}
 void main(){if(mode==2){o=vc;return;}vec3 b=vc.rgb,sd=shade;if(skin>0)b=texture(tx,vu).rgb;if(mode==1){o=vec4(fg((skin>0?b*b*1.4:b)*vec3(.28,.2,.3)),1.);return;}
 vec3 n=normalize(vn);float l=dot(n,-sun)*.5+.5;l=min(l,shadow()*.75+.2);if(skin>0){float ao=vc.r;b*=mix(vec3(.62,.5,.62),vec3(1.),smoothstep(.2,1.,ao));l*=mix(.8,1.,ao);sd=mix(sd,vec3(1.,.93,.95),.22);}
-float r=smoothstep(.46,.54,l);vec3 c=b*mix(sd,vec3(1.),r);c+=pow(1.-clamp(dot(n,normalize(vv)),0.,1.),3.)*r*.16;c=mix(b,c,vc.a);c=mix(c,flash.rgb,flash.a);o=vec4(fg(c),1.);}`;
+float r=smoothstep(.46,.54,l);vec3 c=b*mix(sd,vec3(1.),r);c+=pow(1.-clamp(dot(n,normalize(vv)),0.,1.),3.)*r*.16;if(skin>0&&vc.g>.01){float g=smoothstep(.955,.975,dot(n,normalize(normalize(vv)-sun)))*r*vc.g;c=mix(c,min(vec3(1.),b*1.5+.35),g*.7);}c=mix(b,c,vc.a);c=mix(c,flash.rgb,flash.a);o=vec4(fg(c),1.);}`;
 const dv = head + `layout(location=0)in vec3 p;${sk}uniform mat4 vp,w;void main(){vec3 q=p,a=p,b=p;pose(q,a,b);gl_Position=vp*(skin>0?vec4(q,1.):w*vec4(p,1.));}`, df = head + `void main(){}`;
 function prog(v, f) { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); return new Proxy({ p }, { get: (t, k) => k in t ? t[k] : t[k] = gl.getUniformLocation(p, k) }); }
 const P = prog(vs, fs), D = prog(dv, df), meshes = new Map(), texs = new Map(), SM = 2048;
@@ -102,7 +102,10 @@ document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? 
 
 // ---------- 起動 ----------
 const { setModuleImports, getAssemblyExports, getConfig, runMain } = await dotnet.withModuleConfig({ onDownloadResourceProgress: (a, b) => { msg.textContent = `読みこみ中 ${Math.round(a / b * 100)}%`; } }).create();
-setModuleImports('main.js', { mesh, tex, draw, ui, load, save, clip, play, stop, volume, skin, asset, bones }); let got = 0; await Promise.all(HEROES.map(h => fetchChar(h).then(() => { msg.textContent = `キャラクターを準備中 ${++got}/${HEROES.length}`; }))); const X = (await getAssemblyExports(getConfig().mainAssemblyName)).UnityEngine.Runtime; await runMain(getConfig().mainAssemblyName, []);
+// 立ち絵: illust/list.txt に並ぶ png を先に読んでおく
+const arts = new Map(); function illust(name, id) { const i = arts.get(name); if (!i) return 0; texs.set(id, i); return i.width * 65536 + i.height; }
+try { const r = await fetch('illust/list.txt'); if (r.ok) await Promise.all((await r.text()).split(/\s+/).filter(x => x).map(async f => { const q = await fetch('illust/' + f); if (q.ok) arts.set(f.replace(/\.png$/, ''), await createImageBitmap(await q.blob())); })); } catch (e) { console.warn('立ち絵を読めませんでした', e); }
+setModuleImports('main.js', { illust, mesh, tex, draw, ui, load, save, clip, play, stop, volume, skin, asset, bones }); let got = 0; await Promise.all(HEROES.map(h => fetchChar(h).then(() => { msg.textContent = `キャラクターを準備中 ${++got}/${HEROES.length}`; }))); const X = (await getAssemblyExports(getConfig().mainAssemblyName)).UnityEngine.Runtime; await runMain(getConfig().mainAssemblyName, []);
 await document.fonts.load('40px MPlus', 'あ');
 const box = document.getElementById('box'); let k = 1;
 function fit() { const r = box.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2), css = getComputedStyle(document.documentElement); k = dpr; const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr); if (cv.width === w && cv.height === h) return null; cv.width = uc.width = w; cv.height = uc.height = h; return [w, h, (parseFloat(css.getPropertyValue('--t')) || 0) * dpr, (parseFloat(css.getPropertyValue('--b')) || 0) * dpr]; }

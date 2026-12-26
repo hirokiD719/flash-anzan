@@ -73,7 +73,7 @@ class Part:
     def __init__(s, P, uv, tri, rect, bone, nor, line, glow, ao, out): s.P, s.uv, s.tri, s.rect, s.bone, s.nor, s.line, s.glow, s.ao, s.out = P, uv, tri, rect, bone, nor, line, glow, ao, out
 
 class Model:
-    def __init__(s, name): s.name, s.bones, s.parts, s.rects, s.sx = name, [], [], {}, {}
+    def __init__(s, name): s.name, s.bones, s.parts, s.rects, s.sx = name, [], [], {}, {}; s.res, s.warp, s.gloss = 1, None, {}    # res=絵の細かさ, warp=体形の変形, gloss=絵ごとのつや
     # ---- 骨 ----
     def bone(s, name, parent, at): s.bones.append((name, parent, V(*at))); return name
     def bi(s, name): return [b[0] for b in s.bones].index(name)
@@ -132,6 +132,13 @@ class Model:
     # ---- 書き出し ----
     def bake(s, path, size=1024, ao=True, scale=1.):
         import trimesh
+        size *= s.res
+        for q in s.rects.values(): q[0], q[1] = q[0] * s.res, q[1] * s.res
+        if s.warp:
+            for p in s.parts:
+                if callable(p.bone): b = p.bone; p.w = np.array([(s.bi(q[0]), s.bi(q[1]), q[2]) for q in map(b, p.P)])
+                p.P = s.warp(p.P, p.bone, s)
+            s.bones = [(n, p, s.warp(a[None], n, s)[0]) for n, p, a in s.bones]
         # 絵を並べる
         items = sorted(s.rects.items(), key=lambda kv: -kv[1][1]); x = y = shelf = 0; surf = skia.Surface(size, size); cv = surf.getCanvas(); cv.clear(skia.Color(128, 128, 128)); pad = 3
         for key, r in items:
@@ -152,10 +159,11 @@ class Model:
             if p.nor[0] is not None: c, k = p.nor[0]; n = norm(lerp(n, norm(P - V(*c)), k))
             rx, ry = s.rects[p.rect][3]; rw, rh = s.rects[p.rect][:2]; UV.append(np.stack([(rx + .5 + uv[:, 0] * (rw - 1)) / size, 1 - (ry + .5 + uv[:, 1] * (rh - 1)) / size], 1))
             b = p.bone; bw = np.zeros((len(P), 3))
-            if callable(b):
+            if hasattr(p, 'w'): bw = p.w[p.tri].reshape(-1, 3) if p.nor[1] else p.w
+            elif callable(b):
                 for i, q in enumerate(P): r = b(q); bw[i] = (s.bi(r[0]), s.bi(r[1]), r[2])
             else: bw[:, 0] = bw[:, 1] = s.bi(b)
-            VP.append(P); VN.append(n); VO.append(o * np.array(p.line).reshape(-1, 1)); B.append(bw); T.append(tri + base); base += len(P); C.append(np.stack([np.full(len(P), p.ao), np.full(len(P), 0. if p.glow else 1.)], 1))
+            VP.append(P); VN.append(n); VO.append(o * np.array(p.line).reshape(-1, 1)); B.append(bw); T.append(tri + base); base += len(P); C.append(np.stack([np.full(len(P), p.ao), np.full(len(P), 1. if p.glow is False else 0. if p.glow is True else p.glow), np.full(len(P), s.gloss.get(p.rect, 0.))], 1))
         VP, VN, VO, UV, C, B, T = map(np.vstack, (VP, VN, VO, UV, C, B, T)); shade = np.ones(len(VP))
         if ao:
             mesh = trimesh.Trimesh(VP, T, process=False); rs = np.random.RandomState(1); N = 40; d = norm(rs.normal(size=(N, 3))); hit = np.zeros(len(VP)); I = trimesh.ray.ray_pyembree.RayMeshIntersector(mesh) if hasattr(trimesh.ray, 'ray_pyembree') else mesh.ray
@@ -164,8 +172,8 @@ class Model:
             shade = 1 - np.clip(hit / N - .25, 0, 1) * .62 * C[:, 0]
         VP = VP * scale; bones = [(n, s.bi(p) if p else -1, a * scale) for n, p, a in s.bones]; lo = VP.min(0); span = (VP.max(0) - lo).max()
         with open(path + '.bytes', 'wb') as f:
-            f.write(struct.pack('<4sIII4f', b'ELD1', len(VP), len(T) * 3, len(bones), *lo, span))
+            f.write(struct.pack('<4sIII4f', b'ELD2', len(VP), len(T) * 3, len(bones), *lo, span))
             for n, p, a in bones: e = n.encode(); f.write(struct.pack('<Bi3f', len(e), p, *a) + e)
             f.write(np.round((VP - lo) / span * 65535).astype('<u2').tobytes()); f.write(np.round(VN * 127).astype('i1').tobytes()); f.write(np.round(VO * 127).astype('i1').tobytes()); f.write(np.round(np.clip(UV, 0, 1) * 65535).astype('<u2').tobytes())
-            f.write(np.round(shade * 255).astype('u1').tobytes()); f.write((C[:, 1] * 255).astype('u1').tobytes()); f.write(B[:, :2].astype('u1').tobytes()); f.write(np.round(B[:, 2] * 255).astype('u1').tobytes()); f.write(T.astype('<u2' if len(VP) < 65536 else '<u4').tobytes())
+            f.write(np.round(shade * 255).astype('u1').tobytes()); f.write((C[:, 1] * 255).astype('u1').tobytes()); f.write((C[:, 2] * 255).astype('u1').tobytes()); f.write(B[:, :2].astype('u1').tobytes()); f.write(np.round(B[:, 2] * 255).astype('u1').tobytes()); f.write(T.astype('<u2' if len(VP) < 65536 else '<u4').tobytes())
         print(f'{s.name}: 頂点 {len(VP)} 三角 {len(T)} 骨 {len(bones)} 絵 {s.used:.0%}')

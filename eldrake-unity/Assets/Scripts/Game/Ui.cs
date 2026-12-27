@@ -110,6 +110,10 @@ namespace Eldrake.Game
         public static Texture2D Illust(string id) { Texture2D t; if (!illust.TryGetValue(id, out t)) illust[id] = t = Resources.Load<Texture2D>("Illust/" + id); return t; }
         static readonly Dictionary<string, Texture2D> illust = new Dictionary<string, Texture2D>();
         /// <summary>縦横の比を保って、枠におさまる大きさにする。</summary>
+        /// <summary>会話用の大きな立ち絵の置き場所。下は会話の枠に隠れる。</summary>
+        public static RawImage Bust(Transform parent) { var box = Rect(parent, "Bust").At(.5f, 0, 0, BottomInset + 420, 1080, 1240); box.gameObject.AddComponent<RectMask2D>(); return Pic(box, null); }
+        /// <summary>縦長の人物はひざ上を大きく、竜のような横に広い絵は全体を見せる。</summary>
+        public static void Show(RawImage pic, Texture2D t) { pic.transform.parent.gameObject.SetActive(t != null); if (t == null) return; pic.texture = t; bool tall = t.height > t.width * 1.3f; var z = tall ? Fit(t, 9999, 1880) : Fit(t, 1060, 1230); pic.At(.5f, tall ? 1 : 0, 0, 0, z.x, z.y); }
         public static Vector2 Fit(Texture2D t, float w, float h) { float k = Mathf.Min(w / t.width, h / t.height); return new Vector2(t.width * k, t.height * k); }
         public static RawImage Pic(Transform parent, Texture tex) { var r = Rect(parent, "Pic"); var i = r.gameObject.AddComponent<RawImage>(); i.texture = tex; i.raycastTarget = false; return i; }
         public static Image PanelBox(Transform parent, float alpha = .97f, bool block = true) { return Img(parent, "panel", new Color(1, 1, 1, alpha), block); }

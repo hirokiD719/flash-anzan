@@ -35,7 +35,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
     // エルドレイク自身のオフライン保存。前回のうちに新しい版が届いていれば、起動したこの時に切りかえて読みこみ直す。
     // 起動中に届いた時も、まだ画面に触っていなければその場で切りかえる
     let touched = false; addEventListener('pointerdown', () => { touched = true; }, { capture: true, once: true });
-    const swap = w => { sw.addEventListener('controllerchange', () => location.reload(), { once: true }); w.postMessage('update'); };
+    // 切りかえは、古い版の手が空くまで30秒ほど待たされることがある。その間に遊び始めていたら読みこみ直さない（次の起動で新しくなる）
+    const swap = w => { sw.addEventListener('controllerchange', () => { if (!touched) location.reload(); }, { once: true }); w.postMessage('update'); };
     const own = r => r && r.scope === new URL('./', location.href).href;
     sw.getRegistration('./').then(r => {
       if (own(r) && r.waiting) swap(r.waiting);

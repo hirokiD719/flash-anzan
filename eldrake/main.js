@@ -120,9 +120,18 @@ function ui(listV, n, texts) {
 let ac = null, master; const clips = new Map(), srcs = new Map(), waiting = new Map(), mem = {};
 function wake() { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .8; master.connect(ac.destination); } if (ac.state === 'suspended') ac.resume(); for (const [s, a] of waiting) play(s, ...a); waiting.clear(); }
 function clip(id, rate, d) { clips.set(id, { rate, data: F(d) }); }
-function play(src, id, loop, vol, pitch) { if (!ac) { if (loop) waiting.set(src, [id, loop, vol, pitch]); return; } stop(src); const c = clips.get(id); if (!c.buf) { c.buf = ac.createBuffer(1, c.data.length, c.rate); c.buf.copyToChannel(c.data, 0); } const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = c.buf; s.loop = loop; s.playbackRate.value = pitch; g.gain.value = vol; s.connect(g).connect(master); s.start(); srcs.set(src, { s, g }); }
-function stop(src) { waiting.delete(src); const x = srcs.get(src); if (x) { try { x.s.stop(); } catch { } srcs.delete(src); } }
-function volume(src, v) { const x = srcs.get(src); if (x) x.g.gain.value = v; const w = waiting.get(src); if (w) w[2] = v; }
+// 曲は mp3。前後に .25 秒ずつ余分な音が入れてあり、その内側をくり返すので、つなぎ目が出ない（loops.json=くり返しの長さ、0=1回だけ）
+const loops = fetch('music/loops.json').then(r => r.json()), tunes = [];
+function music(id, name) { clips.set(id, { name }); }
+async function tune(c) { const d = await (await fetch(`music/${c.name}.mp3`)).arrayBuffer(), b = await new Promise((ok, ng) => ac.decodeAudioData(d, ok, ng)); c.len = (await loops)[c.name]; return b; }
+function play(src, id, loop, vol, pitch) {
+  if (!ac) { if (loop) waiting.set(src, [id, loop, vol, pitch]); return; } stop(src); const c = clips.get(id), g = ac.createGain(), x = { g, s: null }; g.gain.value = vol; g.connect(master); srcs.set(src, x);
+  const go = b => { if (srcs.get(src) !== x) return; const s = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = pitch; s.loop = loop; if (c.name && c.len) { s.loopStart = .25; s.loopEnd = .25 + c.len; } s.connect(g); s.start(0, c.name && c.len ? .25 : 0); x.s = s; };
+  if (c.name) { (c.buf ||= tune(c)).then(go, e => { c.buf = null; console.warn('曲を読めません', c.name, e); }); const i = tunes.indexOf(c); if (i >= 0) tunes.splice(i, 1); tunes.push(c); if (tunes.length > 3) tunes.shift().buf = null; return; }      // ほどいた曲は大きいので、3曲だけ持つ
+  if (!c.buf) { c.buf = ac.createBuffer(1, c.data.length, c.rate); c.buf.copyToChannel(c.data, 0); } go(c.buf);
+}
+function stop(src) { waiting.delete(src); const x = srcs.get(src); if (x) { try { x.s && x.s.stop(); } catch { } srcs.delete(src); } }
+function volume(src, v) { const x = srcs.get(src); if (x) x.g.gain.setTargetAtTime(v, ac.currentTime, .015); const w = waiting.get(src); if (w) w[2] = v; }
 const load = k => { try { return localStorage.getItem(k) ?? null; } catch { return mem[k] ?? null; } }, save = (k, v) => { mem[k] = v; try { localStorage.setItem(k, v); } catch { } };
 
 document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
@@ -132,7 +141,7 @@ const { setModuleImports, getAssemblyExports, getConfig, runMain } = await dotne
 // 立ち絵: illust/list.txt に並ぶ png を先に読んでおく
 const arts = new Map(); function illust(name, id) { const i = arts.get(name); if (!i) return 0; texs.set(id, i); return i.width * 65536 + i.height; }
 try { const r = await fetch('illust/list.txt'); if (r.ok) await Promise.all((await r.text()).split(/\s+/).filter(x => x).map(async f => { const q = await fetch('illust/' + f); if (q.ok) arts.set(f.replace(/\.png$/, ''), await createImageBitmap(await q.blob())); })); } catch (e) { console.warn('立ち絵を読めませんでした', e); }
-setModuleImports('main.js', { illust, mesh, tex, draw, ui, load, save, clip, play, stop, volume, skin, asset, bones }); let got = 0; await Promise.all(HEROES.map(h => fetchChar(h).then(() => { msg.textContent = `キャラクターを準備中 ${++got}/${HEROES.length}`; }))); const X = (await getAssemblyExports(getConfig().mainAssemblyName)).UnityEngine.Runtime; await runMain(getConfig().mainAssemblyName, []);
+setModuleImports('main.js', { illust, mesh, tex, draw, ui, load, save, clip, music, play, stop, volume, skin, asset, bones }); let got = 0; await Promise.all(HEROES.map(h => fetchChar(h).then(() => { msg.textContent = `キャラクターを準備中 ${++got}/${HEROES.length}`; }))); const X = (await getAssemblyExports(getConfig().mainAssemblyName)).UnityEngine.Runtime; await runMain(getConfig().mainAssemblyName, []);
 await document.fonts.load('40px MPlus', 'あ');
 const box = document.getElementById('box'); let k = 1;
 function fit() { const r = box.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2), css = getComputedStyle(document.documentElement); k = dpr; const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr); if (cv.width === w && cv.height === h) return null; cv.width = uc.width = w; cv.height = uc.height = h; return [w, h, (parseFloat(css.getPropertyValue('--t')) || 0) * dpr, (parseFloat(css.getPropertyValue('--b')) || 0) * dpr]; }

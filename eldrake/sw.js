@@ -12,48 +12,48 @@ const FILES = {
  "_framework/System.Runtime.dll": "b039a9e68928ab7401e3cbf297a13ff2da9b0a77a7fa833a939b450ceafd0e6b",
  "_framework/System.Text.Encodings.Web.dll": "39b9bc2a1fd70197d008ba46ae16bfadab33f411427634589bb8705f04ac149e",
  "_framework/System.Text.Json.dll": "f79bae0a612a68f8f3b6e2340c05f55e547cb1b45475f1aa7cb44a7db0bb2271",
- "_framework/WebPreview.dll": "a3e83b64570bc42e694a01ebc96f4b8d9b9d1771db2d33ba964a7b92fe457fb2",
- "_framework/blazor.boot.json": "fac6e042c32cec726cbcf351ccb38b7f967a8474a265ddb19611a31148af0003",
+ "_framework/WebPreview.dll": "11b23e1ba168a1165bf17201c6f544593bacb9316d3593da270b38a6a956b513",
+ "_framework/blazor.boot.json": "4ef9bf894c5f9220eab167e92a44af8f725f3c657bbe437f26f7663a9473bfec",
  "_framework/dotnet.js": "63969fed0cf65aea6e9529dbaf4953efa60dfac49f8627bde03302dde0899a9d",
  "_framework/dotnet.native.8.0.34.cjfico3ys8.js": "8cce420d81abb52da9034a32b5402b2ab189f52e8ebe5c347fc779e8b31f45e8",
  "_framework/dotnet.native.wasm": "f35ef3a750181d684a2302b8603360ee885200985520dafcf8dddbda0b8fe7c7",
  "_framework/dotnet.runtime.8.0.34.8s0kggyei6.js": "c9f79917ee38b26e559a7b73c797095164d09eb7aa39ec35c0d24f208ec858fe",
- "chars/allen.bytes.gz": "22a01237b482c841ab08b7ef2931bf0c948dbf29e21930064a97f3a9c83c18d4",
- "chars/allen.png": "943d037be3f32842a4a9a372d32d246ca7697a7fa19c1a486f38ec3dd7d67427",
- "chars/celes.bytes.gz": "4e1e69bdb7954ca065464931ea355506891fed6048d923e4c6362e43b2eb50ff",
- "chars/celes.png": "d0f510746a3215e462629dacf411130f79b033257a1da69dba12f957f01aee08",
- "chars/fio.bytes.gz": "e7f7d339c7bdffd158111bb2b5c6c0bc09c5f4fbf04f194a96db2c25a1c26413",
- "chars/fio.png": "daac9c933d6948eb3525d41141a6e52e58ae7ba491e57abc581beec74dd49217",
- "chars/gald.bytes.gz": "702062e4a39b17d2c4e4de1a79c202c99417efd0f53f28b055356f393bae2503",
- "chars/gald.png": "7048133217ad9ac8d79a3652c34c9599d12d34ea19bcaa5fcf002cbda848d529",
+ "chars/allen.bytes.gz": "3517bd6e6529da34799f319e3cf5319e22f0da247b3b65e5e1c56f2ddf614dba",
+ "chars/allen.png": "a4a7e6e7e88dc7b0f9c73c472d514e769e32d88afaf5b3f1bcea30b199979f0c",
+ "chars/celes.bytes.gz": "005d7d19250e017eb545d51a17e2c68909746d4e84e96c3fe7d43cf88ab9e511",
+ "chars/celes.png": "c13a4460830d60d2b54b08ae4bfbd86d6c29eb4ffaa7d97c25e449e671aaddf7",
+ "chars/fio.bytes.gz": "7f37e8b9abdb5058c8d8f61d465e46263eb8c0887fd87deef58d31bb29437105",
+ "chars/fio.png": "43e3571c336c0fc66d00b616ff6146c0d3cd806bfd220a5236dbce439e903fa1",
+ "chars/gald.bytes.gz": "8eb87f0ef84d40fbb38b1d2b28af3583a18fabdce624feff75589aa80432f95f",
+ "chars/gald.png": "ba0ea248b56585932fe08f3d6db0631510931fe93fec702094a3dd6bdf52c04e",
  "chars/guardian.bytes.gz": "829ab96e0bf6fdedae8ad4a0d99ac21225a1d55270d049e35ebbca6089c2c039",
  "chars/guardian.png": "da0904f0af9086776dcfd4041079fbdd562985b98b137d4582a682f116f03f57",
  "chars/icedragon.bytes.gz": "755a1568013b769b19bdd80dfaa7822d83656fcb73ee91d9c8ec13e02cbff24d",
  "chars/icedragon.png": "af2444ab861d052f121bed6be84e30aa73ab26571d919e4daffe6678a964be23",
- "chars/igna.bytes.gz": "acb2d944c41663d619baadf0ec1e64a9e8146cc7b56988c9cdfd06ccaf154020",
- "chars/igna.png": "28f5ec4bd9e94f4e788fbeb73ea225e129c7768f16955ef9953ea2d39745d56d",
- "chars/luxia.bytes.gz": "6481a2ca8d4d502ee324be0fa3cf6ebaef6f42b56386b7dfabc25cfa280736bc",
- "chars/luxia.png": "a675525e976bed4ff35ab6b7332dce919f02f2f4cf7093eb575b71b7c99e2133",
+ "chars/igna.bytes.gz": "07e4404f641d708aae7b98501403ba9170ffb5d7fa2bc1f99f1fc69e73435611",
+ "chars/igna.png": "8f6f3973851d6c8efc2de784c67df86c7e56f59a7a1d3a6ce02888548c2a63c1",
+ "chars/luxia.bytes.gz": "4cdd9930c1c3faeb7d79e4c143807449aa109a9bb17a7e478cfbc94e88da2a11",
+ "chars/luxia.png": "949ad58fc21ed1320949f8d5eb54a3a27f48ca76151f42fa7ba1e41565805448",
  "chars/melvie.bytes.gz": "2307d75d50fdfc12666a222d98f528719ce8f572ab18a35b2061832eb155759b",
  "chars/melvie.png": "15487766586ff90b920869b3a72bcd5d483a1186a2a9e012525995a9aaf65b78",
- "chars/mirei.bytes.gz": "88c1a7f26906580f1209955183e4cbc54ee6c7c52d2709b36a06ea0692a5f5e3",
- "chars/mirei.png": "6f69d0ee8e63569891414a682fe90206415724cf71e14d42ad85e61d1f462023",
+ "chars/mirei.bytes.gz": "996102b79cc58303d3f9481875431186de61a04c1c2f5d46aba4f8c8039f4379",
+ "chars/mirei.png": "fce80484ab0859f2e2ef2638dfdc19d521c2dcc2235f628134c94abc600ac71e",
  "chars/nidra.bytes.gz": "d4d7e9cdbe694dc608c8d6cec3131d73e0f966cda692046614bd95f46f3992d9",
  "chars/nidra.png": "4a5f9f7d44c7a56bb095d347ad17c9d3e645fe61f89b12f2272bc7540ec838b8",
- "chars/nox.bytes.gz": "f3bae2b1d2fe151b226618812f2e57605b6b47fe4917c51031de28e3cc0c5b26",
- "chars/nox.png": "58b1b9bf7549f74c22a65b9afbfb2f9b6f6b7bfb6f60ae1c4a0a90e12e99e089",
- "chars/riese.bytes.gz": "aa6265d89f0d743b7a2bbcb122673ce6048ac3f95d363bd0bb97a073f29b4ded",
- "chars/riese.png": "76f124b794185878de65ab8170062f42c1bb307b9bf09497175999d0a4311bca",
- "chars/shion.bytes.gz": "1c5cb857642a2680f74702608159de14356e0b49b24418ffcc3432fd5f7a068e",
- "chars/shion.png": "58450b26fa40747b289c5ba726de4b0115aa4de6316d0bbabcb4109b09eea42b",
+ "chars/nox.bytes.gz": "e392a6b77be8d02bf50010e3d68b7791fe22d5572e6db5bf3a7abfd99f3552b2",
+ "chars/nox.png": "e25697a70bc34c8cc73ff16759dc7ff91be56f2afb88c10286cc20803a893e26",
+ "chars/riese.bytes.gz": "cf5b09931529a8921582c6e83c05a98196c8ff1ba1276cd0c202d05611f8b9b7",
+ "chars/riese.png": "755cdc6bcc755b3957d0d30f9ce12b5d02d5a008c01f5426975092c8a1e030cf",
+ "chars/shion.bytes.gz": "7324715cbe16d63ae5618b5998c5bff6e7300b62f0aa98f7f9e64396742b7947",
+ "chars/shion.png": "4dc92d2c876e7e0289321e80da67e267ab60261b70499450449a9108f19d1d1b",
  "chars/solaris.bytes.gz": "ba04be643323ca280c7a300bdfbe046c8edea2bf1a14defb05b6bbd27e6d28ba",
  "chars/solaris.png": "ac1cdc05124fd5184b38f15077a002f8d0c51f62621827763762225bf69d2a5d",
- "chars/toto.bytes.gz": "0aac1069c0f1c21f1d7ae3f93675e4f00a094c94320a47deaa4e02dcd535f819",
- "chars/toto.png": "af204801489d215b48e9022e88b14118c7265825754528090584bc03f883c2e4",
+ "chars/toto.bytes.gz": "a2eab2b31b2744b1e9909741a39050ec0cb4b3a93c7c616a522007b8a8c4b1a6",
+ "chars/toto.png": "7edb13d713943f4ff575fcbdf371510f514f1a0d4109db7f9258b2272a133dc6",
  "chars/vald.bytes.gz": "9889d812286eaaada0bf2aa1e37d67db7f843d3403daa417b6813a299dc025ab",
  "chars/vald.png": "45ce8e3ec16668a42fdcc34542dd8fb9a861db7c1e987d69fc1f15c0f762bd6b",
- "chars/valerie.bytes.gz": "1ec148c030ce43674a3db0c5b9a77a848a169b1be88c08fa0917720ef2bc4cc9",
- "chars/valerie.png": "68e410a15f4f33aacbe64360c0525824b8c464d22ff3ed4683ad0f9526e879ce",
+ "chars/valerie.bytes.gz": "3f379f03311c2780b7c404d4bfbb3dd2c8a880ad86cf317eeb7026adb30be7f9",
+ "chars/valerie.png": "6bb413b477a6e3d1b81e623d8d8b2c6e8ed8362633d13ff16df588f218f00d37",
  "chars/valganos.bytes.gz": "620b4dac1ea570e7513a14d6403e9863c533179d98304c22b0f72642adba1c15",
  "chars/valganos.png": "9a97b3222e6daa40b86fcb7522d274954ba779c3cbf7d08c25157e9686e30488",
  "chars/vulka.bytes.gz": "736552e989327250af1a3a9697dafa11050e219feb015eed8624a9371825b860",
@@ -66,9 +66,20 @@ const FILES = {
  "icons/crest-512.png": "4b7f3828f799b78e66366b1e2e96df11358cd459aebce6290c0028967b08ba36",
  "icons/crest-maskable-512.png": "fe563f2ec221d72517ad430edb747ce080631d8876e0a8a469d51d0afa3234a4",
  "illust/list.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
- "index.html": "db7fd46644ced090566309e76a772f57faafafb162eed3659814d335edb6dc8d",
- "main.js": "edde29b862f1a6deb6384c95e0962ea5f0f53c4131ede01d90cd71e1c33445c4",
- "manifest.webmanifest": "b5db46966b72793a59fc01c8c5814973d9e1ad82c8d0878fc59005be551877de"
+ "index.html": "64afcea7a264bc94066f3c5a442d8afab55b927dd85673b2bcda07ca5355f0fa",
+ "main.js": "6eec1b31080085bd85f95d8b803729be068b62f4c0e6cbd9c3ed5b247992c784",
+ "manifest.webmanifest": "b5db46966b72793a59fc01c8c5814973d9e1ad82c8d0878fc59005be551877de",
+ "music/battle.mp3": "f2b9c467790b4df3fdf88c3e21c7f152e6e4dbfc4ff265b7baa2cdcb6661b4e5",
+ "music/battle2.mp3": "758626386d9d71b262320f76ad7956b861a03fd6a2b212e874c6fb2b9699d0d9",
+ "music/boss.mp3": "b5025c8c4e8195a811766b0d47727871cbe7750e69379ce95ee3ff9a49ec205e",
+ "music/defeat.mp3": "c376e39fbe153a5b4e3b21f6673185aa3cd86c4f7c692f2e40283d6758f77b1b",
+ "music/home.mp3": "f1890e68c6de0576dea5d442ba8814937f4cbeed59b0c281fe4b81f3230b8245",
+ "music/last.mp3": "8d1c9c66d80f29ad8c61a1320585e735c7cda527f34017b36d3b7816120f0633",
+ "music/loops.json": "49535486a4827c6f082c75709712b465b851768a502715271d1f23564245f0f0",
+ "music/result.mp3": "ab7e6c3a2fb17e404d02e7e612ba452ab2613d67ebe2c025ca889213bc3f2d69",
+ "music/story.mp3": "cafffbdb6d40623e2b32c25dbb99d7bfb2407bb8b8c4f49df27c9c44dedbd781",
+ "music/title.mp3": "36adf8c0bc59d391992460f83346ff32c8c1981cb3f2edabdaf177ad3eeaf3fd",
+ "music/victory.mp3": "efff0189b8564ee97266452475bbc54101bb243e57cee25e71ddc506d1b99f8e"
 };
 const CACHE = 'eldrake-files', ROOT = new URL('./', self.location).href;
 const key = f => ROOT + f + '?h=' + FILES[f].slice(0, 16);
@@ -96,11 +107,12 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 })()));
 
 // 新しい版は、ゲームの起動時にだけ切りかえる（遊んでいる途中では入れかえない）
-self.addEventListener('message', e => { if (e.data === 'update') self.skipWaiting(); });
+self.addEventListener('message', e => { if (e.data === 'update') e.waitUntil(self.skipWaiting()); });
 
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || !u.href.startsWith(ROOT)) return;
   const f = u.pathname.slice(new URL(ROOT).pathname.length) || 'index.html';
-  if (Object.hasOwn(FILES, f)) e.respondWith(caches.match(key(f)).then(r => r || fetch(e.request)));
+  // 中身をまとめて渡す（少しずつ渡すと、読み終わりを待って新しい版への切りかえが止まることがある）
+  if (Object.hasOwn(FILES, f)) e.respondWith(caches.match(key(f)).then(async r => r ? new Response(await r.arrayBuffer(), { headers: r.headers }) : fetch(e.request)));
 });

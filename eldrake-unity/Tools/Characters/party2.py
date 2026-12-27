@@ -19,7 +19,7 @@ def at(a, t, l, dy=.0): return S(a, t, l) + V(0, dy, 0)
 def riese():
     white, teal, orange = 0xf6f7f0, 0x2f9f80, 0xf08a3c
     M = skeleton('riese', .98, EXPR + [], skirt_bones() + [('~scarf1', 'chest', (0, 1.06, -.09)), ('~scarf2', '~scarf1', (0, .92, -.2)), ('~scarf3', '~scarf2', (0, .76, -.27))]); M.res = 2; M.warp = physique(**PLANS['F']); basics(M, True)
-    face2(M, 0xffe4cf, 0x12967a, 0x7af0c0, 0x257a62, blush=.55, fem=True, tilt=.04, brow_=(.004, -.007, .85), ink=0x17332c)
+    face2(M, 0xffe4cf, 0x12967a, 0x7af0c0, 0x257a62, blush=.55, fem=True, tilt=.02, shape='std', iris='ring', lash=.92, brow_=(-.001, .0, 1.05, 1.0, -.001), mouth='smile', ink=0x17332c)
     hair2(M, 0x43b592, 0xa6f5d6, hi=0xe2fff2); scalp(M)
     fringe(M, ((-62, 93, .056, .008, .085), (-43, 84, .06, -.02, .072), (-24, 79, .06, -.026, .064), (-5, 77, .056, -.02, .076), (14, 77, .06, .026, .064), (35, 81, .062, .026, .07), (58, 91, .056, .006, .088)), top=((-28, 55, .052, -.03), (6, 53, .05, .03), (36, 55, .052, .03)))
     for lay, (n, t, w, l, L) in enumerate(((13, 106, .076, 1.17, .125), (10, 96, .082, 1.23, .1), (8, 82, .08, 1.25, .08))):       # 内巻きのボブ
@@ -48,7 +48,7 @@ def riese():
 def toto():
     green, sand, red = 0x2f7a5a, 0xdcc692, 0xd0463a
     M = skeleton('toto', .95, EXPR + [], skirt_bones() + cape_bones(1.04)); M.res = 2; M.warp = physique(**PLANS['1']); basics(M, False)
-    face2(M, 0xf8d0aa, 0x5a9a2a, 0xc8f060, 0x6d4a2e, blush=.42, tilt=.06, brow_=(.004, -.006, .95), mouth='cat', ink=0x36231a, extra=lambda p: (p.poly([E(-.146, .108), E(-.113, .1), E(-.113, .088), E(-.146, .094)], 0xfff1dc), p.line([E(-.13, .104), E(-.13, .091)], 0xd8b48a, .003), [p.oval(*E(x, y), .003, .003, 0xb87a54, .7) for x, y in ((.112, .088), (.124, .094), (.119, .08))]))
+    face2(M, 0xf8d0aa, 0x5a9a2a, 0xc8f060, 0x6d4a2e, blush=.42, tilt=.02, shape='round', iris='big', lash=.85, cx=.086, jaw=1.05, brow_=(.007, -.008, 1.15, .68, .004), mouth='cat', ink=0x36231a, extra=lambda p: (p.poly([E(-.146, .108), E(-.113, .1), E(-.113, .088), E(-.146, .094)], 0xfff1dc), p.line([E(-.13, .104), E(-.13, .091)], 0xd8b48a, .003), [p.oval(*E(x, y), .003, .003, 0xb87a54, .7) for x, y in ((.112, .088), (.124, .094), (.119, .08))]))
     hair2(M, 0x8a5c36, 0xd09a5c, hi=0xe8c090); scalp(M, back=.96)
     fringe(M, ((-58, 90, .054, .004, .075), (-40, 82, .058, -.024, .07), (-20, 77, .06, -.026, .066), (0, 78, .056, -.012, .082), (20, 77, .06, .028, .062), (40, 82, .058, .024, .072), (58, 90, .054, .004, .078)), l=1.11)
     for s in (-1, 1): q = S(s * 66, 96, 1.1); slock(M, s * 60, 60, s * 66, 96, .044, 1.05, 1.1, more=[q + V(s * .004, -.05, .014), q + V(-s * .012, -.105, .024)], key=nx(s > 0), prof=PR, sq=1.35)
@@ -83,7 +83,7 @@ def toto():
 def igna():
     wine, gold, orange = 0x8a2f55, 0xffc84a, 0xff8a3c
     M = skeleton('igna', .98, EXPR + [(n, p, a) for s in (-1, 1) for n, p, a in (('~tw1' + LR(s), 'head', (s * .19, 1.5, -.06)), ('~tw2' + LR(s), '~tw1' + LR(s), (s * .31, 1.25, -.1)))], skirt_bones(.82) + [('~bow', 'hips', (0, .86, -.1)), ('~slL', 'foreL', (-.19, .72, 0)), ('~slR', 'foreR', (.19, .72, 0))]); M.res = 2; M.warp = physique(**PLANS['F']); basics(M, True)
-    face2(M, 0xffe2c8, 0xe0541a, 0xffc040, 0xb04a1c, blush=.6, fem=True, tilt=.08, brow_=(.002, -.004, .85), mouth='cat', ink=0x4a1a14, extra=lambda p: [p.poly([E(s * .134, .098), E(s * .143, .084) + E(s * .134, .07), E(s * .125, .084) + E(s * .134, .098)], 0xff4a2a, .9) for s in (-1, 1)])
+    face2(M, 0xffe2c8, 0xe0541a, 0xffc040, 0xb04a1c, blush=.6, fem=True, tilt=.09, shape='cat', iris='star', lash=1.1, jaw=1.03, brow_=(-.001, .005, 1.0, .9, .001), mouth='fang', ink=0x4a1a14, extra=lambda p: [p.poly([E(s * .134, .098), E(s * .143, .084) + E(s * .134, .07), E(s * .125, .084) + E(s * .134, .098)], 0xff4a2a, .9) for s in (-1, 1)])
     hair2(M, 0xf07a30, 0xffd868, hi=0xffdca0); scalp(M)
     fringe(M, ((-61, 92, .054, .008, .085), (-42, 83, .058, -.02, .068), (-23, 78, .06, -.022, .062), (-2, 79, .054, .006, .082), (18, 77, .06, .026, .062), (39, 82, .06, .022, .07), (60, 92, .054, -.006, .086)), top=((-28, 55, .05, -.03), (4, 53, .05, .03), (34, 55, .05, .03)))
     r = np.random.RandomState(3)
@@ -114,7 +114,7 @@ def igna():
 def nox():
     navy, violet, gold = 0x352d62, 0x8f7fd0, 0xf5d66e
     M = skeleton('nox', .98, EXPR + [('~hat', 'head', (0, 1.72, -.1))], skirt_bones(.8) + cape_bones(1.05)); M.res = 2; M.warp = physique(**dict(PLANS['1'], flare=.05)); basics(M, False)
-    face2(M, 0xfae6de, 0x7a58d8, 0xd0b0ff, 0x4a4080, blush=.18, tilt=-.03, eh=.86, brow_=(.0, -.006, .85), mouth='calm', ink=0x221c3c, extra=lambda p: ([stroke(p, [E(s * .05, .1), E(s * .085, .0865), E(s * .115, .097)], [.0005, .004, .0005], 0x9a7fb0, .55) for s in (-1, 1)], p.star(*E(.132, .078), .016, 0xf0b840, 4, .3)))
+    face2(M, 0xfae6de, 0x7a58d8, 0xd0b0ff, 0x4a4080, blush=.18, tilt=-.04, eh=.98, shape='half', iris='ring', jaw=.94, brow_=(.001, -.009, .8, .95, .0), mouth='flat', ink=0x221c3c, extra=lambda p: ([stroke(p, [E(s * .05, .1), E(s * .085, .0865), E(s * .115, .097)], [.0005, .004, .0005], 0x9a7fb0, .55) for s in (-1, 1)], p.star(*E(.132, .078), .016, 0xf0b840, 4, .3)))
     hair2(M, 0x6a60b0, 0xb8a8f4, hi=0xd8d0ff); scalp(M); r = np.random.RandomState(9)
     fringe(M, ((-62, 95, .054, .008, .1), (-43, 87, .06, -.018, .084), (-24, 83, .06, .02, .076), (-4, 80, .056, .026, .08), (16, 83, .06, .026, .07), (37, 88, .062, .016, .084), (59, 95, .054, -.006, .1)), l=1.12)
     for s in (-1, 1): sidelock(M, s, 74, .2, .046, 1.11, nx(s > 0))
@@ -143,7 +143,7 @@ def nox():
 def valerie():
     crim, blk, gold = 0xc8283c, 0x3a2733, 0xe0a844
     M = skeleton('valerie', 1.06, EXPR + [('~hair1', 'head', (0, 1.2, -.2)), ('~hair2', '~hair1', (0, .95, -.27))], skirt_bones() + cape_bones(1.05)); M.res = 2; M.warp = physique(**PLANS['F']); basics(M, True)
-    face2(M, 0xf9d8c0, 0xe09a18, 0xffe070, 0x8a1828, blush=.25, fem=True, tilt=.13, eh=.9, brow_=(-.002, .01, 1.05), mouth='smile', ink=0x34101a, extra=lambda p: (p.line([E(.126, .24), E(.116, .2)], 0xc87a66, .006, .9), p.line([E(.112, .112), E(.106, .096)], 0xc87a66, .006, .9), p.oval(*E(-.05, .056), .0042, .0042, 0x5a2a2a)))
+    face2(M, 0xf9d8c0, 0xe09a18, 0xffe070, 0x8a1828, blush=.25, fem=True, tilt=.1, eh=.98, ew=1.04, shape='sharp', iris='pin', lash=1.15, jaw=.95, brow_=(-.001, .009, 1.1, 1.08, .004), mouth='smirk', ink=0x34101a, extra=lambda p: (p.line([E(.126, .24), E(.116, .2)], 0xc87a66, .006, .9), p.line([E(.112, .112), E(.106, .096)], 0xc87a66, .006, .9), p.oval(*E(-.05, .056), .0042, .0042, 0x5a2a2a)))
     hair2(M, crim, 0xff7a48, hi=0xffb090); scalp(M); r = np.random.RandomState(5)
     fringe(M, ((-64, 97, .058, .008, .1), (-47, 87, .064, -.03, .08), (-28, 72, .062, -.055, .07), (22, 66, .064, .06, .07), (42, 82, .068, .042, .08), (62, 96, .058, .004, .1)), l=1.17, top=((-34, 48, .056, -.05), (24, 46, .056, .05), (52, 56, .054, .03))); bang(M, -8, 75, .046, -.012, .0, 1, 1.19, .07)
     for s in (-1, 1): sidelock(M, s, 74, .34, .054, 1.17, nx(s > 0), .02)
@@ -177,7 +177,7 @@ def valerie():
 def celes():
     navy, ice, white = 0x2f4fa0, 0x8fd8ff, 0xf6f9ff
     M = skeleton('celes', 1., EXPR + [('~pony1', 'head', (0, 1.52, -.2)), ('~pony2', '~pony1', (0, 1.22, -.33)), ('~pony3', '~pony2', (0, .92, -.33))], skirt_bones() + cape_bones(1.05)); M.res = 2; M.warp = physique(**PLANS['F']); basics(M, True)
-    face2(M, 0xffeee8, 0x2a90e0, 0xa0f0ff, 0x7a9ac8, blush=.32, fem=True, tilt=.07, eh=.95, brow_=(.001, -.002, .75), mouth='calm', ink=0x2a3a60)
+    face2(M, 0xffeee8, 0x2a90e0, 0xa0f0ff, 0x7a9ac8, blush=.32, fem=True, tilt=.05, ew=1.02, shape='sharp', iris='snow', lash=.92, jaw=.95, brow_=(.001, .001, .7, 1.0, .002), mouth='lips', lipc=0xe88a98, ink=0x2a3a60)
     hair2(M, 0xc4d8f8, 0xf2faff, hi=0xffffff); scalp(M)
     fringe(M, ((-62, 93, .054, .01, .09), (-44, 86, .058, .014, .076), (-26, 81, .06, .022, .07), (-8, 76, .056, .03, .066), (12, 73, .06, .04, .064), (34, 79, .064, .034, .072), (57, 91, .056, .004, .09)), top=((-30, 56, .052, .03), (0, 52, .054, .04), (32, 54, .054, .036)))
     for s in (-1, 1): sidelock(M, s, 73, .31, .046, key=nx(s > 0))
@@ -208,7 +208,7 @@ def celes():
 def luxia():
     white, gold, pink, blond = 0xfdfcf8, 0xe8b64c, 0xff8fae, 0xffe08a
     M = skeleton('luxia', 1., EXPR + [(n, p, a) for s in (-1, 1) for n, p, a in (('~tw1' + LR(s), 'head', (s * .19, 1.47, -.07)), ('~tw2' + LR(s), '~tw1' + LR(s), (s * .3, 1.2, -.11)), ('~tw3' + LR(s), '~tw2' + LR(s), (s * .3, .92, -.11)))], skirt_bones() + cape_bones(1.05)); M.res = 2; M.warp = physique(**PLANS['F']); basics(M, True)
-    face2(M, 0xffeadf, 0xe08a18, 0xffe878, 0xb87c28, blush=.6, fem=True, tilt=.0, brow_=(.003, -.009, .8), mouth='smile', ink=0x4e2c1c)
+    face2(M, 0xffeadf, 0xe08a18, 0xffe878, 0xb87c28, blush=.6, fem=True, tilt=-.01, shape='round', iris='star', jaw=1.02, brow_=(.006, -.011, .74, .8, .005), mouth='open', ink=0x4e2c1c)
     hair2(M, 0xf6cf6a, 0xffd8c0, hi=0xfffbe0); scalp(M); r = np.random.RandomState(3)
     fringe(M, ((-61, 93, .054, .008, .088), (-42, 85, .058, -.014, .072), (-22, 80, .06, -.018, .064), (-2, 80, .054, .0, .08), (18, 80, .06, .018, .064), (39, 85, .058, .014, .072), (60, 93, .054, -.008, .088)), top=((-30, 55, .052, -.026), (0, 52, .052, .0), (30, 55, .052, .026))); spike(M, 14, 2, 20, .036, .19, (.3, .9, .2), da=34, l1=1.18, prof=PR)
     for s in (-1, 1):
@@ -243,7 +243,7 @@ def luxia():
 def shion():
     blk, violet, silver = 0x2c2745, 0x8a4fc8, 0xd9d3f5
     M = skeleton('shion', .98, EXPR + [], skirt_bones() + [('~scarf1', 'chest', (0, 1.06, -.09)), ('~scarf2', '~scarf1', (0, .9, -.22)), ('~scarf3', '~scarf2', (0, .7, -.31)), ('~scarf4', '~scarf3', (0, .5, -.34))]); M.res = 2; M.warp = physique(**dict(PLANS['1'], flare=.05)); basics(M, False)
-    face2(M, 0xf9e6e0, 0x9a3ee0, 0xf0a0ff, 0x332c54, blush=.12, tilt=.09, eh=.88, brow_=(-.002, .007, .95), mouth='calm', ink=0x1a1430, extra=lambda p: [stroke(p, [E(s * .108, .086), E(s * .13, .094), E(s * .15, .108)], [.001, .008, .001], violet, .9) for s in (-1, 1)])
+    face2(M, 0xf9e6e0, 0x9a3ee0, 0xf0a0ff, 0x332c54, blush=.12, tilt=.08, eh=.94, shape='sharp', iris='slit', lash=.95, jaw=.94, cx=.082, brow_=(-.005, .008, 1.0, 1.04, -.001), mouth='flat', ink=0x1a1430, extra=lambda p: [stroke(p, [E(s * .108, .086), E(s * .13, .094), E(s * .15, .108)], [.001, .008, .001], violet, .9) for s in (-1, 1)])
     hair2(M, 0x3f3868, 0x9a62e0, hi=0xa8a0e0); scalp(M); r = np.random.RandomState(11)
     # 右目にかかる長い前髪
     fringe(M, ((-63, 94, .056, .004, .1), (-45, 85, .062, -.022, .082), (-26, 78, .062, -.028, .07), (-6, 78, .06, .02, .078), (15, 82, .066, .03, .092), (36, 87, .068, .024, .105), (58, 94, .058, -.008, .115)), top=((-34, 54, .054, -.03), (2, 51, .056, .044), (34, 54, .058, .04)))

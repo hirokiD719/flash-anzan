@@ -3,17 +3,18 @@ using UnityEngine;
 
 namespace Eldrake.Game
 {
-    /// <summary>効果音とBGMを、その場で波形から作って鳴らす（音声ファイルは使わない）。</summary>
+    /// <summary>効果音はその場で波形から作り、曲は Resources/Music（Tools/Music で作曲・演奏した ogg）を鳴らす。</summary>
     public class Sound : MonoBehaviour
     {
         public const int Rate = 22050; static Sound me; readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>(); readonly Dictionary<string, float> last = new Dictionary<string, float>();
-        AudioSource music; readonly List<AudioSource> voices = new List<AudioSource>(); int next; string playing = "", building; Song song; public static bool Muted;
+        AudioSource music, old; readonly List<AudioSource> voices = new List<AudioSource>(); int next; string playing = "", waiting; float fade = 1, fadeOld, jingleEnd; public static bool Muted; const float Loud = .62f;
 
         void Awake()
         {
-            me = this; music = gameObject.AddComponent<AudioSource>(); music.loop = true; music.volume = .34f; music.spatialBlend = 0;
+            me = this; music = Player(); old = Player();
             for (int i = 0; i < 10; i++) { var v = gameObject.AddComponent<AudioSource>(); v.spatialBlend = 0; v.playOnAwake = false; voices.Add(v); }
         }
+        AudioSource Player() { var a = gameObject.AddComponent<AudioSource>(); a.playOnAwake = false; a.spatialBlend = 0; a.volume = 0; return a; }
         public static void Play(string name, float volume = 1, float pitch = 1)
         {
             if (me == null || Muted) return;
@@ -21,20 +22,25 @@ namespace Eldrake.Game
             AudioClip c; if (!me.clips.TryGetValue(name, out c)) { var d = Make(name); c = AudioClip.Create(name, d.Length, 1, Rate, false); c.SetData(d, 0); me.clips[name] = c; }
             var v = me.voices[me.next++ % me.voices.Count]; v.pitch = pitch * Random.Range(.96f, 1.04f); v.volume = volume * .6f; v.clip = c; v.Play();
         }
-        public static void Music(string name) { if (me == null || me.playing == name) return; me.playing = name; me.music.Stop(); me.building = name; me.song = null; }
-        public static void SetMuted(bool m) { Muted = m; if (me != null) me.music.mute = m; }
+        /// <summary>曲を切りかえる。前の曲は消えていき、新しい曲と少し重なる。勝利と敗北の曲は1回だけ鳴る。""で止める。</summary>
+        public static void Music(string name) { if (me != null) { me.waiting = null; me.Switch(name); } }
+        /// <summary>勝利・敗北の曲が鳴っていたら、終わるまで待ってから切りかえる。</summary>
+        public static void MusicAfter(string name) { if (me != null) me.waiting = name; }
+        void Switch(string name)
+        {
+            if (playing == name) return; playing = name;
+            var a = old; old = music; music = a; fadeOld = fade; fade = 0; music.Stop(); music.volume = 0;
+            if (name == "") return;
+            bool once = name == "victory" || name == "defeat"; var c = Resources.Load<AudioClip>("Music/" + name); if (c == null) { Debug.LogError("曲が見つかりません: " + name); return; }
+            music.clip = c; music.loop = !once; if (once) { fade = 1; jingleEnd = Time.unscaledTime + (name == "victory" ? 8.6f : 15); } music.volume = fade * Loud; music.mute = Muted; music.Play();
+        }
+        public static void SetMuted(bool m) { Muted = m; if (me != null) { me.music.mute = m; me.old.mute = m; } }
 
         void Update()
         {
-            // 曲づくりは重いので、毎フレーム少しずつ進める
-            if (string.IsNullOrEmpty(building) || Muted) return;
-            AudioClip c; string key = "bgm_" + building;
-            if (!clips.TryGetValue(key, out c))
-            {
-                if (song == null) song = new Song(building); if (!song.Step(3)) return;
-                c = AudioClip.Create(key, song.data.Length, 1, Rate, false); c.SetData(song.data, 0); clips[key] = c; song = null;
-            }
-            building = null; music.clip = c; music.Play();
+            if (waiting != null && Time.unscaledTime >= jingleEnd) { var n = waiting; waiting = null; Switch(n); }
+            float dt = Time.deltaTime; if (fade < 1) { fade = Mathf.Min(1, fade + dt / .5f); music.volume = fade * Loud; }
+            if (fadeOld > 0) { fadeOld = Mathf.Max(0, fadeOld - dt / .9f); old.volume = fadeOld * Loud; if (fadeOld <= 0) old.Stop(); }
         }
 
         // ---- 効果音 ----
@@ -79,60 +85,6 @@ namespace Eldrake.Game
                 case "lose": return Chime(new[] { 440f, 392f, 349f, 262f }, .28f, .9f, .32f);
                 case "summon": return Chime(new[] { 523f, 659f, 784f, 988f, 1175f, 1318f, 1568f, 1976f }, .09f, 1.1f, .28f);
                 default: return Chime(new[] { 880f }, .01f, .1f, .2f);
-            }
-        }
-
-        // ---- BGM ----
-        class Song
-        {
-            public readonly float[] data; readonly int[][] chords; readonly int[] tune; readonly float beat; readonly int steps; readonly bool drums; int at; readonly float lead;
-            // 音は MIDI 番号。tune は8分音符ごとで、0 は休み
-            public Song(string name)
-            {
-                float bpm;
-                if (name == "home")
-                {
-                    bpm = 92; drums = false; lead = .15f; chords = new[] { new[] { 48, 55, 64, 67 }, new[] { 47, 55, 62, 67 }, new[] { 45, 52, 60, 64 }, new[] { 43, 50, 59, 62 }, new[] { 41, 48, 57, 60 }, new[] { 40, 48, 55, 60 }, new[] { 38, 50, 57, 65 }, new[] { 43, 50, 59, 65 } };
-                    tune = new[] { 76, 0, 79, 76, 84, 0, 83, 79, 81, 0, 79, 0, 74, 0, 0, 0, 72, 0, 76, 72, 81, 0, 79, 76, 74, 0, 71, 0, 67, 0, 0, 0, 69, 0, 72, 77, 81, 0, 79, 77, 79, 0, 76, 0, 72, 0, 74, 76, 77, 0, 76, 74, 72, 0, 69, 0, 71, 0, 74, 0, 79, 0, 0, 0 };
-                }
-                else if (name == "boss")
-                {
-                    bpm = 158; drums = true; lead = .15f; chords = new[] { new[] { 38, 50, 57, 62 }, new[] { 38, 50, 57, 62 }, new[] { 34, 46, 53, 58 }, new[] { 36, 48, 55, 60 }, new[] { 38, 50, 57, 62 }, new[] { 41, 53, 60, 65 }, new[] { 43, 55, 58, 62 }, new[] { 45, 57, 61, 64 } };
-                    tune = new[] { 74, 0, 74, 77, 0, 76, 74, 0, 81, 0, 79, 77, 76, 0, 74, 0, 74, 0, 70, 74, 0, 77, 82, 0, 81, 0, 79, 0, 76, 0, 72, 0, 74, 0, 77, 81, 0, 86, 84, 81, 84, 0, 81, 0, 77, 0, 72, 0, 82, 0, 81, 79, 77, 0, 79, 0, 81, 0, 76, 0, 73, 0, 69, 73 };
-                }
-                else
-                {
-                    bpm = 138; drums = true; lead = .14f; chords = new[] { new[] { 45, 52, 60, 64 }, new[] { 41, 53, 60, 65 }, new[] { 48, 55, 64, 67 }, new[] { 43, 50, 59, 67 }, new[] { 45, 52, 60, 64 }, new[] { 41, 53, 60, 65 }, new[] { 43, 50, 59, 62 }, new[] { 40, 52, 56, 59 } };
-                    tune = new[] { 69, 0, 72, 76, 0, 74, 72, 0, 77, 0, 76, 72, 69, 0, 72, 0, 76, 0, 79, 76, 0, 74, 72, 74, 71, 0, 74, 0, 67, 0, 69, 71, 72, 0, 76, 81, 0, 79, 76, 0, 77, 0, 81, 0, 84, 0, 81, 0, 83, 0, 79, 0, 74, 0, 79, 0, 80, 0, 76, 0, 71, 0, 0, 0 };
-                }
-                beat = 60f / bpm / 2; steps = tune.Length; data = new float[(int)(beat * steps * Rate)];
-            }
-            void Note(int midi, float at0, float len, float vol, int shape)
-            {
-                float f = 440 * Mathf.Pow(2, (midi - 69) / 12f) / Rate, ph = 0; int s = (int)(at0 * Rate), n = (int)(len * Rate);
-                for (int i = 0; i < n; i++)
-                {
-                    ph += f; if (ph > 1) ph -= 1; float t = i / (float)n, tri = 4 * Mathf.Abs(ph - .5f) - 1, v = shape == 0 ? tri : shape == 1 ? (ph < .3f ? .6f : -.35f) * .7f + tri * .3f : tri * tri * tri;
-                    float e = Mathf.Min(1, i / 90f) * (shape == 2 ? (1 - t) : Mathf.Min(1, (1 - t) * 3)) * vol; data[(s + i) % data.Length] += v * e;
-                }
-            }
-            void Drum(float at0, int kind)
-            {
-                int s = (int)(at0 * Rate), n = (int)((kind == 0 ? .14f : kind == 1 ? .13f : .035f) * Rate); uint seed = 777; float ph = 0;
-                for (int i = 0; i < n; i++) { float t = i / (float)n, v; if (kind == 0) { ph += (130 - 85 * t) / Rate; v = Mathf.Sin(ph * 6.2832f) * .42f; } else v = Noise(ref seed) * (kind == 1 ? .17f : .06f); data[(s + i) % data.Length] += v * (1 - t) * (1 - t); }
-            }
-            /// <summary>count 個ぶんの8分音符を書きこむ。全部できたら true。</summary>
-            public bool Step(int count)
-            {
-                for (int c = 0; c < count && at < steps; c++, at++)
-                {
-                    float t = at * beat; var ch = chords[at / 8 % chords.Length]; int k = at % 8;
-                    if (tune[at] > 0) { int len = 1; while (len < 4 && at + len < steps && tune[at + len] == 0) len++; Note(tune[at], t, beat * len * .95f, lead, 1); }
-                    if (drums) { Note(ch[0] + (k % 4 == 3 ? 12 : 0), t, beat * .9f, .2f, 0); if (k % 4 == 0 || k == 3) Drum(t, 0); if (k % 4 == 2) Drum(t, 1); Drum(t, 2); if (k % 2 == 1) for (int i = 1; i < 4; i++) Note(ch[i] + 12, t, beat * .55f, .042f, 1); }
-                    else { if (k == 0) Note(ch[0], t, beat * 7.5f, .17f, 0); int[] arp = { 1, 2, 3, 2, 1, 3, 2, 3 }; Note(ch[arp[k]] + 12, t, beat * 2.2f, .1f, 2); }
-                }
-                if (at < steps) return false;
-                for (int i = 0; i < data.Length; i++) data[i] = Mathf.Clamp(data[i] * 1.25f, -1, 1); return true;
             }
         }
     }

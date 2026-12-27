@@ -10,6 +10,7 @@ namespace Eldrake.Game
     /// <summary>タイトル・ホーム・クエスト・仲間・召喚・会話・結果の画面。うしろに3Dの舞台を置く。</summary>
     public class Screens
     {
+        bool greeted;     // 起動して最初のホームでは、タイトルの主題歌をそのまま流す
         readonly App app; RectTransform root; Stage stage; Fx fx; readonly List<Rig> actors = new List<Rig>(); readonly List<UnitState> poses = new List<UnitState>(); float time; string setName = ""; Action<float> tick; bool hardTab; int pickSlot = -1; Vector3 camPos, camLook; bool camSnap;
         SaveData S { get { return app.save; } }
         public Screens(App app) { this.app = app; }
@@ -49,7 +50,7 @@ namespace Eldrake.Game
         // ---------- タイトル ----------
         public void Title()
         {
-            var p = Open(); Sound.Music("home"); Set("title", 5, new Vector3(0, 2.4f, -13.5f), new Vector3(0, 2.5f, 0), () => { Put(Models.Dragon(Db.Dragons[0]), .5f, 1.2f, 198, 1.55f); Put(Models.Hero(Db.Hero("allen")), -1.35f, -1.8f, 168, 1.05f); });
+            var p = Open(); Sound.Music("title"); Set("title", 5, new Vector3(0, 2.4f, -13.5f), new Vector3(0, 2.5f, 0), () => { Put(Models.Dragon(Db.Dragons[0]), .5f, 1.2f, 198, 1.55f); Put(Models.Hero(Db.Hero("allen")), -1.35f, -1.8f, 168, 1.05f); });
             Ui.Img(p, "fade", C(0x1b1140, .75f)).At(.5f, 1, 0, 0, 2400, 720); Ui.Txt(p, "エルドレイク", 150, Ui.Cream, TextAnchor.MiddleCenter, true).At(.5f, 1, 0, -Ui.TopInset - 170, 1080, 170); Ui.Txt(p, "竜契の四翼", 66, Ui.Gold, TextAnchor.MiddleCenter, true).At(.5f, 1, 0, -Ui.TopInset - 350, 1080, 80);
             var start = Ui.Txt(p, "画面をタップして はじめる", 50, Color.white, TextAnchor.MiddleCenter, true).At(.5f, 0, 0, Ui.BottomInset + 260, 1080, 80); var hit = Ui.Btn(p, null, new Color(0, 0, 0, 0), Home, 30, "flat"); hit.Fill(-1200, 0, -1200, 0); tick = dt => start.color = new Color(1, 1, 1, .6f + .4f * Mathf.Sin(time * 3.5f));
         }
@@ -57,7 +58,7 @@ namespace Eldrake.Game
         // ---------- ホーム ----------
         public void Home()
         {
-            var p = Open(); Sound.Music("home"); Set("home:" + string.Join(",", S.party.Select(x => x + S.Hero(x).dragon).ToArray()), 0, new Vector3(0, 3.0f, -12.6f), new Vector3(0, .72f, 0), () =>
+            var p = Open(); Sound.Music(greeted ? "home" : "title"); greeted = true; Set("home:" + string.Join(",", S.party.Select(x => x + S.Hero(x).dragon).ToArray()), 0, new Vector3(0, 3.0f, -12.6f), new Vector3(0, .72f, 0), () =>
             {
                 float[] x = { -.47f, .52f, -1.36f, 1.42f }, z = { -2.4f, -2.2f, -1.3f, -1.2f }, a = { 170, 188, 160, 200 }; for (int i = 0; i < S.party.Count; i++) Put(Models.Hero(Db.Hero(S.party[i])), x[i], z[i], a[i]);
                 var d = S.party.Select(q => S.Hero(q).dragon).FirstOrDefault(q => q != ""); if (d != null) Put(Models.Dragon(Db.Dragon(d)), .3f, 3.4f, 196, 1.3f);
@@ -194,7 +195,7 @@ namespace Eldrake.Game
         // ---------- 会話 ----------
         public void Talk(Line[] lines, QuestDef q, Action done)
         {
-            var p = Open(); Sound.Music("home"); Set("talk" + q.id, q.theme, new Vector3(0, 2.8f, -11.6f), new Vector3(0, .5f, 0), () => { float[] x = { -.48f, .48f, -1.36f, 1.36f }; for (int i = 0; i < S.party.Count; i++) Put(Models.Hero(Db.Hero(S.party[i])), x[i], -1.4f + (i > 1 ? .8f : 0), i % 2 == 0 ? 168 : 192); });
+            var p = Open(); Sound.MusicAfter("story"); Set("talk" + q.id, q.theme, new Vector3(0, 2.8f, -11.6f), new Vector3(0, .5f, 0), () => { float[] x = { -.48f, .48f, -1.36f, 1.36f }; for (int i = 0; i < S.party.Count; i++) Put(Models.Hero(Db.Hero(S.party[i])), x[i], -1.4f + (i > 1 ? .8f : 0), i % 2 == 0 ? 168 : 192); });
             Ui.Txt(p, q.chapter + "　" + q.name, 46, Ui.Cream, TextAnchor.MiddleCenter, true).At(.5f, 1, 0, -Ui.TopInset - 60, 1000, 70); var pic = Ui.Pic(p, null).At(0, 0, 40, Ui.BottomInset + 470, 400, 400); var b = Ui.PanelBox(p, .95f, false).At(.5f, 0, 0, Ui.BottomInset + 120, 1020, 380); var tag = Ui.Img(p, "round", Ui.Orange).At(0, 0, 60, Ui.BottomInset + 464, 380, 76); var name = Ui.Txt(tag.transform, "", 42, Color.white).Fill(); var text = Ui.Txt(b.transform, "", 46, Ui.Cream, TextAnchor.UpperLeft).Wrap(1.2f); text.Fill(56, 40, 56, 66); var mark = Ui.Txt(b.transform, "▼", 40, Ui.Gold).At(1, 0, -36, 20, 60, 50); int at = -1; float shown = 0; string full = "";
             Action next = () =>
             {
@@ -208,7 +209,7 @@ namespace Eldrake.Game
         // ---------- 結果 ----------
         public void Result(QuestDef q, bool hard, Battle b, QuestReward r)
         {
-            bool win = r != null; var p = Open(); Set("result" + win, win ? 5 : 4, new Vector3(0, 3.0f, -13.5f), new Vector3(0, .3f, 0), () => { float[] x = { -.48f, .52f, -1.4f, 1.45f }; for (int i = 0; i < S.party.Count; i++) Put(Models.Hero(Db.Hero(S.party[i])), x[i], -1.6f + (i > 1 ? .7f : 0), 180, 1, win ? UnitState.Transform : UnitState.Idle); }); if (win) Sound.Music("home"); Money(p);
+            bool win = r != null; var p = Open(); Set("result" + win, win ? 5 : 4, new Vector3(0, 3.0f, -13.5f), new Vector3(0, .3f, 0), () => { float[] x = { -.48f, .52f, -1.4f, 1.45f }; for (int i = 0; i < S.party.Count; i++) Put(Models.Hero(Db.Hero(S.party[i])), x[i], -1.6f + (i > 1 ? .7f : 0), 180, 1, win ? UnitState.Transform : UnitState.Idle); }); if (win) Sound.MusicAfter("result"); Money(p);
             Ui.Txt(p, win ? "クエスト クリア！" : "クエスト 失敗…", 92, win ? Ui.Gold : Ui.C(0xa9b6ea), TextAnchor.MiddleCenter, true).At(.5f, 1, 0, -Ui.TopInset - 130, 1080, 120); Ui.Txt(p, q.chapter + "　" + q.name + (hard ? "（上級）" : ""), 40, Color.white, TextAnchor.MiddleCenter, true).At(.5f, 1, 0, -Ui.TopInset - 250, 1080, 50); var box = Ui.PanelBox(p).At(.5f, 0, 0, Ui.BottomInset + 40, 1020, 900); var t = box.transform;
             if (win)
             {

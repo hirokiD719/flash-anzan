@@ -66,3 +66,13 @@
 PWA（`wwwroot/manifest.webmanifest`・`icons/`・`sw.js`）に対応している。アイコンの紋章は `Tools/WebPreview/icon.py` が描く。最初の起動のあとに全ファイルを端末へ保存し、次からは通信なしでも遊べる。`sw.js` のファイル一覧は `publish.sh` が作るので、手で `eldrake/` を書きかえないこと。新しい版は起動中に裏で取りこみ、その次の起動で切りかわる。
 
 フォント: M PLUS Rounded 1c（SIL Open Font License 1.1、`Assets/Resources/Fonts/OFL.txt`）
+
+## 音楽
+
+曲はすべてこのゲームのための書き下ろし。`Tools/Music/songs.py` が譜面、`synth.py` が演奏と仕上げ（残響・音量・つなぎ目のないループ）。
+
+- 主題歌「竜契の歌」の旋律を、`title` `home` `story` `battle` `last` `result` で形を変えて使っている
+- 使い分け: `battle`＝1・3・4章、`battle2`＝2・5・最終章、`boss`＝ボス、`last`＝最終章のボス、`victory` `defeat` `result`
+- 作りなおし: `apt-get install fluidsynth musescore-general-soundfont` のあと `python songs.py 出力先 [曲名]`（numpy と scipy が必要）。`ogg` は `Assets/Resources/Music`、`mp3`（`loops.json` も）は `Tools/WebPreview/wwwroot/music` へ置く。`check.py` は譜面の検査
+- 楽器の音は MuseScore General SoundFont（MIT ライセンス。S. Christian Collins、Frank Wen、Michael Cowgill ほか）で演奏した
+- 効果音は `Sound.cs` がその場で波形から作る

@@ -6,6 +6,12 @@ namespace Eldrake.EditorTools
     /// <summary>立ち絵（Resources/Illust）は、縦横の比と透明なふちを保ったまま取りこむ。</summary>
     public class IllustImport : AssetPostprocessor
     {
+        // 曲は長いので、メモリに広げず少しずつ読みながら鳴らす
+        void OnPreprocessAudio()
+        {
+            if (!assetPath.Contains("/Resources/Music/")) return;
+            var a = (AudioImporter)assetImporter; var q = a.defaultSampleSettings; q.loadType = AudioClipLoadType.Streaming; q.compressionFormat = AudioCompressionFormat.Vorbis; q.quality = .5f; a.defaultSampleSettings = q; a.loadInBackground = true;
+        }
         void OnPreprocessTexture()
         {
             if (!assetPath.Contains("/Resources/Illust/")) return;

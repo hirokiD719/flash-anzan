@@ -27,11 +27,12 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 })()));
 
 // 新しい版は、ゲームの起動時にだけ切りかえる（遊んでいる途中では入れかえない）
-self.addEventListener('message', e => { if (e.data === 'update') self.skipWaiting(); });
+self.addEventListener('message', e => { if (e.data === 'update') e.waitUntil(self.skipWaiting()); });
 
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || !u.href.startsWith(ROOT)) return;
   const f = u.pathname.slice(new URL(ROOT).pathname.length) || 'index.html';
-  if (Object.hasOwn(FILES, f)) e.respondWith(caches.match(key(f)).then(r => r || fetch(e.request)));
+  // 中身をまとめて渡す（少しずつ渡すと、読み終わりを待って新しい版への切りかえが止まることがある）
+  if (Object.hasOwn(FILES, f)) e.respondWith(caches.match(key(f)).then(async r => r ? new Response(await r.arrayBuffer(), { headers: r.headers }) : fetch(e.request)));
 });

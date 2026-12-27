@@ -18,7 +18,7 @@ namespace Eldrake.Game
             this.app = app; battle = new Battle(quest, hard, app.save.PartyMembers(), seed) { auto = app.save.auto }; root = new GameObject("Battle").transform; stage = new Stage(quest.theme); stage.Build(battle); stage.Atmosphere(app.cam, app.sun, 27, 52); fx = new Fx(app.cam);
             foreach (var h in battle.heroes) { var a = new Actor { rig = Models.Hero(h.def, root) }; if (h.dragon != null) { a.dragon = Models.Dragon(h.dragon, root); a.dragon.root.gameObject.SetActive(false); } Shadow(a, .55f); actors[h.id] = a; }
             arrow = Mats.Attach(root, "Arrow", Fx.Get("arrow"), Mats.Alpha, false).transform; leaderRing = Mats.Attach(root, "LeaderRing", Fx.Get("ring"), Mats.Alpha, false).transform; Tint(leaderRing.GetComponent<MeshRenderer>(), Ui.C(0x7fd4ff, .85f)); leaderRing.localScale = new Vector3(.62f, 1, .62f);
-            hud = new Hud(app, battle, this); focus = P(battle.Leader.pos); Camera(1); Sound.Music("battle");
+            hud = new Hud(app, battle, this); focus = P(battle.Leader.pos); Camera(1); Sound.Music(quest.theme == 1 || quest.theme >= 4 ? "battle2" : "battle");
         }
         public static Vector3 P(V2 v, float y = 0) { return new Vector3(v.x, y, v.y); }
         static void Tint(MeshRenderer r, Color c) { if (block == null) block = new MaterialPropertyBlock(); block.SetColor("_Color", c); r.SetPropertyBlock(block); }
@@ -137,7 +137,7 @@ namespace Eldrake.Game
                 case Ev.EnemyStrike: fx.Burst(at, e.angle, e.area, e.element == Element.Dark ? Ui.C(0xb06aff) : el, e.value > 0); Sound.Play(e.area.range > 3 ? "boom" : "swingBig", e.value > 0 ? .8f : .35f); if (e.value > 0) Shake(.55f); break;
                 case Ev.EnemyWindup: var w = battle.enemies.Find(x => x.id == e.unit); if (w != null && w.def.boss) hud.BossAction(e.text, e.value); break;
                 case Ev.EnemySpawn: fx.Pillar(at, Ui.C(0x9a7aff), .7f, 3, .5f); fx.Glow(at + Vector3.up * .5f, Ui.C(0x9a7aff), .4f, 1.7f, .4f); break;
-                case Ev.BossAppear: Sound.Music("boss"); Sound.Play("roar"); Shake(1.2f); fx.Transform(at, Ui.Red); hud.Big("WARNING", e.text, Ui.Red); break;
+                case Ev.BossAppear: Sound.Music(stage.theme.kind == 5 ? "last" : "boss"); Sound.Play("roar"); Shake(1.2f); fx.Transform(at, Ui.Red); hud.Big("WARNING", e.text, Ui.Red); break;
                 case Ev.EnemyDead: fx.Death(at, el, e.value > 0); Sound.Play("boom", e.value > 0 ? 1 : .35f, e.value > 0 ? .8f : 1.4f); if (e.value > 0) { slow = 1.3f; Shake(1.4f); } break;
                 case Ev.HeroDown: fx.Glow(at + Vector3.up * .5f, Ui.C(0x7088ff), .5f, 2.4f, .6f); Sound.Play("lose", .3f, 1.4f); hud.Word(at + Vector3.up * 1.6f, "戦闘不能", Ui.Red); break;
                 case Ev.Break: fx.Ring(at, Ui.Gold, .5f, 7, .7f); fx.Glow(at + Vector3.up * 1.5f, Color.white, 1, 6, .5f); fx.Sparks(at + Vector3.up * 1.5f, Ui.Gold, 26, 9, .3f); Sound.Play("break"); slow = .7f; Shake(1.1f); hud.Big("BREAK!", "いまがチャンス！", Ui.Gold); break;
@@ -145,8 +145,8 @@ namespace Eldrake.Game
                 case Ev.RoomClear: Sound.Play("gate"); hud.Big("CLEAR", "矢印の方へ進もう", Ui.C(0x9fe8ff)); break;
                 case Ev.Orb: fx.Glow(at + Vector3.up * .5f, e.value == 0 ? Ui.Orange : Ui.Green, .3f, 1.3f, .25f); Sound.Play("item", .4f); break;
                 case Ev.Chest: fx.Pillar(at, Ui.Gold, .8f, 5, .8f); fx.Sparks(at + Vector3.up * .8f, Ui.Gold, 18, 6, .22f); Sound.Play("win", .5f, 1.3f); hud.Word(at + Vector3.up * 1.8f, "宝箱！ 報酬アップ", Ui.Gold); break;
-                case Ev.Victory: Sound.Music(""); later.Add(new Later { t = 1, act = () => { Sound.Play("win"); hud.Big("VICTORY", "クエスト クリア！", Ui.Gold); } }); break;
-                case Ev.Defeat: Sound.Music(""); Sound.Play("lose"); hud.Big("DEFEAT", battle.timeLeft <= 0 ? "時間切れ" : "全員たおれてしまった", Ui.C(0x8fa0e0)); break;
+                case Ev.Victory: Sound.Music(""); later.Add(new Later { t = 1, act = () => { Sound.Music("victory"); hud.Big("VICTORY", "クエスト クリア！", Ui.Gold); } }); break;
+                case Ev.Defeat: Sound.Music("defeat"); hud.Big("DEFEAT", battle.timeLeft <= 0 ? "時間切れ" : "全員たおれてしまった", Ui.C(0x8fa0e0)); break;
             }
         }
         void Shake(float v) { shake = Mathf.Max(shake, v); }

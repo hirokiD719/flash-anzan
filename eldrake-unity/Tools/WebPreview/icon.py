@@ -1,4 +1,4 @@
-"""PWA のアイコン（四枚の翼と竜の紋章）を描く。python icon.py [確認用画像]  要 skia-python"""
+"""PWA のアイコン（四枚の翼と竜の紋章）を描く。絵を変えるときはファイル名も変える（端末が古い絵を使い続けるため）。python icon.py [確認用画像]  要 skia-python"""
 import math, os, sys
 import skia
 N = 1024; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wwwroot/icons/')
@@ -54,4 +54,4 @@ def icon(k):
 def save(im, n, z): im.resize(z, z, skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kLinear)).save(n, skia.kPNG)
 if __name__ == '__main__':
     A, M = icon(1.04), icon(.80)
-    for im, n, z in ((A, 'icon-192', 192), (A, 'icon-512', 512), (M, 'icon-maskable-512', 512), (A, 'apple-touch-icon', 180)): save(im, OUT + n + '.png', z)
+    for im, n, z in ((A, 'crest-192', 192), (A, 'crest-512', 512), (M, 'crest-maskable-512', 512), (A, 'crest-180', 180)): save(im, OUT + n + '.png', z)

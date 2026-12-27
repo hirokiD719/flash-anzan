@@ -12,8 +12,8 @@ const FILES = {
  "_framework/System.Runtime.dll": "b039a9e68928ab7401e3cbf297a13ff2da9b0a77a7fa833a939b450ceafd0e6b",
  "_framework/System.Text.Encodings.Web.dll": "39b9bc2a1fd70197d008ba46ae16bfadab33f411427634589bb8705f04ac149e",
  "_framework/System.Text.Json.dll": "f79bae0a612a68f8f3b6e2340c05f55e547cb1b45475f1aa7cb44a7db0bb2271",
- "_framework/WebPreview.dll": "82d465aecf7dacc1869811ae456b0beb948a7dc0d33d5543698a72d848fbd0ff",
- "_framework/blazor.boot.json": "ee9ccacef22b8655d26d5a1b17eab5916474dcaec6e76becea2c3712523863d4",
+ "_framework/WebPreview.dll": "54d953159dea37608ec050b558dc92f8b31e89ec9e6a90306cf5e774dc2be552",
+ "_framework/blazor.boot.json": "6fb7dad2ea1bc2fd59fa24f82dbfdade86e1cd00c1cf46b3518d954a0c0f5c74",
  "_framework/dotnet.js": "63969fed0cf65aea6e9529dbaf4953efa60dfac49f8627bde03302dde0899a9d",
  "_framework/dotnet.native.8.0.34.cjfico3ys8.js": "8cce420d81abb52da9034a32b5402b2ab189f52e8ebe5c347fc779e8b31f45e8",
  "_framework/dotnet.native.wasm": "f35ef3a750181d684a2302b8603360ee885200985520dafcf8dddbda0b8fe7c7",
@@ -61,14 +61,14 @@ const FILES = {
  "chars/zephyr.bytes.gz": "dad888a42dfaaf99af41bcd3bacfa86ce0b715e35a9289072e419aefa955de92",
  "chars/zephyr.png": "a886becacb7295124f2670aac91ec9891191668024b91c211533fb2c8584ae11",
  "font.woff2": "d5074587f5f2a4a41cec1d2c96178110c5fafd32d8fa3145df3b01cc5a7923bd",
- "icons/apple-touch-icon.png": "f33e7c7fca210ff622da560687669cf638231772fe2141d42db1ad05f72b0e1b",
- "icons/icon-192.png": "1b3122015bbc0eebce83db8263080258a3adcacc80a3f3ba3e7dd3e8ad44b261",
- "icons/icon-512.png": "4b7f3828f799b78e66366b1e2e96df11358cd459aebce6290c0028967b08ba36",
- "icons/icon-maskable-512.png": "fe563f2ec221d72517ad430edb747ce080631d8876e0a8a469d51d0afa3234a4",
+ "icons/crest-180.png": "f33e7c7fca210ff622da560687669cf638231772fe2141d42db1ad05f72b0e1b",
+ "icons/crest-192.png": "1b3122015bbc0eebce83db8263080258a3adcacc80a3f3ba3e7dd3e8ad44b261",
+ "icons/crest-512.png": "4b7f3828f799b78e66366b1e2e96df11358cd459aebce6290c0028967b08ba36",
+ "icons/crest-maskable-512.png": "fe563f2ec221d72517ad430edb747ce080631d8876e0a8a469d51d0afa3234a4",
  "illust/list.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
- "index.html": "bb584a0418fe82d786993dfc41d0211c6cd3552cbbb8ba9ccb17b1d18cae907e",
+ "index.html": "db7fd46644ced090566309e76a772f57faafafb162eed3659814d335edb6dc8d",
  "main.js": "1de2148c48af543a27b7becbf09ad97005936a1405dbb9a51b3a3c9ca92cfbb9",
- "manifest.webmanifest": "1c20526aa58be2c4dfd79c265d3d0382148fd1b1381b7840b1273be8e357b44c"
+ "manifest.webmanifest": "b5db46966b72793a59fc01c8c5814973d9e1ad82c8d0878fc59005be551877de"
 };
 const CACHE = 'eldrake-files', ROOT = new URL('./', self.location).href;
 const key = f => ROOT + f + '?h=' + FILES[f].slice(0, 16);

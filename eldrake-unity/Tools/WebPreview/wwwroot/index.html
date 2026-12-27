@@ -6,8 +6,8 @@
 <meta name="claude:search" content="スマホの縦画面で遊ぶ3DアクションRPG「エルドレイク」。12人の仲間から4人で編成し、指でなぞって移動と攻撃、スキルや竜への変身でボスと戦う全6章のゲーム。">
 <meta name="description" content="スマホの縦画面で遊ぶ3DアクションRPG。竜に変身してボスと戦う全6章。">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/crest-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/crest-180.png">
 <meta name="theme-color" content="#120f2c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,13 +32,21 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   if (sw) {
     // 同じサイトの別のページが古いオフライン保存を使っていたら、最新にしてもらう
     sw.getRegistration('../').then(r => r && r.update()).catch(() => {});
-    // エルドレイク自身のオフライン保存。前回のうちに新しい版が届いていれば、起動したこの時に切りかえて読みこみ直す
+    // エルドレイク自身のオフライン保存。前回のうちに新しい版が届いていれば、起動したこの時に切りかえて読みこみ直す。
+    // 起動中に届いた時も、まだ画面に触っていなければその場で切りかえる
+    let touched = false; addEventListener('pointerdown', () => { touched = true; }, { capture: true, once: true });
+    const swap = w => { sw.addEventListener('controllerchange', () => location.reload(), { once: true }); w.postMessage('update'); };
     const own = r => r && r.scope === new URL('./', location.href).href;
     sw.getRegistration('./').then(r => {
-      if (own(r) && r.waiting) { sw.addEventListener('controllerchange', () => location.reload(), { once: true }); r.waiting.postMessage('update'); }
+      if (own(r) && r.waiting) swap(r.waiting);
       const first = !(own(r) && r.active);
       const go = () => sw.register('sw.js').then(n => {
-        if (!first) return n.update();                     // 登録ずみだと register は更新を見に行かない
+        if (!first) {
+          const watch = w => { const f = () => { if (w.state === 'installed' && !touched) swap(w); }; w.addEventListener('statechange', f); f(); };
+          if (n.waiting || n.installing) watch(n.waiting || n.installing);      // ブラウザが先に見つけていた場合
+          n.addEventListener('updatefound', () => watch(n.installing));
+          return n.update();                               // 登録ずみだと register は更新を見に行かない
+        }
         const w = n.installing;
         if (w) w.addEventListener('statechange', () => {
           if (w.state !== 'activated') return;

@@ -25,3 +25,7 @@
 
 完成した立ち絵を添付し、「同じ人物・服・画風・ポーズ・構図のまま、表情だけを変える」と頼む。
 全員分そろっている（allen・mirei・fio・gald・vulka）。
+
+## 召喚で出る8人（これから）
+
+資料画像は riese・toto・igna・nox・valerie・celes・luxia・shion の `.png`。絵柄の見本として、完成したアレンの絵を一緒に添付する。

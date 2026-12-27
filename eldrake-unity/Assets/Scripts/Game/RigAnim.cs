@@ -40,6 +40,14 @@ namespace Eldrake.Game
                 // 立ち姿: 右足に体重を乗せ、肩と腰を逆に傾ける
                 float sway = Mathf.Sin(time * .9f); hips = E(0, 6 + sway * 2, 3 + sway * .5f); chest = E(-3 + breath * .9f, -4, -5 - sway * .6f); head = E(2 + breath, -6 - sway * 3, 4); legR = E(2, 6, -sway * .5f); legL = E(-9, -12, -12 - sway * .5f); shinL = 10; shinR = 2; armR = E(4 + breath, 0, 13); foreR = 22; weapon = E(38, -14, 0); armL = E(10 + breath, 0, -17); foreL = 34;
             }
+            else if (s == UnitState.Idle && speed <= 0 && r.faces != null && r.faces[1] != null)
+            {
+                // 武器ごとの立ち姿
+                float sway = Mathf.Sin(time * .9f); shinL = 8; shinR = 2;
+                if (staff) { hips = E(0, 4 + sway * 2, 2.5f + sway * .4f); chest = E(-2 + breath * .9f, -3, -4 - sway * .5f); head = E(3 + breath, -5 - sway * 3, 5); legR = E(2, 4, 1); legL = E(-7, -6, -5); armL = E(4 + breath, 0, -20); foreL = 24; armR = E(-26, 0, 22); foreR = 16; weapon = Quaternion.Inverse(chest * armR) * E(-87, 0, 0); }
+                else if (bow) { hips = E(0, -8 + sway * 2, -3.5f - sway * .5f); chest = E(-3 + breath * .9f, 5, 5.5f + sway * .5f); head = E(2 + breath, 6 - sway * 3, -5); legL = E(2, -6, -2); legR = E(-9, 14, 9); shinL = 2; shinR = 12; armL = E(-6 + breath, 0, -16); foreL = 20; weaponL = E(6); armR = E(10 + breath, 0, 17); foreR = 32; }
+                else { hips = E(0, 4 + sway, 0); chest = E(-5 + breath * 1.2f, -2, 0); head = E(4 + breath, -4 - sway * 3, 1); legL = E(-5, -12, -9); legR = E(3, 14, 9); armL = E(6 + breath, 0, -18); foreL = 34; armR = E(-4 + breath, 0, 16); foreR = 24; weapon = E(38, -10, 0); }
+            }
             switch (s)
             {
                 case UnitState.Move:
@@ -76,7 +84,7 @@ namespace Eldrake.Game
                 case UnitState.Stagger: hips = E(-20, 0, 8); head = E(-16); armL = E(-44, 0, -52); armR = E(-44, 0, 52); legL = E(-18); foreL = foreR = 40; shinL = 30; break;
                 case UnitState.Broken: hips = E(34, 0, Mathf.Sin(time * 3) * 3); head = E(28); armL = E(-30, 0, -6); armR = E(-30, 0, 6); bob = -.14f * r.height / 1.8f; legL = E(-46); legR = E(-14); foreL = foreR = 12; shinL = 74; shinR = 46; break;
                 case UnitState.Dead: k = 1; hips = E(-88 * Out(p * 2.2f)); bob = -RestHeight(r) * .62f * Out(p * 2.2f); armL = E(-20, 0, -70); armR = E(-20, 0, 70); break;
-                case UnitState.Transform: armR = E(-164, 0, 16); armL = E(-8, 0, -46); weapon = Quaternion.Inverse(armR) * E(staff || lance ? -88 : -78, 0, -8); hips = E(-7, 10, 0); head = E(-10, -8, 0); bob = p * .1f; foreL = 88; foreR = 8; legL = E(-6, 0, -9); legR = E(4, 0, 9); break;
+                case UnitState.Transform: armR = E(-164, 0, 16); armL = E(-8, 0, -46); weapon = Quaternion.Inverse(armR) * E(staff || lance ? -88 : -78, 0, -8); hips = E(-7, 10, 0); head = E(-10, -8, 0); bob = p * .1f; foreL = 88; foreR = 8; legL = E(-6, 0, -9); legR = E(4, 0, 9); if (bow) { armL = E(-18, 0, -34); foreL = 14; weaponL = E(4); } break;
             }
             if (r.faces != null)
             {

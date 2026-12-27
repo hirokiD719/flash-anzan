@@ -1,16 +1,5 @@
-"""アレン（作り込み版）。頭身を上げた体形、描き直した顔と表情、層になった髪、装飾の多い衣装。"""
+"""作り込み版の顔・髪の部品と、アレン。ほかの3人は party.py。"""
 from heroes import *
-
-HEADSET = ('head', 'blink', 'joy', 'fierce', 'shout', 'grit', '~hairB', '~ahoge')
-def warp(ky, hs, neck=1.105):
-    """体は高さだけを区間ごとに伸ばす。頭は首を中心に縮める。武器は形を変えずに手についていく。"""
-    a, b = zip(*ky); g = lambda y: np.interp(y, a, b) + np.maximum(0, y - a[-1])
-    def f(P, bone, M):
-        P = np.array(P, float); name = bone if isinstance(bone, str) else ''
-        if name in ('weapon', 'weaponL') and len(P) > 1: o = M.pos(name); return P + V(0, g(o[1]) - o[1], 0)
-        if name in HEADSET: Q = P * hs; Q[:, 1] = g(neck) + (P[:, 1] - neck) * hs; return Q
-        P[:, 1] = g(P[:, 1]); return P
-    return f
 
 def stroke(p, pts, w, c, a=1.):
     """太さの変わる筆の線。w=点ごとの太さ（顔の座標）。"""
@@ -18,17 +7,18 @@ def stroke(p, pts, w, c, a=1.):
     p.poly([(x * asp, y) for x, y in np.vstack([L, R[::-1]])], c, a)
 def blob(pts): C = curve(list(pts) + [pts[0]], 60); return [tuple(q) for q in C]
 
-def face2(M, skin, eye, eye2, hair, blush=.4, scar=True):
-    """表情つきの顔。目・眉・口を絵で描き、表情は顔の上に重ねる小さな面で切りかえる。"""
-    M.skin = skin; ink = mix(dark(hair, .3), 0x1c1018, .5); sh = mix(skin, 0xe07a62, .42); CX, CY, W, H = .084, .145, .0405, .0475
-    Q = lambda s: (lambda x, y: E(s * (CX + x * W), CY + (y + x * .13) * H))
+def face2(M, skin, eye, eye2, hair, blush=.4, fem=False, tilt=0., ew=1., eh=1., brow_=(0., 0., 1.), mouth='smile', extra=None, ears='round', bangs=True, jaw=1., ink=None, wing=None):
+    """表情つきの顔。目・眉・口を絵で描き、表情は顔の上に重ねる小さな面で切りかえる。
+    tilt=目じりの上がり, ew/eh=目の幅と高さ, brow_=(高さ, 傾き, 太さ), extra=肌に描き足すもの（傷・そばかす・ひげ）, jaw=あごの広さ。"""
+    M.skin = skin; ink = ink or mix(dark(hair, .3), 0x1c1018, .5); sh = mix(skin, 0xe07a62, .42); CX, CY, W, H = .084, .145, .0405 * ew, .0475 * eh
+    Q = lambda s: (lambda x, y: E(s * (CX + x * W), CY + (y + x * (.13 + tilt)) * H))
     def base(p):
         p.fill(skin); p.grad([(0, sh, .0), (.82, sh, 0), (1, sh, .3)])
         # 前髪が落とす影
-        z = [(-.2, .44)]; [z.append((x, y)) for x, y in ((-.2, .215), (-.165, .245), (-.13, .208), (-.095, .248), (-.05, .212), (-.012, .258), (.03, .214), (.07, .248), (.105, .21), (.14, .246), (.175, .206), (.2, .22))]; z.append((.2, .44)); p.poly([E(*q) for q in z], sh, .62, .004)
+        if bangs: z = [(-.2, .44)]; [z.append((x, y)) for x, y in ((-.2, .215), (-.165, .245), (-.13, .208), (-.095, .248), (-.05, .212), (-.012, .258), (.03, .214), (.07, .248), (.105, .21), (.14, .246), (.175, .206), (.2, .22))]; z.append((.2, .44)); p.poly([E(*q) for q in z], sh, .62, .004)
         for s in (-1, 1): p.oval(*E(s * .122, .092), .056, .024, 0xff7a68, blush * .75, .02); [p.line([E(s * (.114 + k * .010), .0955), E(s * (.110 + k * .010), .0875)], 0xe8604c, .0028, blush) for k in range(3)]
         p.oval(*E(.0025, .0915), .0095, .0065, sh, .95, .0015)
-        if scar: p.poly([E(-.146, .1), E(-.113, .0855), E(-.1135, .0815), E(-.144, .0935)], 0xfff4ea, .95); p.line([E(-.145, .0925), E(-.114, .0805)], sh, .0025, .9)
+        if extra: extra(p)
     def eye_(p, s, look=0.):
         q = Q(s); white = blob([q(-.95, -.1), q(-.74, .46), q(-.1, .84), q(.6, .88), q(1.0, .4), q(.94, -.34), q(.5, -.84), q(-.12, -.94), q(-.72, -.68)])
         p.poly(white, 0xfffaf6); c = p.c; c.save(); c.clipPath(p.path(white), doAntiAlias=True)
@@ -42,24 +32,28 @@ def face2(M, skin, eye, eye2, hair, blush=.4, scar=True):
         p.oval(ox - .32 * rx, oy - ry * .4, rx * .27, ry * .23, 0xffffff); p.oval(ox + .36 * rx, oy + ry * .4, rx * .14, ry * .115, 0xffffff, .95); p.oval(ox - .5 * rx, oy + ry * .02, rx * .075, ry * .065, 0xffffff, .8)
         up = [q(-1.05, -.16), q(-.84, .45), q(-.36, .85), q(.2, 1.02), q(.74, .98), q(1.06, .55), q(1.2, .2)]; stroke(p, up, [.0015, .0066, .0096, .0112, .0126, .0116, .001], ink); stroke(p, [q(.84, .76), q(1.08, .64), q(1.27, .56)], [.008, .0062, .0006], ink)
         stroke(p, [q(.1, 1.1), q(.62, .97), q(.95, .62)], [.0005, .0035, .0005], mix(hair, 0xff8a50, .35), .7)
+        if fem: stroke(p, [q(1.0, .62), q(1.24, .72), q(1.42, .98)], [.009, .0058, .0005], ink); stroke(p, [q(.66, 1.0), q(.84, 1.2), q(.92, 1.42)], [.007, .004, .0005], ink); stroke(p, [q(1.0, -.42), q(1.14, -.6), q(1.2, -.78)], [.0036, .0026, .0004], ink)
         stroke(p, [q(1.06, -.05), q(.92, -.5), q(.5, -.93), q(.0, -1.06)], [.0004, .0042, .0034, .0004], ink, .92); stroke(p, [q(-.5, 1.28), q(.1, 1.42), q(.85, 1.24)], [.0004, .0026, .0004], sh)
     def brow(p, s, dy=0., t=0., arch=.0):
-        a = lambda x, y=0: E(s * (CX + .001 + x * .043), CY + H * 1.9 + dy + (x + .2) * (.0072 + t) + arch * (1 - x * x) + y + .004 * (1 - x * x))
-        stroke(p, [a(-1.0), a(-.55), a(.1), a(.7), a(1.12)], [.0088, .0138, .0126, .008, .0006], mix(dark(hair, .66), ink, .2))
+        dy, t, bw = dy + brow_[0], t + brow_[1], brow_[2]
+        a = lambda x, y=0: E(s * (CX + .001 + x * .043), CY + .0475 * 1.9 + dy + (x + .2) * (.0072 + t) + arch * (1 - x * x) + y + .004 * (1 - x * x))
+        stroke(p, [a(-1.0), a(-.55), a(.1), a(.7), a(1.12)], [bw * k for k in (.0088, .0138, .0126, .008, .0006)], mix(dark(hair, .66), ink, .2))
     def shut(p, s, up):
         q = Q(s)
         if up: stroke(p, [q(-1.08, -.5), q(-.62, .12), q(.02, .4), q(.68, .1), q(1.18, -.52)], [.0015, .0085, .0112, .0095, .001], ink)
         else: stroke(p, [q(-1.02, -.12), q(-.55, -.72), q(.1, -.9), q(.72, -.68), q(1.22, -.08)], [.0012, .0072, .0098, .009, .0008], ink); [stroke(p, [q(x, -.8 + (x - .3) * .3), q(x + .2, -1.16 + (x - .3) * .42)], [.005, .0006], ink) for x in (.42, .82)]
     MO = lambda x, y: E(x * .95, .0635 + y); lip = 0x8e3030
     def smile(p): stroke(p, [MO(-.0215, .003), MO(-.012, -.0025), MO(.002, -.0045), MO(.014, -.0005), MO(.0235, .0075)], [.0008, .0036, .0042, .0036, .0012], lip); p.line([MO(-.005, -.0165), MO(.007, -.0165)], sh, .005, .9)
+    def cat(p): stroke(p, [MO(-.025, .005), MO(-.018, -.004), MO(-.008, -.005), MO(0, .002), MO(.008, -.005), MO(.018, -.004), MO(.025, .005)], [.0008, .0036, .0038, .003, .0038, .0036, .0008], lip); p.poly([MO(-.007, -.0065), MO(.007, -.0065), MO(0, -.0135) + MO(-.007, -.0065)], 0xf08a80)
+    def calm(p): stroke(p, [MO(-.024, -.001), MO(-.01, -.001), MO(.008, 0), MO(.024, .004)], [.0012, .0046, .0046, .0012], lip); p.line([MO(-.008, -.016), MO(.009, -.016)], sh, .005, .9)
     def shout(p):
         o = [MO(-.021, .012), MO(0, .017) + MO(.022, .012), MO(.021, -.02) + MO(.001, -.026), MO(-.019, -.022) + MO(-.021, .012)]; p.poly(o, 0x7a1f2a); p.c.save(); p.c.clipPath(p.path(o), doAntiAlias=True); p.oval(*MO(.001, -.022), .034, .024, 0xf08a80); p.poly([MO(-.024, .02), MO(.024, .02), MO(.02, .006), MO(0, .0075) + MO(-.02, .006)], 0xffffff); p.c.restore(); p.line(o, lip, .0042)
     def grin(p):
         o = [MO(-.024, .009), MO(0, .003) + MO(.024, .009), MO(.018, -.019) + MO(0, -.02), MO(-.018, -.019) + MO(-.024, .009)]; p.poly(o, 0x7a1f2a); p.c.save(); p.c.clipPath(p.path(o), doAntiAlias=True); p.oval(*MO(0, -.02), .032, .018, 0xf08a80); p.poly([MO(-.026, .013), MO(.026, .013), MO(.02, -.002), MO(0, -.005) + MO(-.02, -.002)], 0xffffff); p.c.restore(); p.line(o, lip, .0042)
     def grit(p): o = [MO(-.02, -.002), MO(-.01, .007) + MO(.012, .006), MO(.021, .001), MO(.016, -.011) + MO(0, -.0105), MO(-.015, -.0125) + MO(-.02, -.002)]; p.poly(o, 0xffffff); [p.line([MO(x, .005), MO(x, -.011)], 0xc9b0b4, .002) for x in (-.009, .001, .011)]; p.line([MO(-.019, -.003), MO(.02, -.003)], 0xb58a90, .0025); p.line(o, lip, .0048)
-    M.tex('face', 512, 512, lambda p: (base(p), [(eye_(p, s), brow(p, s)) for s in (-1, 1)], smile(p))); M.tex('skin', 32, 64, lambda p: p.fill(skin))
+    M.tex('face', 512, 512, lambda p: (base(p), [(eye_(p, s), brow(p, s)) for s in (-1, 1)], dict(smile=smile, cat=cat, calm=calm)[mouth](p))); M.tex('skin', 32, 64, lambda p: p.fill(skin))
     # 形: あごを少し細く、ほおと鼻すじをつける
-    HD = [(.02, .010, .010, .124), (.0245, .040, .036, .102), (.036, .077, .070, .071), (.057, .122, .113, .037), (.085, .160, .150, .009), (.118, .182, .169, -.004), (.155, .191, .178, -.010), (.21, .194, .181, -.012), *HEAD[7:]]
+    HD = [(.02, .010, .010, .124), (.0245, .040, .036, .102), (.036, .077, .070, .071), (.057, .122, .113, .037), (.085, .160, .150, .009), (.118, .182, .169, -.004), (.155, .191, .178, -.010), (.21, .194, .181, -.012), *HEAD[7:]]; HD = [(y, a * lerp(1, jaw, smooth(.17, .06, y)), b, c) for y, a, b, c in HD]
     yy = np.r_[.02, .0225, np.linspace(.0265, .43, 40), .4355]; rx, rz, oz = table(HD, yy[::-1]); a = np.radians(np.linspace(-100, 100, 45)); P = np.zeros((len(yy), 45, 3))
     for i, y in enumerate(yy[::-1]): P[i] = np.stack([np.sin(a) * rx[i], np.full(45, CHIN + y), oz[i] + np.cos(a) * rz[i]], 1)
     def relief(X, Y): B = lambda x, y, sx, sy: np.exp(-((X - x) / sx) ** 2 - ((Y - y) / sy) ** 2); return .0085 * B(0, .094, .009, .010) - .0045 * (B(-.088, .15, .045, .036) + B(.088, .15, .045, .036)) + .003 * B(0, .062, .026, .012) - .002 * B(0, .078, .03, .007) + .004 * (B(-.12, .095, .035, .028) + B(.12, .095, .035, .028))
@@ -76,27 +70,35 @@ def face2(M, skin, eye, eye2, hair, blush=.4, scar=True):
         n = LR(s); patch('blink' + n, 'blink', s * .084, .18, .072, .1, lambda p, s=s: (shut(p, s, False), brow(p, s, -.004))); patch('joy' + n, 'joy', s * .084, .18, .072, .1, lambda p, s=s: (shut(p, s, True), brow(p, s, .003, -.003, .004)), .0045); patch('fierce' + n, 'fierce', s * .084, .18, .072, .1, lambda p, s=s: (eye_(p, s), brow(p, s, -.0125, .0095)))
     patch('shout', 'shout', 0, .062, .032, .033, shout); patch('grin', 'joy', 0, .062, .032, .033, grin); patch('grit', 'grit', 0, .062, .032, .033, grit)
     M.tex('ear', 64, 64, lambda p: (p.fill(skin), p.oval(.5, .5, .3, .34, sh, .75, .06), p.line([(.3, .3), (.5, .12) + (.72, .4), (.62, .72)], dark(sh, .78), .045, .7))); [M.ball((s * .183, CHIN + .15, -.034), (.012, .036, .024), 'ear', 'head', m=14, n=9, glow=.8) for s in (-1, 1)]
+    if ears == 'elf': [M.tube([(s * .165, CHIN + .15, -.02), (s * .215, CHIN + .185, -.045), (s * .28, CHIN + .218, -.075), (s * .345, CHIN + .24, -.105)], [.03, .044, .03, .002], 'ear', 'head', m=10, flat=.36, side=(0, 1, 0), spherical=(HC, .3), glow=.6) for s in (-1, 1)]
 
-def hair2(M, c, tip, key='hair'):
+def hair2(M, c, tip, key='hair', hi=None):
     """くっきりした塗りの髪。影の筋・つやの帯・明るい毛先を、はっきり分けて描く。"""
     def draw(p, c=c, k=0):
         p.grad([(0, dark(c, .55)), (.16, dark(c, .82)), (.34, c), (.72, c), (1, tip)])
         for x, w, y0 in ((.05, .08, .0), (.3, .03, .2), (.7, .035, .1), (.96, .08, .0)): p.poly([(x - w, y0), (x + w, y0), (x + w * .8, .6) + (.5 + (x - .5) * .25, 1), (x - w * .8, .6) + (x - w, y0)], dark(c, .7), .45)
         for x, w in ((.44, .03), (.6, .016)): p.poly([(x - w, .3), (x + w, .3), (x + w * .6, .7) + (.5 + (x - .5) * .3, 1), (x - w, .7) + (x - w, .3)], tip, .45)
-        for i in range(8): x = .3 + i * .062; h = (.05, .1, .07, .12, .06, .1, .05, .08)[(i + k) % 8]; y = .27 + .5 * abs(x - .52) ** 1.5; p.poly([(x - .034, y), (x, y - h), (x + .034, y), (x, y + h * 1.15)], mix(c, 0xffb877, .62), .62, .004)
+        for i in range(8): x = .3 + i * .062; h = (.05, .1, .07, .12, .06, .1, .05, .08)[(i + k) % 8]; y = .27 + .5 * abs(x - .52) ** 1.5; p.poly([(x - .034, y), (x, y - h), (x + .034, y), (x, y + h * 1.15)], hi or mix(c, 0xffb877, .62), .62, .004)
     M.tex(key, 96, 224, draw); M.tex(key + '2', 96, 224, lambda p: draw(p, dark(c, .9), 3)); M.tex(key + 'b', 48, 96, lambda p: p.grad([(0, dark(c, .7)), (1, dark(c, .5))])); M.hc = c
+
+PR = [.42, .9, 1.0, .86, .6, .3, .0]
+EXPR = [(n, 'head', (0, CHIN + .15, .1)) for n in ('joy', 'fierce', 'shout', 'grit')]
+nx = lambda i: 'hair2' if i % 2 else 'hair'
+def bang(M, a, t, w, dx, dz, i, l=1.15, drop=.055, root=14, prof=PR): q = S(a, t, l); slock(M, a * .4 + dx * 200, root, a, t, w, 1.04, l, more=[q + V(dx * .45, -drop * .55, .006), q + V(dx, -drop, dz)], key=nx(i), prof=prof, sq=1.35, m=8, n=16, sph=.3)
+def crown(M, k=.035, c=.045):
+    """頭頂にふくらみを足す。"""
+    for q in M.parts:
+        if q.rect.startswith('hair'): q.P[:, 1] += k * smooth(1.42, 1.62, q.P[:, 1]) + c * np.exp(-(q.P[:, 0] ** 2 + (q.P[:, 2] + .02) ** 2) / .018) * smooth(1.42, 1.56, q.P[:, 1])
 
 def allen(plan='1'):
     red, cream, brown, navy = 0xcf2f2a, 0xf8efe0, 0x6b3f28, 0x3d4058; gold = 0xe6ae45
-    M = skeleton('allen', 1., [(n, 'head', (0, CHIN + .15, .1)) for n in ('joy', 'fierce', 'shout', 'grit')] + [('~hairB', 'head', (0, 1.36, -.19))], skirt_bones() + [('~scarf1', 'chest', (.05, 1.08, -.1)), ('~scarf2', '~scarf1', (.12, .92, -.2)), ('~scarf3', '~scarf2', (.16, .74, -.26))])
-    M.res = 2; M.warp = warp([(0, 0), (.07, .072), (.37, .44), (.66, .785), (.8, .94), (1.045, 1.2), (1.105, 1.262), (1.3, 1.46)], .93)
-    if plan: from physique import physique, PLANS; M.warp = physique(**PLANS[plan])
-    basics(M, False); face2(M, 0xffe2cd, 0xd0561a, 0xffa838, 0x8c3b22)
+    M = skeleton('allen', 1., EXPR + [('~hairB', 'head', (0, 1.36, -.19))], skirt_bones() + [('~scarf1', 'chest', (.05, 1.08, -.1)), ('~scarf2', '~scarf1', (.12, .92, -.2)), ('~scarf3', '~scarf2', (.16, .74, -.26))])
+    from physique import physique, PLANS; M.res = 2; M.warp = physique(**PLANS[plan])
+    basics(M, False); face2(M, 0xffe2cd, 0xd0561a, 0xffa838, 0x8c3b22, extra=lambda p: (p.poly([E(-.146, .1), E(-.113, .0855), E(-.1135, .0815), E(-.144, .0935)], 0xfff4ea, .95), p.line([E(-.145, .0925), E(-.114, .0805)], mix(0xffe2cd, 0xe07a62, .42), .0025, .9)))
     # ---- 髪 ----
-    hair2(M, 0xa2401f, 0xe8783a); scalp(M); PR = [.42, .9, 1.0, .86, .6, .3, .0]; r = np.random.RandomState(7); nx = lambda i: 'hair2' if i % 2 else 'hair'
-    def bang(a, t, w, dx, dz, i, l=1.15, drop=.055, root=14): q = S(a, t, l); slock(M, a * .4 + dx * 200, root, a, t, w, 1.04, l, more=[q + V(dx * .45, -drop * .55, .006), q + V(dx, -drop, dz)], key=nx(i), prof=PR, sq=1.35, m=8, n=16, sph=.3)
-    for i, (a, t, w, dx, d) in enumerate([(-62, 92, .056, .010, .085), (-43, 84, .062, -.02, .072), (-22, 79, .062, -.026, .072), (0, 78, .056, -.012, .088), (18, 74, .058, .026, .066), (38, 80, .062, .028, .070), (60, 91, .056, -.008, .088)]): bang(a, t, w, dx, .0, i, 1.15 + .035 * (i % 2), d)
-    for i, (a, t, w, dx) in enumerate([(-34, 56, .052, -.03), (0, 54, .05, .03), (32, 55, .052, .03)]): bang(a, t, w, dx, .012, i + 1, 1.23, .055, 8)      # 上の層
+    hair2(M, 0xa2401f, 0xe8783a); scalp(M); r = np.random.RandomState(7)
+    for i, (a, t, w, dx, d) in enumerate([(-62, 92, .056, .010, .085), (-43, 84, .062, -.02, .072), (-22, 79, .062, -.026, .072), (0, 78, .056, -.012, .088), (18, 74, .058, .026, .066), (38, 80, .062, .028, .070), (60, 91, .056, -.008, .088)]): bang(M, a, t, w, dx, .0, i, 1.15 + .035 * (i % 2), d)
+    for i, (a, t, w, dx) in enumerate([(-34, 56, .052, -.03), (0, 54, .05, .03), (32, 55, .052, .03)]): bang(M, a, t, w, dx, .012, i + 1, 1.23, .055, 8)      # 上の層
     for s in (-1, 1):                                                                       # 頬にかかる横髪
         for k, (a, L, w) in enumerate(((71, .150, .046), (85, .115, .05))): q = S(s * a, 96, 1.15); slock(M, s * 60, 46, s * a, 96, w, 1.08, 1.15, more=[q + V(s * .010, -L * .5, .014), q + V(-s * .016, -L, .026)], key=nx(k), prof=PR, sq=1.35)
     # うしろへ流れるはね髪。下の層ほど短く、上の層ほど大きい
@@ -105,8 +107,7 @@ def allen(plan='1'):
         for i in range(n): a = lerp(80, 280, (i + (.5 if j % 2 else 0)) / (n - (0 if j % 2 else 1))); spike(M, a, t0, t1 + r.randint(-6, 7), w, L * (.85 + .35 * r.rand()), up, nx(i + j), '~hairB' if t1 > 100 else 'head', da=r.randint(-12, 13), l1=l1, out=.5, prof=PR, sq=1.35, m=8, sph=.3)
     for i, (a, da, t1, L, w) in enumerate(((-72, -22, 58, .15, .072), (70, 20, 60, .16, .072), (-40, -26, 38, .14, .066), (44, 26, 36, .15, .068))): spike(M, a, 4, t1, w, L, (0, .7, -.15), nx(i), da=da, l1=1.18, prof=PR, sq=1.35, sph=.3)
     for i, (a, t1, L, w, o) in enumerate(((14, 20, .15, .074, 1.25), (-24, 25, .13, .066, 1.1), (186, 20, .17, .074, 1.0), (120, 24, .15, .068, .9), (242, 25, .16, .068, .9), (62, 22, .13, .062, 1.1), (-58, 20, .14, .062, 1.1))): d = S(a, 90, 1.) - HC; spike(M, a, -6, t1, w, L, (d[0] * .7, .5, d[2] * .7 - .3), nx(i), l1=1.16, out=o, prof=PR, sq=1.35, sph=.3)
-    for q in M.parts:                                                                       # 頭頂にふくらみを足す
-        if q.rect.startswith('hair'): q.P[:, 1] += .035 * smooth(1.42, 1.62, q.P[:, 1]) + .045 * np.exp(-(q.P[:, 0] ** 2 + (q.P[:, 2] + .02) ** 2) / .018) * smooth(1.42, 1.56, q.P[:, 1])
+    crown(M)
     # ---- 服 ----
     lace = lambda p, y0, dy, n, c, w=.014, d=.022: [p.line([(.5 + q * d, y0 + i * dy), (.5 - q * d, y0 + (i + .7) * dy)], c, w) for i in range(n) for q in (-1, 1)]
     def shirt(p): p.fill(cream); p.grad([(0, 0xe2c6ac, .55), (.12, cream, 0)]); p.folds(0xd2b096, 14, .55); p.poly([(.455, 0), (.545, 0), (.5, .42)], 0xeabf9e); p.line([(.455, 0), (.5, .42), (.545, 0)], 0xb48a68, .012); lace(p, .1, .09, 4, brown, .012, .03); [p.line([(x, .45), (x + .004, 1)], 0xd8bda2, .006, .7) for x in (.46, .54)]

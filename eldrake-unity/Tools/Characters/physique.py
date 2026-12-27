@@ -14,20 +14,20 @@ def tab(rows):
         o[0] = o[0] + np.where(y < lo, (y - lo) * (R[1, 1] - R[0, 1]) / (R[1, 0] - R[0, 0]), 0) + np.where(y > hi, y - hi, 0); return o
     return f
 
-def physique(torso, arm, leg, head, neck, blade=1., neck0=1.105):
+def physique(torso, arm, leg, head, neck, blade=1., neck0=1.105, flare=.2):
     """arm/leg の行: (もとの高さ, 新しい高さ, 中心の横位置, 中心の前後, 太さの倍率)。head: (横, 縦, 前後) の倍率。"""
     T, A, L = tab(torso), tab(arm), tab(leg); hs = np.array(head)
-    def limb(P, f, C0):
-        y = P[:, 1]; ny, cx, cz, k = f(y); s = np.where(P[:, 0] < 0, -1, 1); x0, z0 = np.interp(y, C0[:, 0], C0[:, 1]), np.interp(y, C0[:, 0], C0[:, 2])
+    def limb(P, f, C0, w):
+        y = P[:, 1]; ny, cx, cz, k = f(y); s = np.where(P[:, 0] < 0, -1, 1); cx = cx * w; x0, z0 = np.interp(y, C0[:, 0], C0[:, 1]) * w, np.interp(y, C0[:, 0], C0[:, 2])
         return np.stack([s * (cx + (P[:, 0] * s - x0) * k), ny, cz + (P[:, 2] - z0) * k], 1)
     def f(P, bone, M):
         P = np.array(P, float); name = bone if isinstance(bone, str) else bone(P[len(P) // 2])[0]
-        if name in HEADSET or name.startswith('~hair'): Q = P * hs; Q[:, 1] = neck + (P[:, 1] - neck0) * hs[1]; return Q
-        if name in ('weapon', 'weaponL'): o = M.pos0[name]; return limb(o[None], A, ARM0) + (P - o) * blade
-        if name[:3] in ('arm', 'for'): return limb(P, A, ARM0)
-        if name[:3] in ('leg', 'shi'): return limb(P, L, LEG0)
+        if name in HEADSET or name.startswith(('~hair', '~side', '~pony')): Q = P * hs; Q[:, 1] = neck + (P[:, 1] - neck0) * hs[1]; return Q
+        if name in ('weapon', 'weaponL'): o = M.pos0[name]; return limb(o[None], A, ARM0, M.w) + (P - o) * blade
+        if name[:3] in ('arm', 'for'): return limb(P, A, ARM0, M.w)
+        if name[:3] in ('leg', 'shi'): return limb(P, L, LEG0, M.w)
         ny, sx, sz, oz = T(P[:, 1])
-        if name.startswith('~sk'): w = 1 + .2 * smooth(.79, .6, P[:, 1]); sx, sz = sx * w, sz * w      # すそは脚が動けるように広げる
+        if name.startswith('~sk'): w = 1 + flare * smooth(.79, .6, P[:, 1]); sx, sz = sx * w, sz * w      # すそは脚が動けるように広げる
         return np.stack([P[:, 0] * sx, ny, P[:, 2] * sz + oz], 1)
     return f
 
@@ -47,3 +47,13 @@ P3 = dict(head=(.70, .765, .745), neck=1.705, blade=np.array([.86, 1.0, 1.2]),
     arm=[(.60, .95, .285, .06, 1.04), (.66, 1.025, .277, .044, 1.0), (.76, 1.16, .257, .012, .86), (.85, 1.31, .229, -.01, .8), (.95, 1.48, .2, -.01, .9), (1.05, 1.64, .174, -.006, .98)],
     leg=[(0, 0, .112, .01, 1.08), (.07, .085, .111, -.01, 1.03), (.14, .19, .108, -.024, .82), (.25, .39, .104, -.032, 1.02), (.37, .6, .096, .006, .84), (.52, .86, .09, .018, .97), (.69, 1.125, .08, 0, 1.0)])
 PLANS = {'1': P1, '2': P2, '3': P3}
+# 案1をもとにした、女性と大柄な男性の体形
+F1 = dict(head=(.98, .97, .98), neck=.968, blade=np.array([.95, .95, .9]), flare=.06,
+    torso=[(.3, .27, 1.0, 1.0, -.01), (.485, .43, .98, .98, -.006), (.6, .545, .95, .95, 0), (.7, .635, .92, .94, 0), (.8, .735, .84, .9, .004), (.95, .87, .95, 1.0, .008), (1.045, .95, .88, .97, 0), (1.105, .985, .86, .92, -.004)],
+    arm=[(.60, .47, .205, .03, 1.12), (.66, .545, .2, .022, 1.1), (.76, .63, .186, .008, 1.0), (.85, .74, .168, -.004, .92), (.95, .85, .149, -.004, .9), (1.05, .955, .125, 0, .9)],
+    leg=[(0, 0, .09, .004, 1.14), (.07, .074, .09, .0, 1.12), (.14, .128, .088, -.006, 1.0), (.25, .215, .084, -.012, 1.04), (.37, .315, .077, .004, .95), (.52, .455, .071, .006, .98), (.69, .62, .064, .0, .95)])
+G1 = dict(head=(.90, .89, .90), neck=.985, blade=np.array([.95, 1.0, .88]), flare=.05,
+    torso=[(.3, .27, 1.0, 1.0, 0), (.485, .43, .98, 1.0, 0), (.6, .545, .93, 1.0, 0), (.7, .64, .92, 1.0, 0), (.8, .74, .93, 1.0, .004), (.95, .885, 1.02, 1.06, .008), (1.045, .975, 1.0, 1.05, 0), (1.105, 1.01, .95, 1.0, -.004)],
+    arm=[(.60, .46, .217, .035, 1.12), (.66, .535, .214, .026, 1.12), (.76, .63, .202, .01, 1.08), (.85, .745, .184, -.004, 1.02), (.95, .87, .163, -.004, 1.0), (1.05, .985, .141, 0, 1.0)],
+    leg=[(0, 0, .096, .004, 1.2), (.07, .08, .096, .0, 1.18), (.14, .135, .094, -.004, 1.04), (.25, .215, .09, -.008, 1.06), (.37, .315, .083, .004, 1.0), (.52, .45, .076, .006, 1.0), (.69, .61, .068, .0, .98)])
+PLANS.update(F=F1, G=G1)

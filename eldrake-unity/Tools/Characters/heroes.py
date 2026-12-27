@@ -44,146 +44,7 @@ def flower(M, c, r, tex, ctex, bone, nrm=(0, 0, 1), n=5):
     for i in range(n): a = i * 2 * math.pi / n; d = X * math.sin(a) + Y * math.cos(a); M.tube([c, c + d * r * .55 + N * r * .22, c + d * r + N * r * .05], [r * .12, r * .4, r * .16], tex, bone, m=8, n=7, flat=.3, side=np.cross(N, d))
     M.ball(c + N * r * .2, r * .24, ctex, bone, m=8, n=6)
 
-@hero
-def allen():
-    red, cream, brown = 0xd63a2c, 0xf7ecd9, 0x6b3f28
-    M = skeleton('allen', 1., [('~hairB', 'head', (0, 1.33, -.2))], skirt_bones() + [('~scarf1', 'chest', (.05, 1.08, -.1)), ('~scarf2', '~scarf1', (.12, .92, -.2)), ('~scarf3', '~scarf2', (.16, .74, -.26))])
-    basics(M, False); face(M, 0xffe0c8, 0xc2501e, 0x8c3b22, fem=False, brow=.75, tilt=.12, mouth='open', extra=lambda p: p.poly([E(-.122, .088), E(-.084, .078), E(-.085, .0735), E(-.12, .081)], 0xfff6ee, .95))
-    # 髪: つんつん。前髪は左右に流れる太い房
-    hair_tex(M, 0x9c4024, tip=0xd8683a); scalp(M)
-    B = [(-62, 88, .06, -.012), (-44, 80, .068, -.02), (-22, 72, .072, -.018), (2, 77, .066, .022), (22, 71, .07, .012), (44, 80, .066, .02), (63, 90, .058, .014)]
-    for i, (a, t, w, dx) in enumerate(B): q = S(a, t, 1.17); slock(M, a * .35 + (8 if i % 2 else -6), 16, a, t, w, 1.05, 1.17, more=[q + V(dx, -.05, .008)], key='hair2' if i % 2 else 'hair')
-    r = np.random.RandomState(4)
-    for n, t0, t1, L, w, up in [(7, 96, 118, .1, .06, (0, -.35, -.1)), (9, 60, 98, .12, .072, (0, .0, -.3)), (9, 34, 74, .135, .08, (0, .3, -.35)), (7, 12, 50, .14, .084, (0, .6, -.35)), (5, 2, 26, .13, .08, (0, .75, -.25))]:
-        for i in range(n): spike(M, lerp(78, 282, (i + .5 * (n == 9) * (t0 == 60)) / (n - 1)), t0, t1 + r.randint(-5, 6), w, L * (.85 + .3 * r.rand()), up, 'hair2' if i % 2 else 'hair', da=r.randint(-14, 15))
-    for a, da, L in ((40, 22, .13), (-38, -24, .12), (8, 14, .15), (-14, -16, .11)): spike(M, a, 4, 38, .06, L, (0, .9, .1), da=da, l1=1.12)
-    for s in (-1, 1): q = S(s * 74, 96, 1.08); slock(M, s * 60, 50, s * 74, 96, .042, 1.08, 1.08, more=[q + V(s * .004, -.05, .012), q + V(-s * .012, -.1, .02)])
-    # 服: 生成りのシャツ → 赤い上着 → ベルト
-    M.tex('shirt', 192, 128, lambda p: (p.fill(cream), p.folds(0xc9a98e, 10, .5), p.line([(.5, 0), (.5, 1)], 0xb08f72, .012), [p.line([(.48, .14 + i * .1), (.52, .2 + i * .1)], brown, .014) for i in range(4)], [p.line([(.52, .14 + i * .1), (.48, .2 + i * .1)], brown, .014) for i in range(4)]))
-    torso(M, 'shirt', False, 1.09, .76, .003)
-    def jk(p):
-        p.grad([(0, light(red, .1)), (.55, red), (1, dark(red, .72))]); p.folds(dark(red, .5), 12, .5); p.line([(.5, 0), (.5, 1)], dark(red, .6), .008)
-        for x0, x1 in ((0, .05), (.95, 1)): p.rect(x0, 0, x1, 1, GOLD); p.line([(x0 if x0 else x1, 0), (x0 if x0 else x1, 1)], dark(GOLD, .5), .01)
-        for x in (.18, .82): p.rect(x - .06, .5, x + .06, .53, dark(red, .5)); p.rect(x - .06, .53, x + .06, .56, GOLD)
-    M.tex('jacket', 256, 192, jk); gap = 24
-    torso(M, 'jacket', False, 1.085, .75, [.014, .02, .02, .018, .02, .024], arc=(gap, 360 - gap)) if False else M.ring(*(lambda y, r: (np.stack([y * 0, y, r[2]], 1), r[0] + np.linspace(.013, .02, 20), r[1] + np.linspace(.013, .02, 20)))(np.linspace(1.085, .74, 20), table(TORSO_M, np.linspace(1.085, .74, 20))), 'jacket', spine, 30, 2.15, (180 + gap, 540 - gap))
-    def tail(p):
-        p.grad([(0, dark(red, .85)), (1, red)]); p.folds(dark(red, .5), 9, .5); p.trim(.86, .14, GOLD); p.rect(0, 0, .035, 1, GOLD); p.rect(.965, 0, 1, 1, GOLD)
-        for i in range(12): x = (i + .5) / 12; p.poly([(x - .025, .82), (x, .7), (x + .025, .82)], GOLD, .9)
-    M.tex('tail', 256, 96, tail); plain(M, 'lin', 0x7a2430); skirt(M, 'tail', .8, .5, (.128, .098), (.215, .19), 7, .035, 'lin', arc=(180 + 30, 540 - 30), hem=lambda d: -.05 * (1 - abs(((d % 360) - 180) / 180)) * -1)
-    for s in (-1, 1):   # えり
-        M.sheet([[(s * .03, 1.095, .055), (s * .075, 1.115, .02), (s * .085, 1.115, -.04)], [(s * .04, 1.06, .098), (s * .115, 1.075, .055), (s * .13, 1.07, -.045)], [(s * .06, .99, .125), (s * .1, 1.03, .1), (s * .15, 1.05, -.03)]][::(1 if s < 0 else -1)], 'lapel', 'chest', thick=.012)
-    M.tex('lapel', 64, 48, lambda p: (p.fill(light(red, .12)), p.rect(0, .0, 1, .16, GOLD), p.rect(0, .84, 1, 1, GOLD)))
-    M.tex('belt', 256, 24, lambda p: (p.grad([(0, light(brown, .3)), (1, dark(brown, .7))]), p.line([(0, .15), (1, .15)], light(brown, .5), .05), p.line([(0, .85), (1, .85)], light(brown, .4), .05), [p.oval(x, .5, .004, .12, GOLD) for x in np.linspace(.03, .97, 14)]))
-    band(M, .79, .042, 'belt', False, .024); buckle(M, .79, False, grow=.03); band(M, .755, .03, 'belt', False, .034, tilt=.03)
-    setup(M, 0xff7a3a); arm(M, 'sword', 0xff7a3a)
-    M.box((-.135, .725, .055), (.055, .075, .045), 'leather', '~skL', bev=.25); M.box((-.137, .752, .06), (.06, .03, .05), 'belt', '~skL', bev=.25); M.ball((-.137, .742, .09), .008, 'gold', '~skL', m=8, n=5)
-    # ズボンとブーツ
-    M.tex('pants', 96, 128, lambda p: (p.grad([(0, 0x55525f), (1, 0x3c3947)]), p.folds(0x24222e, 9, .6)))
-    torso(M, 'pants', False, .8, .6, .004, bone='hips'); [leg(M, s, [.086, .084, .074, .068, .064], 'pants', .67, .27) for s in (-1, 1)]; boots(M, brown, 0x9a6238, lace=0xe8d3a8, R=(.066, .062, .056, .05, .047), w=1.08)
-    for s in (-1, 1): M.ball((s * .087, .345, .052), (.044, .05, .036), 'steel', 'shin' + LR(s), m=12, n=8); leg(M, s, [.075, .077, .075], 'belt', .4, .38, n=4, bone='shin' + LR(s))
-    # 腕
-    def slv(p): p.grad([(0, light(red, .1)), (1, dark(red, .85))]); p.folds(dark(red, .5), 9, .55); p.trim(.82, .1, GOLD)
-    M.tex('sleeve', 96, 128, slv); M.tex('glove', 64, 64, lambda p: (p.fill(brown), p.trim(.0, .16, 0x9a6238), p.folds(dark(brown, .6), 3, .5))); plain(M, 'gloveh', 0x5a3524)
-    for s in (-1, 1): sleeve(M, s, [.03, .062, .06, .056, .06, .064], 'sleeve', 1.09, .775); sleeve(M, s, [.046, .056, .052, .044, .04], 'glove', .785, .66); hand(M, s, 'gloveh', 1.1)
-    # 竜のうろこの肩当て（左）
-    M.tex('scale', 128, 96, lambda p: (p.grad([(0, 0xff8a4a), (1, 0xb5281e)]), [p.oval((i + (j % 2) * .5) / 8, .08 + j * .2, .062, .15, 0x7a1a1a, .55, 0, .03) for j in range(5) for i in range(9)], p.trim(.86, .14, GOLD)))
-    dome(M, -1, 'scale', (.084, .078, .088), (.152, 1.05, 0), 22); dome(M, -1, 'scale', (.074, .06, .078), (.168, 1.0, 0), 28, (.2, .6))
-    for i, z in enumerate((-.045, 0, .045)): M.tube([(-.18, 1.105 - abs(z) * .3, z), (-.215, 1.14, z * 1.2), (-.235, 1.19 - abs(z), z * 1.3)], [.017, .012, .001], 'claw', 'armL', m=8)
-    plain(M, 'claw', 0xfff0d0, bot=0xc98a4a)
-    # スカーフ
-    M.tex('scarf', 192, 64, lambda p: (p.grad([(0, 0xffc255), (1, 0xe08a26)]), p.folds(0xa85a1c, 14, .5), p.rect(0, .8, 1, .9, 0xfff0c8)))
-    M.ring(np.array([(0, 1.13, -.004), (0, 1.125, 0), (0, 1.1, .006), (0, 1.07, .012), (0, 1.06, .01)]), [.05, .078, .092, .088, .06], [.045, .072, .084, .082, .055], 'scarf', 'chest', 24, 2, (0, 360), lambda t, a: 1 + .035 * np.cos(a * 5 + t * 5))
-    sb = lambda p: ('~scarf1', '~scarf2', smooth(.98, .86, p[1])) if p[1] > .8 else ('~scarf2', '~scarf3', smooth(.8, .68, p[1]))
-    for k, (dx, l) in enumerate(((0, 0), (.05, .1))): M.tube([(.04 + dx, 1.09, -.07), (.09 + dx, 1.0, -.15), (.13 + dx, .86, -.225), (.165 + dx, .7 + l, -.27), (.2 + dx, .56 + l, -.28)], [.03, .04, .046, .052, .056], 'scarf', sb, m=10, n=16, flat=.18, side=(1, 0, .4), wave=lambda t, a: 1 + .1 * np.sin(a * 3 + t * 9))
-    return M
-
-@hero
-def mirei():
-    white, blue, aqua = 0xf8faff, 0x3f7fd0, 0x7cc4ee
-    M = skeleton('mirei', 1., [('~hair1', 'head', (0, 1.2, -.19)), ('~hair2', '~hair1', (0, .95, -.22)), ('~sideL', 'head', (-.18, 1.2, .06)), ('~sideR', 'head', (.18, 1.2, .06))], skirt_bones() + [('~bow', 'hips', (0, .84, -.1))])
-    basics(M, True); face(M, 0xffe9dc, 0x2f7fd8, 0x5a9fd0, brow=-.35, tilt=-.14, mouth='smile', lash=0x2a3f66, blush=.75, extra=lambda p: (p.poly([E(0, .262) , E(.011, .238) + E(0, .222), E(-.011, .238) + E(0, .262)], 0x4fb4ff), p.oval(*E(-.003, .24), .006, .009, 0xffffff, .9)))
-    hair_tex(M, aqua, tip=0xb8e4ff); scalp(M)
-    for i, a in enumerate((-34, -20, -6.5, 6.5, 20, 34)): q = S(a, 78, 1.13); slock(M, a * .5, 12, a, 78, .042, 1.05, 1.12, more=[q + V(0, -.03, .003)], prof=[.4, .9, 1, 1, 1, .95, .8], key='hair2' if i % 2 else 'hair')   # 切りそろえた前髪
-    for s in (-1, 1):
-        sb = lambda p, s=s: ('head', '~side' + LR(s), smooth(1.24, 1.12, p[1])); q = S(s * 60, 92, 1.1)
-        slock(M, s * 34, 14, s * 58, 88, .058, 1.05, 1.1, more=[q + V(s * .004, -.08, .012), q + V(s * .0, -.2, .02), q + V(-s * .012, -.3, .012)], bone=sb, n=18, prof=[.3, .9, 1, .95, .9, .85, .7]); slock(M, s * 60, 20, s * 78, 90, .055, 1.05, 1.1, more=[q + V(s * .025, -.12, -.05), q + V(s * .03, -.3, -.05), q + V(s * .02, -.46, -.06)], bone=sb, key='hair2', n=18)
-    hb = lambda p: ('head', '~hair1', smooth(1.28, 1.1, p[1])) if p[1] > 1.06 else ('~hair1', '~hair2', smooth(1.02, .85, p[1])); r = np.random.RandomState(2)
-    for lay, (rr, yb) in enumerate(((1.06, .56), (1.12, .64))):
-        for i, a in enumerate(np.linspace(88, 272, 11 - lay)):
-            x = math.sin(math.radians(a)); q = S(a, 92, rr + .03); y = yb + .05 * r.rand() + .12 * abs(x) ** 2; slock(M, a * .92 + 14, 14, a, 92, .068, 1.02, rr + .03, more=[q + V(x * .01, -.16, -.012), q + V(x * .035, -.36, -.035), V(q[0] * 1.2 + .012 * r.randn(), y, q[2] - .05)], key='hair2' if (i + lay) % 2 else 'hair', bone=hb, n=18, prof=[.3, .9, 1, 1, .95, .8, .5, .02], line=1.)
-    # 巫女の白い衣と、水の波もようの袖
-    cloth(M, 'top', white, 224, 128, 9, lambda p: (p.poly([(.36, -.05), (.5, .62), (.64, -.05)], 0xffe9dc), p.line([(.35, -.05), (.52, .66)], blue, .055), p.line([(.65, -.05), (.48, .66)], blue, .055), p.line([(.33, -.05), (.5, .7)], GOLD, .014), p.line([(.67, -.05), (.5, .7)], GOLD, .014)))
-    torso(M, 'top', True, 1.082, .76, .008)
-    wave = lambda p, y, c, k=6: [p.line([(i / k, y), ((i + .25) / k, y - .09) + ((i + .5) / k, y), ((i + .75) / k, y + .09) + ((i + 1) / k, y)], c, .022) for i in range(k)]
-    cloth(M, 'wide', white, 160, 128, 8, lambda p: (p.trim(.84, .16, blue), wave(p, .74, aqua, 5), wave(p, .66, 0xbfe2fa, 5))); plain(M, 'wideIn', aqua)
-    for s in (-1, 1): sleeve(M, s, [.03, .058, .062, .072, .1, .13], 'wide', 1.08, .66, out=.02); sleeve(M, s, [.05, .07, .096, .125], 'wideIn', .85, .662, cap=(False, False), out=.02, flip=False, line=0.); sleeve(M, s, [.034, .032, .03, .028], 'skin', .85, .65); hand(M, s)
-    cloth(M, 'sash', blue, 192, 32, 5, lambda p: (p.trim(0, .14, GOLD), p.trim(.84, .16, GOLD))); band(M, .845, .085, 'sash', True, .016); ribbon(M, (0, .85, -.115), .15, 'sashb', '~bow', 1.25, d=-1); cloth(M, 'sashb', blue, 48, 64, 3, lambda p: p.trim(.8, .12, white)); gem(M, (0, .85, .118), .021, 'gB', 'chest')
-    cloth(M, 'sk', blue, 256, 128, 0, lambda p: ([p.grad([(0, dark(blue, .55), .0), (.7, dark(blue, .55), .6), (1, dark(blue, .55), .0)], horiz=True, box=(i / 14, 0, (i + 1) / 14, 1)) for i in range(14)], p.trim(.88, .1, white), wave(p, .79, white, 14), p.rect(0, .85, 1, .865, GOLD))); plain(M, 'skin2', 0x2a4a86)
-    skirt(M, 'sk', .815, .3, (.103, .085), (.27, .25), 14, .06, 'skin2', curve_=1.25)
-    cloth(M, 'over', white, 256, 96, 6, lambda p: (p.trim(.84, .12, GOLD), wave(p, .74, aqua, 9))); skirt(M, 'over', .818, .56, (.11, .092), (.222, .205), 8, .05, 'wideIn', arc=(180 + 24, 540 - 24), hem=lambda d: -.09 * (1 - abs(((d % 360) - 180) / 180)))
-    thigh(M, y1=.05); M.tex('sock', 64, 64, lambda p: (p.fill(white), p.trim(0, .12, blue), p.folds(0xb8c4dd, 5, .5))); [leg(M, s, [.062, .061, .052, .044], 'sock', .3, .05, bone='shin' + LR(s)) for s in (-1, 1)]; M.tex('geta', 32, 32, lambda p: p.fill(blue)); [shoe(M, s, 'geta', 'gold', .018) for s in (-1, 1)]
-    # 髪かざりとしずくの耳かざり
-    for s in (-1, 1): q = S(s * 62, 66, 1.16); ribbon(M, q, .085, 'sashb', 'head', .9, rot=-s * .5, d=.6); gem(M, S(s * 78, 104, 1.06) + V(0, -.05, .0), .014, 'gB', 'head')
-    M.tube([S(a, 58, 1.115) for a in np.linspace(-62, 62, 13)], .0065, 'gold', 'head', m=6, n=26); gem(M, S(0, 62, 1.15), .017, 'gB', 'head')
-    setup(M, 0x5fc4ff, grip=0xf2f4ff); arm(M, 'staff', 0x5fc4ff, style='drop'); return M
-
-@hero
-def fio():
-    green, cream, brown, blond = 0x3f9c5a, 0xf6edd6, 0x7a4b2a, 0xf0c266
-    M = skeleton('fio', .97, [('~pony1', 'head', (0, 1.5, -.2)), ('~pony2', '~pony1', (0, 1.25, -.33))], skirt_bones() + cape_bones(1.04))
-    basics(M, True); face(M, 0xffe4cd, 0x2fa05a, 0xc08a3a, brow=.2, tilt=.16, mouth='cat', ears='elf', lash=0x4a2f1c, blush=.6, extra=lambda p: [p.oval(*E(s * x, y), .0035, .0035, 0xd08a62, .7) for s in (-1, 1) for x, y in ((.05, .088), (.064, .094), (.072, .083))])
-    hair_tex(M, blond, tip=0xffe39a); scalp(M)
-    for i, (a, t, w, d) in enumerate(((-58, 92, .05, -.01), (-40, 82, .056, -.014), (-21, 77, .058, -.012), (-2, 74, .05, .0), (14, 80, .056, .012), (34, 80, .06, .02), (56, 92, .052, .012))): q = S(a, t, 1.14); slock(M, a * .4 - 10, 14, a, t, w, 1.05, 1.14, more=[q + V(d, -.045, .004)], key='hair2' if i % 2 else 'hair')
-    for s in (-1, 1): q = S(s * 66, 98, 1.08); slock(M, s * 50, 30, s * 66, 98, .036, 1.07, 1.08, more=[q + V(s * .002, -.09, .012), q + V(-s * .014, -.17, .016)], n=15)
-    updo(M, (0, 1.5, -.2), np.linspace(76, 284, 15), pull=(180, .35))   # 結い上げ
-    pb = lambda p: ('head', '~pony1', smooth(1.52, 1.4, p[1])) if p[1] > 1.36 else ('~pony1', '~pony2', smooth(1.34, 1.12, p[1])); r = np.random.RandomState(6)
-    for i in range(11): a = i * 2.399; k = .028 + .05 * (i / 11); x, z = math.sin(a) * k, math.cos(a) * k; lock(M, [V(0, 1.5, -.2), V(x * .7, 1.535 + z * .3, -.29 + z * .5), V(x * 1.4, 1.38, -.375 + z), V(x * 1.9, 1.16, -.385 + z * 1.2), V(x * 1.4, .92 + .1 * r.rand(), -.33 + z)], .05, 'hair2' if i % 2 else 'hair', pb, n=16, center=(0, 1.3, -.35), prof=[.4, .8, 1, 1, .85, .5, .0])
-    M.ball((0, 1.505, -.215), (.05, .046, .03), 'leather', 'head', m=12, n=7); plain(M, 'leaf', 0x5cb85a, bot=0x2f7a3f)
-    for a, l in ((-.7, .12), (.1, .14), (.9, .11)): M.tube([V(.045, 1.52, -.2), V(.07 + math.sin(a) * .03, 1.56 + math.cos(a) * .05, -.19), V(.08 + math.sin(a) * l, 1.56 + math.cos(a) * l, -.2)], [.008, .03, .001], 'leaf', 'head', m=8, n=8, flat=.25, side=(math.cos(a), -math.sin(a), 0))
-    cloth(M, 'blouse', cream, 192, 128, 9, lambda p: (p.line([(.5, 0), (.5, .4)], 0xc9b48a, .012), [p.oval(.5, .1 + i * .1, .008, .013, GOLD) for i in range(3)])); torso(M, 'blouse', True, 1.085, .76, .004)
-    cloth(M, 'puff', cream, 128, 96, 9, lambda p: p.trim(.84, .16, green)); cloth(M, 'glove', brown, 64, 96, 3, lambda p: (p.trim(0, .1, GOLD), [p.line([(.42, y), (.58, y + .1)], cream, .016) or p.line([(.58, y), (.42, y + .1)], cream, .016) for y in (.2, .35, .5, .65)]))
-    for s in (-1, 1): sleeve(M, s, [.028, .07, .084, .08, .066, .046], 'puff', 1.085, .86, n=14, wave=lambda t, a: 1 + .035 * np.cos(a * 9)); sleeve(M, s, [.034, .032, .03], 'skin', .88, .7); sleeve(M, s, [.04, .044, .04, .034], 'glove', .79, .655); hand(M, s, 'glove')
-    cloth(M, 'corset', brown, 224, 96, 5, lambda p: (p.trim(0, .1, light(brown, .3)), p.trim(.88, .12, light(brown, .3)), [p.line([(x, .1), (x, .88)], dark(brown, .6), .014) for x in (.3, .38, .62, .7)], [(p.line([(.45, y), (.55, y + .12)], cream, .02), p.line([(.55, y), (.45, y + .12)], cream, .02)) for y in (.16, .32, .48, .64)], p.poly([(.18, .3), (.24, .5) + (.18, .72), (.12, .5) + (.18, .3)], green, .9), p.poly([(.82, .3), (.88, .5) + (.82, .72), (.76, .5) + (.82, .3)], green, .9)))
-    torso(M, 'corset', True, .955, .78, .016, n=12)
-    leafhem = lambda d: .035 * np.cos(np.radians(d) * 9) 
-    cloth(M, 'tunic', green, 256, 96, 8, lambda p: ([p.line([(i / 9 + .055, .25), (i / 9 + .055, .95)], light(green, .35), .014) for i in range(9)], p.trim(.9, .1, 0xcfe88a))); plain(M, 'tunicIn', dark(green, .6)); skirt(M, 'tunic', .8, .55, (.106, .086), (.235, .21), 9, .05, 'tunicIn', hem=leafhem, m=45); skirt(M, 'tunic', .805, .62, (.112, .092), (.21, .188), 9, .05, 'tunicIn', hem=lambda d: -.035 * np.cos(np.radians(d) * 9), m=45)
-    M.tex('belt', 192, 24, lambda p: (p.grad([(0, light(brown, .4)), (1, dark(brown, .7))]), p.line([(0, .5), (1, .5)], GOLD, .08))); band(M, .785, .03, 'belt', True, .024, tilt=.012); buckle(M, .785, True, grow=.028, s=.02)
-    thigh(M, y1=.3); cloth(M, 'short', dark(brown, .7), 64, 64, 3); torso(M, 'short', True, .78, .6, .004, bone='hips'); [leg(M, s, [.084, .086], 'short', .67, .59, n=6) for s in (-1, 1)]
-    boots(M, 0x8a5a34, green, top=.42, lace=cream, R=(.068, .062, .054, .05, .044), trim=None)
-    cloth(M, 'cape', green, 160, 128, 7, lambda p: (p.trim(.88, .1, 0xcfe88a), [p.poly([(x, .55), (x + .05, .67) + (x, .82), (x - .05, .67) + (x, .55)], light(green, .4), .8) for x in np.linspace(.12, .88, 6)])); cape(M, 'cape', 'tunicIn', 1.05, .6, .14, .22, 5, -.07, z0=.08, z1=.17, n=12)
-    cloth(M, 'hoodc', green, 128, 48, 5, lambda p: p.trim(.82, .18, 0xcfe88a)); scarf(M, 'hoodc', 1.18, -.012); gem(M, (0, 1.05, .125), .018, 'gG', 'chest'); gemtex(M, 'gG', 0x63e08a)
-    M.tube([(.11, .8, -.13), (.03, 1.12, -.17)], [.04, .046], 'corset', 'chest', m=12, n=6); [M.tube([(.03 + dx, 1.1, -.17 + dz), (.012 + dx, 1.19, -.178 + dz)], .0045, 'gold', 'chest', m=5, n=2) or M.tube([(.018 + dx, 1.16, -.176 + dz), (.006 + dx, 1.215, -.18 + dz)], [.012, .013], 'puff', 'chest', m=4, n=2, flat=.2) for dx, dz in ((0, 0), (.022, .01), (-.02, .008), (.005, -.02))]
-    setup(M, 0x7ff0a0); M.bowc = 0x8a5a34; arm(M, 'bow', 0x7ff0a0, (-1,), style='leaf'); return M
-
-@hero
-def gald():
-    gold, iron, navy = 0xc9a75c, 0x8993a6, 0x3f4a66
-    M = skeleton('gald', 1.32, [], skirt_bones() + cape_bones(1.05)); basics(M, False); M.sx.update(plate=.5, paul=.6)
-    def beard(p):
-        c = 0x5b4636; o = [E(-.185, .16), E(-.15, .075) + E(-.075, .072), E(-.03, .078) + E(0, .073), E(.03, .078) + E(.075, .072), E(.15, .075) + E(.185, .16), E(.2, -.05), E(-.2, -.05)]; p.poly(o, c); [p.line([E(x, .07 - abs(x) * .05), E(x * .92, .01)], dark(c, .7), .006, .7) for x in np.linspace(-.13, .13, 15)]; p.oval(*E(0, .046), .062, .03, mix(c, 0xffd8bc, .85)); p.line([E(-.02, .046), E(0, .042) + E(.02, .046)], 0x8a3f38, .009); p.poly([E(-.045, .068), E(0, .082) + E(.045, .068), E(.0, .064) + E(-.045, .068)], c); p.line([E(.1, .22), E(.128, .13)], 0xc07860, .009, .8)
-    face(M, 0xf4cfae, 0x7a5a3a, 0x5b4636, fem=False, brow=.7, tilt=.12, eh=.66, ew=.84, mouth='none', blush=.1, extra=beard, age=.7)
-    hair_tex(M, 0x6a5140, tip=0x86695a, shine=.4); scalp(M, front=62)
-    for i, a in enumerate((-60, -42, -24, -6, 12, 30, 48, 64)): spike(M, a * .5 + 8, 44, 68, .046, .08, (.25, .75, .55), 'hair2' if i % 2 else 'hair', da=a * .4, l1=1.07)
-    for n, t0, t1, L in ((11, 60, 112, .05), (10, 34, 78, .06), (8, 10, 46, .07)): [spike(M, a, t0, t1, .062, L, (0, .1, -.3), 'hair2' if i % 2 else 'hair', l1=1.07) for i, a in enumerate(np.linspace(80, 280, n))]
-    for s in (-1, 1): slock(M, s * 70, 50, s * 76, 104, .04, 1.05, 1.03, n=9)
-    for i in range(9): x = (i - 4) * .027; lock(M, [V(x, CHIN + .045 - abs(x) * .1, .135 - x * x * 3), V(x * .95, CHIN + .0 + abs(x) * .28, .137 - x * x * 5), V(x * .6, CHIN - .05 + abs(x) * .35, .125)], .023, 'hair2' if i % 2 else 'hair', n=8)
-    cloth(M, 'gamb', navy, 160, 128, 0, lambda p: [p.line([(i / 14, 0), ((i + 3) / 14, 1)], dark(navy, .6), .012) or p.line([(i / 14, 0), ((i - 3) / 14, 1)], dark(navy, .6), .012) for i in range(-3, 18)]); torso(M, 'gamb', False, 1.085, .7, .004); legs(M, 'gamb', (.088, .086, .078, .07, .066))
-    crest = lambda p: (p.poly([(.5, .24), (.565, .32), (.565, .5), (.5, .66), (.435, .5), (.435, .32)], gold), p.poly([(.5, .28), (.55, .34), (.55, .49), (.5, .61), (.45, .49), (.45, .34)], navy), p.star(.5, .44, .1, 0xffe9a0, 8, .5))
-    metal(M, 'plate', iron, 256, 160, None, lambda p: (p.trim(0, .06, gold), p.trim(.9, .1, gold), p.line([(.5, 0), (.5, 1)], dark(iron, .6), .01), p.line([(.28, .1), (.36, .6) + (.5, .8), (.64, .6) + (.72, .1)], gold, .03), crest(p), [p.oval(x, .84, .006, .012, 0xfff0c8) for x in np.linspace(.03, .97, 22)])); torso(M, 'plate', False, 1.07, .83, [.012, .03, .036, .03, .026, .02], n=16)
-    metal(M, 'fauld', iron, 128, 48, None, lambda p: (p.trim(.76, .24, gold), [p.oval(x, .4, .012, .06, 0xfff0c8) for x in (.06, .5, .94)]))
-    for i, y in enumerate((.83, .785, .74)): skirt(M, 'fauld', y, y - .07, (.118 + i * .012, .102 + i * .012), (.142 + i * .014, .126 + i * .014), 0, 0, 'dark', n=5, m=28, bone='hips')
-    def tab(p): p.grad([(0, navy), (1, dark(navy, .8))]); p.folds(dark(navy, .5), 5, .5); p.rect(0, 0, .09, 1, gold); p.rect(.91, 0, 1, 1, gold); p.trim(.9, .1, gold); p.star(.5, .5, .15, 0xffe9a0, 8, .5)
-    M.tex('tab', 96, 128, tab); skirt(M, 'tab', .77, .4, (.142, .128), (.17, .2), 0, 0, 'gamb', arc=(150, 210), n=10, m=12, bone='~skF'); skirt(M, 'tab', .77, .42, (.142, .128), (.17, .2), 0, 0, 'gamb', arc=(-30, 30), n=10, m=12, bone='~skB')
-    metal(M, 'paul', iron, 160, 80, None, lambda p: (p.trim(.8, .2, gold), p.trim(.3, .06, gold), [p.oval(x, .6, .009, .02, 0xfff0c8) for x in np.linspace(.04, .96, 12)])); metal(M, 'vam', iron, 96, 96, gold, lambda p: p.line([(.5, .12), (.5, .85)], gold, .04))
-    for s in (-1, 1):
-        for i, (rx, y, x) in enumerate(((.112, 1.06, .158), (.098, 1.005, .17), (.086, .955, .176))): dome(M, s, 'paul', (rx, rx * .84, rx * 1.04), (x, y, 0), 16 + i * 5, (0, .54) if i == 0 else (.18, .56))
-        sleeve(M, s, [.05, .058, .056, .05], 'gamb', .97, .78); M.ball((s * .186 * M.w, .85, -.012), (.056, .05, .056), 'paul', 'fore' + LR(s), m=12, n=8); sleeve(M, s, [.07, .068, .058, .05], 'vam', .83, .66, bone='fore' + LR(s)); hand(M, s, 'steel', 1.3)
-        leg(M, s, [.07, .078, .072, .06, .054], 'vam', .35, .07, bone='shin' + LR(s)); M.ball((s * .087 * M.w, .38, .022), (.07, .062, .062), 'paul', 'shin' + LR(s), m=12, n=8); shoe(M, s, 'steel', 'sole', 0, 1.2, 1.05)
-    collar(M, 'plate2', .055, .085, 1.055, 40); metal(M, 'plate2', iron, 96, 32, gold)
-    cloth(M, 'cape', 0x7a2f35, 192, 160, 9, lambda p: (p.trim(.92, .08, gold), p.star(.5, .5, .16, gold, 8, .5))); plain(M, 'capeIn', 0x3a1a22); cape(M, 'cape', 'capeIn', 1.07, .3, .15, .24, 6, 0, z0=.105, z1=.23)
-    setup(M, 0xffe066, trim=gold); arm(M, 'axe', 0xffe066, style='double', r=.27); return M
-
+# アレン・ミレイ・フィオ・ガルドの作り込み版は allen.py と party.py
 @hero
 def riese():
     white, teal, orange = 0xf6f7f0, 0x2f9f80, 0xf08a3c
@@ -400,10 +261,10 @@ def shion():
     M.ball(S(-78, 104, 1.09) + V(0, -.03, 0), (.007, .022, .007), 'steel', 'head', m=6, n=5)
     setup(M, 0xc07fff, 0xcfc8ea, silver, 0x1f1b33); arm(M, 'dagger', 0xc07fff, (-1, 1), L=.56, curve_=.09, k=1.1); return M
 
-SCALE = dict(allen=1.07, mirei=.98, fio=.96, gald=1.1, riese=.99, toto=.9, igna=.97, nox=1.03, valerie=1.07, celes=1.03, luxia=.98, shion=1.03)
+SCALE = dict(allen=1.07, mirei=1.05, fio=1.03, gald=1.2, riese=.99, toto=.9, igna=.97, nox=1.03, valerie=1.07, celes=1.03, luxia=.98, shion=1.03)
 def one(a): i, out = a; HEROES[i]().bake(os.path.join(out, i), scale=SCALE[i])
 if __name__ == '__main__':
-    from allen import allen; HEROES['allen'] = allen                       # アレンは作り込み版を使う
+    from party import HERO2; HEROES.update(HERO2)
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); ids = sys.argv[2:] or list(HEROES)
     from multiprocessing import Pool
     with Pool(min(4, len(ids))) as p: p.map(one, [(i, out) for i in ids])

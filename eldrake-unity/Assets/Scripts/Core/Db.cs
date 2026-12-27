@@ -128,7 +128,7 @@ namespace Eldrake.Core
         public static readonly DragonDef[] Dragons =
         {
             new DragonDef { id = "vulka", name = "ヴルカ", title = "焔の幼竜", element = Element.Fire, rarity = 4, atkAura = .22f, hpAura = .08f, horns = 2,
-                main = 0xd8432c, sub = 0xffd08a, accent = 0xff9a2e, profile = "アレンが拾った卵から生まれた竜。焼きすぎた肉が好き。",
+                main = 0xd8432c, sub = 0xffd08a, accent = 0xff9a2e, profile = "森の奥で眠っていた竜。アレンの声で目をさました。焼きすぎた肉が好き。",
                 breath = Atk("フレイムブレス", "前方に炎を吐く", 0, Cone(8f, 70), 1.9f, 6, Status.Burn, 1, 8) },
             new DragonDef { id = "melvie", name = "メルヴィ", title = "潮騒の竜", element = Element.Water, rarity = 4, atkAura = .15f, hpAura = .18f, horns = 1,
                 main = 0x3f8fe0, sub = 0xe6f6ff, accent = 0x7fe0e8, profile = "歌うのが好きな水竜。その歌声は、嵐の前ぶれとも言われる。",

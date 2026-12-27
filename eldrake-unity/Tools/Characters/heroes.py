@@ -46,7 +46,9 @@ def flower(M, c, r, tex, ctex, bone, nrm=(0, 0, 1), n=5):
 
 # 仲間12人の本体は allen.py・party.py・party2.py
 SCALE = dict(allen=1.07, mirei=1.05, fio=1.03, gald=1.2, riese=1.03, toto=.98, igna=1.02, nox=1.06, valerie=1.1, celes=1.07, luxia=1.03, shion=1.08)
-def one(a): i, out = a; HEROES[i]().bake(os.path.join(out, i), scale=SCALE[i])
+def one(a):
+    from finish import FINISH
+    i, out = a; M = HEROES[i](); FINISH[i](M) if i in FINISH else 0; M.bake(os.path.join(out, i), scale=SCALE[i])
 if __name__ == '__main__':
     from party import HERO2; HEROES.update(HERO2); from party2 import REST; HEROES.update(REST)
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); ids = sys.argv[2:] or list(HEROES)

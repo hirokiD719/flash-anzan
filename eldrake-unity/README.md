@@ -37,6 +37,7 @@
 - 作り直し: `cd Tools/Characters && python heroes.py ../../Assets/Resources/Characters && python foes.py ../../Assets/Resources/Characters`（名前を付けると1体だけ。例: `python heroes.py 出力先 allen`）
 - `heroes.py` 冒険者のデザイン、`foes.py` 竜と騎士、`body.py` 顔・髪・服の部品、`arms.py` 武器、`kit.py` 形・絵・書き出しの道具
 - `allen.py` 作り込み版の顔（表情4種）・髪の部品とアレン、`party.py` ミレイ・フィオ・ガルド、`party2.py` ほかの8人
+- `finish.py` 仕上げ。12人それぞれに、立体の金ふち・宝石の金具・鎖・フリル・飾り布と、髪の大きな流れを足す
 - `physique.py` 体形の比率表。作り込み版は約3頭身半（1=少年、F=女性、G=大柄な男性）
 - 立ち絵は `Assets/Resources/Illust/(id).png`（背景が透明の縦長PNG。例: `allen.png`）に置くと、会話・1回召喚・「じっくり見る」に出ます。無い人物は今までどおり3Dの顔で表示します
 - 読みこみは `CharModel.cs`、ひじ・ひざ・まばたき・髪やマントのゆれは `RigAnim.cs` と `CharModel.cs` の `Spring`

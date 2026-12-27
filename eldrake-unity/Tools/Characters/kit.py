@@ -98,7 +98,7 @@ class Model:
         if flip is None:
             C = (P[:, :-1].mean(1) if wrap else np.tile(P.mean((0, 1)), (ni, 1))) if center is None else np.tile(np.array(center, float), (ni, 1)); t = tri[:2 * (ni - 1) * (nj - 1)]; n = np.cross(Q[t[:, 1]] - Q[t[:, 0]], Q[t[:, 2]] - Q[t[:, 0]]); o = Q[t].mean(1) - C[np.minimum(t.min(1) // nj, ni - 1)]; flip = (n * o).sum() < 0
         if flip: tri = tri[:, ::-1]
-        uv = np.stack([lerp(uvr[0], uvr[2], uv[:, 0]), lerp(uvr[1], uvr[3], uv[:, 1])], 1); return s.add(Q, uv, tri, tex, bone, **k)
+        uv = np.stack([lerp(uvr[0], uvr[2], uv[:, 0]), lerp(uvr[1], uvr[3], uv[:, 1])], 1); r = s.add(Q, uv, tri, tex, bone, **k); r.shape = (ni, nj); return r
     def loft(s, rows, tex, bone, m=20, sq=2., arc=(0, 360), n=None, wave=None, cap=(False, False), **k):
         """体に沿った筒。rows=[(y, 半径x, 半径z, zずれ[, xずれ])]。u=0.5 が正面。sq>2 で角ばる。"""
         rows = [tuple(r) + (0,) * (5 - len(r)) for r in rows]; y = np.linspace(max(r[0] for r in rows), min(r[0] for r in rows), n or max(6, len(rows) * 3)); rx, rz, oz, ox = table(rows, y); return s.ring(np.stack([ox, y, oz], 1), rx, rz, tex, bone, m, sq, arc, wave, cap, **k)
@@ -137,6 +137,11 @@ class Model:
         a = im.toarray(colorType=skia.kRGBA_8888_ColorType).astype(float); L = a[..., :3] @ [.3, .59, .11] / 255; k = s.res / 2
         near, far = G(L, 1.2 * k), G(L, 7 * k); d = np.clip(near - far, -.3, .3); up = G(np.roll(near, -max(1, round(2 * k)), 0) - np.roll(near, max(1, round(2 * k)), 0), .6 * k); e = np.clip(up, -.3, .3)
         a[..., :3] = np.clip(a[..., :3] * (1 + np.where(d > 0, .45, .95) * d + .38 * e)[..., None], 0, 255); return skia.Image.fromarray(a.astype('uint8').copy(), colorType=skia.kRGBA_8888_ColorType)
+    def paint(s, im, key):
+        """布と革の色を深くする。暗い所は青むらさきへ、明るい所は暖かく寄せて、塗りの厚みを出す。"""
+        if s.kind(key) // 64 != 0 or min(im.width(), im.height()) < 24: return im
+        a = im.toarray(colorType=skia.kRGBA_8888_ColorType).astype(float); c = a[..., :3] / 255; L = (c @ [.3, .59, .11])[..., None]; m = L.mean(); k = np.clip((L - m) * 1.9, -1, 1); c = L + (c - L) * 1.14
+        c = c * (1 + .20 * k) + np.minimum(k, 0) * -np.array([-.012, .0, .045]) + np.maximum(k, 0) * np.array([.02, .012, -.01]); a[..., :3] = np.clip(c, 0, 1) * 255; return skia.Image.fromarray(a.astype('uint8').copy(), colorType=skia.kRGBA_8888_ColorType)
     def kind(s, rect):
         """質感の種類（上位2ビット: 0布 1肌 2髪 3金属）と、つや（下位6ビット）。"""
         g = s.gloss.get(rect, 0.); k = 2 if rect.startswith('hair') else 1 if rect in ('skin', 'ear', 'face', 'shout', 'grin', 'grit') or rect.startswith(('blink', 'joy', 'fierce')) else 3 if g >= .6 else 0
@@ -160,7 +165,7 @@ class Model:
             w, h = r[0], r[1]
             if x + w + pad * 2 > size: x, y, shelf = 0, y + shelf, 0
             if y + h + pad * 2 > size: raise Exception(f'{s.name}: 絵が入りきらない {key}')
-            r[3] = (x + pad, y + pad); one = skia.Surface(w, h); pen = Pen(one.getCanvas(), w, h, len(key) * 7 + 1); pen.sx = s.sx.get(key, 1.); r[2](pen); im = s.relief(one.makeImageSnapshot(), key); cv.save(); cv.clipRect(skia.Rect(x, y, x + w + 2 * pad, y + h + 2 * pad))
+            r[3] = (x + pad, y + pad); one = skia.Surface(w, h); pen = Pen(one.getCanvas(), w, h, len(key) * 7 + 1); pen.sx = s.sx.get(key, 1.); r[2](pen); im = s.relief(s.paint(one.makeImageSnapshot(), key), key); cv.save(); cv.clipRect(skia.Rect(x, y, x + w + 2 * pad, y + h + 2 * pad))
             for dx in (-pad, pad, 0):
                 for dy in ((-pad, pad) if dx else (-pad, pad, 0)): cv.drawImage(im, x + pad + dx, y + pad + dy)
             cv.drawImage(im, x + pad, y + pad); cv.restore(); x += w + pad * 2; shelf = max(shelf, h + pad * 2)

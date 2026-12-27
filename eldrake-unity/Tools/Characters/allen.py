@@ -102,15 +102,17 @@ def face2(M, skin, eye, eye2, hair, blush=.4, fem=False, tilt=0., ew=1., eh=1., 
     if ears == 'elf': [M.tube([(s * .165, CHIN + .15, -.02), (s * .215, CHIN + .185, -.045), (s * .28, CHIN + .218, -.075), (s * .345, CHIN + .24, -.105)], [.03, .044, .03, .002], 'ear', 'head', m=10, flat=.36, side=(0, 1, 0), spherical=(HC, .3), glow=.6) for s in (-1, 1)]
 
 def hair2(M, c, tip, key='hair', hi=None):
-    """くっきりした塗りの髪。影の筋・つやの帯・明るい毛先を、はっきり分けて描く。"""
-    lit = hi or mix(c, 0xffc890, .5)
+    """髪の塗り。根もとと房のきわは深い色、中ほどは鮮やかに、細い毛筋を重ね、ギザギザの光の輪をのせる。"""
+    lit = hi or mix(c, 0xffc890, .5); deep = mix(dark(c, .52), 0x4a1840, .14)
     def draw(p, c=c, k=0):
-        # 房の両わきを暗く、中ほどを明るく。細い毛筋は少しだけ
-        p.grad([(0, dark(c, .66)), (.2, dark(c, .88)), (.42, c), (.74, mix(c, tip, .25)), (1, tip)]); d = dark(c, .62)
-        for q, r in ((0, .17), (1, .83)): p.poly([(q, 0), (r, 0), (r + (.5 - r) * .1, .5) + (.5 + (r - .5) * .5, 1), (q, 1)], d, .42, .035)
-        for x, w, y0, a in ((.33, .010, .05, .5), (.68, .013, 0., .5), (.56, .006, .3, .35)): p.poly([(x - w, y0), (x + w, y0), (x + w * .7, .6) + (.5 + (x - .5) * .4, .97), (x - w * .7, .6) + (x - w, y0)], d, a, .003)
-        for x, w, y0 in ((.46, .028, .34), (.60, .012, .42)): p.poly([(x, y0), (x + w, .62), (.5 + (x - .5) * .4, .98), (x - w, .62), (x, y0)], lit, .38, .006)
-    M.tex(key, 96, 224, draw); M.tex(key + '2', 96, 224, lambda p: draw(p, dark(c, .95), 3)); M.tex(key + 'b', 48, 96, lambda p: p.grad([(0, dark(c, .7)), (1, dark(c, .5))])); M.hc = c
+        p.grad([(0, deep), (.14, mix(deep, c, .55)), (.34, c), (.70, mix(c, tip, .35)), (1, tip)])
+        for q, r in ((0, .15), (1, .85)): p.poly([(q, 0), (r, 0), (r + (.5 - r) * .12, .5) + (.5 + (r - .5) * .5, 1), (q, 1)], deep, .42, .03)
+        to = lambda x: .5 + (x - .5) * .4                                                  # 毛筋は先で一か所へ集まる
+        for i in range(15): x = .12 + .76 * (i + p.r.rand() * .8) / 15; w = .004 + .007 * p.r.rand(); y0 = p.r.rand() * .35; p.poly([(x - w, y0), (x + w, y0), (x + w * .8, .6) + (to(x), 1), (x - w * .8, .6) + (x - w, y0)], deep if i % 3 else light(lit, .1), .30 if i % 3 else .32, .0025)
+        # 光の輪: 上下がとがった房ごとの光
+        for i in range(6): x = .2 + .12 * i; h = .055 + .05 * p.r.rand(); y = .30 + .05 * abs(i - 2.5) / 2.5 + .02 * k; p.poly([(x - .055, y), (x - .02, y - h * .5), (x, y - h), (x + .018, y - h * .4), (x + .055, y), (x + .02, y + h * .5), (x + .004, y + h * 1.35), (x - .02, y + h * .4)], light(lit, .25), .62 if k == 0 else .42, .006)
+        p.poly([(.36, .56), (.5, .52) + (.62, .58), (.56, .8) + (.5, .97), (.44, .8) + (.36, .56)], lit, .30, .02)
+    M.tex(key, 112, 256, draw); M.tex(key + '2', 112, 256, lambda p: draw(p, dark(c, .9), 1)); M.tex(key + 'b', 48, 96, lambda p: p.grad([(0, dark(c, .55)), (1, deep)])); M.hc = c
 
 PR = [.42, .9, 1.0, .86, .6, .3, .0]; TIP = [.3, .85, 1.0, .88, .66, .46, .28, .12, .0]        # TIP=先の細い房
 EXPR = [(n, 'head', (0, CHIN + .15, .1)) for n in ('joy', 'fierce', 'shout', 'grit')]

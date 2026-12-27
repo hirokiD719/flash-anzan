@@ -250,17 +250,17 @@ namespace Eldrake.Game
         public void Joined(string id, Action done)
         {
             var d = Db.Hero(id); var col = Models.ElementColor(d.element); var p = Open(); Sound.Play("win", .8f);
-            Set("join" + id, 5, new Vector3(0, 2.1f, -8.6f), new Vector3(0, .62f, 0), () => Put(Models.Hero(d), 0, -1.4f, 180, 1.1f, UnitState.Transform));
-            var rays = Ui.Img(p, "rays", new Color(col.r, col.g, col.b, .2f)).At(.5f, .5f, 0, 120, 1700, 1700); Ui.Img(p, "vignette", Color.white).Fill(-200, 0, -200, 0); fx.Pillar(new Vector3(0, 0, -1.4f), col, 1, 7, .9f); fx.Ring(new Vector3(0, 0, -1.4f), col, 4, .5f, .7f); fx.Rise(new Vector3(0, 0, -1.4f), Ui.Gold, 24, 1.6f);
+            Set("join" + id, 5, new Vector3(0, 2.1f, -8.6f), new Vector3(0, .62f, 0), () => { if (Ui.Illust(id) == null) Put(Models.Hero(d), 0, -1.4f, 180, 1.1f, UnitState.Transform); });
+            var rays = Ui.Img(p, "rays", new Color(col.r, col.g, col.b, .2f)).At(.5f, .5f, 0, 120, 1700, 1700); Ui.Img(p, "vignette", Color.white).Fill(-200, 0, -200, 0); fx.Pillar(new Vector3(0, 0, -1.4f), col, 1, 7, .9f); fx.Ring(new Vector3(0, 0, -1.4f), col, 4, .5f, .7f); fx.Rise(new Vector3(0, 0, -1.4f), Ui.Gold, 24, 1.6f); var art = NoteArt(p, id);
             var b = In(Ui.PanelBox(p).At(.5f, 0, 0, Ui.BottomInset + 90, 1050, 530), 0, -670, .1f); var t = b.transform; Ui.ElementIcon(t, d.element, 120).At(0, 1, 60, -56, 120, 120); Ui.Txt(t, d.title, 38, Ui.Sub, TextAnchor.MiddleLeft, true).At(0, 1, 206, -50, 760, 50); Ui.Ttl(t, d.name, 88, Color.white, TextAnchor.MiddleLeft).At(0, 1, 204, -96, 760, 100);
-            Ui.Img(t, "line", Color.white).At(.5f, 1, 0, -206, 800, 44); Ui.Txt(t, "「" + d.quote + "」", 42, Ui.Cream).At(.5f, 1, 0, -258, 960, 60); NoteEnd(p, t, d.name + "が 仲間になった！", rays, done);
+            Ui.Img(t, "line", Color.white).At(.5f, 1, 0, -206, 800, 44); Ui.Txt(t, "「" + d.quote + "」", 42, Ui.Cream).At(.5f, 1, 0, -258, 960, 60); NoteEnd(p, t, d.name + "が 仲間になった！", rays, done, art);
         }
         public void Contracted(string id, Action done)
         {
-            var d = Db.Dragon(id); var col = Models.ElementColor(d.element); var p = Open(); Sound.Play("dragon", .8f); gateSize = 1.35f; Set("contract" + id, 5, new Vector3(0, 2.6f, -12.5f), new Vector3(0, 1.1f, 0), () => Put(Models.Dragon(d), 0, 1, 188, 1.35f)); gateSize = 1; flash = 1;
-            var rays = Ui.Img(p, "rays", new Color(col.r, col.g, col.b, .2f)).At(.5f, .5f, 0, 220, 1700, 1700); Ui.Img(p, "vignette", Color.white).Fill(-200, 0, -200, 0); fx.Transform(new Vector3(0, 0, 1), col); fx.Rise(new Vector3(0, 0, 0), Ui.Gold, 24, 3);
+            var d = Db.Dragon(id); var col = Models.ElementColor(d.element); var p = Open(); Sound.Play("dragon", .8f); gateSize = 1.35f; Set("contract" + id, 5, new Vector3(0, 2.6f, -12.5f), new Vector3(0, 1.1f, 0), () => { if (Ui.Illust(id) == null) Put(Models.Dragon(d), 0, 1, 188, 1.35f); }); gateSize = 1; flash = 1;
+            var rays = Ui.Img(p, "rays", new Color(col.r, col.g, col.b, .2f)).At(.5f, .5f, 0, 220, 1700, 1700); Ui.Img(p, "vignette", Color.white).Fill(-200, 0, -200, 0); fx.Transform(new Vector3(0, 0, 1), col); fx.Rise(new Vector3(0, 0, 0), Ui.Gold, 24, 3); var art = NoteArt(p, id);
             var b = In(Ui.PanelBox(p).At(.5f, 0, 0, Ui.BottomInset + 90, 1050, 530), 0, -670, .1f); var t = b.transform; Ui.ElementIcon(t, d.element, 110).At(0, 1, 60, -46, 110, 110); Ui.Ttl(t, d.name, 80, Color.white, TextAnchor.MiddleLeft).At(0, 1, 196, -50, 760, 100); Ui.Img(t, "line", Color.white).At(.5f, 1, 0, -170, 800, 44);
-            Ui.Txt(t, "竜とともに戦うと、オレンジのゲージがたまります。\n満タンになったら、右下のボタンで「竜化」！", 36, Ui.Cream).Wrap(1.25f).At(.5f, 1, 0, -224, 960, 110); NoteEnd(p, t, d.name + "と 契約した！", rays, done);
+            Ui.Txt(t, "竜とともに戦うと、オレンジのゲージがたまります。\n満タンになったら、右下のボタンで「竜化」！", 36, Ui.Cream).Wrap(1.25f).At(.5f, 1, 0, -224, 960, 110); NoteEnd(p, t, d.name + "と 契約した！", rays, done, art);
         }
         public void GateOpened(Action done)
         {
@@ -268,10 +268,17 @@ namespace Eldrake.Game
             var rays = Ui.Img(p, "rays", C(0xffe08a, .45f)).At(.5f, .5f, 0, 260, 1700, 1700); Ui.Img(p, "vignette", Color.white).Fill(-200, 0, -200, 0); fx.Pillar(Vector3.zero, Ui.Gold, 1.6f, 9, 1.1f); fx.Rise(Vector3.zero, Ui.Gold, 24, 4);
             var b = In(Ui.PanelBox(p).At(.5f, 0, 0, Ui.BottomInset + 90, 1050, 530), 0, -670, .1f); var t = b.transform; Ui.Txt(t, "「召喚」で、新しい仲間や竜を呼べるようになりました", 38, Color.white, TextAnchor.MiddleCenter, true).At(.5f, 1, 0, -60, 980, 60); Ui.Img(t, "line", Color.white).At(.5f, 1, 0, -132, 800, 44); Ui.Img(t, "gem", Color.white).At(.5f, 1, -190, -190, 110, 110); Ui.Ttl(t, "+" + Rewards.SummonGift.ToString("#,0"), 80, C(0x9fe0ff), TextAnchor.MiddleLeft).At(.5f, 1, 100, -196, 400, 100); NoteEnd(p, t, "竜門が ひらいた！", rays, done);
         }
-        void NoteEnd(RectTransform p, Transform box, string title, Image rays, Action done)
+        /// <summary>仲間・契約の画面の大きなイラスト。無い人物は null（3Dの人物が立つ）。</summary>
+        RawImage NoteArt(RectTransform p, string id) { var t = Ui.Illust(id); if (t == null) return null; var i = Ui.Bust(p, 590, 270, 500); Ui.Show(i, t, 500); i.color = Color.black; return i; }
+        void NoteEnd(RectTransform p, Transform box, string title, Image rays, Action done, RawImage art = null)
         {
             var band = Ui.Img(p, "flat", C(0x0d0a30, .6f)).At(.5f, 1, 0, -Ui.TopInset - 90, 2400, 150); Ui.Img(band.transform, "line", Color.white).At(.5f, 1, 0, 26, 1060, 52); Ui.Img(band.transform, "line", Color.white).At(.5f, 0, 0, -26, 1060, 52); var head = Ui.Ttl(p, title, title.Length > 12 ? 74 : 86, Ui.Gold).At(.5f, 1, 0, -Ui.TopInset - 98, 1080, 130);
-            Ui.Btn(box, "すすむ", Ui.Orange, done, 54).At(.5f, 0, 0, 46, 560, 136); float a = 0; tick = dt => { a += dt; Spin(rays, time * 9); float z = Mathf.Clamp01(a * 4); head.transform.localScale = Vector3.one * Mathf.Lerp(2f, 1, z * (2 - z)); };
+            Ui.Btn(box, "すすむ", Ui.Orange, done, 54).At(.5f, 0, 0, 46, 560, 136); float a = 0; var up = art == null ? Vector2.zero : art.rectTransform.anchoredPosition;
+            tick = dt =>
+            {
+                a += dt; Spin(rays, time * 9); float z = Mathf.Clamp01(a * 4); head.transform.localScale = Vector3.one * Mathf.Lerp(2f, 1, z * (2 - z)); if (art == null) return;
+                float s = Mathf.Clamp01(a * 2.2f), c = Mathf.Clamp01(a * 2.4f - .7f); s = 1 - (1 - s) * (1 - s); art.rectTransform.anchoredPosition = up + new Vector2(0, -160 * (1 - s) + 5 * Mathf.Sin(time * 1.6f)); art.color = new Color(c, c, c, Mathf.Clamp01(a * 5)); // 影から色がつく
+            };
         }
 
         // ---------- 結果 ----------

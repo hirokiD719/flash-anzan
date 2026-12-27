@@ -29,7 +29,7 @@ namespace Eldrake.Game
         /// <summary>ノッチやホームバーをよける量（基準画面の単位）。</summary>
         public static void UpdateInsets()
         {
-            float k = 1 / Mathf.Max(.0001f, Mathf.Min(Screen.width / 1080f, Screen.height / 1920f)); var s = Screen.safeArea; TopInset = (Screen.height - s.yMax) * k; BottomInset = s.yMin * k;
+            float k = 1 / Mathf.Max(.0001f, Mathf.Min(Screen.width / 1080f, Screen.height / 1920f)); var s = Screen.safeArea; Height = Screen.height * k; TopInset = (Screen.height - s.yMax) * k; BottomInset = s.yMin * k;
         }
 
         // ---- 描いた絵（Resources/Ui。Tools/UiArt/uiart.py で作る）。数字は9分割の縁の幅 ----
@@ -125,10 +125,20 @@ namespace Eldrake.Game
             }
             return o + s.Substring(start);
         }
-        /// <summary>会話用の大きな立ち絵の置き場所。下は会話の枠に隠れる。</summary>
-        public static RawImage Bust(Transform parent) { var box = Rect(parent, "Bust").At(.5f, 0, 0, BottomInset + 420, 1080, 1240); box.gameObject.AddComponent<RectMask2D>(); return Pic(box, null); }
+        /// <summary>画面の高さ（1080×1920 を基準にした大きさ）。縦長の端末では 1920 より大きい。</summary>
+        public static float Height = 1920;
+        /// <summary>大きな立ち絵の置き場所。floor より下は会話などの枠に隠れる。縦長の端末ほど大きく見せる。</summary>
+        public static RawImage Bust(Transform parent, float floor = 420, float roof = 260, float under = 0)
+        {
+            float h = Mathf.Clamp(Height - TopInset - BottomInset - floor - roof, 1920 - floor - roof, 2180 - floor - roof);
+            var box = Rect(parent, "Bust").At(.5f, 0, 0, BottomInset + floor - under, 1080, h + under); box.gameObject.AddComponent<RectMask2D>(); return Pic(box, null);
+        }
         /// <summary>縦長の人物はひざ上を大きく、竜のような横に広い絵は全体を見せる。</summary>
-        public static void Show(RawImage pic, Texture2D t) { pic.transform.parent.gameObject.SetActive(t != null); if (t == null) return; pic.texture = t; bool tall = t.height > t.width * 1.3f; var z = tall ? Fit(t, 9999, 1880) : Fit(t, 1060, 1230); pic.At(.5f, tall ? 1 : 0, 0, 0, z.x, z.y); }
+        public static void Show(RawImage pic, Texture2D t, float under = 0)
+        {
+            var box = (RectTransform)pic.transform.parent; box.gameObject.SetActive(t != null); if (t == null) return; pic.texture = t; float h = box.sizeDelta.y - under;
+            bool tall = t.height > t.width * 1.3f; var z = tall ? Fit(t, 1300, h * 1.516f) : Fit(t, 1060, h - 10); pic.At(.5f, tall ? 1 : 0, 0, tall ? 0 : under, z.x, z.y);
+        }
         public static Vector2 Fit(Texture2D t, float w, float h) { float k = Mathf.Min(w / t.width, h / t.height); return new Vector2(t.width * k, t.height * k); }
         public static RawImage Pic(Transform parent, Texture tex) { var r = Rect(parent, "Pic"); var i = r.gameObject.AddComponent<RawImage>(); i.texture = tex; i.raycastTarget = false; return i; }
         public static Image PanelBox(Transform parent, float alpha = .97f, bool block = true) { return Img(parent, "panel", new Color(1, 1, 1, alpha), block); }

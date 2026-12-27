@@ -400,7 +400,7 @@ def shion():
     M.ball(S(-78, 104, 1.09) + V(0, -.03, 0), (.007, .022, .007), 'steel', 'head', m=6, n=5)
     setup(M, 0xc07fff, 0xcfc8ea, silver, 0x1f1b33); arm(M, 'dagger', 0xc07fff, (-1, 1), L=.56, curve_=.09, k=1.1); return M
 
-SCALE = dict(allen=.95, mirei=.98, fio=.96, gald=1.1, riese=.99, toto=.9, igna=.97, nox=1.03, valerie=1.07, celes=1.03, luxia=.98, shion=1.03)
+SCALE = dict(allen=1.07, mirei=.98, fio=.96, gald=1.1, riese=.99, toto=.9, igna=.97, nox=1.03, valerie=1.07, celes=1.03, luxia=.98, shion=1.03)
 def one(a): i, out = a; HEROES[i]().bake(os.path.join(out, i), scale=SCALE[i])
 if __name__ == '__main__':
     from allen import allen; HEROES['allen'] = allen                       # アレンは作り込み版を使う

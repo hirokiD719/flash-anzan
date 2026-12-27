@@ -27,13 +27,18 @@ namespace Eldrake.Game
             if (staff || lance) { armR = E(-24, 0, 24); weapon = Quaternion.Inverse(armR) * E(0, 0, -7) * E(-85); }
             if (r.chest != null && s == UnitState.Idle) { float sway = Mathf.Sin(time * .9f); hips = E(0, sway * 2.5f, sway * 1.2f); head = E(breath * 1.2f, sway * -4, sway * -1.5f); legL = E(-5, -6, -5 - sway * 1.2f); legR = E(3, 8, 5 - sway * 1.2f); armL = E(-4 + breath, 0, -11); }
             // ひじ・ひざの曲げ（度）。人物モデルにだけ効く
-            float foreR = 16, foreL = 22, shinL = 4, shinR = 4; bool twist = false;
+            float foreR = 16, foreL = 22, shinL = 4, shinR = 4; bool twist = false; Quaternion chest = E(breath * .9f);
             Quaternion weaponL = twin ? E(28) : E(bow ? 14 : 0);
             bool sword = r.chest != null && r.weaponType == WeaponType.Sword;
             if (sword && s == UnitState.Idle && speed > 0)
             {
                 // 戦闘中の構え: 腰を落とし、剣先を前へ向ける
                 armR = E(-34 + breath * 2, -16, 8); weapon = Quaternion.Inverse(armR) * E(-30 + breath * 2, -18, 0); foreR = 52; armL = E(-16, 0, -24); foreL = 58; hips = E(5, 22, 0); head = E(-3 + breath, -20, 0); legL = E(-24, -8, -5); legR = E(17, 18, 6); shinL = 28; shinR = 24; bob = -.045f + breath * .01f; twist = true;
+            }
+            else if (sword && s == UnitState.Idle && r.faces[1] != null)
+            {
+                // 立ち姿: 右足に体重を乗せ、肩と腰を逆に傾ける
+                float sway = Mathf.Sin(time * .9f); hips = E(0, 6 + sway * 2, 3 + sway * .5f); chest = E(-3 + breath * .9f, -4, -5 - sway * .6f); head = E(2 + breath, -6 - sway * 3, 4); legR = E(2, 6, -sway * .5f); legL = E(-9, -12, -12 - sway * .5f); shinL = 10; shinR = 2; armR = E(4 + breath, 0, 13); foreR = 22; weapon = E(38, -14, 0); armL = E(10 + breath, 0, -17); foreL = 34;
             }
             switch (s)
             {
@@ -83,7 +88,7 @@ namespace Eldrake.Game
             if (r.chest != null)
             {
                 // 腰と胸にねじりを分け、ひじを曲げても武器の向きは変えない
-                var bend = Quaternion.identity; if (twist) { bend = Quaternion.Slerp(Quaternion.identity, hips, .62f); hips = Quaternion.Slerp(Quaternion.identity, hips, .45f); } else bend = E(breath * .9f);
+                var bend = Quaternion.identity; if (twist) { bend = Quaternion.Slerp(Quaternion.identity, hips, .62f); hips = Quaternion.Slerp(Quaternion.identity, hips, .45f); } else bend = chest;
                 To(r.chest, bend, k); To(r.foreL, E(-foreL), k); To(r.foreR, E(-foreR), k); To(r.shinL, E(shinL), k); To(r.shinR, E(shinR), k); To(r.weapon, E(foreR) * weapon, k); To(r.weaponL, E(foreL) * weaponL, k);
                 float blink = time % 3.9f; bool shut = blink < .11f || s == UnitState.Dead || s == UnitState.Stagger && r.faces[2] == null || (blink > .28f && blink < .36f && (int)(time / 3.9f) % 3 == 0); if (r.faces[1] != null && s == UnitState.Transform) shut = false; Show(r.blink, shut);
             }

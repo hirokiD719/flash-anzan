@@ -138,7 +138,8 @@ class Model:
             s.pos0 = {n: a.copy() for n, _, a in s.bones}
             for p in s.parts:
                 if callable(p.bone): b = p.bone; p.w = np.array([(s.bi(q[0]), s.bi(q[1]), q[2]) for q in map(b, p.P)])
-                p.P = s.warp(p.P, p.bone, s)
+                if getattr(p, 'rigid', None) is not None: p.P = p.P + s.warp(p.rigid[None], p.bone, s)[0] - p.rigid      # 形を変えずに運ぶ
+                else: p.P = s.warp(p.P, p.bone, s)
             s.bones = [(n, p, s.warp(a[None], n, s)[0]) for n, p, a in s.bones]
         # 絵を並べる
         items = sorted(s.rects.items(), key=lambda kv: -kv[1][1]); x = y = shelf = 0; surf = skia.Surface(size, size); cv = surf.getCanvas(); cv.clear(skia.Color(128, 128, 128)); pad = 3

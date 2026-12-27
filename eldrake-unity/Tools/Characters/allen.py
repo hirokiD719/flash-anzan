@@ -74,17 +74,19 @@ def face2(M, skin, eye, eye2, hair, blush=.4, fem=False, tilt=0., ew=1., eh=1., 
 
 def hair2(M, c, tip, key='hair', hi=None):
     """くっきりした塗りの髪。影の筋・つやの帯・明るい毛先を、はっきり分けて描く。"""
+    lit = hi or mix(c, 0xffc890, .5)
     def draw(p, c=c, k=0):
-        p.grad([(0, dark(c, .55)), (.16, dark(c, .82)), (.34, c), (.72, c), (1, tip)])
-        for x, w, y0 in ((.05, .08, .0), (.3, .03, .2), (.7, .035, .1), (.96, .08, .0)): p.poly([(x - w, y0), (x + w, y0), (x + w * .8, .6) + (.5 + (x - .5) * .25, 1), (x - w * .8, .6) + (x - w, y0)], dark(c, .7), .45)
-        for x, w in ((.44, .03), (.6, .016)): p.poly([(x - w, .3), (x + w, .3), (x + w * .6, .7) + (.5 + (x - .5) * .3, 1), (x - w, .7) + (x - w, .3)], tip, .45)
-        for i in range(8): x = .3 + i * .062; h = (.05, .1, .07, .12, .06, .1, .05, .08)[(i + k) % 8]; y = .27 + .5 * abs(x - .52) ** 1.5; p.poly([(x - .034, y), (x, y - h), (x + .034, y), (x, y + h * 1.15)], hi or mix(c, 0xffb877, .62), .62, .004)
-    M.tex(key, 96, 224, draw); M.tex(key + '2', 96, 224, lambda p: draw(p, dark(c, .9), 3)); M.tex(key + 'b', 48, 96, lambda p: p.grad([(0, dark(c, .7)), (1, dark(c, .5))])); M.hc = c
+        # 房の両わきを暗く、中ほどを明るく。細い毛筋は少しだけ
+        p.grad([(0, dark(c, .66)), (.2, dark(c, .88)), (.42, c), (.74, mix(c, tip, .25)), (1, tip)]); d = dark(c, .62)
+        for q, r in ((0, .17), (1, .83)): p.poly([(q, 0), (r, 0), (r + (.5 - r) * .1, .5) + (.5 + (r - .5) * .5, 1), (q, 1)], d, .42, .035)
+        for x, w, y0, a in ((.33, .010, .05, .5), (.68, .013, 0., .5), (.56, .006, .3, .35)): p.poly([(x - w, y0), (x + w, y0), (x + w * .7, .6) + (.5 + (x - .5) * .4, .97), (x - w * .7, .6) + (x - w, y0)], d, a, .003)
+        for x, w, y0 in ((.46, .028, .34), (.60, .012, .42)): p.poly([(x, y0), (x + w, .62), (.5 + (x - .5) * .4, .98), (x - w, .62), (x, y0)], lit, .38, .006)
+    M.tex(key, 96, 224, draw); M.tex(key + '2', 96, 224, lambda p: draw(p, dark(c, .95), 3)); M.tex(key + 'b', 48, 96, lambda p: p.grad([(0, dark(c, .7)), (1, dark(c, .5))])); M.hc = c
 
-PR = [.42, .9, 1.0, .86, .6, .3, .0]
+PR = [.42, .9, 1.0, .86, .6, .3, .0]; TIP = [.3, .85, 1.0, .88, .66, .46, .28, .12, .0]        # TIP=先の細い房
 EXPR = [(n, 'head', (0, CHIN + .15, .1)) for n in ('joy', 'fierce', 'shout', 'grit')]
 nx = lambda i: 'hair2' if i % 2 else 'hair'
-def bang(M, a, t, w, dx, dz, i, l=1.15, drop=.055, root=14, prof=PR): q = S(a, t, l); slock(M, a * .4 + dx * 200, root, a, t, w, 1.04, l, more=[q + V(dx * .45, -drop * .55, .006), q + V(dx, -drop, dz)], key=nx(i), prof=prof, sq=1.35, m=8, n=16, sph=.3)
+def bang(M, a, t, w, dx, dz, i, l=1.15, drop=.055, root=14, prof=PR): q = S(a, t, l); slock(M, a * .4 + dx * 200, root, a, t, w, 1.04, l, more=[q + V(dx * .45, -drop * .55, .006), q + V(dx, -drop, dz)], key=nx(i), prof=prof, sq=1.35, m=8, n=16, sph=.55)
 def crown(M, k=.035, c=.045):
     """頭頂にふくらみを足す。"""
     for q in M.parts:
@@ -104,9 +106,9 @@ def allen(plan='1'):
     # うしろへ流れるはね髪。下の層ほど短く、上の層ほど大きい
     L_ = [(7, 98, 122, .085, .064, (0, -.5, -.05), 1.07), (7, 80, 106, .125, .074, (0, -.15, -.25), 1.12), (7, 56, 88, .155, .082, (0, .15, -.4), 1.16), (6, 34, 68, .17, .088, (0, .4, -.4), 1.19), (5, 14, 46, .175, .09, (0, .7, -.4), 1.2)]
     for j, (n, t0, t1, L, w, up, l1) in enumerate(L_):
-        for i in range(n): a = lerp(80, 280, (i + (.5 if j % 2 else 0)) / (n - (0 if j % 2 else 1))); spike(M, a, t0, t1 + r.randint(-6, 7), w, L * (.85 + .35 * r.rand()), up, nx(i + j), '~hairB' if t1 > 100 else 'head', da=r.randint(-12, 13), l1=l1, out=.5, prof=PR, sq=1.35, m=8, sph=.3)
-    for i, (a, da, t1, L, w) in enumerate(((-72, -22, 58, .15, .072), (70, 20, 60, .16, .072), (-40, -26, 38, .14, .066), (44, 26, 36, .15, .068))): spike(M, a, 4, t1, w, L, (0, .7, -.15), nx(i), da=da, l1=1.18, prof=PR, sq=1.35, sph=.3)
-    for i, (a, t1, L, w, o) in enumerate(((14, 20, .15, .074, 1.25), (-24, 25, .13, .066, 1.1), (186, 20, .17, .074, 1.0), (120, 24, .15, .068, .9), (242, 25, .16, .068, .9), (62, 22, .13, .062, 1.1), (-58, 20, .14, .062, 1.1))): d = S(a, 90, 1.) - HC; spike(M, a, -6, t1, w, L, (d[0] * .7, .5, d[2] * .7 - .3), nx(i), l1=1.16, out=o, prof=PR, sq=1.35, sph=.3)
+        for i in range(n): a = lerp(80, 280, (i + (.5 if j % 2 else 0)) / (n - (0 if j % 2 else 1))); spike(M, a, t0, t1 + r.randint(-6, 7), w, L * (.85 + .35 * r.rand()), up, nx(i + j), '~hairB' if t1 > 100 else 'head', da=r.randint(-12, 13), l1=l1, out=.42, prof=TIP, sq=1.35, m=8, n=20, sph=.55)
+    for i, (a, da, t1, L, w) in enumerate(((-72, -22, 58, .15, .072), (70, 20, 60, .16, .072), (-40, -26, 38, .14, .066), (44, 26, 36, .15, .068))): spike(M, a, 4, t1, w, L, (0, .5, -.35), nx(i), da=da, l1=1.18, out=.3, n=20, prof=TIP, sq=1.35, sph=.55)
+    for i, (a, t1, L, w, o) in enumerate(((14, 20, .15, .074, 1.25), (-24, 25, .13, .066, 1.1), (186, 20, .17, .074, 1.0), (120, 24, .15, .068, .9), (242, 25, .16, .068, .9), (62, 22, .13, .062, 1.1), (-58, 20, .14, .062, 1.1))): d = S(a, 90, 1.) - HC; spike(M, a, -6, t1, w, L, (d[0] * .5 + .25, .3, d[2] * .5 - .55), nx(i), l1=1.16, out=o * .5, prof=TIP, sq=1.35, n=20, sph=.55)
     crown(M)
     # ---- 服 ----
     lace = lambda p, y0, dy, n, c, w=.014, d=.022: [p.line([(.5 + q * d, y0 + i * dy), (.5 - q * d, y0 + (i + .7) * dy)], c, w) for i in range(n) for q in (-1, 1)]

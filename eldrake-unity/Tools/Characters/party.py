@@ -98,8 +98,8 @@ def gald():
     face2(M, 0xf6d2b2, 0x7a4a26, 0xe0a450, hairc, blush=.12, tilt=-.02, eh=.8, ew=.95, brow_=(-.010, .006, 1.55), mouth='calm', jaw=1.16, extra=beard)
     hair2(M, hairc, 0x94704f, hi=0xb8957a); scalp(M, front=56); r = np.random.RandomState(4)
     for i, (a, t, w, dx, d) in enumerate(((-60, 82, .058, .006, .05), (-38, 68, .06, -.03, .046), (-16, 66, .058, -.03, .06), (8, 63, .058, .034, .044), (30, 66, .06, .036, .05), (56, 80, .058, .008, .05))): bang(M, a, t, w, dx, .012, i, 1.17, d)
-    for i, (a, da) in enumerate(((-52, -14), (-20, -16), (14, 14), (46, 16))): spike(M, a, 2, 40, .068, .12, (.1, .9, -.1), nx(i), da=da, l1=1.17, prof=PR, sq=1.35, sph=.3)
-    for j, (n, t0, t1, L, w, l1) in enumerate(((8, 96, 118, .06, .062, 1.08), (8, 74, 100, .09, .07, 1.12), (7, 48, 80, .11, .076, 1.15), (6, 22, 58, .12, .08, 1.17), (5, 4, 34, .13, .08, 1.18))): [spike(M, a, t0, t1 + r.randint(-4, 5), w, L, (0, .25, -.4), nx(i + j), da=r.randint(-8, 9), l1=l1, out=.4, prof=PR, sq=1.35, sph=.3) for i, a in enumerate(np.linspace(84, 276, n))]
+    for i, (a, da) in enumerate(((-52, -14), (-20, -16), (14, 14), (46, 16))): spike(M, a, 2, 40, .068, .12, (.1, .5, -.4), nx(i), da=da, l1=1.17, out=.3, n=20, prof=TIP, sq=1.35, sph=.55)
+    for j, (n, t0, t1, L, w, l1) in enumerate(((8, 96, 118, .06, .062, 1.08), (8, 74, 100, .09, .07, 1.12), (7, 48, 80, .11, .076, 1.15), (6, 22, 58, .12, .08, 1.17), (5, 4, 34, .13, .08, 1.18))): [spike(M, a, t0, t1 + r.randint(-4, 5), w, L, (0, .25, -.4), nx(i + j), da=r.randint(-8, 9), l1=l1, out=.4, prof=PR, sq=1.35, sph=.55) for i, a in enumerate(np.linspace(84, 276, n))]
     for s in (-1, 1): q = S(s * 80, 100, 1.08); slock(M, s * 66, 48, s * 80, 100, .05, 1.07, 1.1, more=[q + V(s * .004, -.05, .012), q + V(-s * .012, -.1, .03)], n=12, prof=PR, sq=1.35)
     crown(M, .03, .03)
     for k, (n, y0, L, w) in enumerate(((9, .052, .095, .034), (6, .034, .085, .032))):                                            # あごひげの房

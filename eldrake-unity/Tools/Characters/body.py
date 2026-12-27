@@ -105,7 +105,7 @@ def scalp(M, key='hair', back=.985, front=50):
     for j, a in enumerate(A): lim = lerp(front, 140, smooth(34, 112, abs(a))); P[:, j] = [S(a, 1 + lim * t, back) for t in th]
     M.grid(P, key + 'b', 'head', center=HC, spherical=(HC, .8), line=.6)
 WP = [.5, .92, 1.0, .92, .66, .34, .0]
-def lock(M, pts, w, key='hair', bone='head', th=.34, prof=WP, m=8, n=13, sph=.45, center=None, sq=1.6, line=1.):
+def lock(M, pts, w, key='hair', bone='head', th=.34, prof=WP, m=8, n=16, sph=.45, center=None, sq=1.6, line=1.):
     """髪の房。頂点の列に沿って、外向きにふくらんだ平たい房を作る。"""
     c = HC if center is None else V(*center); C = curve(pts, n); t = np.linspace(0, 1, n); R = w * np.interp(t, np.linspace(0, 1, len(prof)), prof); T = norm(np.gradient(C, axis=0)); ax = []; last = None
     for i in range(n):
@@ -193,9 +193,9 @@ def gem(M, c, r, tex, bone, glow=True, long=1.4):
 def gemtex(M, key, c): M.tex(key, 48, 48, lambda p: (p.grad([(0, light(c, .75)), (.5, c), (1, dark(c, .7))]), p.poly([(.1, .1), (.5, .3), (.3, .8)], 0xffffff, .5)))
 def plain(M, key, c, fold=0, w=32, h=64, bot=None): M.tex(key, w, h, lambda p: (p.grad([(0, light(c, .1)), (1, bot or dark(c, .8))]), p.folds(dark(c, .6), fold) if fold else 0)); return key
 def metal(M, key, c, w=64, h=64, trim=None, deco=None):
-    """金属。空の映りこみ風の帯をのせる。"""
+    """金属。映りこみはシェーダーが描くので、絵はなだらかにしておく。"""
     def d(p):
-        p.grad([(0, light(c, .75)), (.22, light(c, .2)), (.42, dark(c, .78)), (.52, dark(c, .62)), (.6, c), (.85, light(c, .3)), (1, dark(c, .72))]); p.poly([(.15, 0), (.3, 0), (.12, 1), (-.03, 1)], 0xffffff, .28, .02); p.poly([(.62, 0), (.7, 0), (.55, 1), (.47, 1)], 0xffffff, .2, .02)
+        p.grad([(0, light(c, .38)), (.45, light(c, .08)), (.8, c), (1, dark(c, .78))])
         if trim: p.trim(0, .1, trim); p.trim(.86, .14, trim)
         if deco: deco(p)
     M.tex(key, w, h, d); return key

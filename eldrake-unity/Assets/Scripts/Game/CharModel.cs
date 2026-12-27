@@ -20,8 +20,8 @@ namespace Eldrake.Game
 
         CharModel(string id, byte[] d, Texture2D tex)
         {
-            if (Encoding.ASCII.GetString(d, 0, 4) != "ELD1" && Encoding.ASCII.GetString(d, 0, 4) != "ELD2") throw new Exception("人物モデルの形式が違います: " + id);
-            bool gloss = d[3] == (byte)'2'; int p = 4, nv = I(d, ref p), ni = I(d, ref p), nb = I(d, ref p); var lo = new Vector3(F(d, ref p), F(d, ref p), F(d, ref p)); float k = F(d, ref p) / 65535;
+            if (Encoding.ASCII.GetString(d, 0, 4) != "ELD1" && Encoding.ASCII.GetString(d, 0, 4) != "ELD2" && Encoding.ASCII.GetString(d, 0, 4) != "ELD3") throw new Exception("人物モデルの形式が違います: " + id);
+            bool kinds = d[3] == (byte)'3', gloss = kinds || d[3] == (byte)'2'; int p = 4, nv = I(d, ref p), ni = I(d, ref p), nb = I(d, ref p); var lo = new Vector3(F(d, ref p), F(d, ref p), F(d, ref p)); float k = F(d, ref p) / 65535;
             names = new string[nb]; parents = new int[nb]; at = new Vector3[nb]; var bind = new Matrix4x4[nb];
             for (int i = 0; i < nb; i++) { int len = d[p++]; parents[i] = I(d, ref p); at[i] = new Vector3(F(d, ref p), F(d, ref p), F(d, ref p)); names[i] = Encoding.UTF8.GetString(d, p, len); p += len; bind[i] = Matrix4x4.Translate(-at[i]); }
             var v = new List<Vector3>(nv); var n = new List<Vector3>(nv); var t = new List<Vector4>(nv); var uv = new List<Vector2>(nv); var c = new List<Color32>(nv); var w = new BoneWeight[nv]; var tri = new List<int>(ni);
@@ -30,7 +30,7 @@ namespace Eldrake.Game
             // 輪郭線の向きと太さ（w）。太さ0は線なし
             for (int i = 0; i < nv; i++, p += 3) { var o = S(d, p); float m = Mathf.Min(1, o.magnitude); var q = m > .05f ? o.normalized : n[i]; t.Add(new Vector4(q.x, q.y, q.z, m > .05f ? m : 0)); }
             for (int i = 0; i < nv; i++, p += 4) uv.Add(new Vector2(U(d, p) / 65535f, U(d, p + 2) / 65535f));
-            for (int i = 0; i < nv; i++) { byte ao = d[p + i]; c.Add(new Color32(ao, gloss ? d[p + nv * 2 + i] : (byte)0, 0, d[p + nv + i])); } p += nv * (gloss ? 3 : 2);     // r=くぼみの暗さ g=つや a=影の強さ
+            for (int i = 0; i < nv; i++) { byte ao = d[p + i], g = gloss ? d[p + nv * 2 + i] : (byte)0; c.Add(kinds ? new Color32(ao, (byte)((g & 63) * 4), (byte)((g >> 6) * 85), d[p + nv + i]) : new Color32(ao, g, 0, d[p + nv + i])); } p += nv * (gloss ? 3 : 2);     // r=くぼみの暗さ g=つや b=種類（布・肌・髪・金属） a=影の強さ
             for (int i = 0; i < nv; i++) { float b = d[p + nv * 2 + i] / 255f; w[i] = new BoneWeight { boneIndex0 = d[p + i * 2], boneIndex1 = d[p + i * 2 + 1], weight0 = 1 - b, weight1 = b }; } p += nv * 3;
             for (int i = 0; i < ni; i++, p += 2) tri.Add(U(d, p));
             mesh = new Mesh { name = id }; mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetTangents(t); mesh.SetUVs(0, uv); mesh.SetColors(c); mesh.boneWeights = w; mesh.bindposes = bind; mesh.SetTriangles(tri, 0); mesh.RecalculateBounds();
@@ -43,7 +43,7 @@ namespace Eldrake.Game
 
         public void Build(Rig rig, Transform parent, string name)
         {
-            rig.root = Joint(parent, name, Vector3.zero); var b = new Transform[names.Length];
+            rig.id = mesh.name; rig.root = Joint(parent, name, Vector3.zero); var b = new Transform[names.Length];
             for (int i = 0; i < b.Length; i++) { bool top = parents[i] < 0; b[i] = Joint(top ? rig.root : b[parents[i]], names[i], top ? at[i] : at[i] - at[parents[i]]); }
             Func<string, Transform> find = s => { int i = Array.IndexOf(names, s); return i < 0 ? null : b[i]; };
             rig.hips = find("hips"); rig.chest = find("chest"); rig.head = find("head"); rig.blink = find("blink"); rig.weapon = find("weapon"); rig.faces = new[] { rig.blink, find("joy"), find("fierce"), find("shout"), find("grit") }; rig.weaponL = find("weaponL");

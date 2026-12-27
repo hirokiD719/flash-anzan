@@ -5,6 +5,31 @@ const gl = cv.getContext('webgl2', { antialias: true, alpha: false }), g2 = uc.g
 const F = v => { const s = v.slice(); return new Float32Array(s.buffer, s.byteOffset, s.byteLength / 4); };
 
 // ---------- シェーダー ----------
+const toon = `// 人物の質感。k: 0=布 1/3=肌 2/3=髪 1=金属。v=(くぼみの暗さ, つや, 種類, 影の強さ)
+vec3 toon(vec3 b,vec4 v,vec3 n,vec3 e,vec3 l,float sh,vec3 shade){
+float skin=1.-smoothstep(.1,.2,abs(v.z-.333)),hair=1.-smoothstep(.1,.2,abs(v.z-.667)),metal=smoothstep(.8,.95,v.z),cloth=1.-max(skin,max(hair,metal));
+float ao=v.x,nl=dot(n,l)*.5+.5,nv=clamp(dot(n,e),0.,1.),f=1.-nv,lum=dot(b,vec3(.3,.59,.11));
+float d=min(nl,mix(sh*.75+.2,sh*.5+.5,skin))*mix(.82,1.,ao);
+float r=smoothstep(.43,.51,d),r2=smoothstep(.52,.74,d);
+vec3 sat=b*mix(vec3(1.),b/max(.08,max(b.r,max(b.g,b.b))),.45);
+vec3 dk=sat*mix(shade,vec3(1.),.3)*vec3(.98,.9,1.);
+dk=mix(dk,b*vec3(.97,.77,.74),skin);dk=mix(dk,sat*vec3(.70,.60,.74),hair);
+vec3 c=mix(dk,b*mix(vec3(.95,.94,.97),vec3(1.05,1.04,1.01),r2),r);
+c+=sat*vec3(.16,.03,.0)*r*(1.-r)*4.*(.35+.65*skin);
+c*=mix(mix(vec3(.86,.84,.95),vec3(1.04,1.03,1.),n.y*.5+.5),vec3(1.),skin*.8);
+c*=mix(vec3(.55,.42,.56),vec3(1.),smoothstep(.15,.95,ao));
+vec3 h=normalize(e+l);float nh=dot(n,h);
+float z=n.y-e.y*.9-.40+sin(atan(n.x,n.z)*34.)*.022+sin(atan(n.x,n.z)*13.)*.03;
+float ring=smoothstep(.12,.05,abs(z))*smoothstep(.25,.55,nv)*(.35+.65*r);
+c=mix(c,min(vec3(1.),b*1.35+.22),ring*.6*hair);c+=b*smoothstep(.05,.75,n.y)*r*.10*hair;
+vec3 q=reflect(-e,n);float y=q.y+q.x*.18;
+vec3 env=mix(vec3(.40,.36,.52),vec3(.78,.76,.88),smoothstep(-.75,-.08,y));env=mix(env,vec3(.52,.48,.62),smoothstep(-.08,.02,y));env=mix(env,vec3(1.22,1.18,1.12),smoothstep(.08,.42,y));env=mix(env,vec3(.92,.94,1.04),smoothstep(.55,.95,y));
+vec3 m=b*env*mix(.80,1.06,r)*mix(vec3(.6,.48,.6),vec3(1.),smoothstep(.15,.95,ao));m+=(b*.6+.4)*smoothstep(.93,.965,nh)*r*.75;c=mix(c,m,metal);
+c=mix(c,min(vec3(1.),b*1.35+.18),smoothstep(.90,.97,nh)*r*v.y*.55*cloth);
+float rim=smoothstep(.60,.80,f)*smoothstep(-.35,.45,n.y+.35*dot(n,l))*(.4+.6*r);
+c+=(b*.55+vec3(.42,.40,.36))*rim*mix(.34,.16,skin);
+c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.10);return mix(b,c,v.w);}
+`;
 const head = `#version 300 es
 precision highp float;precision highp int;precision highp sampler2DShadow;`;
 // 骨の行列は 3x4。骨のないモデルは skin=0
@@ -13,13 +38,15 @@ void pose(inout vec3 q,inout vec3 a,inout vec3 b){if(skin==0)return;int i=int(bw
 const vs = head + `layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec4 t;layout(location=3)in vec4 c;${sk}
 uniform mat4 vp,w,sm;uniform vec3 eye;uniform vec4 col;uniform float outline;out vec4 vc;out vec3 vn;out vec3 vv;out vec4 vs;out vec2 vu;
 void main(){vec3 q=p,nn=n,tt=t.xyz;pose(q,nn,tt);if(skin==0){q=(w*vec4(p,1.)).xyz;tt=mat3(w)*t.xyz;nn=transpose(inverse(mat3(w)+mat3(1e-7)))*n;}
-if(outline>0.)q+=tt/max(1e-4,length(tt))*outline*t.w*(skin>0?.5:1.);vu=uv;vn=normalize(nn);vv=eye-q;vs=sm*vec4(q,1.);vc=c*col;gl_Position=vp*vec4(q,1.);}`;
+if(outline>0.){float dist=length(eye-q);q+=tt/max(1e-4,length(tt))*t.w*(skin>0?clamp(dist*.0014,.0035,.017):outline);if(skin>0)q-=(eye-q)/max(1e-3,dist)*.012;}vu=uv;vn=normalize(nn);vv=eye-q;vs=sm*vec4(q,1.);vc=c*col;gl_Position=vp*vec4(q,1.);}`;
 const fs = head + `in vec4 vc;in vec3 vn;in vec3 vv;in vec4 vs;in vec2 vu;out vec4 o;uniform vec3 sun,shade,fogc;uniform vec2 fog;uniform vec4 flash;uniform int mode,skin;uniform sampler2DShadow sh;uniform sampler2D tx;
-float shadow(){vec3 s=vs.xyz*.5+.5;if(s.x<0.||s.x>1.||s.y<0.||s.y>1.||s.z>1.)return 1.;float a=0.;for(int i=0;i<4;i++)a+=texture(sh,vec3(s.xy+vec2(float(i&1)-.5,float(i>>1)-.5)/2048.,s.z-.0016));return a/4.;}
+float shadow(){vec3 s=vs.xyz*.5+.5;if(s.x<0.||s.x>1.||s.y<0.||s.y>1.||s.z>1.)return 1.;float a=0.;for(int i=0;i<9;i++)a+=texture(sh,vec3(s.xy+vec2(float(i%3)-1.,float(i/3)-1.)*1.15/2048.,s.z-.0016));return a/9.;}
+${toon}
 vec3 fg(vec3 c){return mix(c,fogc,clamp((length(vv)-fog.x)/max(.01,fog.y-fog.x),0.,1.));}
-void main(){if(mode==2){o=vc;return;}vec3 b=vc.rgb,sd=shade;if(skin>0)b=texture(tx,vu).rgb;if(mode==1){o=vec4(fg((skin>0?b*b*1.4:b)*vec3(.28,.2,.3)),1.);return;}
-vec3 n=normalize(vn);float l=dot(n,-sun)*.5+.5;l=min(l,shadow()*.75+.2);if(skin>0){float ao=vc.r;b*=mix(vec3(.62,.5,.62),vec3(1.),smoothstep(.2,1.,ao));l*=mix(.8,1.,ao);sd=mix(sd,vec3(1.,.93,.95),.22);}
-float r=smoothstep(.46,.54,l);vec3 c=b*mix(sd,vec3(1.),r);c+=pow(1.-clamp(dot(n,normalize(vv)),0.,1.),3.)*r*.16;if(skin>0&&vc.g>.01){float g=smoothstep(.955,.975,dot(n,normalize(normalize(vv)-sun)))*r*vc.g;c=mix(c,min(vec3(1.),b*1.5+.35),g*.7);}c=mix(b,c,vc.a);c=mix(c,flash.rgb,flash.a);o=vec4(fg(c),1.);}`;
+void main(){if(mode==2){o=vc;return;}vec3 b=vc.rgb,sd=shade;if(skin>0)b=texture(tx,vu).rgb;if(mode==1){vec3 k=b*vec3(.28,.2,.3);if(skin>0){k=b*b*vec3(.42,.27,.36);if(abs(vc.b-.333)<.15)k=b*vec3(.62,.33,.30);}o=vec4(fg(k),1.);return;}
+if(skin>0){o=vec4(fg(mix(toon(b,vc,normalize(vn),normalize(vv),-sun,shadow(),shade),flash.rgb,flash.a)),1.);return;}
+vec3 n=normalize(vn);float l=dot(n,-sun)*.5+.5;l=min(l,shadow()*.75+.2);
+float r=smoothstep(.46,.54,l);vec3 c=b*mix(sd,vec3(1.),r);c+=pow(1.-clamp(dot(n,normalize(vv)),0.,1.),3.)*r*.16;c=mix(b,c,vc.a);c=mix(c,flash.rgb,flash.a);o=vec4(fg(c),1.);}`;
 const dv = head + `layout(location=0)in vec3 p;${sk}uniform mat4 vp,w;void main(){vec3 q=p,a=p,b=p;pose(q,a,b);gl_Position=vp*(skin>0?vec4(q,1.):w*vec4(p,1.));}`, df = head + `void main(){}`;
 function prog(v, f) { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); return new Proxy({ p }, { get: (t, k) => k in t ? t[k] : t[k] = gl.getUniformLocation(p, k) }); }
 const P = prog(vs, fs), D = prog(dv, df), meshes = new Map(), texs = new Map(), SM = 2048;
@@ -54,7 +81,7 @@ const bindSkin = (Q, i) => { gl.uniform1i(Q.skin, i ? 1 : 0); if (!i) return; co
 function draw(target, camV, listV, n) {
   const c = F(camV), l = F(listV); const q = [c[3], c[4], c[5], c[6]], eye = [c[0], c[1], c[2]], w = target ? PS : cv.width, h = target ? PS : cv.height, sun = [c[14], c[15], c[16]];
   const R = rot(q, [1, 0, 0]), U = rot(q, [0, 1, 0]), Z = rot(q, [0, 0, 1]), f = 1 / Math.tan(c[7] * Math.PI / 360), near = c[8], far = c[9], proj = new Float32Array([f * h / w, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (far - near), 1, 0, 0, -2 * far * near / (far - near), 0]), vp = mul(proj, view(R, U, Z, eye));
-  const ext = target ? 4 : 24, sr = norm(cross([0, 1, 0], sun)), su = cross(sun, sr), sc = target ? [eye[0] + Z[0] * 4, eye[1] + Z[1] * 4, eye[2] + Z[2] * 4] : [c[17], c[18], c[19]], so = sc.map((x, i) => x - sun[i] * 50), sm = mul(new Float32Array([1 / ext, 0, 0, 0, 0, 1 / ext, 0, 0, 0, 0, 2 / 100, 0, 0, 0, -1, 1]), view(sr, su, sun, so));
+  const sd = Math.hypot(c[17] - eye[0], c[18] - eye[1], c[19] - eye[2]), ext = target ? 3 : Math.min(24, Math.max(7, sd * 1.15)), sr = norm(cross([0, 1, 0], sun)), su = cross(sun, sr), sc = target ? [eye[0] + Z[0] * 4, eye[1] + Z[1] * 4, eye[2] + Z[2] * 4] : [c[17], c[18], c[19]], so = sc.map((x, i) => x - sun[i] * 50), sm = mul(new Float32Array([1 / ext, 0, 0, 0, 0, 1 / ext, 0, 0, 0, 0, 2 / 100, 0, 0, 0, -1, 1]), view(sr, su, sun, so));
   const near2 = o => target ? Math.hypot(l[o + 13] - eye[0], l[o + 14] - eye[1], l[o + 15] - eye[2]) < 60 : l[o + 14] > -200;
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.frontFace(gl.CW); gl.depthMask(true); gl.disable(gl.BLEND); calls = 0;
   gl.bindFramebuffer(gl.FRAMEBUFFER, smF); gl.viewport(0, 0, SM, SM); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(D.p); gl.uniformMatrix4fv(D.vp, false, sm); gl.cullFace(gl.BACK); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);

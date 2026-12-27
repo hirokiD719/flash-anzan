@@ -61,7 +61,7 @@ class Pen:
         """布のしわ。上から下へ流れる柔らかい影。"""
         for _ in range(n):
             x = s.r.rand(); y0 = lerp(top, bottom, s.r.rand() * .5); y1 = lerp(y0, bottom, .5 + .5 * s.r.rand()); d = (s.r.rand() - .5) * .08; w = .008 + .016 * s.r.rand()
-            s.poly([(x - w * .3, y0), (x + d, (y0 + y1) / 2, x + d * 1.5 + w, y1), (x + d * 1.5 - w * 2, y1), (x + d * .4 - w, (y0 + y1) / 2, x - w * .3, y0)], c, a, .008)
+            s.poly([(x - w * .3, y0), (x + d, (y0 + y1) / 2, x + d * 1.5 + w, y1), (x + d * 1.5 - w * 2, y1), (x + d * .4 - w, (y0 + y1) / 2, x - w * .3, y0)], c, min(1, a * 1.15), .004); s.line([(x + w * .5, y0 + .03), (x + d + w * .8, (y0 + y1) / 2, x + d * 1.5 + w * 1.9, y1)], 0xfff4e4, .006 + w * .35, .2, .003)
         return s
     def trim(s, y, h, c, edge=True, a=1):
         """横に一周する縁どり。上下に細い影と光。"""
@@ -130,6 +130,17 @@ class Model:
         for q in (-1, 1): fn(q, *a)
 
     # ---- 書き出し ----
+    def relief(s, im, key):
+        """布・革・金属の絵に、縫いつけた厚みを感じる細い影と光を足す。肌と髪はそのまま。"""
+        if s.kind(key) // 64 in (1, 2) or min(im.width(), im.height()) < 40: return im
+        from scipy.ndimage import gaussian_filter as G
+        a = im.toarray(colorType=skia.kRGBA_8888_ColorType).astype(float); L = a[..., :3] @ [.3, .59, .11] / 255; k = s.res / 2
+        near, far = G(L, 1.2 * k), G(L, 7 * k); d = np.clip(near - far, -.3, .3); up = G(np.roll(near, -max(1, round(2 * k)), 0) - np.roll(near, max(1, round(2 * k)), 0), .6 * k); e = np.clip(up, -.3, .3)
+        a[..., :3] = np.clip(a[..., :3] * (1 + np.where(d > 0, .45, .95) * d + .38 * e)[..., None], 0, 255); return skia.Image.fromarray(a.astype('uint8').copy(), colorType=skia.kRGBA_8888_ColorType)
+    def kind(s, rect):
+        """質感の種類（上位2ビット: 0布 1肌 2髪 3金属）と、つや（下位6ビット）。"""
+        g = s.gloss.get(rect, 0.); k = 2 if rect.startswith('hair') else 1 if rect in ('skin', 'ear', 'face', 'shout', 'grin', 'grit') or rect.startswith(('blink', 'joy', 'fierce')) else 3 if g >= .6 else 0
+        return k * 64 + round(min(1., g) * 63)
     def bake(s, path, size=1024, ao=True, scale=1.):
         import trimesh
         size *= s.res
@@ -138,6 +149,8 @@ class Model:
             s.pos0 = {n: a.copy() for n, _, a in s.bones}
             for p in s.parts:
                 if callable(p.bone): b = p.bone; p.w = np.array([(s.bi(q[0]), s.bi(q[1]), q[2]) for q in map(b, p.P)])
+                # 肩当ては腕の半分だけ動かす（腕を開いても、顔に刺さらないように）
+                elif p.bone in ('armL', 'armR') and p.P[:, 1].mean() > .95: p.w = np.tile([s.bi('chest'), s.bi(p.bone), .4], (len(p.P), 1))
                 if getattr(p, 'rigid', None) is not None: p.P = p.P + s.warp(p.rigid[None], p.bone, s)[0] - p.rigid      # 形を変えずに運ぶ
                 else: p.P = s.warp(p.P, p.bone, s)
             s.bones = [(n, p, s.warp(a[None], n, s)[0]) for n, p, a in s.bones]
@@ -147,7 +160,7 @@ class Model:
             w, h = r[0], r[1]
             if x + w + pad * 2 > size: x, y, shelf = 0, y + shelf, 0
             if y + h + pad * 2 > size: raise Exception(f'{s.name}: 絵が入りきらない {key}')
-            r[3] = (x + pad, y + pad); one = skia.Surface(w, h); pen = Pen(one.getCanvas(), w, h, len(key) * 7 + 1); pen.sx = s.sx.get(key, 1.); r[2](pen); im = one.makeImageSnapshot(); cv.save(); cv.clipRect(skia.Rect(x, y, x + w + 2 * pad, y + h + 2 * pad))
+            r[3] = (x + pad, y + pad); one = skia.Surface(w, h); pen = Pen(one.getCanvas(), w, h, len(key) * 7 + 1); pen.sx = s.sx.get(key, 1.); r[2](pen); im = s.relief(one.makeImageSnapshot(), key); cv.save(); cv.clipRect(skia.Rect(x, y, x + w + 2 * pad, y + h + 2 * pad))
             for dx in (-pad, pad, 0):
                 for dy in ((-pad, pad) if dx else (-pad, pad, 0)): cv.drawImage(im, x + pad + dx, y + pad + dy)
             cv.drawImage(im, x + pad, y + pad); cv.restore(); x += w + pad * 2; shelf = max(shelf, h + pad * 2)
@@ -156,16 +169,17 @@ class Model:
         for p in s.parts:
             f = np.cross(p.P[p.tri[:, 1]] - p.P[p.tri[:, 0]], p.P[p.tri[:, 2]] - p.P[p.tri[:, 0]]); ok = np.linalg.norm(f, axis=1) > 1e-10; tri, f = p.tri[ok], f[ok]; P, uv = p.P, p.uv; _, w = np.unique(np.round(P, 5), axis=0, return_inverse=True); w = w.ravel()
             sm = np.zeros((w.max() + 1, 3)); [np.add.at(sm, w[tri[:, i]], f) for i in range(3)]; sm = norm(sm)
+            used = tri.ravel()
             if p.nor[1]: P = P[tri].reshape(-1, 3); uv = uv[tri].reshape(-1, 2); o = sm[w[tri]].reshape(-1, 3); n = np.repeat(norm(f), 3, 0); tri = np.arange(len(P)).reshape(-1, 3)
             else: o = n = sm[w]
             if p.nor[0] is not None: c, k = p.nor[0]; n = norm(lerp(n, norm(P - V(*c)), k))
             rx, ry = s.rects[p.rect][3]; rw, rh = s.rects[p.rect][:2]; UV.append(np.stack([(rx + .5 + uv[:, 0] * (rw - 1)) / size, 1 - (ry + .5 + uv[:, 1] * (rh - 1)) / size], 1))
             b = p.bone; bw = np.zeros((len(P), 3))
-            if hasattr(p, 'w'): bw = p.w[p.tri].reshape(-1, 3) if p.nor[1] else p.w
+            if hasattr(p, 'w'): bw = p.w[used] if p.nor[1] else p.w
             elif callable(b):
                 for i, q in enumerate(P): r = b(q); bw[i] = (s.bi(r[0]), s.bi(r[1]), r[2])
             else: bw[:, 0] = bw[:, 1] = s.bi(b)
-            VP.append(P); VN.append(n); VO.append(o * np.array(p.line).reshape(-1, 1)); B.append(bw); T.append(tri + base); base += len(P); C.append(np.stack([np.full(len(P), p.ao), np.full(len(P), 1. if p.glow is False else 0. if p.glow is True else p.glow), np.full(len(P), s.gloss.get(p.rect, 0.))], 1))
+            VP.append(P); VN.append(n); VO.append(o * np.array(p.line).reshape(-1, 1)); B.append(bw); T.append(tri + base); base += len(P); C.append(np.stack([np.full(len(P), p.ao), np.full(len(P), 1. if p.glow is False else 0. if p.glow is True else p.glow), np.full(len(P), s.kind(p.rect))], 1))
         VP, VN, VO, UV, C, B, T = map(np.vstack, (VP, VN, VO, UV, C, B, T)); shade = np.ones(len(VP))
         if ao:
             mesh = trimesh.Trimesh(VP, T, process=False); rs = np.random.RandomState(1); N = 40; d = norm(rs.normal(size=(N, 3))); hit = np.zeros(len(VP)); I = trimesh.ray.ray_pyembree.RayMeshIntersector(mesh) if hasattr(trimesh.ray, 'ray_pyembree') else mesh.ray
@@ -174,8 +188,8 @@ class Model:
             shade = 1 - np.clip(hit / N - .25, 0, 1) * .62 * C[:, 0]
         VP = VP * scale; bones = [(n, s.bi(p) if p else -1, a * scale) for n, p, a in s.bones]; lo = VP.min(0); span = (VP.max(0) - lo).max()
         with open(path + '.bytes', 'wb') as f:
-            f.write(struct.pack('<4sIII4f', b'ELD2', len(VP), len(T) * 3, len(bones), *lo, span))
+            f.write(struct.pack('<4sIII4f', b'ELD3', len(VP), len(T) * 3, len(bones), *lo, span))
             for n, p, a in bones: e = n.encode(); f.write(struct.pack('<Bi3f', len(e), p, *a) + e)
             f.write(np.round((VP - lo) / span * 65535).astype('<u2').tobytes()); f.write(np.round(VN * 127).astype('i1').tobytes()); f.write(np.round(VO * 127).astype('i1').tobytes()); f.write(np.round(np.clip(UV, 0, 1) * 65535).astype('<u2').tobytes())
-            f.write(np.round(shade * 255).astype('u1').tobytes()); f.write((C[:, 1] * 255).astype('u1').tobytes()); f.write((C[:, 2] * 255).astype('u1').tobytes()); f.write(B[:, :2].astype('u1').tobytes()); f.write(np.round(B[:, 2] * 255).astype('u1').tobytes()); f.write(T.astype('<u2' if len(VP) < 65536 else '<u4').tobytes())
+            f.write(np.round(shade * 255).astype('u1').tobytes()); f.write((C[:, 1] * 255).astype('u1').tobytes()); f.write(C[:, 2].astype('u1').tobytes()); f.write(B[:, :2].astype('u1').tobytes()); f.write(np.round(B[:, 2] * 255).astype('u1').tobytes()); f.write(T.astype('<u2' if len(VP) < 65536 else '<u4').tobytes())
         print(f'{s.name}: 頂点 {len(VP)} 三角 {len(T)} 骨 {len(bones)} 絵 {s.used:.0%}')

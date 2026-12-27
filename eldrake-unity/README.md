@@ -50,6 +50,8 @@
   - `App.cs` 入口、`BattleView.cs` 戦闘の見た目、`Hud.cs` 戦闘中の画面、`Screens.cs` そのほかの画面
   - `Models.cs` モデル、`RigAnim.cs` 動き、`Stage.cs` 地形、`Fx.cs` エフェクト、`Sound.cs` 効果音とBGM、`Gestures.cs` 指の操作
 - `Assets/Resources/Shaders` アニメ調シェーダー（Built-in レンダーパイプライン用。URP では動かない）
+  - 人物は、肌・髪・布・金属を頂点カラーの b で見分けて塗り分ける（`EldToon`）。種類は `Tools/Characters/kit.py` の `kind()` が絵の名前から決める。同じ式が `Tools/WebPreview/wwwroot/main.js` の `toon` にもあるので、直すときは両方そろえる
+- `Assets/Scripts/Game/RigAnim.cs` 動きと、12人それぞれの立ち姿（`switch (r.id)`）
 
 ## Unity なしの確認（.NET 8）
 

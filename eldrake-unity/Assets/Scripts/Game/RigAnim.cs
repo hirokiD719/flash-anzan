@@ -19,6 +19,11 @@ namespace Eldrake.Game
         static void Show(Transform t, bool on) { if (t != null) t.localScale = on ? Vector3.one : new Vector3(.001f, .001f, .001f); }
         static void To(Transform t, Quaternion q, float k) { if (t != null) t.localRotation = Quaternion.Slerp(t.localRotation, q, k); }
 
+        /// <summary>うでの向き。side=-1で左。pitch=前(-)後(+) open=横への開き turn=ひじの先を内へ向けるひねり。</summary>
+        static Quaternion Arm(int side, float pitch, float open, float turn) { return E(pitch, 0, side * open) * E(0, -side * turn, 0); }
+        /// <summary>うでがどう曲がっていても、武器を体から見た向き dir に保つ。</summary>
+        static Quaternion Hold(Quaternion arm, Quaternion dir) { return Quaternion.Inverse(arm) * dir; }
+
         static void Human(Rig r, UnitState s, float p, float time, int combo, float speed, float k)
         {
             float breath = Mathf.Sin(time * 2.6f);
@@ -35,20 +40,49 @@ namespace Eldrake.Game
                 // 戦闘中の構え: 腰を落とし、剣先を前へ向ける
                 armR = E(-34 + breath * 2, -16, 8); weapon = Quaternion.Inverse(armR) * E(-30 + breath * 2, -18, 0); foreR = 52; armL = E(-16, 0, -24); foreL = 58; hips = E(5, 22, 0); head = E(-3 + breath, -20, 0); legL = E(-24, -8, -5); legR = E(17, 18, 6); shinL = 28; shinR = 24; bob = -.045f + breath * .01f; twist = true;
             }
-            else if (sword && s == UnitState.Idle && r.faces[1] != null)
+            else if (r.chest != null && s == UnitState.Idle && speed <= 0 && r.faces != null && r.faces[1] != null)
             {
-                // 立ち姿: 右足に体重を乗せ、肩と腰を逆に傾ける
-                float sway = Mathf.Sin(time * .9f); hips = E(0, 6 + sway * 2, 3 + sway * .5f); chest = E(-3 + breath * .9f, -4, -5 - sway * .6f); head = E(2 + breath, -6 - sway * 3, 4); legR = E(2, 6, -sway * .5f); legL = E(-9, -12, -12 - sway * .5f); shinL = 10; shinR = 2; armR = E(4 + breath, 0, 13); foreR = 22; weapon = E(38, -14, 0); armL = E(10 + breath, 0, -17); foreL = 34;
-            }
-            else if (s == UnitState.Idle && speed <= 0 && r.faces != null && r.faces[1] != null)
-            {
-                // 武器ごとの立ち姿
-                float sway = Mathf.Sin(time * .9f); shinL = 8; shinR = 2;
-                if (staff) { hips = E(0, 4 + sway * 2, 2.5f + sway * .4f); chest = E(-2 + breath * .9f, -3, -4 - sway * .5f); head = E(3 + breath, -5 - sway * 3, 5); legR = E(2, 4, 1); legL = E(-7, -6, -5); armL = E(4 + breath, 0, -20); foreL = 24; armR = E(-26, 0, 22); foreR = 16; weapon = Quaternion.Inverse(chest * armR) * E(-87, 0, 0); }
-                else if (bow) { hips = E(0, -8 + sway * 2, -3.5f - sway * .5f); chest = E(-3 + breath * .9f, 5, 5.5f + sway * .5f); head = E(2 + breath, 6 - sway * 3, -5); legL = E(2, -6, -2); legR = E(-9, 14, 9); shinL = 2; shinR = 12; armL = E(-6 + breath, 0, -16); foreL = 20; weaponL = E(6); armR = E(10 + breath, 0, 17); foreR = 32; }
-                else if (lance) { hips = E(0, 6 + sway * 2, 2 + sway * .4f); chest = E(-4 + breath * .9f, -4, -3.5f - sway * .5f); head = E(2 + breath, -6 - sway * 3, 4); legR = E(2, 8, 2); legL = E(-9, -12, -9); armL = E(12 + breath, 0, -26); foreL = 46; armR = E(-24, 0, 24); foreR = 16; weapon = Quaternion.Inverse(chest * armR) * E(-86, 0, 0); }
-                else if (twin) { hips = E(3, -6 + sway * 2, -3); chest = E(3 + breath * .9f, 4, 4.5f + sway * .5f); head = E(-1 + breath, 5 - sway * 3, -4); legL = E(-3, -10, -7); legR = E(-9, 14, 9); shinL = 6; shinR = 16; armL = E(4 + breath, 0, -24); foreL = 30; weaponL = E(34, 16, 0); armR = E(-4 + breath, 0, 24); foreR = 40; weapon = E(30, -16, 0); }
-                else { hips = E(0, 4 + sway, 0); chest = E(-5 + breath * 1.2f, -2, 0); head = E(4 + breath, -4 - sway * 3, 1); legL = E(-5, -12, -9); legR = E(3, 14, 9); armL = E(6 + breath, 0, -18); foreL = 34; armR = E(-4 + breath, 0, 16); foreR = 24; weapon = E(38, -10, 0); }
+                // 人ごとの立ち姿。腰と肩を逆に傾け、片足に体重をのせる。ArmL/ArmR は (前後, 開き, ひねり, ひじ)
+                float sway = Mathf.Sin(time * .9f), b = breath; Quaternion hold = E(-88);
+                switch (r.id)
+                {
+                    case "allen": // 剣を肩にかつぎ、左手は腰
+                        hips = E(0, 10 + sway * 2, 5); chest = E(-5 + b, -8, -8 - sway * .6f); head = E(3 + b, -8 - sway * 3, 6); legR = E(3, 8, -3); legL = E(-12, -20, -14); shinL = 14;
+                        armL = Arm(-1, 22 + b, 46, 72); foreL = 96; armR = Arm(1, -34 + b, 26, 10); foreR = 104; hold = E(-128, 24, 0); weapon = Hold(chest * armR, hold); break;
+                    case "mirei": // 杖を立て、左手を胸に
+                        hips = E(0, 8 + sway * 2, 4); chest = E(-3 + b, -6, -6 - sway * .5f); head = E(5 + b, -8 - sway * 3, 9); legR = E(2, 4, -2); legL = E(-9, -4, -3); shinL = 14;
+                        armL = Arm(-1, -34 + b, 14, 46); foreL = 108; armR = Arm(1, -30, 26, 0); foreR = 34; weapon = Hold(chest * armR, hold); break;
+                    case "fio": // 弓をさげ、右手は腰
+                        hips = E(0, -12 + sway * 2, -6); chest = E(-4 + b, 8, 9 + sway * .5f); head = E(3 + b, 8 - sway * 3, -9); legL = E(2, -6, 3); legR = E(-12, 20, 13); shinR = 14;
+                        armL = Arm(-1, -16 + b, 26, 0); foreL = 26; weaponL = Hold(chest * armL, E(6, 10, 0)); armR = Arm(1, 24 + b, 48, 74); foreR = 98; break;
+                    case "gald": // 斧をかつぎ、こぶしを腰に
+                        hips = E(0, 8 + sway, 2); chest = E(-7 + b * 1.2f, -6, -3); head = E(6 + b, -6 - sway * 3, 2); legL = E(-8, -20, -12); legR = E(4, 18, 10); shinL = 8;
+                        armL = Arm(-1, 16 + b, 44, 62); foreL = 78; armR = Arm(1, -30 + b, 30, 8); foreR = 92; hold = E(-124, 34, 0); weapon = Hold(chest * armR, hold); break;
+                    case "riese": // 槍を立て、左手は腰
+                        hips = E(0, 8 + sway * 2, 5); chest = E(-6 + b, -6, -8 - sway * .5f); head = E(3 + b, -8 - sway * 3, 6); legR = E(2, 8, -2); legL = E(-10, -18, -12); shinL = 12;
+                        armL = Arm(-1, 22 + b, 46, 74); foreL = 98; armR = Arm(1, -28, 30, 0); foreR = 30; weapon = Hold(chest * armR, hold); break;
+                    case "toto": // 腰を落として、片手の短剣を顔の横へ
+                        hips = E(8, -14 + sway * 2, -5); chest = E(8 + b, 8, 9 + sway * .5f); head = E(-8 + b, 8 - sway * 3, -8); legL = E(-20, -14, -9); legR = E(-4, 22, 14); shinL = 32; shinR = 26; bob = -.03f + b * .012f;
+                        armR = Arm(1, -40 + b, 34, 20); foreR = 110; weapon = Hold(chest * armR, E(-60, 50, 0)); armL = Arm(-1, 4 + b, 38, 0); foreL = 40; weaponL = Hold(chest * armL, E(20, -30, 0)); break;
+                    case "igna": // 弓をさげ、右のこぶしをつき上げる
+                        hips = E(0, -10 + sway * 2, -6); chest = E(-7 + b, 8, 9 + sway * .5f); head = E(4 + b, 4 - sway * 3, -9); legL = E(2, -6, 3); legR = E(-14, 16, 12); shinR = 26;
+                        armL = Arm(-1, -12 + b, 30, 0); foreL = 24; weaponL = Hold(chest * armL, E(6, 12, 0)); armR = Arm(1, -20 + b * 3, 74, -14); foreR = 112; break;
+                    case "nox": // 杖を立て、左手をあごの近くに
+                        hips = E(0, 10 + sway * 2, 4); chest = E(-2 + b, -8, -6 - sway * .5f); head = E(7 + b, -10 - sway * 3, 5); legR = E(2, 4, -2); legL = E(-8, -8, -4); shinL = 12;
+                        armL = Arm(-1, -24 + b, 16, 40); foreL = 112; armR = Arm(1, -30, 28, 0); foreR = 32; weapon = Hold(chest * armR, hold); break;
+                    case "valerie": // 斧を立て、左手は腰。大またで立つ
+                        hips = E(0, 12 + sway * 2, 6); chest = E(-7 + b, -8, -9 - sway * .5f); head = E(5 + b, -10 - sway * 3, 5); legR = E(3, 12, 0); legL = E(-10, -22, -16); shinL = 12;
+                        armL = Arm(-1, 22 + b, 48, 74); foreL = 98; armR = Arm(1, -26 + b, 34, 0); foreR = 40; weapon = Hold(chest * armR, hold); break;
+                    case "celes": // 剣を前に立てて、左手は背中へ
+                        hips = E(0, 6 + sway, 3); chest = E(-6 + b, -4, -4.5f); head = E(4 + b, -8 - sway * 3, 4); legR = E(2, 6, -2); legL = E(-6, -14, -6); shinL = 10;
+                        armL = Arm(-1, 26 + b, 30, 60); foreL = 60; armR = Arm(1, -34 + b, 20, 20); foreR = 84; weapon = Hold(chest * armR, E(-84, 0, 0)); break;
+                    case "luxia": // 槍を立て、左の手のひらをさし出す
+                        hips = E(0, 8 + sway * 2, 5); chest = E(-5 + b, -6, -7 - sway * .5f); head = E(4 + b, -8 - sway * 3, 9); legR = E(2, 4, -2); legL = E(-10, -8, -5); shinL = 18;
+                        armL = Arm(-1, -30 + b * 2, 44, -10); foreL = 62; armR = Arm(1, -28, 30, 0); foreR = 30; weapon = Hold(chest * armR, hold); break;
+                    default: // シオン: 片手を顔の前に、もう片方は低く
+                        hips = E(4, -12 + sway * 2, -5); chest = E(5 + b, 10, 8 + sway * .5f); head = E(2 + b, 10 - sway * 3, -7); legL = E(-6, -8, -6); legR = E(-10, 20, 14); shinL = 10; shinR = 18; bob = -.015f + b * .01f;
+                        armR = Arm(1, -26 + b, 26, 44); foreR = 92; weapon = Hold(chest * armR, E(-8, -74, 0)); armL = Arm(-1, 10 + b, 34, 0); foreL = 34; weaponL = Hold(chest * armL, E(28, -26, 0)); break;
+                }
             }
             switch (s)
             {

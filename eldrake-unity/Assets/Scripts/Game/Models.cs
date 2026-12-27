@@ -12,7 +12,8 @@ namespace Eldrake.Game
         public Transform chest, foreL, foreR, shinL, shinR, blink;
         /// <summary>表情の面: 目を閉じる・笑う・にらむ・叫ぶ・食いしばる。無いものは null。</summary>
         public Transform[] faces; public readonly List<Spring> springs = new List<Spring>(); public float lastTime = -1;
-        public bool humanoid, floating, slime; public float height = 1.6f, scale = 1, restY = -1; public WeaponType weaponType;
+        /// <summary>人物モデルの名前。立ち姿を人ごとに変えるために使う。</summary>
+        public string id = ""; public bool humanoid, floating, slime; public float height = 1.6f, scale = 1, restY = -1; public WeaponType weaponType;
         public readonly List<Renderer> renderers = new List<Renderer>();
         static MaterialPropertyBlock block;
         Color lastFlash = new Color(0, 0, 0, 0);

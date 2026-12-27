@@ -27,6 +27,7 @@
 
 - 冒険者12人（剣・斧・双剣・槍・弓・杖）、竜5体、ふつうの敵4種、ボス6体、全6章（通常・上級）
 - 火→風→水→火、光⇔闇の属性。火傷・毒・凍結・気絶
+- アレン1人で始まり、1章でミレイとフィオ、2章でガルドが加わる（`QuestDef.joinBefore/joinAfter`）。4人そろうと召喚が開く（`opensSummon`）
 - レベル・武器・覚醒・竜の装備。召喚はゲーム内の石だけを使う（課金の仕組みはない）
 
 ## キャラクターのモデル
@@ -63,7 +64,7 @@
 
 - `cd Tools/CoreTests && dotnet run -c Release` ルールのテストと、オートでの難易度測定
 - `cd Tools/TypeCheck && dotnet build` 本物の Unity API の定義に対する型チェック
-- `cd Tools/WebPreview && dotnet publish -c Release -o dist` 同じ C# をブラウザで動かす確認版。`dist/wwwroot` を HTTP で開く。Unity API の簡易版（`Shim`）を使うので、本物の Unity とは見た目や音が少し違う。文字を増やしたら `wwwroot/font.woff2`（使う文字だけのフォント）を作り直す
+- `cd Tools/WebPreview && dotnet publish -c Release -o dist` 同じ C# をブラウザで動かす確認版。`dist/wwwroot` を HTTP で開く。Unity API の簡易版（`Shim`）を使うので、本物の Unity とは見た目や音が少し違う。文字を増やしたら上の `Tools/UiArt/font.py` でフォントを作り直す
 
 ### ブラウザ版（GitHub Pages）の更新
 

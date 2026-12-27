@@ -17,14 +17,21 @@ namespace Eldrake.Core
         public List<DragonSave> dragons = new List<DragonSave>();
         public List<QuestSave> quests = new List<QuestSave>();
         public List<string> party = new List<string>();
-        public bool auto, muted, sawOpening; public long lastLogin;
+        public bool auto, muted, sawOpening, summonOpen; public long lastLogin;
 
         public static SaveData NewGame()
         {
-            var s = new SaveData { gems = 1500, coins = 1000, mana = 1000 };
-            foreach (var id in new[] { "allen", "mirei", "fio", "gald" }) { s.heroes.Add(new HeroSave { id = id }); s.party.Add(id); }
+            var s = new SaveData { version = 2, coins = 1000, mana = 1000 }; s.Join("allen"); // はじめは1人。仲間は物語で増える
             s.dragons.Add(new DragonSave { id = "vulka" }); s.heroes[0].dragon = "vulka";
             return s;
+        }
+        /// <summary>物語で仲間になる。いまの隊と同じくらいの強さで加わり、空きがあれば隊に入る。</summary>
+        public bool Join(string id)
+        {
+            if (string.IsNullOrEmpty(id) || Hero(id) != null) return false;
+            var now = party.Select(Hero).ToList(); var h = new HeroSave { id = id };
+            if (now.Count > 0) { h.level = Math.Max(1, (int)now.Average(x => x.level)); h.weaponLevel = Math.Max(1, (int)now.Average(x => x.weaponLevel)); }
+            heroes.Add(h); if (party.Count < 4) party.Add(id); return true;
         }
         public HeroSave Hero(string id) { return heroes.FirstOrDefault(h => h.id == id); }
         public DragonSave DragonOf(string id) { return dragons.FirstOrDefault(d => d.id == id); }
@@ -38,6 +45,7 @@ namespace Eldrake.Core
         /// <summary>読みこんだデータに、いまの版にない冒険者などが混ざっていても遊べるように直す。</summary>
         public void Repair()
         {
+            if (version < 2) { version = 2; summonOpen = true; } // 4人で始まっていた版のセーブは、そのまま続けられる
             heroes.RemoveAll(h => Db.Heroes.All(d => d.id != h.id)); dragons.RemoveAll(h => Db.Dragons.All(d => d.id != h.id));
             if (heroes.Count == 0) { var n = NewGame(); heroes = n.heroes; dragons = n.dragons; party = n.party; }
             foreach (var h in heroes) if (h.dragon == null || DragonOf(h.dragon) == null) h.dragon = "";
@@ -143,11 +151,11 @@ namespace Eldrake.Core
         }
     }
 
-    public class QuestReward { public int stars, coin, mana, gem, exp; public bool firstClear, noDown, fast; public List<string> levelUps = new List<string>(); }
+    public class QuestReward { public string joined; public bool summonOpened; public int stars, coin, mana, gem, exp; public bool firstClear, noDown, fast; public List<string> levelUps = new List<string>(); }
 
     public static class Rewards
     {
-        public const float FastTime = 150;
+        public const float FastTime = 150; public const int SummonGift = 1500;
         /// <summary>★は、クリア・だれも倒れない・2分半以内、で1つずつ。</summary>
         public static QuestReward Apply(SaveData s, QuestDef q, bool hard, Battle b)
         {
@@ -160,6 +168,8 @@ namespace Eldrake.Core
             if (hard) qs.hardStars = Math.Max(old, r.stars); else qs.stars = Math.Max(old, r.stars);
             qs.clears++; s.coins += r.coin; s.mana += r.mana; s.gems += r.gem;
             foreach (var id in s.party) { int up = Growth.AddExp(s.Hero(id), r.exp); if (up > 0) r.levelUps.Add(Db.Hero(id).name + "  Lv." + s.Hero(id).level); }
+            if (!hard && s.Join(q.joinAfter)) r.joined = q.joinAfter;
+            if (!hard && q.opensSummon && !s.summonOpen) { s.summonOpen = r.summonOpened = true; s.gems += SummonGift; }
             return r;
         }
     }

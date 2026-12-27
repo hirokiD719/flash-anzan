@@ -42,13 +42,13 @@ namespace Eldrake.Game
 
         public void StartQuest(QuestDef q, bool isHard)
         {
-            quest = q; hard = isHard; bool story = !hard && save.Quest(q.id).clears == 0;
-            Action go = () => { screens.Leave(); battle = new BattleView(this, q, hard, Environment.TickCount); }; if (story) screens.Talk(q.before, q, go); else go();
+            quest = q; hard = isHard; bool story = !hard && save.Quest(q.id).clears == 0, met = save.Join(q.joinBefore); if (met) Save();
+            Action go = () => { screens.Leave(); battle = new BattleView(this, q, hard, Environment.TickCount); }; if (story) screens.Talk(q.before, q, () => { if (met) screens.Joined(q.joinBefore, go); else go(); }); else go();
         }
         public void BattleEnded(Battle b)
         {
             bool win = b.result == BattleResult.Victory, first = win && !hard && save.Quest(quest.id).clears == 0; var r = win ? Rewards.Apply(save, quest, hard, b) : null; Save(); CloseBattle();
-            Action result = () => screens.Result(quest, hard, b, r); if (first) screens.Talk(quest.after, quest, result); else result();
+            Action result = () => screens.Result(quest, hard, b, r); if (r != null && r.summonOpened) { var after = result; result = () => screens.GateOpened(after); } if (r != null && r.joined != null) { var after = result; result = () => screens.Joined(r.joined, after); } if (first) screens.Talk(quest.after, quest, result); else result();
         }
         public void Retire() { CloseBattle(); screens.Quests(); }
         void CloseBattle() { battle.Destroy(); battle = null; }

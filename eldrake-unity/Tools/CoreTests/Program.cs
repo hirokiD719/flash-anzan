@@ -12,6 +12,8 @@ static class Program
 
     static PartyMember P(string id, int lv, int wp, string dragon = null) { return new PartyMember { def = Db.Hero(id), level = lv, weaponLevel = wp, dragon = dragon == null ? null : Db.Dragon(dragon) }; }
     static PartyMember[] Party(int lv, int wp) { return new[] { P("allen", lv, wp, "vulka"), P("mirei", lv, wp), P("fio", lv, wp), P("gald", lv, wp) }; }
+    /// <summary>初めてその章に挑むときの隊。1章は2人、2章は3人、3章からは4人。</summary>
+    static PartyMember[] StoryParty(QuestDef q, bool hard, int lv, int wp) { return Party(lv, wp).Take(hard ? 4 : Math.Min(4, 2 + Array.IndexOf(Db.Quests, q))).ToArray(); }
 
     static Battle Run(QuestDef q, bool hard, PartyMember[] party, int seed)
     {
@@ -56,14 +58,24 @@ static class Program
         Console.WriteLine("[召喚]");
         {
             var rng = new Random(5); int n5 = 0, n = 0, bad = 0; double pitySum = 0;
-            for (int k = 0; k < 2000; k++) { var s = SaveData.NewGame(); var r = Summon.Draw(s, 10, rng); n += 10; n5 += r.Count(x => x.rarity == 5); pitySum++; if (r.All(x => x.rarity == 3)) bad++; if (s.gems != 0) bad++; }
+            for (int k = 0; k < 2000; k++) { var s = SaveData.NewGame(); s.gems = 1500; var r = Summon.Draw(s, 10, rng); n += 10; n5 += r.Count(x => x.rarity == 5); pitySum++; if (r.All(x => x.rarity == 3)) bad++; if (s.gems != 0) bad++; }
             Check(Math.Abs(n5 / (double)n - .06) < .008, "★5は約6% (" + (100.0 * n5 / n).ToString("0.0") + "%)"); Check(bad == 0, "10連は★4以上が1つ以上。石は1500減る");
             Check(Summon.Draw(new SaveData { gems = 100 }, 1, rng) == null, "石が足りなければ引けない");
         }
 
+        Console.WriteLine("[仲間が増える順番]");
+        {
+            var s = SaveData.NewGame(); s.Repair(); Check(s.party.SequenceEqual(new[] { "allen" }) && s.heroes.Count == 1 && !s.summonOpen, "アレン1人で始まり、召喚は閉じている");
+            s.Join(Db.Quests[0].joinBefore); Check(string.Join(",", s.party) == "allen,mirei", "1章の出発前にミレイが加わる"); s.Hero("allen").level = 9; s.Hero("mirei").level = 5;
+            var b = Run(Db.Quests[0], false, Party(12, 6), 1); var r = Rewards.Apply(s, Db.Quests[0], false, b); Check(r.joined == "fio" && s.party.Count == 3 && s.Hero("fio").level >= 7 && !s.summonOpen, "1章クリアでフィオが、隊と同じくらいのレベルで加わる");
+            Check(Rewards.Apply(s, Db.Quests[0], false, b).joined == null, "2回目は加わらない"); int g = s.gems; r = Rewards.Apply(s, Db.Quests[1], false, b); Check(r.joined == "gald" && s.party.Count == 4 && r.summonOpened && s.summonOpen && s.gems == g + r.gem + 1500, "2章クリアでガルドが加わり、召喚が開いて石をもらう");
+            var o = new SaveData(); o.heroes.Add(new HeroSave { id = "allen" }); o.Repair(); Check(o.summonOpen, "前の版のセーブは召喚が使えるまま");
+            Check(Db.Quests.All(q => q.before.Concat(q.after).All(l => l.who != "")), "会話の話し手がある");
+        }
+
         Console.WriteLine("[育成・報酬]");
         {
-            var s = SaveData.NewGame(); s.mana = 100000; var h = s.Hero("allen"); while (Growth.LevelUp(s, h)) { }
+            var s = SaveData.NewGame(); foreach (var id in new[] { "mirei", "fio", "gald" }) s.Join(id); s.mana = 100000; var h = s.Hero("allen"); while (Growth.LevelUp(s, h)) { }
             Check(h.level == Growth.MaxLevel, "レベルは上限で止まる"); s.dragons.Add(new DragonSave { id = "melvie" }); Growth.Equip(s, s.Hero("mirei"), "vulka"); Check(s.Hero("mirei").dragon == "vulka" && h.dragon == "", "竜の付けかえで二重に装備されない");
             var b = Run(Db.Quests[0], false, Party(12, 6), 1); var r1 = Rewards.Apply(s, Db.Quests[0], false, b); var r2 = Rewards.Apply(s, Db.Quests[0], false, b); Check(r1.gem > r2.gem && s.Unlocked(1, false), "初回報酬は1度だけ。次の章が開く");
             s.heroes.Add(new HeroSave { id = "nobody" }); s.party.Add("nobody"); s.Repair(); Check(s.party.All(p => s.Hero(p) != null) && s.Hero("nobody") == null, "壊れたセーブを直せる");
@@ -86,7 +98,7 @@ static class Program
                 foreach (int d in new[] { -6, 0, 6 })
                 {
                     int lv = Math.Clamp(rec + d, 1, 50), wp = Math.Clamp(lv * 2 / 5 + 1, 1, 20); var rs = new Battle[20];
-                    Parallel.For(0, rs.Length, i => rs[i] = Run(q, hard, Party(lv, wp), i + 1));
+                    Parallel.For(0, rs.Length, i => rs[i] = Run(q, hard, StoryParty(q, hard, lv, wp), i + 1));
                     double win = rs.Count(b => b.result == BattleResult.Victory) / 20.0; if (d == 0) okRate = win;
                     line += string.Format(" | Lv{0}: {1,3:0}% {2,3:0}秒 {3:0.0}", lv, win * 100, rs.Average(b => b.time), rs.Average(b => b.totalDowns));
                 }

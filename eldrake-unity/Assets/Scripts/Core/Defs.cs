@@ -120,7 +120,8 @@ namespace Eldrake.Core
     }
 
     // ---- クエスト ----
-    public class Line { public string who, text; public Line(string who, string text) { this.who = who; this.text = text; } }
+    /// <summary>face は表情（"serious" など）。その絵が無い人物は、ふだんの顔で話す。</summary>
+    public class Line { public string who, text, face; public Line(string who, string text, string face = "") { this.who = who; this.text = text; this.face = face; } }
 
     public class RoomDef
     {

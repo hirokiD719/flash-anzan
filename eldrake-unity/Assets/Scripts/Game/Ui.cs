@@ -108,6 +108,8 @@ namespace Eldrake.Game
         public static RectTransform StarRow(Transform parent, int n, int max, float size, bool center = false) { var r = Rect(parent, "Stars"); r.sizeDelta = new Vector2(size * max * .88f, size); for (int i = 0; i < max; i++) Img(r, i < n ? "star1" : "star0", Color.white).At(0, .5f, i * size * .88f, 0, size, size); return r; }
         /// <summary>立ち絵（Resources/Illust/(id).png）。用意されていない人物は null。</summary>
         public static Texture2D Illust(string id) { Texture2D t; if (!illust.TryGetValue(id, out t)) illust[id] = t = Resources.Load<Texture2D>("Illust/" + id); return t; }
+        /// <summary>表情つきの立ち絵（(id)_(表情).png）。無ければふだんの絵。</summary>
+        public static Texture2D Illust(string id, string face) { return string.IsNullOrEmpty(face) ? Illust(id) : Illust(id + "_" + face) ?? Illust(id); }
         static readonly Dictionary<string, Texture2D> illust = new Dictionary<string, Texture2D>();
         /// <summary>縦横の比を保って、枠におさまる大きさにする。</summary>
         /// <summary>会話用の大きな立ち絵の置き場所。下は会話の枠に隠れる。</summary>

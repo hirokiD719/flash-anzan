@@ -9,7 +9,7 @@ def mirei():
     white, blue, aqua, pale = 0xf8faff, 0x2f6fc8, 0x62b4ea, 0xc4ecff; gold = 0xe9b44c
     M = start('mirei', 1., 'F', [('~hair1', 'head', (0, 1.2, -.19)), ('~hair2', '~hair1', (0, .95, -.22)), ('~sideL', 'head', (-.18, 1.2, .06)), ('~sideR', 'head', (.18, 1.2, .06))], skirt_bones() + [('~bow', 'hips', (0, .84, -.1))]); basics(M, True)
     drop = lambda p, x, y, k, c: p.poly([(x, y - k), (x + k * .62, y + k * .1) + (x + k * .3, y + k * .62), (x, y + k * .66), (x - k * .3, y + k * .62) + (x - k * .62, y + k * .1), (x, y - k)], c)
-    face2(M, 0xffeadf, 0x2a74d6, 0x7fd8ff, 0x3f7fb8, blush=.6, fem=True, tilt=-.06, shape='droop', iris='wave', mouth='small', brow_=(.004, -.014, .66, .86, .003), jaw=.98, ink=0x24365e, extra=lambda p: [p.oval(*E(s * .118, .098), .004, .004, 0xffffff, .5) for s in (-1, 1)])
+    face2(M, 0xffeadf, 0x2a74d6, 0x7fd8ff, 0x3f7fb8, blush=.6, fem=True, tilt=-.12, shape='droop', iris='wave', mouth='small', brow_=(.004, -.014, .66, .86, .003), jaw=.98, ink=0x24365e, extra=lambda p: [p.oval(*E(s * .118, .098), .004, .004, 0xffffff, .5) for s in (-1, 1)])
     hair2(M, aqua, pale, hi=0xe6f8ff); scalp(M); r = np.random.RandomState(2)
     # 切りそろえた前髪、頬にそう横髪、胸までの細い束
     for i, (a, w, dx, d) in enumerate(((-60, .052, .004, .082), (-41, .055, -.004, .070), (-21, .056, -.004, .066), (0, .054, .0, .070), (20, .056, .004, .066), (40, .055, .004, .070), (60, .052, -.004, .082))): bang(M, a, 79, w, dx, .0, i, 1.15 + .02 * (i % 2), d, prof=BLUNT)
@@ -54,7 +54,7 @@ def mirei():
 def fio():
     green, cream, brown, blond = 0x35985a, 0xf8efd8, 0x74462a, 0xf0b850; lime, gold = 0xcfe88a, 0xe9b44c
     M = start('fio', .97, 'F', [('~pony1', 'head', (0, 1.5, -.2)), ('~pony2', '~pony1', (0, 1.25, -.33))], skirt_bones() + cape_bones(1.04)); basics(M, True)
-    face2(M, 0xffe6d0, 0x239a58, 0x9af07a, 0xa8702c, blush=.5, fem=True, tilt=.05, shape='cat', iris='slit', lash=.95, brow_=(.003, -.005, .78, .95, .005), mouth='open', ears='elf', ink=0x47291a, extra=lambda p: [p.oval(*E(s * x, y), .0035, .0035, 0xd08a62, .8) for s in (-1, 1) for x, y in ((.09, .083), (.104, .09), (.116, .082))])
+    face2(M, 0xffe6d0, 0x239a58, 0x9af07a, 0xa8702c, blush=.5, fem=True, tilt=.07, shape='cat', iris='std', lash=.95, brow_=(.003, -.005, .78, .95, .005), mouth='open', ears='elf', ink=0x47291a, extra=lambda p: [p.oval(*E(s * x, y), .0035, .0035, 0xd08a62, .8) for s in (-1, 1) for x, y in ((.09, .083), (.104, .09), (.116, .082))])
     hair2(M, blond, 0xffe9a0, hi=0xfff4cc); M.tex('hairb', 48, 96, lambda p: (p.grad([(0, dark(blond, .9)), (1, dark(blond, .78))]), p.folds(dark(blond, .62), 8, .6))); scalp(M); r = np.random.RandomState(6)
     # 横へ流した前髪と、長めの横髪
     for i, (a, t, w, dx, d) in enumerate(((-64, 93, .056, .008, .095), (-46, 84, .06, -.024, .078), (-27, 79, .062, -.03, .066), (-9, 76, .058, -.03, .062), (10, 77, .06, .03, .070), (30, 79, .064, .034, .072), (52, 88, .06, .016, .086))): bang(M, a, t, w, dx, .0, i, 1.15 + .03 * (i % 2), d)
@@ -95,7 +95,7 @@ def gald():
         c = mix(hairc, 0x000000, .12); o = [E(-.2, .15), E(-.17, .082) + E(-.09, .076), E(-.036, .083) + E(0, .079), E(.036, .083) + E(.09, .076), E(.17, .082) + E(.2, .15), E(.22, -.05), E(-.22, -.05)]; p.poly(o, c)
         [p.line([E(x, .076 - abs(x) * .04), E(x * .9, .015)], dark(c, .72), .006, .7) for x in np.linspace(-.15, .15, 15)]; p.oval(*E(0, .0595), .06, .032, mix(0xf6d2b2, 0xe0a07c, .35)); [p.poly([E(s * .002, .078), E(s * .03, .088) + E(s * .056, .062), E(s * .03, .072) + E(s * .002, .071)], c) for s in (-1, 1)]
         p.line([E(.128, .235), E(.118, .19)], 0xc07860, .008, .9); p.line([E(.112, .118), E(.104, .1)], 0xc07860, .008, .9)      # 右目の古傷
-    face2(M, 0xf6d2b2, 0x7a4a26, 0xe0a450, hairc, blush=.12, tilt=-.03, eh=.92, ew=.92, shape='stern', iris='pin', cx=.082, brow_=(-.013, .004, 1.75, 1.06, .0), mouth='calm', jaw=1.16, extra=beard)
+    face2(M, 0xf6d2b2, 0x7a4a26, 0xe0a450, hairc, blush=.12, tilt=-.03, eh=.92, ew=.92, shape='stern', iris='pin', cx=.082, brow_=(-.016, .010, 1.9, 1.06, .0), mouth='calm', jaw=1.16, extra=beard)
     hair2(M, hairc, 0x94704f, hi=0xb8957a); scalp(M, front=56); r = np.random.RandomState(4)
     for i, (a, t, w, dx, d) in enumerate(((-60, 82, .058, .006, .05), (-38, 68, .06, -.03, .046), (-16, 66, .058, -.03, .06), (8, 63, .058, .034, .044), (30, 66, .06, .036, .05), (56, 80, .058, .008, .05))): bang(M, a, t, w, dx, .012, i, 1.17, d)
     for i, (a, da) in enumerate(((-52, -14), (-20, -16), (14, 14), (46, 16))): spike(M, a, 2, 40, .068, .12, (.1, .5, -.4), nx(i), da=da, l1=1.17, out=.3, n=20, prof=TIP, sq=1.35, sph=.55)

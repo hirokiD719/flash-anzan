@@ -5,7 +5,14 @@
 <title>エルドレイク 竜契の四翼</title>
 <meta name="claude:search" content="スマホの縦画面で遊ぶ3DアクションRPG「エルドレイク」。12人の仲間から4人で編成し、指でなぞって移動と攻撃、スキルや竜への変身でボスと戦う全6章のゲーム。">
 <meta name="description" content="スマホの縦画面で遊ぶ3DアクションRPG。竜に変身してボスと戦う全6章。">
-<link rel="icon" href="data:,">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#120f2c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="エルドレイク">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
 @font-face{font-family:MPlus;src:url(font.woff2)}
@@ -14,13 +21,35 @@ html,body{margin:0;height:100%;background:#120f2c;overflow:hidden;overscroll-beh
 #box{position:absolute;inset:0;margin:auto}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #msg{position:absolute;inset:0;display:grid;place-items:center;color:#fff6df;font:20px/1.6 system-ui,sans-serif;text-align:center;padding:24px}
+#toast{position:absolute;left:50%;top:calc(var(--t) + 12px);transform:translateX(-50%);padding:10px 18px;border-radius:20px;background:#fff6df;color:#2a2050;font:bold 15px/1.4 system-ui,sans-serif;white-space:nowrap;pointer-events:none}
 </style>
 </head>
 <body>
 <div id="box"><canvas id="gl"></canvas><canvas id="ui"></canvas><div id="msg">読みこみ中</div></div>
 <script>
-  // 同じサイトの別のページが古いオフライン保存を使っていたら、最新にしてもらう
-  if (navigator.serviceWorker) navigator.serviceWorker.getRegistration('../').then(r => r && r.update()).catch(() => {});
+{
+  const sw = navigator.serviceWorker;
+  if (sw) {
+    // 同じサイトの別のページが古いオフライン保存を使っていたら、最新にしてもらう
+    sw.getRegistration('../').then(r => r && r.update()).catch(() => {});
+    // エルドレイク自身のオフライン保存。前回のうちに新しい版が届いていれば、起動したこの時に切りかえて読みこみ直す
+    const own = r => r && r.scope === new URL('./', location.href).href;
+    sw.getRegistration('./').then(r => {
+      if (own(r) && r.waiting) { sw.addEventListener('controllerchange', () => location.reload(), { once: true }); r.waiting.postMessage('update'); }
+      const first = !(own(r) && r.active);
+      const go = () => sw.register('sw.js').then(n => {
+        if (!first) return n.update();                     // 登録ずみだと register は更新を見に行かない
+        const w = n.installing;
+        if (w) w.addEventListener('statechange', () => {
+          if (w.state !== 'activated') return;
+          const t = document.createElement('div'); t.id = 'toast'; t.textContent = 'オフラインでも遊べるようになりました'; document.body.append(t); setTimeout(() => t.remove(), 5000);
+        });
+      }).catch(() => {});
+      // 最初の起動をじゃましないよう、ゲームが動きだしてから保存を始める
+      const wait = () => window.__ready ? go() : setTimeout(wait, 500); wait();
+    }).catch(() => {});
+  }
+}
 </script>
 <script>
 // 起動前に止まったら、読みこみ中のままにせず知らせる

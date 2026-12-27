@@ -59,6 +59,8 @@
 
 ### ブラウザ版（GitHub Pages）の更新
 
-確認版をビルドし、`dist/wwwroot` の中身と `Assets/Resources/Fonts/OFL.txt` をリポジトリ直下の `eldrake/` に置きかえて、`main` に入れる。
+`Tools/WebPreview/publish.sh` を実行すると、ビルドしてリポジトリ直下の `eldrake/` を置きかえる。それを `main` に入れる。
+
+PWA（`wwwroot/manifest.webmanifest`・`icons/`・`sw.js`）に対応している。最初の起動のあとに全ファイルを端末へ保存し、次からは通信なしでも遊べる。`sw.js` のファイル一覧は `publish.sh` が作るので、手で `eldrake/` を書きかえないこと。新しい版は起動中に裏で取りこみ、その次の起動で切りかわる。
 
 フォント: M PLUS Rounded 1c（SIL Open Font License 1.1、`Assets/Resources/Fonts/OFL.txt`）

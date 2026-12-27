@@ -36,7 +36,7 @@
 | `side.js a`（ほか s t g） | ホーム、ミッション、サブクエスト、塔、育成 |
 | `tower.js x`（ほか y z s n k m） | 塔の上の階。x と s は縦長のスマホ |
 | `bond.js l`（ほか s c e r） | ログインボーナス、物語、護符、結果 |
-| `voice.js p`（ほか v b k o） | 仲間の札、声の設定、戦闘で鳴った声の一覧 |
+| `voice.js p`（ほか v b k o c d e） | 仲間の札、声の設定、戦闘で鳴った声の一覧、技の帯 |
 | `summon.js` `timezone.js` | 召喚（運しだいで新しい人が出ない回もある。その時は回し直す）、日付の切りかわり |
 
 - 並べて見る: `python montage.py まとめ 4 b_l0 b_l1 b_l2 b_l3`

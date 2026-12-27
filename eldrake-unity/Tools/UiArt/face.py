@@ -1,13 +1,18 @@
-"""仲間の札に使う顔まわりの絵を、立ち絵から切り出す。使い方: python face.py（立ち絵を取りこみ直したら、もう一度）"""
+"""札に使う顔まわりの絵（_face）と、技の帯に使う横長の絵（_cut）を、立ち絵から切り出す。使い方: python face.py（立ち絵を取りこみ直したら、もう一度）"""
 from pathlib import Path
+import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 PNG, WEB, SIZE = ROOT / 'Assets/Resources/Illust', ROOT / 'Tools/WebPreview/illust', 320
 # 顔の中心の横、切り出しの上のはし、1辺。どれも立ち絵の高さを1とした割合
 CUT = dict(allen=(.330, -.015, .29), mirei=(.250, -.012, .32), fio=(.232, .0, .32), gald=(.360, -.012, .335), riese=(.285, .02, .31), toto=(.242, -.005, .32),
-           igna=(.295, -.005, .33), nox=(.300, .0, .345), valerie=(.330, -.012, .30), celes=(.340, -.012, .29), luxia=(.300, .0, .32), shion=(.253, -.012, .28))
+           igna=(.295, -.005, .33), nox=(.300, .0, .345), valerie=(.330, -.012, .30), celes=(.340, -.012, .29), luxia=(.300, .0, .32), shion=(.253, -.012, .28), vulka=(.578, -.01, .56))
+EYES = dict(nox=.30, toto=.24, gald=.06, vulka=.10)  # 帯の絵の上のはし（1辺の割合）。帽子が高い人は下げる
 for who, (cx, top, side) in CUT.items():
     im = Image.open(PNG / f'{who}.png').convert('RGBA'); h = im.height; s = round(side * h); x, y = round(cx * h - s / 2), round(top * h)
     im.crop((x, y, x + s, y + s)).resize((SIZE, SIZE), Image.LANCZOS).save(PNG / f'{who}_face.png', optimize=True)
+    # 帯: 目元を中心に横長に切り、左右のはしは帯に溶けこませる
+    ch, cw = round(s * .62), round(s * .62 * 1.8); cy = y + round(s * EYES.get(who, .14)); cut = im.crop((round(cx * h - cw / 2), cy, round(cx * h - cw / 2) + cw, cy + ch)).resize((504, 280), Image.LANCZOS)
+    a = np.array(cut).astype(float); t = np.arange(504) / 504; a[..., 3] *= np.clip(np.minimum(t, 1 - t) / .14, 0, 1); cut = Image.fromarray(a.astype('uint8')); cut.save(PNG / f'{who}_cut.png', optimize=True); cut.save(WEB / f'{who}_cut.webp', quality=88, alpha_quality=95, method=6)
     Image.open(PNG / f'{who}_face.png').save(WEB / f'{who}_face.webp', quality=88, alpha_quality=95, method=6)

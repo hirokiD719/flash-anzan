@@ -41,7 +41,7 @@
 - `allen.py` 作り込み版の顔（表情4種）・髪の部品とアレン、`party.py` ミレイ・フィオ・ガルド、`party2.py` ほかの8人
 - `finish.py` 仕上げ。12人それぞれに、立体の金ふち・宝石の金具・鎖・フリル・飾り布と、髪の大きな流れを足す
 - `physique.py` 体形の比率表。作り込み版は約3頭身半（1=少年、F=女性、G=大柄な男性）
-- 立ち絵は `Assets/Resources/Illust/(id).png`（背景が透明の縦長PNG。例: `allen.png`）に置くと、会話（ボス戦中も）・1回召喚・「じっくり見る」に出ます。竜も同じです（例: `vulka.png`）。会話でイラストが出る間、後ろの3Dの人物は隠れます。無い人物は今までどおり3Dの顔で表示します
+- 立ち絵は `python Tools/UiArt/illust.py allen=もとの画像.png` で取りこみます（ふちを整え、Web用の軽いWebPも作る）。`Assets/Resources/Illust/(id).png`（背景が透明のPNG。例: `allen.png`）に置くと、会話（ボス戦中も）・1回召喚・「じっくり見る」に出ます。竜も同じです（例: `vulka.png`）。会話でイラストが出る間、後ろの3Dの人物は隠れます。無い人物は今までどおり3Dの顔で表示します
 - 読みこみは `CharModel.cs`、ひじ・ひざ・まばたき・髪やマントのゆれは `RigAnim.cs` と `CharModel.cs` の `Spring`
 
 ## 画面の絵

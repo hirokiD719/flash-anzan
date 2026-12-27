@@ -1,1 +1,5 @@
-allen.png
+allen.webp
+fio.webp
+gald.webp
+mirei.webp
+vulka.webp

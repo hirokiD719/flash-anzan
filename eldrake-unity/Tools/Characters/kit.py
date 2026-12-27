@@ -135,6 +135,7 @@ class Model:
         size *= s.res
         for q in s.rects.values(): q[0], q[1] = q[0] * s.res, q[1] * s.res
         if s.warp:
+            s.pos0 = {n: a.copy() for n, _, a in s.bones}
             for p in s.parts:
                 if callable(p.bone): b = p.bone; p.w = np.array([(s.bi(q[0]), s.bi(q[1]), q[2]) for q in map(b, p.P)])
                 p.P = s.warp(p.P, p.bone, s)

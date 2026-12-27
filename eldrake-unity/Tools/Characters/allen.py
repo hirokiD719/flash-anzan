@@ -86,10 +86,11 @@ def hair2(M, c, tip, key='hair'):
         for i in range(8): x = .3 + i * .062; h = (.05, .1, .07, .12, .06, .1, .05, .08)[(i + k) % 8]; y = .27 + .5 * abs(x - .52) ** 1.5; p.poly([(x - .034, y), (x, y - h), (x + .034, y), (x, y + h * 1.15)], mix(c, 0xffb877, .62), .62, .004)
     M.tex(key, 96, 224, draw); M.tex(key + '2', 96, 224, lambda p: draw(p, dark(c, .9), 3)); M.tex(key + 'b', 48, 96, lambda p: p.grad([(0, dark(c, .7)), (1, dark(c, .5))])); M.hc = c
 
-def allen():
+def allen(plan=None):
     red, cream, brown, navy = 0xcf2f2a, 0xf8efe0, 0x6b3f28, 0x3d4058; gold = 0xe6ae45
     M = skeleton('allen', 1., [(n, 'head', (0, CHIN + .15, .1)) for n in ('joy', 'fierce', 'shout', 'grit')] + [('~hairB', 'head', (0, 1.36, -.19))], skirt_bones() + [('~scarf1', 'chest', (.05, 1.08, -.1)), ('~scarf2', '~scarf1', (.12, .92, -.2)), ('~scarf3', '~scarf2', (.16, .74, -.26))])
     M.res = 2; M.warp = warp([(0, 0), (.07, .072), (.37, .44), (.66, .785), (.8, .94), (1.045, 1.2), (1.105, 1.262), (1.3, 1.46)], .93)
+    if plan: from physique import physique, PLANS; M.warp = physique(**PLANS[plan])
     basics(M, False); face2(M, 0xffe2cd, 0xd0561a, 0xffa838, 0x8c3b22)
     # ---- 髪 ----
     hair2(M, 0xa2401f, 0xe8783a); scalp(M); PR = [.42, .9, 1.0, .86, .6, .3, .0]; r = np.random.RandomState(7); nx = lambda i: 'hair2' if i % 2 else 'hair'

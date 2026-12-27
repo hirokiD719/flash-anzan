@@ -197,7 +197,7 @@ namespace Eldrake.Core
                 after = new[] { L("gald", "ゴーレムの胸に、黒い鱗……。おまえたちが、止めたのか。"), S("allen", "鱗で心をしばって、あやつっているんだ。"), S("gald", "見すごせんな。城門の重戦士ガルド、この斧を貸そう。"), L("fio", "次の鱗は……北。うう、寒いところはにがて。") } },
             new QuestDef { id = "q3", chapter = "第3章", name = "凍てつく神殿", place = "ネーヴェ神殿", enemyElement = Element.Water, theme = 2, power = 1.9f, hardPower = 4.2f, recommended = 12, hardRecommended = 32, coin = 1500, mana = 1400, gem = 300, exp = 260,
                 rooms = new[] { Room(0, 0, 15, 15, false, "slime slime bat bat"), Room(0, 24, 16, 15, false, "mage goblin goblin", "bat bat bat mage"), Room(23, 0, 16, 16, true, "goblin goblin mage mage"), Room(0, 28, 23, 23, false, "icedragon") },
-                before = new[] { L("mirei", "ここは、わたしが修行した神殿です。"), S("mirei", "守り神のグラシエさまは、とてもやさしい竜だったのに……。"), S("allen", "助けよう。まだ、間にあう。") },
+                before = new[] { L("mirei", "ここは、わたしが修行した神殿です。"), S("mirei", "守り神のグラシエさまは、とてもやさしい竜だったのに……。"), L("allen", "助けよう。まだ、間にあう。") },
                 after = new[] { L("mirei", "グラシエさまが、目をさましました！"), L("fio", "「白い塔に、竜を縛る鎖がある」……だって。"), S("allen", "行こう。これ以上、竜を苦しませない。") } },
             new QuestDef { id = "q4", chapter = "第4章", name = "白亜の塔", place = "セラフィン塔", enemyElement = Element.Light, theme = 3, power = 2.5f, hardPower = 5.1f, recommended = 18, hardRecommended = 38, coin = 2000, mana = 1900, gem = 300, exp = 360,
                 rooms = new[] { Room(0, 0, 15, 15, false, "goblin goblin mage"), Room(23, 0, 16, 15, false, "bat bat mage mage"), Room(0, 24, 16, 16, true, "goblin goblin goblin mage", "slime slime slime bat bat"), Room(-23, 0, 15, 15, false, "mage mage goblin goblin"), Room(0, 28, 23, 23, false, "guardian") },

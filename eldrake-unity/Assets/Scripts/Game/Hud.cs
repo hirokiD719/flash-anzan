@@ -101,7 +101,7 @@ namespace Eldrake.Game
             next = () =>
             {
                 if (++at >= lines.Length) { Talking = false; Object.Destroy(hit.gameObject); return; }
-                var l = lines[at]; var d = Db.Dragon(l.who); name.text = d != null ? d.name : Db.Hero(l.who).name; var t = Ui.Illust(l.who, l.face); face.gameObject.SetActive(t == null); Ui.Show(art, t); if (t == null) pic.texture = app.portraits.Get(l.who); text.text = l.text; Sound.Play(d != null ? "roar" : "tap", d != null ? .25f : .5f, d != null ? 1.5f : 1);
+                var l = lines[at]; var d = Db.Dragon(l.who); name.text = d != null ? d.name : Db.Hero(l.who).name; var t = Ui.Illust(l.who, l.face); face.gameObject.SetActive(t == null); Ui.Show(art, t); if (t == null) pic.texture = app.portraits.Get(l.who); text.text = Ui.Lines(l.text); Sound.Play(d != null ? "roar" : "tap", d != null ? .25f : .5f, d != null ? 1.5f : 1);
             };
             next();
         }

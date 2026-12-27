@@ -1,6 +1,11 @@
 allen.webp
+allen_serious.webp
 fio.webp
+fio_serious.webp
 gald.webp
 gald_serious.webp
 mirei.webp
+mirei_serious.webp
+vald.webp
 vulka.webp
+vulka_serious.webp

@@ -112,6 +112,19 @@ namespace Eldrake.Game
         public static Texture2D Illust(string id, string face) { return string.IsNullOrEmpty(face) ? Illust(id) : Illust(id + "_" + face) ?? Illust(id); }
         static readonly Dictionary<string, Texture2D> illust = new Dictionary<string, Texture2D>();
         /// <summary>縦横の比を保って、枠におさまる大きさにする。</summary>
+        /// <summary>会話文の改行。入りきらない行は、句読点の後ろで折り返す（無ければ「！」や「、」が行の頭に来ない所で）。</summary>
+        public static string Lines(string s, float width = 18.4f)
+        {
+            const string noHead = "、。，．！？…」』）ーっゃゅょッャュョ ", stop = "、。！？…」 "; string o = ""; int start = 0;
+            for (int i = 0; i < s.Length; i++)
+            {
+                float w = 0; for (int j = start; j <= i; j++) w += s[j] < 128 ? .35f : 1; if (w <= width) continue;
+                int at = i; while (at > start + 6 && !(stop.IndexOf(s[at - 1]) >= 0 && noHead.IndexOf(s[at]) < 0)) at--;
+                if (at <= start + 6) { at = i; while (at > start + 1 && (noHead.IndexOf(s[at]) >= 0 || s[at - 1] == '「')) at--; }
+                o += s.Substring(start, at - start).TrimEnd() + "\n"; start = at; i = at;
+            }
+            return o + s.Substring(start);
+        }
         /// <summary>会話用の大きな立ち絵の置き場所。下は会話の枠に隠れる。</summary>
         public static RawImage Bust(Transform parent) { var box = Rect(parent, "Bust").At(.5f, 0, 0, BottomInset + 420, 1080, 1240); box.gameObject.AddComponent<RectMask2D>(); return Pic(box, null); }
         /// <summary>縦長の人物はひざ上を大きく、竜のような横に広い絵は全体を見せる。</summary>

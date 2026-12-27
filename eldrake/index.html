@@ -34,6 +34,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 <body>
 <div id="box"><canvas id="gl"></canvas><canvas id="ui"></canvas><div id="msg"><i></i><img src="ui/logo.webp" alt="エルドレイク 竜契の四翼" width="1060" height="700" style="height:auto"><div id="bar"><div id="fill"></div></div><div id="note">読みこみ中</div></div></div>
 <script>
+// 描画が始まると、ブラウザは更新の確認や切りかえを後回しにする（重い端末では終わらない）。だからゲームを動かす前に済ませる
+let boot; const booted = new Promise(r => boot = r);
 {
   const sw = navigator.serviceWorker;
   if (sw) {
@@ -43,34 +45,38 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
     // 起動中に届いた時も、まだ画面に触っていなければその場で切りかえる
     let touched = false; addEventListener('pointerdown', () => { touched = true; }, { capture: true, once: true });
     // 切りかえは、古い版の手が空くまで30秒ほど待たされることがある。その間に遊び始めていたら読みこみ直さない（次の起動で新しくなる）
-    const swap = w => { sw.addEventListener('controllerchange', () => { if (!touched) location.reload(); }, { once: true }); w.postMessage('update'); };
+    // 合図は1回だと効かないことがあるので、切りかわるまで送り直す
+    const ask = w => { if (w.state !== 'installed') return; w.postMessage('update'); setTimeout(ask, 2000, w); };
+    const swap = w => { sw.addEventListener('controllerchange', () => { if (!touched) location.reload(); }, { once: true }); ask(w); };
     const own = r => r && r.scope === new URL('./', location.href).href;
     sw.getRegistration('./').then(r => {
-      if (own(r) && r.waiting) swap(r.waiting);
       const first = !(own(r) && r.active);
+      if (own(r) && r.waiting) { swap(r.waiting); setTimeout(boot, 5000); }      // 切りかわると読みこみ直しになる
+      else if (first) boot(); else setTimeout(boot, 3000);                     // 確認が終わればすぐ、つながらなくても3秒で始める
       const go = () => sw.register('sw.js').then(n => {
         if (!first) {
           const watch = w => { const f = () => { if (w.state === 'installed' && !touched) swap(w); }; w.addEventListener('statechange', f); f(); };
           if (n.waiting || n.installing) watch(n.waiting || n.installing);      // ブラウザが先に見つけていた場合
           n.addEventListener('updatefound', () => watch(n.installing));
-          return n.update();                               // 登録ずみだと register は更新を見に行かない
+          return n.update().finally(() => n.waiting || n.installing || boot());   // 登録ずみだと register は更新を見に行かない
         }
         const w = n.installing;
         if (w) w.addEventListener('statechange', () => {
           if (w.state !== 'activated') return;
           const t = document.createElement('div'); t.id = 'toast'; t.textContent = 'オフラインでも遊べるようになりました'; document.body.append(t); setTimeout(() => t.remove(), 5000);
         });
-      }).catch(() => {});
+      }).catch(boot);
       // 最初の起動をじゃましないよう、ゲームが動きだしてから保存を始める
-      const wait = () => window.__ready ? go() : setTimeout(wait, 500); wait();
-    }).catch(() => {});
-  }
+      // 2回目からは、描画が始まる前に更新を見に行く
+      const wait = () => window.__ready ? go() : setTimeout(wait, 500); if (first) wait(); else go();
+    }).catch(boot);
+  } else boot();
 }
 </script>
 <script>
 // 起動前に止まったら、読みこみ中のままにせず知らせる
 for (const t of ['error', 'unhandledrejection']) addEventListener(t, () => { const m = document.getElementById('note'); if (m) m.textContent = '起動できませんでした。ブラウザを新しくするか、読みこみ直してください。'; }, true);
 </script>
-<script type="module" src="main.js"></script>
+<script>booted.then(() => import('./main.js'));</script>
 </body>
 </html>

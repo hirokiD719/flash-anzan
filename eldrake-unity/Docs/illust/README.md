@@ -26,12 +26,12 @@
 完成した立ち絵を添付し、「同じ人物・服・画風・ポーズ・構図のまま、表情だけを変える」と頼む。
 全員分そろっている（allen・mirei・fio・gald・vulka）。
 
-## 召喚で出る8人（これから）
+## 召喚で出る8人（済み）
 
 資料画像は riese・toto・igna・nox・valerie・celes・luxia・shion の `.png`。絵柄の見本として、完成したアレンの絵を一緒に添付する。
 
 ChatGPTには、完成したアレンの絵（`Assets/Resources/Illust/allen.png`）を1枚目、上の8枚をこの順で2〜9枚目に添付して、次の文を送る。
-できた絵は `python Tools/UiArt/illust.py riese=絵.png …` で取りこむ。
+できた絵は `python Tools/UiArt/illust.py riese=絵.png …` で取りこむ（もとの絵はブランチ `claude/illust-inbox` にある）。
 
 ```
 添付の1枚目は、絵柄の見本です。2〜9枚目は、私のオリジナルゲームのキャラクターの3D資料です。

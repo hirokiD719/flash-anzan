@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Eldrake.EditorTools
 {
-    /// <summary>立ち絵（Resources/Illust）は、縦横の比と透明なふちを保ったまま取りこむ。</summary>
+    /// <summary>立ち絵（Resources/Illust）と画面の絵（Resources/Ui）は、縦横の比と透明なふちを保ったまま取りこむ。</summary>
     public class IllustImport : AssetPostprocessor
     {
         // 曲は長いので、メモリに広げず少しずつ読みながら鳴らす
@@ -14,7 +14,7 @@ namespace Eldrake.EditorTools
         }
         void OnPreprocessTexture()
         {
-            if (!assetPath.Contains("/Resources/Illust/")) return;
+            if (!assetPath.Contains("/Resources/Illust/") && !assetPath.Contains("/Resources/Ui/")) return;
             var t = (TextureImporter)assetImporter;
             t.npotScale = TextureImporterNPOTScale.None; t.mipmapEnabled = false; t.alphaIsTransparency = true; t.wrapMode = TextureWrapMode.Clamp; t.maxTextureSize = 2048;
         }

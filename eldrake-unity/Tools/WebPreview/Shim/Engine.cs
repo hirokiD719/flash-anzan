@@ -16,7 +16,7 @@ namespace UnityEngine
         public string name = ""; internal bool dead; static bool Null(Object o) => o is null || o.dead;
         public static bool operator ==(Object a, Object b) => Null(a) ? Null(b) : !Null(b) && ReferenceEquals(a, b); public static bool operator !=(Object a, Object b) => !(a == b); public override bool Equals(object o) => ReferenceEquals(this, o); public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
         public static void DontDestroyOnLoad(Object o) { }
-        public static void Destroy(Object o) { if (o is GameObject g) g.Kill(true); else if (o != null) throw new NotSupportedException("GameObject 以外の Destroy"); }
+        public static void Destroy(Object o) { if (o is GameObject g) g.Kill(true); else if (o is Mesh m) { if (m.id > 0) Js.Free(m.id); m.dead = true; } else if (o != null) throw new NotSupportedException("GameObject 以外の Destroy"); }
     }
     public class GameObject : Object
     {
@@ -85,7 +85,7 @@ namespace UnityEngine
     public class Sprite : Object { internal Texture2D tex; public Vector4 border; public static Sprite Create(Texture2D t, Rect r, Vector2 p, float ppu, uint e, SpriteMeshType m, Vector4 b) => new() { tex = t, border = b }; }
     public class Font : Object { } public enum TextAnchor { UpperLeft, UpperCenter, UpperRight, MiddleLeft, MiddleCenter, MiddleRight, LowerLeft, LowerCenter, LowerRight } public enum HorizontalWrapMode { Wrap, Overflow } public enum VerticalWrapMode { Truncate, Overflow }
     public class TextAsset : Object { public byte[] bytes => Js.Asset(name); }
-    public static class Resources { public static T Load<T>(string p) where T : Object, new() { if (p.StartsWith("Illust/")) { int s = Js.Illust(p.Substring(7), Texture.Next); return s == 0 ? null : (T)(Object)new Texture2D { width = s >> 16, height = s & 65535 }; } return new T { name = p.Substring(p.LastIndexOf('/') + 1) }; } }
+    public static class Resources { public static T Load<T>(string p) where T : Object, new() { if (p.StartsWith("Characters/") && typeof(T) == typeof(Texture2D)) Js.Want(p.Substring(11)); if (p.StartsWith("Illust/") || p.StartsWith("Ui/")) { int s = Js.Illust(p.StartsWith("Ui/") ? "ui/" + p.Substring(3) : p.Substring(7), Texture.Next); return s == 0 ? null : (T)(Object)new Texture2D { width = s >> 16, height = s & 65535 }; } return new T { name = p.Substring(p.LastIndexOf('/') + 1) }; } }
 
     // ---- その他 ----
     public static class Debug { public static void Log(object o) => Console.WriteLine(o); public static void LogWarning(object o) => Console.WriteLine("warn " + o); public static void LogError(object o) => Console.Error.WriteLine(o); }
@@ -108,7 +108,7 @@ namespace UnityEngine
     internal static partial class Js
     {
         const string M = "main.js"; [JSImport("mesh", M)] internal static partial void Mesh(int id, [JSMarshalAs<JSType.MemoryView>] Span<byte> v, [JSMarshalAs<JSType.MemoryView>] Span<byte> n, [JSMarshalAs<JSType.MemoryView>] Span<byte> t, [JSMarshalAs<JSType.MemoryView>] Span<byte> c, [JSMarshalAs<JSType.MemoryView>] Span<byte> tri);
-        [JSImport("skin", M)] internal static partial void Skin(int id, [JSMarshalAs<JSType.MemoryView>] Span<byte> uv, [JSMarshalAs<JSType.MemoryView>] Span<byte> bones); [JSImport("illust", M)] internal static partial int Illust(string name, int id); [JSImport("asset", M)] internal static partial byte[] Asset(string name); [JSImport("bones", M)] internal static partial void Bones([JSMarshalAs<JSType.MemoryView>] Span<byte> d, string tex);
+        [JSImport("skin", M)] internal static partial void Skin(int id, [JSMarshalAs<JSType.MemoryView>] Span<byte> uv, [JSMarshalAs<JSType.MemoryView>] Span<byte> bones); [JSImport("want", M)] internal static partial void Want(string name); [JSImport("free", M)] internal static partial void Free(int mesh); [JSImport("illust", M)] internal static partial int Illust(string name, int id); [JSImport("asset", M)] internal static partial byte[] Asset(string name); [JSImport("bones", M)] internal static partial void Bones([JSMarshalAs<JSType.MemoryView>] Span<byte> d, string tex);
         [JSImport("tex", M)] internal static partial void Tex(int id, int w, int h, [JSMarshalAs<JSType.MemoryView>] Span<byte> px); [JSImport("draw", M)] internal static partial void Draw(int target, [JSMarshalAs<JSType.MemoryView>] Span<byte> cam, [JSMarshalAs<JSType.MemoryView>] Span<byte> list, int n);
         [JSImport("ui", M)] internal static partial void Ui([JSMarshalAs<JSType.MemoryView>] Span<byte> list, int n, string[] texts); [JSImport("load", M)] internal static partial string Load(string k); [JSImport("save", M)] internal static partial void Save(string k, string v);
         [JSImport("clip", M)] internal static partial void Clip(int id, int rate, [JSMarshalAs<JSType.MemoryView>] Span<byte> d); [JSImport("music", M)] internal static partial void Music(int id, string name); [JSImport("play", M)] internal static partial void Play(int src, int clip, bool loop, float vol, float pitch); [JSImport("stop", M)] internal static partial void Stop(int src); [JSImport("volume", M)] internal static partial void Volume(int src, float v);

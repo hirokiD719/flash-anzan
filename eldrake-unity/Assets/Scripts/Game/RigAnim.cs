@@ -40,7 +40,7 @@ namespace Eldrake.Game
                 // 戦闘中の構え: 腰を落とし、剣先を前へ向ける
                 armR = E(-34 + breath * 2, -16, 8); weapon = Quaternion.Inverse(armR) * E(-30 + breath * 2, -18, 0); foreR = 52; armL = E(-16, 0, -24); foreL = 58; hips = E(5, 22, 0); head = E(-3 + breath, -20, 0); legL = E(-24, -8, -5); legR = E(17, 18, 6); shinL = 28; shinR = 24; bob = -.045f + breath * .01f; twist = true;
             }
-            else if (r.chest != null && s == UnitState.Idle && speed <= 0 && r.faces != null && r.faces[1] != null)
+            else if (r.chest != null && s == UnitState.Idle && speed <= 0 && !r.enemy && r.faces != null && r.faces[1] != null)
             {
                 // 人ごとの立ち姿。腰と肩を逆に傾け、片足に体重をのせる。ArmL/ArmR は (前後, 開き, ひねり, ひじ)
                 float sway = Mathf.Sin(time * .9f), b = breath; Quaternion hold = E(-88);
@@ -176,6 +176,7 @@ namespace Eldrake.Game
             else if (s == UnitState.Stagger) q = -.3f;
             else if (s == UnitState.Dead) q = -.9f * Mathf.Clamp01(p * 3);
             r.hips.localScale = Vector3.Lerp(r.hips.localScale, new Vector3(1 - q * .6f, 1 + q, 1 - q * .6f), .4f); r.hips.localPosition = new Vector3(0, y, 0);
+            if (r.springs.Count > 0) { float dt = r.lastTime < 0 ? 0 : Mathf.Clamp(time - r.lastTime, 0, .1f); r.lastTime = time; for (int i = 0; i < r.springs.Count; i++) r.springs[i].Tick(r, dt); }
         }
     }
 }

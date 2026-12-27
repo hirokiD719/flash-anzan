@@ -21,7 +21,7 @@ namespace Eldrake.Game
             foreach (var c in Camera.allCameras) c.gameObject.SetActive(false); foreach (var g in SceneManager.GetActiveScene().GetRootGameObjects()) foreach (var l in g.GetComponentsInChildren<Light>()) l.gameObject.SetActive(false);
             var cg = new GameObject("Main Camera"); cg.tag = "MainCamera"; cam = cg.AddComponent<Camera>(); cam.clearFlags = CameraClearFlags.SolidColor; cam.nearClipPlane = .3f; cam.farClipPlane = 90; cam.allowHDR = false; cam.allowMSAA = true; cg.AddComponent<AudioListener>();
             var lg = new GameObject("Sun"); sun = lg.AddComponent<Light>(); sun.type = LightType.Directional; sun.shadows = LightShadows.Soft; sun.shadowStrength = 1; sun.transform.rotation = Quaternion.Euler(50, 28, 0); sun.intensity = 1;
-            gameObject.AddComponent<Sound>(); Sound.SetMuted(save.muted); Ui.Init(); portraits = new Portraits(); screens = new Screens(this); screens.Title();
+            gameObject.AddComponent<Sound>(); Sound.SetMuted(save.muted); Ui.Init(); portraits = new Portraits(); screens = new Screens(this); screens.Boot();
         }
 
         void Load()
@@ -37,7 +37,7 @@ namespace Eldrake.Game
         {
             float dt = Mathf.Min(Time.deltaTime, .1f); if (Screen.width != lastW || Screen.height != lastH) { lastW = Screen.width; lastH = Screen.height; Ui.UpdateInsets(); }
             if (battle != null) { battle.Tick(dt); if (battle != null) battle.TickLater(dt); } else screens.Tick(dt);
-            Ui.Tick(dt);
+            portraits.Tick(); Ui.Tick(dt);
         }
 
         public void StartQuest(QuestDef q, bool isHard)

@@ -13,7 +13,7 @@ namespace Eldrake.Game
         /// <summary>表情の面: 目を閉じる・笑う・にらむ・叫ぶ・食いしばる。無いものは null。</summary>
         public Transform[] faces; public readonly List<Spring> springs = new List<Spring>(); public float lastTime = -1;
         /// <summary>人物モデルの名前。立ち姿を人ごとに変えるために使う。</summary>
-        public string id = ""; public bool humanoid, floating, slime; public float height = 1.6f, scale = 1, restY = -1; public WeaponType weaponType;
+        public string id = ""; public bool humanoid, floating, slime, enemy; public float height = 1.6f, scale = 1, restY = -1; public WeaponType weaponType;
         public readonly List<Renderer> renderers = new List<Renderer>();
         static MaterialPropertyBlock block;
         Color lastFlash = new Color(0, 0, 0, 0);
@@ -30,53 +30,14 @@ namespace Eldrake.Game
     /// <summary>冒険者・竜・敵のモデルを、データの色と形から組み立てる。</summary>
     public static class Models
     {
-        static readonly Dictionary<string, Mesh> cache = new Dictionary<string, Mesh>();
-        static Color32 H(uint c) { return MeshKit.Hex(c); }
-        static Vector3 V(float x, float y, float z) { return new Vector3(x, y, z); }
-        const uint Steel = 0xdfe6f2, DarkSteel = 0x7d879c, Gold = 0xf0bd4a, Wood = 0x8a5a34, Ink = 0x2a2233;
 
         public static readonly uint[] ElementHex = { 0xff5a36, 0x3d9bff, 0x35c96f, 0xffd24a, 0xa06bff };
         public static Color ElementColor(Element e) { return MeshKit.Hex(ElementHex[(int)e]); }
-
-        delegate void Draw(MeshKit k);
-        static Transform Joint(Transform parent, string name, Vector3 at) { var t = new GameObject(name).transform; t.SetParent(parent, false); t.localPosition = at; return t; }
-        static void Part(Rig rig, Transform joint, string key, Draw draw)
-        {
-            Mesh m; if (!cache.TryGetValue(key, out m) || m == null) { var k = new MeshKit(); draw(k); m = k.Build(key); cache[key] = m; }
-            rig.renderers.Add(Mats.Attach(joint, "mesh", m, Mats.Toon));
-        }
 
         // ================= 冒険者 =================
         public static Rig Hero(HeroDef d, Transform parent = null)
         {
             var rig = new Rig { humanoid = true, weaponType = d.weapon, height = 1.7f }; CharModel.Load(d.id).Build(rig, parent, "Hero " + d.name); return rig;
-        }
-
-        static void Weapon(MeshKit k, WeaponType t, uint el, bool rich)
-        {
-            var blade = H(rich ? 0xf6f9ff : Steel); var glow = MeshKit.Glow(el); var trim = H(rich ? Gold : DarkSteel); var grip = H(Wood); float s = rich ? 1.15f : 1;
-            switch (t)       // 武器は +Z の方向（手の前）へのびる
-            {
-                case WeaponType.Sword:
-                    k.Tube(V(0, 0, -.12f), V(0, 0, .12f), .028f, .028f, grip, 8).Ball(V(0, 0, -.14f), .045f, trim).Box(V(0, 0, .14f), V(.3f * s, .06f, .07f), trim).Ball(V(0, 0, .15f), .05f, glow)
-                     .Tube(V(0, 0, .16f), V(0, 0, .82f * s), .085f * s, .07f * s, blade, 4, .3f, true).Tube(V(0, 0, .82f * s), V(0, 0, 1.0f * s), .07f * s, .002f, blade, 4, .3f, true).Tube(V(0, .0f, .2f), V(0, 0, .7f * s), .03f, .02f, glow, 4, 1); break;
-                case WeaponType.Axe:
-                    k.Tube(V(0, 0, -.35f), V(0, 0, .95f), .035f, .035f, grip, 8).Ball(V(0, 0, -.36f), .055f, trim).Tube(V(0, 0, .95f), V(0, 0, 1.12f), .05f, .004f, trim, 6);
-                    foreach (int d in new[] { -1, 1 }) k.Plate(blade, V(d * .03f, 0, .62f), V(d * .34f * s, 0, .45f), V(d * .43f * s, 0, .74f), V(d * .34f * s, 0, 1.04f), V(d * .03f, 0, .87f)).Plate(glow, V(d * .33f * s, .015f, .47f), V(d * .43f * s, .015f, .74f), V(d * .33f * s, .015f, 1.02f), V(d * .37f * s, .015f, .74f));
-                    k.Ball(V(0, 0, .74f), V(.085f, .085f, .1f), glow); break;
-                case WeaponType.Dagger:
-                    k.Tube(V(0, 0, -.09f), V(0, 0, .09f), .026f, .026f, grip, 8).Box(V(0, 0, .1f), V(.17f, .05f, .05f), trim).Tube(V(0, 0, .12f), V(0, 0, .4f * s), .06f, .06f, blade, 4, .3f, true).Tube(V(0, 0, .4f * s), V(.05f, 0, .62f * s), .06f, .002f, blade, 4, .3f, true).Ball(V(0, 0, .11f), .036f, glow); break;
-                case WeaponType.Lance:
-                    k.Tube(V(0, 0, -.7f), V(0, 0, 1.0f), .03f, .03f, grip, 8).Ball(V(0, 0, -.7f), .05f, trim).Tube(V(0, 0, .82f), V(0, 0, 1.02f), .06f, .1f, trim, 8).Tube(V(0, 0, 1.02f), V(0, 0, 1.16f), .06f, .12f * s, blade, 4, .35f, true).Tube(V(0, 0, 1.16f), V(0, 0, 1.6f * s), .12f * s, .002f, blade, 4, .35f, true).Ball(V(0, 0, 1.02f), .06f, glow);
-                    k.Plate(H(el), V(0, 0, .9f), V(0, -.04f, .62f), V(0, -.3f, .56f), V(0, -.24f, .8f)); break;
-                case WeaponType.Bow:
-                    for (int d = -1; d <= 1; d += 2) k.Tube(V(0, 0, .08f), V(0, d * .3f, .04f), .036f, .032f, trim, 7).Tube(V(0, d * .3f, .04f), V(0, d * .58f, -.16f), .032f, .012f, H(el), 7).Tube(V(0, d * .58f, -.16f), V(0, 0, -.18f), .006f, .006f, H(0xffffff), 4);
-                    k.Tube(V(0, -.09f, .08f), V(0, .09f, .08f), .045f, .045f, grip, 8).Ball(V(0, 0, .13f), .045f, glow); break;
-                case WeaponType.Staff:
-                    k.Tube(V(0, 0, -.55f), V(0, 0, .8f), .03f, .036f, grip, 8).Ball(V(0, 0, 1.0f), .12f * s, glow).Tube(V(0, 0, .78f), V(0, 0, .88f), .04f, .09f, trim, 8);
-                    foreach (int d in new[] { -1, 1 }) k.Tube(V(d * .07f, 0, .82f), V(d * .2f, 0, 1.0f), .032f, .028f, trim, 6).Tube(V(d * .2f, 0, 1.0f), V(d * .08f, 0, 1.24f), .028f, .003f, trim, 6);
-                    break;
-            }
         }
 
         // ================= 竜 =================
@@ -86,104 +47,23 @@ namespace Eldrake.Game
         // ================= 敵 =================
         public static Rig Enemy(EnemyDef d, Element el, Transform parent = null)
         {
-            uint c = ElementHex[(int)el]; Rig r;
+            Rig r;
             switch (d.look)
             {
-                case EnemyLook.Slime: r = Slime(c, parent); break;
-                case EnemyLook.Goblin: r = Goblin(c, parent); break;
-                case EnemyLook.Bat: r = Bat(c, parent); break;
-                case EnemyLook.Mage: r = Mage(c, parent); break;
-                case EnemyLook.Golem: r = Golem(parent); break;
-                case EnemyLook.Treant: r = Treant(parent); break;
+                case EnemyLook.Slime: r = Mob("slime", (int)el, new Rig { height = 1.1f, slime = true }, parent); break;
+                case EnemyLook.Goblin: r = Mob("goblin", (int)el, new Rig { height = 1.5f, humanoid = true, weaponType = WeaponType.Axe }, parent); break;
+                case EnemyLook.Bat: r = Mob("bat", (int)el, new Rig { height = 1.8f, floating = true }, parent); break;
+                case EnemyLook.Mage: r = Mob("mage", (int)el, new Rig { height = 1.9f, floating = true, humanoid = true, weaponType = WeaponType.Staff }, parent); break;
+                case EnemyLook.Golem: r = Mob("golem", -1, new Rig { height = 2.9f, humanoid = true, weaponType = WeaponType.Axe }, parent); break;
+                case EnemyLook.Treant: r = Mob("treant", -1, new Rig { height = 3.2f, humanoid = true, weaponType = WeaponType.Axe }, parent); break;
                 case EnemyLook.Knight: r = Knight(d.id, parent); break;
                 default: r = Dragon(d.id, parent); break;
             }
             r.scale = d.scale; r.root.localScale = Vector3.one * d.scale; r.root.gameObject.name = d.name; return r;
         }
 
-        static void AngryEyes(MeshKit k, float x, float y, float z, float s, uint glow)
-        {
-            k.NoLine(); foreach (int i in new[] { -1, 1 }) k.Ball(V(i * x, y, z), V(.075f * s, .085f * s, .04f * s), MeshKit.Glow(glow), V(0, i * 18, 0)).Ball(V(i * x * .92f, y - .01f * s, z + .03f * s), V(.03f * s, .045f * s, .02f * s), H(Ink)).Tube(V(i * x * .4f, y + .06f * s, z + .03f * s), V(i * x * 1.7f, y + .13f * s, z - .01f * s), .022f * s, .018f * s, H(Ink), 6);
-            k.WithLine();
-        }
-
-        static Rig Slime(uint c, Transform parent)
-        {
-            var r = new Rig { height = 1.0f, slime = true }; r.root = Joint(parent, "Slime", Vector3.zero); r.hips = Joint(r.root, "hips", Vector3.zero);
-            Part(r, r.hips, "slime" + c, k =>
-            {
-                k.Ball(V(0, .4f, 0), V(.56f, .44f, .54f), H(c), default(Vector3), 20, 13).Ball(V(0, .12f, 0), V(.63f, .14f, .6f), H(MeshKit.Shade(c, .85f)), default(Vector3), 20, 8).Tube(V(0, .78f, 0), V(.06f, 1.02f, -.05f), .14f, .01f, H(c), 9)
-                 .Ball(V(-.2f, .66f, .28f), V(.11f, .06f, .05f), MeshKit.Glow(0xffffff), V(-40, -25, 0)); AngryEyes(k, .17f, .44f, .5f, 1.1f, 0xffffff); k.Ball(V(0, .28f, .52f), V(.09f, .035f, .03f), H(Ink));
-            });
-            return r;
-        }
-
-        static Rig Goblin(uint c, Transform parent)
-        {
-            var r = new Rig { height = 1.45f, humanoid = true, weaponType = WeaponType.Axe }; uint skin = 0x7fae4e; r.root = Joint(parent, "Goblin", Vector3.zero); r.hips = Joint(r.root, "hips", V(0, .4f, 0));
-            r.legL = Joint(r.hips, "legL", V(-.14f, 0, 0)); r.legR = Joint(r.hips, "legR", V(.14f, 0, 0)); foreach (var l in new[] { r.legL, r.legR }) Part(r, l, "goblin/leg", k => k.Tube(V(0, .03f, 0), V(0, -.32f, 0), .09f, .075f, H(skin)).Ball(V(0, -.34f, .06f), V(.1f, .065f, .17f), H(Wood)));
-            Part(r, r.hips, "goblin/body" + c, k => k.Ball(V(0, .17f, 0), V(.25f, .27f, .22f), H(skin)).Tube(V(0, .02f, 0), V(0, .3f, 0), .27f, .2f, H(c), 12, .9f).Tube(V(0, .05f, 0), V(0, .1f, 0), .275f, .265f, H(Wood), 12, .9f));
-            r.head = Joint(r.hips, "head", V(0, .4f, .02f));
-            Part(r, r.head, "goblin/head" + c, k =>
-            {
-                k.Ball(V(0, .22f, 0), V(.31f, .27f, .28f), H(skin), default(Vector3), 16, 11).Tube(V(0, .19f, .24f), V(0, .13f, .46f), .06f, .02f, H(MeshKit.Shade(skin, .85f)), 7).Ball(V(0, .35f, -.04f), V(.33f, .22f, .3f), H(c), V(-12, 0, 0), 14, 8, 0, .55f).Tube(V(0, .52f, -.06f), V(0, .74f, -.2f), .12f, .01f, H(c));
-                foreach (int s in new[] { -1, 1 }) k.Tube(V(s * .27f, .24f, 0), V(s * .64f, .36f, -.08f), .1f, .004f, H(skin), 7, .45f).Tube(V(s * .08f, .07f, .24f), V(s * .09f, .14f, .27f), .02f, .002f, H(0xffffff), 5); AngryEyes(k, .13f, .25f, .24f, .9f, 0xfff3a0);
-            });
-            r.armL = Joint(r.hips, "armL", V(-.26f, .28f, 0)); r.armR = Joint(r.hips, "armR", V(.26f, .28f, 0)); foreach (var a in new[] { r.armL, r.armR }) Part(r, a, "goblin/arm", k => k.Tube(V(0, 0, 0), V(0, -.28f, 0), .07f, .06f, H(skin)).Ball(V(0, -.31f, 0), .08f, H(skin)));
-            r.weapon = Joint(r.armR, "weapon", V(0, -.31f, 0)); Part(r, r.weapon, "goblin/club", k => { k.Tube(V(0, 0, -.12f), V(0, 0, .3f), .04f, .06f, H(Wood)).Tube(V(0, 0, .3f), V(0, 0, .78f), .09f, .16f, H(0x9c6a3e)); for (int i = 0; i < 6; i++) { float a = i * 1.05f; var d = V(Mathf.Sin(a), Mathf.Cos(a), 0); k.Tube(d * .1f + V(0, 0, .6f), d * .24f + V(0, 0, .62f), .04f, .003f, H(Steel), 5); } });
-            return r;
-        }
-
-        static Rig Bat(uint c, Transform parent)
-        {
-            var r = new Rig { height = 1.8f, floating = true }; uint body = MeshKit.Shade(c, .55f); r.root = Joint(parent, "Bat", Vector3.zero); r.hips = Joint(r.root, "hips", V(0, 1.1f, 0));
-            Part(r, r.hips, "bat/body" + c, k => { k.Ball(V(0, 0, 0), V(.31f, .3f, .29f), H(body), default(Vector3), 16, 11).Ball(V(0, -.08f, .1f), V(.22f, .2f, .2f), H(MeshKit.Shade(c, .9f))); foreach (int s in new[] { -1, 1 }) k.Tube(V(s * .15f, .2f, 0), V(s * .25f, .52f, -.02f), .11f, .005f, H(body), 7, .5f).Tube(V(s * .06f, -.08f, .28f), V(s * .06f, -.18f, .3f), .025f, .002f, H(0xffffff), 5); AngryEyes(k, .12f, .06f, .26f, .95f, 0xffef8a); });
-            for (int i = 0; i < 2; i++)
-            {
-                int s = i == 0 ? -1 : 1; var w = Joint(r.hips, "wing" + i, V(s * .24f, .06f, 0)); if (i == 0) r.armL = w; else r.armR = w;
-                Part(r, w, "bat/wing" + i + c, k => k.Tube(V(0, 0, 0), V(s * .4f, .3f, 0), .035f, .028f, H(body), 6).Tube(V(s * .4f, .3f, 0), V(s * .98f, .16f, -.1f), .028f, .006f, H(body), 6).Plate(H(c), V(s * .4f, .3f, 0), V(s * .98f, .16f, -.1f), V(s * .74f, -.12f, -.08f)).Plate(H(MeshKit.Shade(c, .85f)), V(s * .4f, .3f, 0), V(s * .74f, -.12f, -.08f), V(s * .4f, -.18f, -.04f), V(0, -.06f, 0)));
-            }
-            return r;
-        }
-
-        static Rig Mage(uint c, Transform parent)
-        {
-            var r = new Rig { height = 1.9f, floating = true, humanoid = true, weaponType = WeaponType.Staff }; uint robe = MeshKit.Shade(c, .6f); r.root = Joint(parent, "Mage", Vector3.zero); r.hips = Joint(r.root, "hips", V(0, .55f, 0));
-            Part(r, r.hips, "mage/body" + c, k => k.Tube(V(0, -.4f, 0), V(0, .5f, 0), .4f, .15f, H(robe), 14).Tube(V(0, -.42f, 0), V(0, -.34f, 0), .42f, .39f, H(Gold), 14).Tube(V(0, .4f, 0), V(0, .5f, 0), .26f, .13f, H(c), 12));
-            r.head = Joint(r.hips, "head", V(0, .5f, 0)); Part(r, r.head, "mage/head" + c, k => { k.Ball(V(0, .17f, 0), V(.24f, .24f, .23f), H(Ink)).Tube(V(0, .24f, 0), V(0, .29f, 0), .52f, .5f, H(robe), 18).Tube(V(0, .28f, 0), V(.03f, .6f, -.06f), .29f, .15f, H(robe), 14).Tube(V(.03f, .6f, -.06f), V(.2f, .86f, -.2f), .15f, .01f, H(robe), 12).Tube(V(0, .29f, 0), V(0, .36f, 0), .3f, .28f, H(Gold), 14); foreach (int s in new[] { -1, 1 }) k.Ball(V(s * .09f, .17f, .21f), V(.045f, .055f, .03f), MeshKit.Glow(0xfff0a0)); });
-            r.armL = Joint(r.hips, "armL", V(-.2f, .36f, 0)); r.armR = Joint(r.hips, "armR", V(.2f, .36f, 0)); foreach (var a in new[] { r.armL, r.armR }) Part(r, a, "mage/arm" + c, k => k.Tube(V(0, 0, 0), V(0, -.34f, 0), .07f, .14f, H(robe)).Ball(V(0, -.36f, 0), .07f, H(0xcbb6e0)));
-            r.weapon = Joint(r.armR, "weapon", V(0, -.36f, 0)); Part(r, r.weapon, "mage/staff" + c, k => Weapon(k, WeaponType.Staff, c, false)); return r;
-        }
-
-        static Rig Golem(Transform parent)
-        {
-            var r = new Rig { height = 2.9f, humanoid = true, weaponType = WeaponType.Axe }; uint rock = 0x6d5a55, dark = 0x4a3d3c; var lava = MeshKit.Glow(0xff7a2a); r.root = Joint(parent, "Golem", Vector3.zero); r.hips = Joint(r.root, "hips", V(0, .85f, 0));
-            r.legL = Joint(r.hips, "legL", V(-.36f, 0, 0)); r.legR = Joint(r.hips, "legR", V(.36f, 0, 0)); foreach (var l in new[] { r.legL, r.legR }) Part(r, l, "golem/leg", k => k.Box(V(0, -.2f, 0), V(.4f, .5f, .42f), H(dark)).Box(V(0, -.62f, .06f), V(.54f, .46f, .64f), H(rock), default(Vector3), .82f));
-            Part(r, r.hips, "golem/body", k =>
-            {
-                k.Box(V(0, .1f, 0), V(.85f, .4f, .6f), H(dark)).Box(V(0, .78f, 0), V(1.25f, 1.1f, .95f), H(rock), V(180, 0, 0), .72f).Ball(V(0, .82f, .42f), V(.27f, .27f, .13f), lava).Tube(V(0, .82f, .4f), V(0, .82f, .5f), .36f, .33f, H(dark), 8, 1, true);
-                for (int i = 0; i < 5; i++) { float a = i * 1.257f + .3f; k.Tube(V(Mathf.Sin(a) * .3f, .82f + Mathf.Cos(a) * .3f, .5f), V(Mathf.Sin(a) * .54f, .82f + Mathf.Cos(a) * .46f, .46f), .035f, .012f, lava, 5); }
-                foreach (int s in new[] { -1, 1 }) k.Box(V(s * .62f, 1.3f, -.05f), V(.5f, .4f, .62f), H(MeshKit.Shade(rock, 1.12f)), V(0, 0, s * -14), .8f).Tube(V(s * .4f, 1.4f, -.3f), V(s * .55f, 1.95f, -.45f), .14f, .01f, lava, 6, 1, true);
-            });
-            r.head = Joint(r.hips, "head", V(0, 1.38f, .2f)); Part(r, r.head, "golem/head", k => { k.Box(V(0, .18f, 0), V(.55f, .46f, .5f), H(rock), default(Vector3), .82f).Box(V(0, .3f, .14f), V(.52f, .12f, .34f), H(dark)); foreach (int s in new[] { -1, 1 }) k.Box(V(s * .13f, .19f, .26f), V(.13f, .08f, .05f), lava).Tube(V(s * .2f, .36f, 0), V(s * .34f, .64f, -.05f), .09f, .01f, H(dark), 5, 1, true); });
-            r.armL = Joint(r.hips, "armL", V(-.85f, 1.1f, 0)); r.armR = Joint(r.hips, "armR", V(.85f, 1.1f, 0)); foreach (var a in new[] { r.armL, r.armR }) Part(r, a, "golem/arm", k => k.Box(V(0, -.25f, 0), V(.34f, .5f, .36f), H(dark)).Ball(V(0, -.55f, 0), V(.2f, .14f, .2f), lava).Box(V(0, -.95f, .04f), V(.62f, .72f, .66f), H(rock), V(180, 0, 0), .78f).Box(V(0, -1.28f, .1f), V(.6f, .14f, .6f), H(MeshKit.Shade(rock, 1.15f))));
-            return r;
-        }
-
-        static Rig Treant(Transform parent)
-        {
-            var r = new Rig { height = 3.2f, humanoid = true, weaponType = WeaponType.Axe }; uint bark = 0x8a6242, dark = 0x5e4230; r.root = Joint(parent, "Treant", Vector3.zero); r.hips = Joint(r.root, "hips", V(0, .5f, 0));
-            r.legL = Joint(r.hips, "legL", V(-.32f, 0, 0)); r.legR = Joint(r.hips, "legR", V(.32f, 0, 0)); foreach (var l in new[] { r.legL, r.legR }) Part(r, l, "treant/leg", k => { k.Tube(V(0, .15f, 0), V(0, -.42f, .02f), .24f, .3f, H(dark), 9); for (int i = -1; i <= 1; i++) k.Tube(V(i * .1f, -.38f, .1f), V(i * .28f, -.47f, .5f), .11f, .02f, H(bark), 6); });
-            Part(r, r.hips, "treant/body", k =>
-            {
-                k.Tube(V(0, -.05f, 0), V(0, .85f, 0), .62f, .5f, H(bark), 12, .9f, true).Tube(V(0, .85f, 0), V(0, 1.55f, -.04f), .5f, .62f, H(bark), 12, .9f, true).Ball(V(0, .42f, .47f), V(.24f, .11f, .12f), H(Ink));
-                foreach (int s in new[] { -1, 1 }) k.Ball(V(s * .22f, .95f, .44f), V(.14f, .11f, .09f), H(Ink), V(0, 0, s * 20)).Ball(V(s * .21f, .95f, .5f), V(.065f, .06f, .05f), MeshKit.Glow(0xffd84a)).Tube(V(s * .06f, 1.04f, .52f), V(s * .42f, 1.2f, .42f), .07f, .04f, H(dark), 6).Tube(V(s * .1f, .5f, .52f), V(s * .12f, .37f, .55f), .035f, .003f, H(0xe8d8b0), 5);
-                k.Tube(V(0, .8f, .48f), V(0, .68f, .72f), .09f, .05f, H(dark), 7);
-            });
-            r.head = Joint(r.hips, "head", V(0, 1.55f, 0)); Part(r, r.head, "treant/leaves", k => { uint[] g = { 0x4f9e3f, 0x67b84c, 0x3f8a3a }; for (int i = 0; i < 9; i++) { float a = i * 2.4f, d = i == 0 ? 0 : .62f; k.Ball(V(Mathf.Sin(a) * d, .38f + (i == 0 ? .5f : (i % 3) * .2f), Mathf.Cos(a) * d - .05f), V(.56f, .46f, .54f), H(g[i % 3]), default(Vector3), 12, 8); } for (int i = 0; i < 6; i++) { float a = i * 1.7f; k.Ball(V(Mathf.Sin(a) * .98f, .42f + i % 2 * .35f, Mathf.Cos(a) * .95f), .1f, H(0xf0545a)); } });
-            r.armL = Joint(r.hips, "armL", V(-.6f, 1.1f, 0)); r.armR = Joint(r.hips, "armR", V(.6f, 1.1f, 0)); foreach (var arm in new[] { r.armL, r.armR }) Part(r, arm, "treant/arm", k => { k.Tube(V(0, 0, 0), V(0, -.6f, .06f), .19f, .15f, H(dark), 8, 1, true).Tube(V(0, -.55f, .05f), V(0, -1.15f, .16f), .15f, .27f, H(bark), 8, 1, true); for (int i = 0; i < 4; i++) k.Tube(V(-.15f + i * .1f, -1.1f, .16f), V(-.24f + i * .16f, -1.42f, .3f), .075f, .01f, H(dark), 5); k.Ball(V(0, -.1f, -.05f), V(.27f, .22f, .27f), H(0x4f9e3f)); });
-            return r;
-        }
+        /// <summary>雑魚敵。形は共通で、絵だけ属性ごとに持つ（el が負なら1種類だけ）。</summary>
+        static Rig Mob(string id, int el, Rig r, Transform parent) { r.enemy = true; CharModel.Load(id, el < 0 ? "" : "_" + el).Build(r, parent, id); return r; }
 
         static Rig Knight(string id, Transform parent) { var rig = new Rig { height = 1.85f, humanoid = true, weaponType = WeaponType.Sword }; CharModel.Load(id).Build(rig, parent, "Knight"); return rig; }
     }

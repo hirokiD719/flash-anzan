@@ -2,7 +2,7 @@ using System;
 namespace UnityEngine
 {
     public struct Vector2
-    {
+    { public static Vector2 Lerp(Vector2 a, Vector2 b, float t) { t = Mathf.Clamp01(t); return new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t); } public static Vector2 Min(Vector2 a, Vector2 b) => new(MathF.Min(a.x, b.x), MathF.Min(a.y, b.y)); public static Vector2 Max(Vector2 a, Vector2 b) => new(MathF.Max(a.x, b.x), MathF.Max(a.y, b.y));
         public float x, y; public Vector2(float x, float y) { this.x = x; this.y = y; }
         public static Vector2 zero => new(0, 0); public static Vector2 one => new(1, 1);
         public float magnitude => MathF.Sqrt(x * x + y * y); public Vector2 normalized { get { float m = magnitude; return m < 1e-5f ? zero : new(x / m, y / m); } }
@@ -12,7 +12,7 @@ namespace UnityEngine
         public static implicit operator Vector2(Vector3 v) => new(v.x, v.y); public static implicit operator Vector3(Vector2 v) => new(v.x, v.y, 0);
     }
     public struct Vector3
-    {
+    { public static Vector3 Min(Vector3 a, Vector3 b) => new(MathF.Min(a.x, b.x), MathF.Min(a.y, b.y), MathF.Min(a.z, b.z)); public static Vector3 Max(Vector3 a, Vector3 b) => new(MathF.Max(a.x, b.x), MathF.Max(a.y, b.y), MathF.Max(a.z, b.z));
         public float x, y, z; public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
         public static Vector3 zero => new(0, 0, 0); public static Vector3 one => new(1, 1, 1); public static Vector3 up => new(0, 1, 0); public static Vector3 down => new(0, -1, 0); public static Vector3 forward => new(0, 0, 1);
         public float sqrMagnitude => x * x + y * y + z * z; public float magnitude => MathF.Sqrt(sqrMagnitude); public Vector3 normalized { get { float m = magnitude; return m < 1e-5f ? zero : this / m; } }
@@ -42,7 +42,7 @@ namespace UnityEngine
     }
     public struct Matrix4x4 { internal Vector3 t; public static Matrix4x4 Translate(Vector3 v) => new() { t = v }; } public struct Bounds { public Bounds(Vector3 c, Vector3 s) { } } public struct BoneWeight { public int boneIndex0, boneIndex1; public float weight0, weight1; }
     public struct Color
-    {
+    { public static Color black => new(0, 0, 0, 1);
         public float r, g, b, a; public Color(float r, float g, float b, float a = 1) { this.r = r; this.g = g; this.b = b; this.a = a; } public static Color white => new(1, 1, 1, 1);
         public static Color Lerp(Color x, Color y, float t) { t = Mathf.Clamp01(t); return new(x.r + (y.r - x.r) * t, x.g + (y.g - x.g) * t, x.b + (y.b - x.b) * t, x.a + (y.a - x.a) * t); }
         public static bool operator ==(Color x, Color y) => MathF.Abs(x.r - y.r) + MathF.Abs(x.g - y.g) + MathF.Abs(x.b - y.b) + MathF.Abs(x.a - y.a) < 1e-4f; public static bool operator !=(Color x, Color y) => !(x == y);
@@ -54,7 +54,7 @@ namespace UnityEngine
     }
     public struct Rect { public float x, y, width, height; public Rect(float x, float y, float w, float h) { this.x = x; this.y = y; width = w; height = h; } public float yMin => y; public float yMax => y + height; }
     public static class Mathf
-    {
+    { public static float Repeat(float t, float l) => t - MathF.Floor(t / l) * l;
         public const float PI = MathF.PI, Deg2Rad = PI / 180, Rad2Deg = 180 / PI; public static float Sin(float v) => MathF.Sin(v); public static float Cos(float v) => MathF.Cos(v); public static float Sqrt(float v) => MathF.Sqrt(v); public static float Pow(float a, float b) => MathF.Pow(a, b); public static float Exp(float v) => MathF.Exp(v); public static float Atan2(float y, float x) => MathF.Atan2(y, x);
         public static float Abs(float v) => MathF.Abs(v); public static int Abs(int v) => Math.Abs(v); public static float Sign(float v) => v >= 0 ? 1 : -1; public static float Min(float a, float b) => a < b ? a : b; public static float Max(float a, float b) => a > b ? a : b; public static int Min(int a, int b) => a < b ? a : b; public static int Max(int a, int b) => a > b ? a : b;
         public static float Clamp(float v, float a, float b) => v < a ? a : v > b ? b : v; public static int Clamp(int v, int a, int b) => v < a ? a : v > b ? b : v; public static float Clamp01(float v) => Clamp(v, 0, 1); public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t); public static float MoveTowards(float a, float b, float d) => Abs(b - a) <= d ? b : a + Sign(b - a) * d;

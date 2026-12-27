@@ -1,0 +1,73 @@
+using System;
+using Eldrake.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Eldrake.Game
+{
+    /// <summary>入口・オープニング・タイトル。</summary>
+    public partial class Screens
+    {
+        class Shot { public string say; public int theme; public float time, gate = 1; public Vector3 cam0, look0, cam1, look1; public Action build; public Action<float, float> act; }
+        static Vector3 P3(float x, float y, float z) { return new Vector3(x, y, z); }
+
+        /// <summary>起動してすぐ。はじめての人には、オープニングを見せる。</summary>
+        public void Boot() { if (S.sawOpening) Title(); else Entrance(); }
+
+        /// <summary>オープニングの前の、静かな入口。触れてもらうことで、ブラウザでも音が出せるようになる。</summary>
+        void Entrance()
+        {
+            var p = Open(); Set("entrance", 5, P3(0, 1.5f, -13), P3(0, 5.4f, 4), () => { }); Ui.Img(p, "flat", C(0x0a0824, .62f)).Fill(-1200, 0, -1200, 0);
+            var ring = Ui.Img(p, "magic", C(0xffe2a0, .5f)).At(.5f, .5f, 0, 120, 900, 900); var crest = Ui.Img(p, "crest", Color.white).At(.5f, .5f, 0, 120, 440, 440); Ui.Img(p, "line", Color.white).At(.5f, .5f, 0, -420, 720, 48); var tap = Ui.Ttl(p, "竜門に ふれる", 60, Ui.Cream).At(.5f, .5f, 0, -500, 1000, 90); Ui.Txt(p, "音が出ます", 30, Ui.Sub).At(.5f, .5f, 0, -580, 600, 50);
+            bool gone = false; float t = 0; Ui.Btn(p, null, new Color(0, 0, 0, 0), () => { if (gone) return; gone = true; t = 0; Sound.Play("gate"); Sound.Play("summon", .6f); }, 30, "flat").Fill(-1200, 0, -1200, 0);
+            tick = dt => { t += dt; Spin(ring, time * (gone ? 160 : 14)); tap.color = new Color(1, .96f, .87f, gone ? 0 : .6f + .4f * Mathf.Sin(time * 3)); crest.transform.localScale = Vector3.one * (1 + (gone ? t * t * 1.2f : .02f * Mathf.Sin(time * 2))); crest.color = new Color(1, 1, 1, gone ? Mathf.Clamp01(1.4f - t * 1.6f) : 1); ring.transform.localScale = Vector3.one * (1 + (gone ? t * .8f : 0)); if (gone && t > .95f) Play(0); };
+        }
+
+        static void Spin(Component c, float deg) { c.transform.localRotation = Quaternion.Euler(0, 0, -deg); }
+        void Shake(float k) { camPos += new Vector3(Mathf.Sin(time * 71), Mathf.Sin(time * 83), 0) * k; }
+
+        Shot[] Shots()
+        {
+            var fire = C(0xff5a30); string[] five = { "zephyr", "solaris", "vulka", "nidra", "melvie" }; string[] four = { "mirei", "allen", "fio", "gald" }; int hit = 0;
+            return new[]
+            {
+                new Shot { theme = 5, time = 5.2f, gate = 1.5f, say = "雲より高く、竜たちの空があった。\n五柱の竜は、人と契りをむすび、世界を守った。", cam0 = P3(0, 7.5f, -18), look0 = P3(0, 9, 6), cam1 = P3(0, 2.6f, -17.5f), look1 = P3(0, 3.7f, 3),
+                    build = () => { for (int i = 0; i < 5; i++) { float x = i - 2, a = Mathf.Abs(x); Put(Models.Dragon(Db.Dragon(five[i])), x * (a == 1 ? 1.45f : .78f), a * 2.1f, 180 + x * 8, .92f).root.localPosition += Vector3.up * (a == 1 ? 2.5f : a * 2.45f); } } },
+                new Shot { theme = 4, time = 5.4f, gate = 0, say = "だが、竜王ヴァルガノスが目をさます。\n黒い鱗が降り、空はやみに染まった。", cam0 = P3(.6f, .7f, -10.5f), look0 = P3(0, 4.4f, 2), cam1 = P3(-.5f, 1.1f, -13.5f), look1 = P3(0, 3.3f, 2), build = () => { hit = 0; var r = Models.Enemy(Db.Enemy("valganos"), Element.Dark); Put(r, 0, 2.4f, 186, r.scale * 1.15f); },
+                    act = (t, dt) => { if (t > 1.2f && hit == 0) { hit = 1; Sound.Play("roar"); poses[0] = UnitState.Transform; } if (t > 1.2f && t < 2.8f) { Shake(.10f * (2.8f - t)); if (UnityEngine.Random.value < dt * 9) { var at = P3(UnityEngine.Random.Range(-3.2f, 3.2f), 0, UnityEngine.Random.Range(-1f, 5f)); fx.Pillar(at, C(0xb04aff), .5f, 9, .5f); fx.Sparks(at, C(0xe0a0ff), 5, 6, .2f); } } else if (t > 2.8f) poses[0] = UnitState.Idle; } },
+                new Shot { theme = 0, time = 5.0f, say = "辺境の村に、ひとりの少年がいた。\n拾った卵から生まれた竜と、少年は契約する。", cam0 = P3(2.2f, 1.0f, -5.2f), look0 = P3(.2f, 1.1f, 0), cam1 = P3(-.9f, 1.5f, -7.6f), look1 = P3(.2f, 1.35f, 0), build = () => { hit = 0; Put(Models.Hero(Db.Hero("allen")), -.6f, -1.2f, 168); Put(Models.Dragon(Db.Dragon("vulka")), .95f, .4f, 205, .62f); },
+                    act = (t, dt) => { if (t > 2.3f && hit == 0) { hit = 1; Sound.Play("dragon"); poses[0] = UnitState.Transform; fx.Transform(P3(-.6f, 0, -1.2f), fire); fx.Transform(P3(.95f, 0, .4f), fire); } if (t > 4) poses[0] = UnitState.Idle; } },
+                new Shot { theme = 3, time = 6.4f, say = "剣と、祈りと、風と、盾と。\n四つの翼は、奪われた空をめざす。", cam0 = P3(-2.0f, 1.25f, -5.0f), look0 = P3(-1.1f, .95f, -1), cam1 = P3(0, 1.8f, -11.4f), look1 = P3(0, 1.75f, 0), build = () => { hit = 0; for (int i = 0; i < 4; i++) Put(Models.Hero(Db.Hero(four[i])), (i - 1.5f) * .78f, i == 1 || i == 2 ? -1.4f : -.8f, 180 + (i - 1.5f) * 6); Put(Models.Dragon(Db.Dragon("vulka")), 0, 3.4f, 184, 1.25f); },
+                    act = (t, dt) => { int n = Mathf.Min(4, (int)((t - .5f) / .75f) + 1); while (hit < n && t > .5f) { var h = Db.Hero(four[hit]); poses[hit] = UnitState.Skill; var at = actors[hit].root.localPosition; var c = Models.ElementColor(h.element); fx.Pillar(at, c, .5f, 6, .5f); fx.Sparks(at + Vector3.up, c, 12, 6, .22f); fx.Ring(at, c, .3f, 2.2f, .6f); Sound.Play("skill", .6f, 1 + hit * .12f); hit++; } } },
+            };
+        }
+
+        void Play(int i)
+        {
+            var shots = Shots(); if (i >= shots.Length) { if (!S.sawOpening) { S.sawOpening = true; app.Save(); } flash = 1; Title(); return; }
+            var s = shots[i]; if (i == 0) Sound.Music("title"); gateSize = s.gate; Set("opening" + i, s.theme, s.cam0, s.look0, s.build); gateSize = 1; var p = Open(); float h = 180, low = 330; Ui.Img(p, "vignette", C(0xffffff, .8f)).Fill(-200, 0, -200, 0);
+            for (int k = 0; k < 2; k++) { var b = Ui.Img(p, "flat", C(0x05030f)); b.At(.5f, k, 0, 0, 2400, k == 0 ? low + Ui.BottomInset : h + Ui.TopInset); Ui.Img(p, "line", Color.white).At(.5f, k, 0, k == 0 ? low + Ui.BottomInset - 24 : -h - Ui.TopInset + 24, 900, 48); }
+            var text = Ui.Ttl(p, s.say, 42, Ui.Cream).At(.5f, 0, 0, Ui.BottomInset + 96, 1040, 170); text.lineSpacing = 1.25f; float t = 0; bool done = false; Action next = () => { if (done) return; done = true; Play(i + 1); };
+            Ui.Btn(p, null, new Color(0, 0, 0, 0), next, 30, "flat").Fill(-1200, 0, -1200, 0); Ui.Btn(p, "スキップ", C(0x3a4a9c), () => { if (!done) { done = true; Play(99); } }, 34).At(1, 1, -28, -Ui.TopInset - 40, 230, 100);
+            tick = dt =>
+            {
+                t += dt; float k = Mathf.Clamp01(t / s.time), e = k * k * (3 - 2 * k); camPos = Vector3.Lerp(s.cam0, s.cam1, e); camLook = Vector3.Lerp(s.look0, s.look1, e); if (s.act != null) s.act(t, dt); text.color = new Color(1, .96f, .87f, Mathf.Clamp01(t * 1.6f - .3f) * Mathf.Clamp01((s.time - t) * 3)); veil = Mathf.Max(veil, 1 - (s.time - t) * 3); if (t >= s.time) next();
+            };
+        }
+
+        // ---------- タイトル ----------
+        public void Title()
+        {
+            var p = Open(); Sound.Music("title"); gateSize = 1.55f; Set("title", 5, new Vector3(0, 2.2f, -14.5f), new Vector3(0, 3.5f, 0), () => { Put(Models.Dragon(Db.Dragons[0]), .55f, 1.2f, 198, 1.45f); Put(Models.Hero(Db.Hero("allen")), -1.3f, -2.2f, 166, 1.12f); }); gateSize = 1; Ui.Img(p, "vignette", C(0xffffff, .75f)).Fill(-200, 0, -200, 0);
+            float top = -Ui.TopInset - 40; var rays = Ui.Img(p, "rays", C(0xffe6a8, .38f)).At(.5f, 1, 0, top + 190, 1240, 1240); var logo = Ui.Img(p, "logo", Color.white).At(.5f, 1, 0, top, 1000, 660); var spark = new Image[7]; for (int i = 0; i < spark.Length; i++) spark[i] = Ui.Img(p, "twinkle", Color.white).At(.5f, 1, -430 + i * 143, top - 330 - (i * 97) % 170, 90, 90);
+            Ui.Img(p, "fadeup", C(0x0a0824, .85f)).At(.5f, 0, 0, 0, 2400, 620); Ui.Img(p, "line", Color.white).At(.5f, 0, 0, Ui.BottomInset + 372, 800, 53); var start = Ui.Ttl(p, "タップして はじめる", 66, Color.white).At(.5f, 0, 0, Ui.BottomInset + 268, 1080, 100);
+            var hit = Ui.Btn(p, null, new Color(0, 0, 0, 0), () => { Sound.Play("ok"); Home(); }, 30, "flat"); hit.Fill(-1200, 0, -1200, 0); var op = Ui.Btn(p, "　オープニング", C(0x3a4a9c), () => Play(0), 34).At(0, 0, 40, Ui.BottomInset + 60, 380, 110); Ui.Img(op.transform, "film", Color.white).At(0, .5f, 26, 4, 56, 56); Ui.IconBtn(p, S.muted ? "sound0" : "sound1", () => { app.ToggleMute(); Title(); }, 110).At(1, 0, -40, Ui.BottomInset + 60, 110, 110);
+            float t = titled ? 9 : 0; titled = true; tick = dt =>
+            {
+                t += dt; float q = Mathf.Clamp01(t * 2.4f), s = q < 1 ? Mathf.Lerp(2.2f, 1, q * (2 - q)) : 1 + .05f * Mathf.Exp(-(t - .42f) * 6) * Mathf.Cos((t - .42f) * 26) + .006f * Mathf.Sin(time * 1.6f); logo.transform.localScale = Vector3.one * s; logo.color = new Color(1, 1, 1, q); Spin(rays, time * 7); rays.color = C(0xffe6a8, .38f * Mathf.Clamp01(t * 2 - .8f)); start.color = new Color(1, 1, 1, t < 1 ? 0 : .62f + .38f * Mathf.Sin(time * 3.5f));
+                for (int i = 0; i < spark.Length; i++) { float f = Mathf.Repeat(time * .45f + i * .37f, 1); spark[i].transform.localScale = Vector3.one * Mathf.Sin(f * Mathf.PI) * (t < .6f ? 0 : 1); Spin(spark[i], f * 60); }
+            };
+        }
+        bool titled;
+    }
+}

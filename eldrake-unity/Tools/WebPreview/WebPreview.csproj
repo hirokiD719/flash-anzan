@@ -10,4 +10,6 @@
   <Target Name="CopyChars" AfterTargets="Publish"><ItemGroup><CharFile Include="../../Assets/Resources/Characters/*.bytes;../../Assets/Resources/Characters/*.png" /></ItemGroup><Copy SourceFiles="@(CharFile)" DestinationFolder="$(PublishDir)wwwroot/chars" /><Exec Command="gzip -9nf *.bytes" WorkingDirectory="$(PublishDir)wwwroot/chars" /></Target>
   <!-- 立ち絵（あれば） -->
   <Target Name="CopyIllust" AfterTargets="Publish"><ItemGroup><ArtFile Include="../../Assets/Resources/Illust/*.png" /></ItemGroup><Copy SourceFiles="@(ArtFile)" DestinationFolder="$(PublishDir)wwwroot/illust" /><WriteLinesToFile File="$(PublishDir)wwwroot/illust/list.txt" Lines="@(ArtFile->'%(Filename)%(Extension)')" Overwrite="true" /></Target>
+  <!-- 画面の絵。最後に png を webp に直して、通信の量をへらす -->
+  <Target Name="CopyUi" AfterTargets="CopyChars;CopyIllust"><ItemGroup><UiFile Include="../../Assets/Resources/Ui/*.png" /></ItemGroup><Copy SourceFiles="@(UiFile)" DestinationFolder="$(PublishDir)wwwroot/ui" /><WriteLinesToFile File="$(PublishDir)wwwroot/ui/list.txt" Lines="@(UiFile->'%(Filename).webp')" Overwrite="true" /><Exec Command="python3 shrink.py &quot;$(PublishDir)wwwroot&quot;" /></Target>
 </Project>

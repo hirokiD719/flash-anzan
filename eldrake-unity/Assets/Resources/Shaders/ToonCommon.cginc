@@ -67,7 +67,7 @@ float3 env=lerp(float3(0.40,0.36,0.52),float3(0.78,0.76,0.88),smoothstep(-0.75,-
 float3 m=b*env*lerp(0.80,1.06,r)*lerp(float3(0.6,0.48,0.6),float3(1.0,1.0,1.0),smoothstep(0.15,0.95,ao));m+=(b*0.6+0.4)*smoothstep(0.93,0.965,nh)*r*0.75;c=lerp(c,m,metal);
 c=lerp(c,min(float3(1.0,1.0,1.0),b*1.35+0.18),smoothstep(0.90,0.97,nh)*r*v.y*0.55*cloth);
 float rim=smoothstep(0.60,0.80,f)*smoothstep(-0.35,0.45,n.y+0.35*dot(n,l))*(0.4+0.6*r);
-c+=(b*0.55+float3(0.42,0.40,0.36))*rim*lerp(0.34,0.16,skin);
+c+=(b*0.55+float3(0.42,0.40,0.36))*rim*lerp(0.34,0.16,skin)*smoothstep(1.0,0.996,n.y);
 c=lerp(float3(dot(c,float3(0.3,0.59,0.11))),c,1.10);return lerp(b,c,v.w);}
 
 fixed4 ToonFrag(ToonV2F i) : SV_Target

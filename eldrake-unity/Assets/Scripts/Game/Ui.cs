@@ -10,7 +10,7 @@ namespace Eldrake.Game
     /// <summary>uGUI の部品をコードから組み立てる。基準の画面は 1080×1920（縦持ち）。</summary>
     public static class Ui
     {
-        public static Canvas Canvas; public static RectTransform Frame, Overlay; public static Font Font; public static float TopInset, BottomInset;
+        public static Canvas Canvas; public static RectTransform Frame, Overlay; public static Font Font, HeadFont; public static float TopInset, BottomInset;
         static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
 
         public static readonly Color Navy = C(0x1b2450), Deep = C(0x111735), Panel = C(0x46569e), Line = C(0x5166b8), Gold = C(0xffd36b), Cream = C(0xfff6df), Sub = C(0xb9c4ee), Red = C(0xff5c5c), Green = C(0x5fdc8c), Orange = C(0xff8a3c), Blue = C(0x3f7cf0);
@@ -19,6 +19,7 @@ namespace Eldrake.Game
         public static void Init()
         {
             Font = Resources.Load<Font>("Fonts/MPLUSRounded1c-ExtraBold");
+            HeadFont = Resources.Load<Font>("Fonts/KaiseiDecol-Bold");
             var go = new GameObject("Canvas"); Canvas = go.AddComponent<Canvas>(); Canvas.renderMode = RenderMode.ScreenSpaceOverlay; var sc = go.AddComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1080, 1920); sc.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; go.AddComponent<GraphicRaycaster>();
             Frame = Rect(go.transform, "Frame"); Overlay = Rect(go.transform, "Overlay");
             foreach (var r in new[] { Frame, Overlay }) { r.anchorMin = new Vector2(.5f, 0); r.anchorMax = new Vector2(.5f, 1); r.pivot = new Vector2(.5f, .5f); r.sizeDelta = new Vector2(1080, 0); r.anchoredPosition = Vector2.zero; }
@@ -31,10 +32,20 @@ namespace Eldrake.Game
             float k = 1 / Mathf.Max(.0001f, Mathf.Min(Screen.width / 1080f, Screen.height / 1920f)); var s = Screen.safeArea; TopInset = (Screen.height - s.yMax) * k; BottomInset = s.yMin * k;
         }
 
+        // ---- 描いた絵（Resources/Ui。Tools/UiArt/uiart.py で作る）。数字は9分割の縁の幅 ----
+        static readonly Dictionary<string, int> arts = new Dictionary<string, int> { { "panel", 78 }, { "plate", 30 }, { "btn", 46 }, { "btnrim", 46 }, { "slot", 34 }, { "pick", 34 }, { "bar", 20 }, { "fill", 14 } };
+        static Sprite ArtSprite(string name)
+        {
+            var t = Resources.Load<Texture2D>("Ui/" + name); if (t == null) { Debug.LogError("画面の絵が見つかりません: " + name); return Sprite("round"); } int b; arts.TryGetValue(name, out b);
+            return UnityEngine.Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect, new Vector4(b, b, b, b));
+        }
+        static readonly HashSet<string> drawn = new HashSet<string> { "round", "button", "frame", "circle", "ring", "glow", "fade", "fadeup" };
+
         // ---- 画像（丸角・円・輪・ぼかし）は起動時に描く ----
         public static Sprite Sprite(string name)
         {
             Sprite sp; if (sprites.TryGetValue(name, out sp) && sp != null) return sp;
+            if (!drawn.Contains(name)) { sprites[name] = sp = ArtSprite(name); return sp; }
             const int n = 96; var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = name }; var px = new Color32[n * n]; float c = (n - 1) / 2f;
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
@@ -49,7 +60,7 @@ namespace Eldrake.Game
                         case "circle": a = Mathf.Clamp01(c - d + .5f); break;
                         case "ring": a = Mathf.Clamp01(c - d + .5f) * Mathf.Clamp01(d - c + 8.5f); break;
                         case "glow": a = Mathf.Pow(Mathf.Clamp01(1 - d / c), 1.6f); break;
-                        case "fade": a = y / (float)(n - 1); break;
+                        case "fade": a = y / (float)(n - 1); break; case "fadeup": a = 1 - y / (float)(n - 1); break;
                     }
                     px[y * n + x] = new Color32((byte)(255 * v), (byte)(255 * v), (byte)(255 * v), (byte)(255 * a));
                 }
@@ -81,24 +92,32 @@ namespace Eldrake.Game
         public static Text Wrap(this Text t, float spacing = 1.12f) { t.horizontalOverflow = HorizontalWrapMode.Wrap; t.lineSpacing = spacing; return t; }
         public static void Outline(Text t, Color c, float w) { var o = t.gameObject.AddComponent<Outline>(); o.effectColor = c; o.effectDistance = new Vector2(w, -w); }
 
-        public static Button Btn(Transform parent, string label, Color color, Action click, int size = 40, string sprite = "button")
+        /// <summary>見出しの書体の文字。</summary>
+        public static Text Ttl(Transform parent, string s, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter) { var t = Txt(parent, s, size, color, align); t.font = HeadFont; Outline(t, C(0x1a0f38, .95f), Mathf.Max(2.5f, size / 15f)); return t; }
+        /// <summary>金の縁のボタン。sprite を渡すと、縁のない部品になる。</summary>
+        public static Button Btn(Transform parent, string label, Color color, Action click, int size = 40, string sprite = "btn")
         {
             var i = Img(parent, sprite, color, true); var b = i.gameObject.AddComponent<Button>(); b.targetGraphic = i; var nav = b.navigation; nav.mode = Navigation.Mode.None; b.navigation = nav; b.onClick.AddListener(() => { Sound.Play("tap", .7f); click(); });
-            if (label != null) { bool light = color.r * .3f + color.g * .59f + color.b * .11f > .72f; Txt(i.transform, label, size, light ? C(0x3a2a14) : Color.white).Fill(8, 8, 8, 0); }
+            if (sprite == "btn") Img(i.transform, "btnrim", Color.white).Fill(); if (label != null) (size < 40 ? Txt(i.transform, label, size, Color.white, TextAnchor.MiddleCenter, true) : Ttl(i.transform, label, size, Color.white)).Fill(8, 14, 8, 4);
             return b;
         }
+        /// <summary>絵だけの丸いボタン。</summary>
+        public static Button IconBtn(Transform parent, string icon, Action click, float size = 92) { var b = Btn(parent, null, C(0x3a4a9c), click, 30, "orb"); Img(b.transform, "gring", Color.white).Fill(-4, -4, -4, -4); Img(b.transform, icon, Color.white).At(.5f, .5f, 0, 0, size * .56f, size * .56f); ((RectTransform)b.transform).sizeDelta = new Vector2(size, size); return b; }
+        /// <summary>アイコンつきの数や言葉。</summary>
+        public static Text Tip(Transform parent, string icon, string s, int size, Color c, float x, float y, float w) { Img(parent, icon, Color.white).At(0, 1, x, y, size * 1.5f, size * 1.5f); return Txt(parent, s, size, c, TextAnchor.MiddleLeft, true).At(0, 1, x + size * 1.62f, y, w, size * 1.5f); }
+        public static RectTransform StarRow(Transform parent, int n, int max, float size, bool center = false) { var r = Rect(parent, "Stars"); r.sizeDelta = new Vector2(size * max * .88f, size); for (int i = 0; i < max; i++) Img(r, i < n ? "star1" : "star0", Color.white).At(0, .5f, i * size * .88f, 0, size, size); return r; }
         /// <summary>立ち絵（Resources/Illust/(id).png）。用意されていない人物は null。</summary>
         public static Texture2D Illust(string id) { Texture2D t; if (!illust.TryGetValue(id, out t)) illust[id] = t = Resources.Load<Texture2D>("Illust/" + id); return t; }
         static readonly Dictionary<string, Texture2D> illust = new Dictionary<string, Texture2D>();
         /// <summary>縦横の比を保って、枠におさまる大きさにする。</summary>
         public static Vector2 Fit(Texture2D t, float w, float h) { float k = Mathf.Min(w / t.width, h / t.height); return new Vector2(t.width * k, t.height * k); }
         public static RawImage Pic(Transform parent, Texture tex) { var r = Rect(parent, "Pic"); var i = r.gameObject.AddComponent<RawImage>(); i.texture = tex; i.raycastTarget = false; return i; }
-        public static Image PanelBox(Transform parent, float alpha = .94f, bool block = true) { var p = Img(parent, "round", C(0x222d63, alpha), block); Img(p.transform, "frame", C(0x6d84dc, .7f)).Fill(); return p; }
+        public static Image PanelBox(Transform parent, float alpha = .97f, bool block = true) { return Img(parent, "panel", new Color(1, 1, 1, alpha), block); }
+        public static Image Plate(Transform parent) { return Img(parent, "plate", new Color(1, 1, 1, .95f)); }
+        /// <summary>色のついた札（名前・状態）。</summary>
+        public static Text Tag(Transform parent, string s, int size, Color c, float ax, float ay, float x, float y, float w, float h) { var i = Img(parent, "tag", c).At(ax, ay, x, y, w, h); Img(i.transform, "tagrim", Color.white).Fill(); return Txt(i.transform, s, size, Color.white, TextAnchor.MiddleCenter, true).Fill(0, 2, 0, 0); }
 
-        public static RectTransform ElementIcon(Transform parent, Element e, float size)
-        {
-            var i = Img(parent, "circle", Models.ElementColor(e)); Img(i.transform, "ring", C(0xffffff, .85f)).Fill(); Txt(i.transform, Elements.Name(e), Mathf.RoundToInt(size * .56f), Color.white, TextAnchor.MiddleCenter, true).Fill(0, 0, 0, 0); i.rectTransform.sizeDelta = new Vector2(size, size); return i.rectTransform;
-        }
+        public static RectTransform ElementIcon(Transform parent, Element e, float size) { var i = Img(parent, "el" + (int)e, Color.white); i.rectTransform.sizeDelta = new Vector2(size, size); return i.rectTransform; }
         /// <summary>縦にスクロールする領域。戻り値の中に部品を置く。</summary>
         public static RectTransform Scroll(RectTransform area, float contentHeight)
         {
@@ -110,7 +129,7 @@ namespace Eldrake.Game
         public static void Bar(Image fill, float ratio) { var r = fill.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = new Vector2(Mathf.Clamp01(ratio), 1); r.offsetMin = Vector2.zero; r.offsetMax = Vector2.zero; }
 
         static Text toast; static float toastTime;
-        public static void Toast(string s) { if (toast == null) { var p = Img(Overlay, "round", C(0x0c1026, .9f)).At(.5f, .5f, 0, 0, 860, 120); toast = Txt(p.transform, "", 38, Cream).Fill(20, 0, 20, 0); } toast.transform.parent.SetAsLastSibling(); toast.text = s; toastTime = 1.8f; toast.transform.parent.gameObject.SetActive(true); }
+        public static void Toast(string s) { if (toast == null) { var p = Img(Overlay, "plate", Color.white).At(.5f, .5f, 0, 0, 900, 130); toast = Txt(p.transform, "", 38, Cream).Fill(20, 0, 20, 0); } toast.transform.parent.SetAsLastSibling(); toast.text = s; toastTime = 1.8f; toast.transform.parent.gameObject.SetActive(true); }
         public static void Tick(float dt) { if (toastTime > 0 && (toastTime -= dt) <= 0) toast.transform.parent.gameObject.SetActive(false); }
     }
 
@@ -126,6 +145,13 @@ namespace Eldrake.Game
         {
             RenderTexture rt; if (cache.TryGetValue(id, out rt) && rt != null && rt.IsCreated()) return rt;
             if (rt == null) { rt = new RenderTexture(256, 256, 16, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = "portrait_" + id }; rt.Create(); cache[id] = rt; }
+            if (!queue.Contains(id)) queue.Add(id); return rt;
+        }
+        /// <summary>写真は1コマに1枚ずつ撮る（まとめて撮ると、画面が止まって見えるため）。</summary>
+        public void Tick() { if (queue.Count == 0) return; var id = queue[0]; queue.RemoveAt(0); Shoot(id, cache[id]); }
+        readonly List<string> queue = new List<string>();
+        void Shoot(string id, RenderTexture rt)
+        {
             Rig rig; float y, dist, turn = 16;
             var hero = Array.Find(Db.Heroes, h => h.id == id); var dragon = Db.Dragon(id);
             if (hero != null) { rig = Models.Hero(hero, root); y = 1.27f; dist = 2.55f; }
@@ -133,7 +159,7 @@ namespace Eldrake.Game
             else { var e = Db.Enemy(id); rig = Models.Enemy(e, Element.Dark, root); rig.root.localScale = Vector3.one; y = e.look == EnemyLook.Knight ? 1.45f : 1.4f; dist = e.look == EnemyLook.Knight ? 3.6f : 8; }
             rig.root.localRotation = Quaternion.Euler(0, 180 + turn, 0); for (int i = 0; i < 3; i++) RigAnim.Pose(rig, UnitState.Idle, 0, .4f, 0, 0, 1); if (hero != null) y = rig.head.position.y - root.position.y + .19f; cam.transform.localPosition = new Vector3(0, y + dist * .05f, -dist); cam.transform.localRotation = Quaternion.Euler(3, 0, 0);
             var shade = Shader.GetGlobalColor("_EldrakeShade"); var fog = Shader.GetGlobalVector("_EldrakeFog"); Shader.SetGlobalColor("_EldrakeShade", new Color(.72f, .7f, .9f)); Shader.SetGlobalVector("_EldrakeFog", new Vector4(900, 1000, 0, 0));
-            cam.targetTexture = rt; cam.Render(); cam.targetTexture = null; Shader.SetGlobalColor("_EldrakeShade", shade); Shader.SetGlobalVector("_EldrakeFog", fog); rig.root.gameObject.SetActive(false); rig.Destroy(); return rt;
+            cam.targetTexture = rt; cam.Render(); cam.targetTexture = null; Shader.SetGlobalColor("_EldrakeShade", shade); Shader.SetGlobalVector("_EldrakeFog", fog); rig.root.gameObject.SetActive(false); rig.Destroy();
         }
     }
 }

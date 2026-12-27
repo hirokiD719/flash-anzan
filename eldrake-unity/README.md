@@ -31,16 +31,21 @@
 
 ## キャラクターのモデル
 
-冒険者12人・竜7体・騎士2体は `Tools/Characters`（Python）で形と絵を作り、`Assets/Resources/Characters` に骨入りモデルとして書き出してあります。Unity で遊ぶだけなら作り直しは不要です。
+冒険者12人・竜7体・敵・背景は `Tools/Characters`（Python）で形と絵を作り、`Assets/Resources/Characters` に骨入りモデルとして書き出してあります。Unity で遊ぶだけなら作り直しは不要です。
 
 - 準備: `pip install numpy scipy skia-python trimesh embreex`
-- 作り直し: `cd Tools/Characters && python heroes.py ../../Assets/Resources/Characters && python foes.py ../../Assets/Resources/Characters`（名前を付けると1体だけ。例: `python heroes.py 出力先 allen`）
-- `heroes.py` 冒険者のデザイン、`foes.py` 竜と騎士、`body.py` 顔・髪・服の部品、`arms.py` 武器、`kit.py` 形・絵・書き出しの道具
+- 作り直し: `cd Tools/Characters && python heroes.py ../../Assets/Resources/Characters && for f in foes foes2 mobs scene; do python $f.py ../../Assets/Resources/Characters; done`（名前を付けると1体だけ。例: `python heroes.py 出力先 allen`）
+- `heroes.py` 冒険者のデザイン、`foes.py` 竜と騎士、`foes2.py` ゴーレムなどのボス、`mobs.py` ふつうの敵（属性ごとの色ちがい）、`scene.py` 6つの舞台の床・小物・門・空、`body.py` 顔・髪・服の部品、`arms.py` 武器、`kit.py` 形・絵・書き出しの道具
 - `allen.py` 作り込み版の顔（表情4種）・髪の部品とアレン、`party.py` ミレイ・フィオ・ガルド、`party2.py` ほかの8人
 - `finish.py` 仕上げ。12人それぞれに、立体の金ふち・宝石の金具・鎖・フリル・飾り布と、髪の大きな流れを足す
 - `physique.py` 体形の比率表。作り込み版は約3頭身半（1=少年、F=女性、G=大柄な男性）
 - 立ち絵は `Assets/Resources/Illust/(id).png`（背景が透明の縦長PNG。例: `allen.png`）に置くと、会話・1回召喚・「じっくり見る」に出ます。無い人物は今までどおり3Dの顔で表示します
 - 読みこみは `CharModel.cs`、ひじ・ひざ・まばたき・髪やマントのゆれは `RigAnim.cs` と `CharModel.cs` の `Spring`
+
+## 画面の絵
+
+- 枠・ボタン・アイコン・章の絵・ロゴ・魔法陣は `Tools/UiArt/uiart.py` が描き、`Assets/Resources/Ui` に入る: `cd Tools/UiArt && python uiart.py ../../Assets/Resources/Ui KaiseiDecol_700Bold.ttf`
+- 見出しの書体は Kaisei Decol。**画面の文字を増やしたら** `python font.py KaiseiDecol_700Bold.ttf` で、使う文字だけのフォントを作り直す（書体は npm の `@expo-google-fonts/kaisei-decol` などから入手）
 
 ## コード
 
@@ -48,8 +53,8 @@
   - **`Db.cs` 冒険者・武器・竜・敵・クエスト・会話のデータ。調整や追加はまずここ**
   - `Battle.cs`（進行・ダメージ）、`BattleHero.cs`（冒険者と仲間のAI）、`BattleEnemy.cs`（敵の行動）、`Meta.cs`（セーブ・成長・召喚・報酬）
 - `Assets/Scripts/Game` 表示・入力・音
-  - `App.cs` 入口、`BattleView.cs` 戦闘の見た目、`Hud.cs` 戦闘中の画面、`Screens.cs` そのほかの画面
-  - `Models.cs` モデル、`RigAnim.cs` 動き、`Stage.cs` 地形、`Fx.cs` エフェクト、`Sound.cs` 効果音とBGM、`Gestures.cs` 指の操作
+  - `App.cs` 入口、`BattleView.cs` 戦闘の見た目、`Hud.cs` 戦闘中の画面、`Screens.cs` そのほかの画面、`Opening.cs` 入口・オープニング・タイトル、`Ui.cs` 画面の部品
+  - `Models.cs` モデル、`RigAnim.cs` 動き、`Stage.cs` 地形、`SetKit.cs` 小物を1つの形にまとめる道具、`Fx.cs` エフェクト、`Sound.cs` 効果音とBGM、`Gestures.cs` 指の操作
 - `Assets/Resources/Shaders` アニメ調シェーダー（Built-in レンダーパイプライン用。URP では動かない）
   - 人物は、肌・髪・布・金属を頂点カラーの b で見分けて塗り分ける（`EldToon`）。種類は `Tools/Characters/kit.py` の `kind()` が絵の名前から決める。同じ式が `Tools/WebPreview/wwwroot/main.js` の `toon` にもあるので、直すときは両方そろえる
 - `Assets/Scripts/Game/RigAnim.cs` 動きと、12人それぞれの立ち姿（`switch (r.id)`）
@@ -66,7 +71,9 @@
 
 PWA（`wwwroot/manifest.webmanifest`・`icons/`・`sw.js`）に対応している。アイコンの紋章は `Tools/WebPreview/icon.py` が描く。最初の起動のあとに全ファイルを端末へ保存し、次からは通信なしでも遊べる。`sw.js` のファイル一覧は `publish.sh` が作るので、手で `eldrake/` を書きかえないこと。新しい版は起動中に裏で取りこみ、その次の起動で切りかわる。
 
-フォント: M PLUS Rounded 1c（SIL Open Font License 1.1、`Assets/Resources/Fonts/OFL.txt`）
+絵は `shrink.py` が WebP に縮めてから入れる（`python3` と `pillow` が要る）。
+
+フォント: M PLUS Rounded 1c・Kaisei Decol（SIL Open Font License 1.1、`Assets/Resources/Fonts/OFL.txt`）
 
 ## 音楽
 

@@ -85,6 +85,7 @@ class Model:
         return key
     # ---- 形 ----
     def add(s, P, uv, tri, tex, bone, spherical=None, line=1., glow=False, hard=False, ao=1., out=None):
+        if isinstance(bone, tuple): bone = (lambda b: lambda p: b)(bone)             # 決まった混ぜ方の骨
         s.parts.append(Part(np.array(P, float), np.array(uv, float), np.array(tri, int), tex, bone, (spherical, hard), line, glow, ao, out)); return s.parts[-1]
     def grid(s, P, tex, bone, wrap=False, cap=(False, False), flip=None, uvr=(0, 0, 1, 1), center=None, **k):
         """P[i][j]=表面の点。wrap=横に一周。向きは center（列ごとの芯）から外向きに自動で決める。"""
@@ -155,7 +156,7 @@ class Model:
             for p in s.parts:
                 if callable(p.bone): b = p.bone; p.w = np.array([(s.bi(q[0]), s.bi(q[1]), q[2]) for q in map(b, p.P)])
                 # 肩当ては腕の半分だけ動かす（腕を開いても、顔に刺さらないように）
-                elif p.bone in ('armL', 'armR') and p.P[:, 1].mean() > .95: p.w = np.tile([s.bi('chest'), s.bi(p.bone), .4], (len(p.P), 1))
+                elif p.bone in ('armL', 'armR') and 'chest' in s.pos0 and p.P[:, 1].mean() > .95: p.w = np.tile([s.bi('chest'), s.bi(p.bone), .4], (len(p.P), 1))
                 if getattr(p, 'rigid', None) is not None: p.P = p.P + s.warp(p.rigid[None], p.bone, s)[0] - p.rigid      # 形を変えずに運ぶ
                 else: p.P = s.warp(p.P, p.bone, s)
             s.bones = [(n, p, s.warp(a[None], n, s)[0]) for n, p, a in s.bones]
@@ -192,6 +193,7 @@ class Model:
             # 遠い遮りは無視したいので、近距離版との平均にする
             shade = 1 - np.clip(hit / N - .25, 0, 1) * .62 * C[:, 0]
         VP = VP * scale; bones = [(n, s.bi(p) if p else -1, a * scale) for n, p, a in s.bones]; lo = VP.min(0); span = (VP.max(0) - lo).max()
+        if len(VP) > 65535: raise Exception(f'{s.name}: 頂点が多すぎる {len(VP)}')
         with open(path + '.bytes', 'wb') as f:
             f.write(struct.pack('<4sIII4f', b'ELD3', len(VP), len(T) * 3, len(bones), *lo, span))
             for n, p, a in bones: e = n.encode(); f.write(struct.pack('<Bi3f', len(e), p, *a) + e)

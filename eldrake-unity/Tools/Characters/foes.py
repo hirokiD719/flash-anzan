@@ -53,7 +53,7 @@ def dragon(name, main, sub, acc, horns=2, style='spike', eye=None, big=1.):
             if z < z0: return (a, b, smooth(z0, z1, z))
         return ('hips', 'tail', smooth(-.32, -.72, z))
     pts = [(0, y, z) for y, z, _ in SP]; M.tube(pts, np.array([r for *_, r in SP]), 'body', body_b, m=26, n=50, side=(1, 0, 0), cap=(False, True))
-    C = curve(np.array([(0, y, z, r) for y, z, r in SP]), 60); T = norm(np.gradient(C[:, :3], axis=0)); N = np.stack([T[:, 0] * 0, -T[:, 2], T[:, 1]], 1) * -1; N = np.where((N[:, 1] < 0)[:, None], -N, N); N[:14] = np.where((N[:14, 2] > 0)[:, None], -N[:14], N[:14])
+    C = curve(np.array([(0, y, z, r) for y, z, r in SP]), 60); T = norm(np.gradient(C[:, :3], axis=0)); N = np.stack([T[:, 0] * 0, -T[:, 2], T[:, 1]], 1) * -1; N = np.where((N[:, 1] < 0)[:, None], -N, N); N[:14] = np.where((N[:14, 2] > 0)[:, None], -N[:14], N[:14]); M.core = C, T, N, body_b; M.pal = main, sub, acc, eye
     # 背びれ
     for i in range(3, 56, 4 if style != 'fin' else 3):
         o, t, r = C[i, :3], T[i], C[i, 3]; h = (.36 if style != 'fin' else .4) * (.45 + 1.1 * min(r, .4)) * (1.25 if i < 26 else 1); base = o + N[i] * r * .9; w = h * .5 if style != 'fin' else h * .66; b = body_b(o)
@@ -66,6 +66,7 @@ def dragon(name, main, sub, acc, horns=2, style='spike', eye=None, big=1.):
     R = np.array([(.6, .14, 2.32, 2.06), (.7, .235, 2.44, 1.99), (.84, .3, 2.53, 1.96), (1.0, .315, 2.545, 1.98), (1.14, .275, 2.47, 2.02), (1.28, .205, 2.355, 2.06), (1.42, .172, 2.305, 2.07), (1.56, .165, 2.31, 2.07), (1.67, .135, 2.28, 2.08), (1.735, .075, 2.23, 2.11), (1.755, .004, 2.17, 2.16)]); z = np.linspace(.6, 1.755, 30); w, y1, y0 = table(R.tolist(), z); a = np.radians(np.linspace(-180, 180, 33)); sq = .86
     P = np.stack([np.stack([np.sign(np.sin(a)) * abs(np.sin(a)) ** sq * w[i], (y1[i] + y0[i]) / 2 + np.sign(np.cos(a)) * abs(np.cos(a)) ** sq * (y1[i] - y0[i]) / 2, a * 0 + z[i]], 1) for i in range(30)]); M.grid(P, 'head', 'head', wrap=True, cap=(True, False)); HP = P
     def surf(zz, deg, lift=0.): i = int(round((zz - .6) / 1.155 * 29)); q = HP[i][int(round((deg + 180) / 360 * 32))]; return q + norm(q - V(0, 2.26, zz)) * lift
+    M.surf = surf
     R = np.array([(.86, .2, 2.08, 1.93), (1.05, .215, 2.075, 1.9), (1.25, .175, 2.07, 1.93), (1.45, .138, 2.075, 1.96), (1.58, .1, 2.085, 1.99), (1.65, .004, 2.06, 2.04)]); z = np.linspace(.86, 1.65, 14); w, y1, y0 = table(R.tolist(), z)
     P = np.stack([np.stack([np.sin(a) * w[i], (y1[i] + y0[i]) / 2 - np.cos(a) * (y1[i] - y0[i]) / 2, a * 0 + z[i]], 1) for i in range(14)]); M.grid(P, 'jaw', 'jaw', wrap=True); M.ball((0, 2.075, 1.34), (.075, .025, .22), 'gem', 'jaw', m=10, n=7); M.tex('tongue', 16, 16, lambda p: p.fill(0xe0626a)); M.parts[-1].rect = 'tongue'
     for s in (-1, 1):
@@ -158,7 +159,9 @@ FOES = dict(
     solaris=lambda: dragon('solaris', 0xf3ecdc, 0xffe6a0, 0xffc83e, 2, 'gold', 0x39a8ff), nidra=lambda: dragon('nidra', 0x453163, 0xb9a0dc, 0xb14fe8, 3, 'dark', 0xff4f8a),
     icedragon=lambda: dragon('icedragon', 0x7cc4ea, 0xf2fbff, 0x3f8fe0, 2, 'fin', 0x7ff0ff, 1.35), valganos=lambda: dragon('valganos', 0x3c2f42, 0xa8506a, 0xe04a34, 3, 'dark', 0xffb52a, 1.5),
     vald=lambda: knight('vald', 0x3b3650, 0x9a7fc0, 0x57307f, 0xff3f6e), guardian=lambda: knight('guardian', 0xe6e4ee, 0xe0b54a, 0x3f66b8, 0xffd85a, True))
-def one(a): i, out = a; FOES[i]().bake(os.path.join(out, i))
+def one(a):
+    from foes2 import FOEFIN
+    i, out = a; M = FOES[i](); FOEFIN[i](M); M.bake(os.path.join(out, i))
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); ids = sys.argv[2:] or list(FOES)
     from multiprocessing import Pool

@@ -47,6 +47,7 @@ namespace UnityEngine.UI
 
         const int S = 24; static float[] buf = new float[S * 256]; static int n; static readonly List<string> texts = new();
         internal static void Paint() { if (Canvas.main == null) return; n = 0; texts.Clear(); Walk(Canvas.main.transform, 0, 0, Screen.width, Screen.height); Js.Ui(MemoryMarshal.AsBytes(buf.AsSpan(0, n * S)), n, texts.ToArray()); }
+        static float Turn(RectTransform r) { var q = r.localRotation; return -2 * MathF.Atan2(q.z, q.w); }      // 画像だけ、中心で回せる
         static void Walk(Transform t, float cx0, float cy0, float cx1, float cy1)
         {
             if (!t.gameObject.activeSelf) return; var r = (RectTransform)t; var cs = t.gameObject.comps; Graphic g = null; Outline o = null; bool mask = false; for (int i = 1; i < cs.Count; i++) { if (cs[i] is Graphic x) g = x; else if (cs[i] is Outline y) o = y; else if (cs[i] is RectMask2D) mask = true; }
@@ -55,9 +56,9 @@ namespace UnityEngine.UI
             if (g is not null && g.color.a > .003f && any && r.kx != 0 && r.ky != 0)
             {
                 var c = g.color; float dim = 1; foreach (var p in ptrs) if (p.btn is not null && ReferenceEquals(p.btn.gameObject, t.gameObject) && p.btn.transition != Selectable.Transition.None) dim = .78f; if ((n + 1) * S > buf.Length) Array.Resize(ref buf, buf.Length * 2); int k = n * S; Array.Clear(buf, k, S); buf[k + 1] = x0; buf[k + 2] = y0; buf[k + 3] = x1; buf[k + 4] = y1; buf[k + 5] = c.r * dim; buf[k + 6] = c.g * dim; buf[k + 7] = c.b * dim; buf[k + 8] = c.a; buf[k + 9] = cx0; buf[k + 10] = cy0; buf[k + 11] = cx1; buf[k + 12] = cy1;
-                if (g is Text tx) { if (tx.text != "") { buf[k] = 2; buf[k + 13] = tx.fontSize * r.kx; buf[k + 14] = (int)tx.alignment; buf[k + 15] = tx.horizontalOverflow == HorizontalWrapMode.Wrap ? 1 : 0; buf[k + 16] = tx.lineSpacing; buf[k + 17] = texts.Count; if (o is not null) { buf[k + 18] = o.effectDistance.x * r.kx; buf[k + 19] = o.effectColor.r; buf[k + 20] = o.effectColor.g; buf[k + 21] = o.effectColor.b; buf[k + 22] = o.effectColor.a; } buf[k + 23] = r.ky / r.kx; texts.Add(tx.text); n++; } }
-                else if (g is Image im) { buf[k] = 1; buf[k + 13] = im.sprite is null ? 0 : im.sprite.tex.id; buf[k + 14] = im.type == Image.Type.Sliced && im.sprite is not null ? im.sprite.border.x : 0; buf[k + 15] = im.type == Image.Type.Filled ? (im.fillMethod == Image.FillMethod.Vertical ? 1 : 2) : 0; buf[k + 16] = im.fillAmount; buf[k + 17] = Scale * (r.kx / Scale); n++; }
-                else if (g is RawImage ri && ri.texture is not null) { buf[k] = 3; buf[k + 13] = ri.texture.id; n++; }
+                if (g is Text tx) { if (tx.text != "") { buf[k] = 2; buf[k + 13] = tx.fontSize * r.kx; buf[k + 14] = (int)tx.alignment; buf[k + 15] = (tx.horizontalOverflow == HorizontalWrapMode.Wrap ? 1 : 0) + (tx.font is not null && tx.font.name.StartsWith("Kaisei") ? 2 : 0); buf[k + 16] = tx.lineSpacing; buf[k + 17] = texts.Count; if (o is not null) { buf[k + 18] = o.effectDistance.x * r.kx; buf[k + 19] = o.effectColor.r; buf[k + 20] = o.effectColor.g; buf[k + 21] = o.effectColor.b; buf[k + 22] = o.effectColor.a; } buf[k + 23] = r.ky / r.kx; texts.Add(tx.text); n++; } }
+                else if (g is Image im) { buf[k] = 1; buf[k + 13] = im.sprite is null ? 0 : im.sprite.tex.id; buf[k + 14] = im.type == Image.Type.Sliced && im.sprite is not null ? im.sprite.border.x : 0; buf[k + 15] = im.type == Image.Type.Filled ? (im.fillMethod == Image.FillMethod.Vertical ? 1 : 2) : 0; buf[k + 16] = im.fillAmount; buf[k + 17] = Scale * (r.kx / Scale); buf[k + 18] = Turn(r); n++; }
+                else if (g is RawImage ri && ri.texture is not null) { buf[k] = 3; buf[k + 13] = ri.texture.id; buf[k + 18] = Turn(r); n++; }
             }
             var ks = t.kids; for (int i = 0; i < ks.Count; i++) Walk(ks[i], cx0, cy0, cx1, cy1);
         }

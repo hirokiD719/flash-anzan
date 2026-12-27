@@ -17,7 +17,7 @@ namespace Eldrake.Core
         public List<DragonSave> dragons = new List<DragonSave>();
         public List<QuestSave> quests = new List<QuestSave>();
         public List<string> party = new List<string>();
-        public bool auto, muted; public long lastLogin;
+        public bool auto, muted, sawOpening; public long lastLogin;
 
         public static SaveData NewGame()
         {

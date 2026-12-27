@@ -9,16 +9,21 @@ namespace Eldrake.Game
     public class CharModel
     {
         static readonly Dictionary<string, CharModel> cache = new Dictionary<string, CharModel>();
-        string[] names; int[] parents; Vector3[] at; Mesh mesh; Material mat;
+        internal string[] names; int[] parents; internal Vector3[] at; Mesh mesh; internal Material mat;
+        // 舞台の小物集（set〜）は、SetKit が切り分けて使うので、元の数字を残しておく
+        internal List<Vector3> rv, rn; internal List<Vector4> rt; internal List<Vector2> ruv; internal List<Color32> rc; internal BoneWeight[] rw; internal List<int> rtri;
 
-        public static CharModel Load(string id)
+        /// <param name="skin">絵だけを替える時の、絵の名前の末尾（例 "_2"）。形は id のものを使う。</param>
+        public static CharModel Load(string id, string skin = "")
         {
-            CharModel m; if (cache.TryGetValue(id, out m) && (m == null || m.mesh != null)) return m;
-            var data = Resources.Load<TextAsset>("Characters/" + id); var tex = Resources.Load<Texture2D>("Characters/" + id);
-            m = data == null || tex == null ? null : new CharModel(id, data.bytes, tex); if (m == null) Debug.LogError("人物モデルが見つかりません: " + id); cache[id] = m; return m;
+            CharModel m; string key = id + skin; if (cache.TryGetValue(key, out m) && (m == null || m.mesh != null)) return m;
+            CharModel twin = null; if (skin != "") foreach (var kv in cache) if (kv.Value != null && kv.Value.mesh != null && kv.Value.mesh.name == id) twin = kv.Value;
+            var data = twin == null ? Resources.Load<TextAsset>("Characters/" + id) : null; var tex = Resources.Load<Texture2D>("Characters/" + key);
+            m = (twin == null && data == null) || tex == null ? null : twin != null ? (CharModel)twin.MemberwiseClone() : new CharModel(id, data.bytes); if (m == null) Debug.LogError("人物モデルが見つかりません: " + key); else m.Paint(key, tex); cache[key] = m; return m;
         }
+        void Paint(string name, Texture2D tex) { mat = new Material(Mats.Toon) { name = name }; mat.SetTexture("_MainTex", tex); mat.SetFloat("_Painted", 1); }
 
-        CharModel(string id, byte[] d, Texture2D tex)
+        CharModel(string id, byte[] d)
         {
             if (Encoding.ASCII.GetString(d, 0, 4) != "ELD1" && Encoding.ASCII.GetString(d, 0, 4) != "ELD2" && Encoding.ASCII.GetString(d, 0, 4) != "ELD3") throw new Exception("人物モデルの形式が違います: " + id);
             bool kinds = d[3] == (byte)'3', gloss = kinds || d[3] == (byte)'2'; int p = 4, nv = I(d, ref p), ni = I(d, ref p), nb = I(d, ref p); var lo = new Vector3(F(d, ref p), F(d, ref p), F(d, ref p)); float k = F(d, ref p) / 65535;
@@ -33,13 +38,19 @@ namespace Eldrake.Game
             for (int i = 0; i < nv; i++) { byte ao = d[p + i], g = gloss ? d[p + nv * 2 + i] : (byte)0; c.Add(kinds ? new Color32(ao, (byte)((g & 63) * 4), (byte)((g >> 6) * 85), d[p + nv + i]) : new Color32(ao, g, 0, d[p + nv + i])); } p += nv * (gloss ? 3 : 2);     // r=くぼみの暗さ g=つや b=種類（布・肌・髪・金属） a=影の強さ
             for (int i = 0; i < nv; i++) { float b = d[p + nv * 2 + i] / 255f; w[i] = new BoneWeight { boneIndex0 = d[p + i * 2], boneIndex1 = d[p + i * 2 + 1], weight0 = 1 - b, weight1 = b }; } p += nv * 3;
             for (int i = 0; i < ni; i++, p += 2) tri.Add(U(d, p));
+            if (id.StartsWith("set")) { rv = v; rn = n; rt = t; ruv = uv; rc = c; rw = w; rtri = tri; }
             mesh = new Mesh { name = id }; mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetTangents(t); mesh.SetUVs(0, uv); mesh.SetColors(c); mesh.boneWeights = w; mesh.bindposes = bind; mesh.SetTriangles(tri, 0); mesh.RecalculateBounds();
-            mat = new Material(Mats.Toon) { name = id }; mat.SetTexture("_MainTex", tex); mat.SetFloat("_Painted", 1);
         }
         static int U(byte[] d, int p) { return d[p] | d[p + 1] << 8; }
         static int I(byte[] d, ref int p) { p += 4; return BitConverter.ToInt32(d, p - 4); }
         static float F(byte[] d, ref int p) { p += 4; return BitConverter.ToSingle(d, p - 4); }
         static Vector3 S(byte[] d, int p) { return new Vector3((sbyte)d[p] / 127f, (sbyte)d[p + 1] / 127f, (sbyte)d[p + 2] / 127f); }
+
+        /// <summary>動かない物（遠景など）を、そのまま1つ置く。</summary>
+        public void Place(Transform parent, bool shadow)
+        {
+            var go = new GameObject(mesh.name); go.transform.SetParent(parent, false); var r = go.AddComponent<SkinnedMeshRenderer>(); r.sharedMesh = mesh; r.bones = new[] { go.transform }; r.rootBone = go.transform; r.sharedMaterial = mat; r.localBounds = new Bounds(Vector3.zero, Vector3.one * 60); r.shadowCastingMode = shadow ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = shadow;
+        }
 
         public void Build(Rig rig, Transform parent, string name)
         {

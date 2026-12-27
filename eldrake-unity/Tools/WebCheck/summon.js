@@ -1,0 +1,5 @@
+// 召喚で出る8人
+(async()=>{const o=process.argv[2];const s={version:3,gems:90000,coins:1000,mana:1000,pity:0,summons:0,playerName:'契約者',heroes:['allen'].map(id=>({id,level:30,exp:0,weaponLevel:10,awaken:0,dragon:'vulka'})),dragons:[{id:'vulka',awaken:0}],quests:[1,2,3,4,5].map(i=>({id:'q'+i,stars:3,hardStars:0,clears:1})),party:['allen'],auto:true,muted:true,sawOpening:true,summonOpen:true,lessonsDone:true,guide:2,lastLogin:0};
+const g=await require('./lib.js').start({save:s});await g.step(6);await g.tap(540,1000);await g.step(20);await g.tap(930,1840);await g.step(24);let seen=new Set(['allen','mirei','fio','gald']),t0=Date.now(),k=0;const H=()=>g.p.evaluate(()=>JSON.parse(localStorage.getItem('eldrake.save')).heroes.map(h=>h.id));
+await g.tap(270,1580);for(let i=0;i<40&&Date.now()-t0<40000&&k<4;i++){await g.step(3);const n=(await H()).filter(x=>!seen.has(x));await g.step(3);await g.tap(540,900);await g.step(24,.05);for(const x of n){seen.add(x);k++;await g.shot('d_'+x);console.log('DRAW',x)}await g.p.waitForTimeout(37);await g.tap(780,1640)}
+console.log('N',await g.p.evaluate(()=>JSON.parse(localStorage.getItem('eldrake.save')).summons));await g.end()})()

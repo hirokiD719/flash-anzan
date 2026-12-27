@@ -1,0 +1,75 @@
+# エルドレイク 開発の引き継ぎ書
+
+ゲームの中身とコードの場所は `../README.md`、今の状態と担当は `STATUS.md`、声は `voice/README.md`、イラストは `illust/README.md` を見る。ここには、進め方と、これまでに分かったことを書く。
+
+## 準備（パソコン）
+
+- .NET 8 SDK。ブラウザ版のビルドに `dotnet workload install wasm-tools`
+- Node.js。`cd Tools/WebCheck && npm install && npx playwright install chromium`
+- Python 3。`python3 -m venv Tools/.venv && Tools/.venv/bin/pip install -r Tools/requirements.txt`。ビルドの途中でも `python3` と `pillow` を使うので、`. Tools/.venv/bin/activate` をしてから作業する
+- 見出しの書体。作業用のフォルダで `npm pack @expo-google-fonts/kaisei-decol` を展開し、`package/700Bold/KaiseiDecol_700Bold.ttf` を使う
+
+ここまでの手順は Linux で確かめたもの。Mac では、まだ試していない。
+
+## 直してから公開するまで
+
+`eldrake-unity/` で行う。
+
+1. ルールを直したら `cd Tools/CoreTests && dotnet run -c Release`。最後に「すべて合格」と出る。難易度の表もここで見る
+2. `cd Tools/TypeCheck && dotnet build`。エラー0
+3. 画面の文字を増やしたら `python Tools/UiArt/font.py （KaiseiDecol_700Bold.ttf の場所）`。忘れると、その字だけ別の書体になる
+4. `python3 Tools/WebPreview/publish.py --build` で確認用の `dist` だけを作り、下の画面確認をする
+5. よければ `python3 Tools/WebPreview/publish.py`。`eldrake/` へ写し、オフライン保存の一覧を作る。何も消さない
+6. `cd Tools/WebCheck && node pwa.js`。初回、更新、オフライン起動を確かめる（約45秒。ほかの確認と同時に回さない）
+7. `STATUS.md` を更新し、コミットして `main` に入れる。1〜2分で公開される。`node live.js` で公開中のページを確かめる
+
+遊んでいる人には、次に開いたときに新しい版が出る。
+
+## 画面の確認（Tools/WebCheck）
+
+`lib.js` が `dist` を開き、時間を手で進め、1080×1920 の座標で画面を押して `out/` に撮る。撮った絵は必ず目で見る。`errors []` だけでは、文字の重なりや切れは分からない。
+
+| スクリプト | 見るところ |
+|---|---|
+| `tutorial.js a`（ほか s b m c d） | 操作の練習、竜の目ざめ、1章のあと |
+| `join.js c`（ほか a b） | 会話と、仲間が加わる画面 |
+| `side.js a`（ほか s t g） | ホーム、ミッション、サブクエスト、塔、育成 |
+| `tower.js x`（ほか y z s n k m） | 塔の上の階。x と s は縦長のスマホ |
+| `bond.js l`（ほか s c e r） | ログインボーナス、物語、護符、結果 |
+| `summon.js` `timezone.js` | 召喚（運しだいで新しい人が出ない回もある。その時は回し直す）、日付の切りかわり |
+
+- 並べて見る: `python montage.py まとめ 4 b_l0 b_l1 b_l2 b_l3`
+- 別々の種類を3〜4本まで同時に回すと早い
+- ボタンを動かすと、押す座標がずれる。画面が進まないときは、まず座標を疑う
+- セーブデータは各スクリプトの中に書いてある。必要な進みぐあいを作って試せる
+
+## 持ち主の好みと、これまでの判断
+
+- デザインは「白猫プロジェクト」の雰囲気を参考にする。キャラ、絵、音楽は写さず、すべてオリジナルにする
+- 頭身は約3.5。目を大きくしすぎない。顔、目つき、髪、体形は1人ずつ描き分ける
+- 会話では3DでなくイラストをChatGPTで用意して使う。新しい絵は、完成したアレンの絵を見本に添えて頼む
+- 絵や声を外で作る指示は、1回で済むように1つの文にまとめる
+- はじめは1〜2人から始まり、少しずつ仲間が増える。竜の力も最初からは使えない
+- やり込み要素を入れ、スマホゲームらしくする。課金はない
+- アイコンは紋章
+- 報告は日本語で、できたこと、確かめたこと、確かめていないことを分けて伝える
+
+## はまりやすいところ
+
+- `Assets/Scripts/Core` では Unity を使わない。テストとブラウザ版が同じコードを使う
+- セーブは `SaveData` の public な項目だけが残る。項目を足すときは、古いセーブで 0 や null になっても動くようにし、`Repair()` で直す。項目の名前と、`CharmKind` のような並びの番号は変えない
+- `Tools/WebPreview/Shim` は Unity の一部だけをまねたもの。新しい Unity の機能を使うと、ブラウザ版で動かないことがある
+- 人物の塗り方は、Unity のシェーダーと `wwwroot/main.js` の両方にある。片方だけ直さない
+- `illust.py` は細い線を切ることがある。弓の弦などは `igna=絵.png+` のように、最後に `+` を付ける
+- 日付は端末の時計で決まる（`App.Day()`）
+- 全員へのおくりものは `Presents.news` に1行足す。先頭のIDは、前と同じものを使わない
+- 塔は、推奨レベルで30階が約6割のクリア率。強さを変えたら CoreTests の表で見る
+
+## 声を組みこむときの手がかり
+
+- `Game/Sound.cs` に、声だけを鳴らす口を1つ作る。重なったら新しい声を優先し、攻撃の声は毎回鳴らさない
+- Unity 用は `Assets/Resources/Voice/`（ogg）、ブラウザ用は `Tools/WebPreview/wwwroot/voice/`（mp3）。曲と同じ分け方
+- ブラウザ版の音は、`Shim/Engine.cs` の `AudioClip` と `wwwroot/main.js` の `music` `tune` `play` が受けもつ。名前つきの音は曲だけを想定しているので、声の置き場所を足す
+- 鳴らす合図は `BattleView.cs` のイベント（`Ev.SkillCast` など）と、`Screens.cs` のホーム、結果画面
+- 設定は `SaveData` に足す。古いセーブで声が消えないように、「オフにした」を true にする
+- 規約で必要なクレジットは、設定画面に出す

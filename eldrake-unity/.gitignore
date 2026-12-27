@@ -13,3 +13,7 @@
 Tools/**/bin/
 Tools/**/obj/
 Tools/WebPreview/dist/
+__pycache__/
+Tools/WebCheck/out/
+Tools/WebCheck/node_modules/
+Tools/.venv/

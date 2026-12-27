@@ -1,0 +1,7 @@
+// 塔の上の階と画面の大きさ（x y z s n k m）
+(async()=>{const hv=(id,l,d='')=>({id,level:l,exp:0,weaponLevel:20,awaken:3,dragon:d});const W=process.argv[2];
+const base={version:3,gems:300,coins:20000,mana:20000,pity:0,summons:0,playerName:'契約者',heroes:W=='n'?[hv('allen',5,'vulka'),hv('mirei',5),hv('fio',5)]:[hv('allen',50,'vulka'),hv('mirei',50),hv('fio',50),hv('gald',50)],dragons:[{id:'vulka',awaken:3}],quests:Array.from({length:W=='n'?1:6},(_,i)=>({id:'q'+(i+1),stars:3,hardStars:0,clears:1})),party:W=='n'?['allen','mirei','fio']:['allen','mirei','fio','gald'],auto:true,muted:false,sawOpening:true,summonOpen:W!='n',lessonsDone:true,guide:2,lastLogin:0,tower:{x:29,y:30,z:8,k:19,m:14}[W]||0};
+const g0=await require('./lib.js').start({save:base,vp:W=='x'||W=='s'?{width:393,height:852}:undefined});const g=Object.create(g0);if(W=='x'||W=='s')g.tap=(x,y)=>g0.tap(x,y>950?y+421:y);
+await g.step(6);await g.tap(540,1000);await g.step(24);await g.shot('w_'+W+'h');await g.tap(400,1840);await g.step(20);if(W!='n')await g.tap(W=='s'?540:880,300);await g.step(24);if(W=='s'){await g.tap(540,720);await g.step(24);await g.shot('w_s0');await g.tap(140,790-0+421-421);await g.step(5)}await g.shot('w_'+W);
+if(W=='x'){await g.tap(720,1640);await g.p.evaluate('window.__blind=true');for(let i=0;i<90;i++){await g.step(20,.1);if(await g.p.evaluate(()=>JSON.parse(localStorage.getItem('eldrake.save')).tower)==30)break}await g.p.evaluate('window.__blind=false');await g.step(60);await g.shot('w_xr')}
+await g.end()})()

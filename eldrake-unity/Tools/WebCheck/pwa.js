@@ -1,0 +1,21 @@
+// 初回保存 → 更新 → オフライン起動。フラッシュ暗算の保存も同じ端末にある状態で確かめる
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
+const mt={'.js':'text/javascript','.html':'text/html','.wasm':'application/wasm','.json':'application/json','.woff2':'font/woff2','.webmanifest':'application/manifest+json','.png':'image/png'};
+const R=path.join(__dirname,'../../..'),over={};let hits=[];
+(async()=>{const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]).replace('/flash-anzan','');if(u.endsWith('/'))u+='index.html';hits.push(u);fs.readFile(R+u,(e,d)=>{if(over[u])d=over[u];else if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':mt[path.extname(u)]||'application/octet-stream','cache-control':'max-age=600'});r.end(d)})}).listen(0);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const x=await b.newContext({viewport:{width:393,height:852}});const U='http://localhost:'+srv.address().port+'/flash-anzan/';const errs=[];
+const open=async()=>{const p=await x.newPage();p.on('console',m=>m.type()=='error'&&errs.push(m.text()));p.on('pageerror',e=>errs.push(e.message));p.on('response',r=>r.status()>=400&&errs.push(r.status()+r.url()));return p};
+let p=await open();await p.goto(U);await p.evaluate(()=>navigator.serviceWorker.ready);await p.close();
+p=await open();await p.goto(U+'eldrake/');await p.waitForSelector('#toast',{timeout:30000});console.log('表示',await p.textContent('#toast'));await p.screenshot({path:__dirname+'/out/pw0.png'});
+const st=()=>p.evaluate(async()=>{const o={};for(const k of await caches.keys())o[k]=(await (await caches.open(k)).keys()).length;return [o,navigator.serviceWorker.controller&&navigator.serviceWorker.controller.scriptURL.replace(/.*anzan/,'')]});console.log('保存',JSON.stringify(await st()));
+const c=await x.newCDPSession(p);const m=await c.send('Page.getAppManifest');console.log('manifest',m.url.replace(/.*anzan/,''),'errors',JSON.stringify(m.errors));console.log('インストール不可の理由',JSON.stringify((await c.send('Page.getInstallabilityErrors')).installabilityErrors));
+await p.evaluate(()=>localStorage.setItem('pwtest','1'));
+// 更新: index.html の題名だけ変えた新しい版
+const h=fs.readFileSync(R+'/eldrake/index.html','utf8').replace('<title>','<title>新版 ');over['/eldrake/index.html']=Buffer.from(h);const old=crypto.createHash('sha256').update(fs.readFileSync(R+'/eldrake/index.html')).digest('hex');
+over['/eldrake/sw.js']=Buffer.from(fs.readFileSync(R+'/eldrake/sw.js','utf8').replace(old,crypto.createHash('sha256').update(h).digest('hex')));
+await p.close();hits=[];p=await open();await p.goto(U+'eldrake/');await p.waitForFunction('window.__ready');await p.mouse.click(196,426);console.log('更新直後の起動',await p.title());for(let i=0;i<30;i++){if(await p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return !!r.waiting}))break;await p.waitForTimeout(300)}console.log('遊んでいる間',await p.title(),'取り直したファイル',hits.join(' '));
+const T0=Date.now();await p.close();p=await open();await p.goto(U+'eldrake/');await p.waitForFunction("document.title.startsWith('新版')&&window.__ready",null,{timeout:50000});console.log('切りかえ秒',Math.round((Date.now()-T0)/1000));console.log('次の起動',await p.title(),'セーブ',await p.evaluate(()=>localStorage.getItem('pwtest')),JSON.stringify(await st()));
+// 触らずに開いたままなら、その場で切りかわる
+{const h2=h.replace('新版','新々版');const sha=v=>crypto.createHash('sha256').update(v).digest('hex');over['/eldrake/sw.js']=Buffer.from(over['/eldrake/sw.js'].toString().replace(sha(h),sha(h2)));over['/eldrake/index.html']=Buffer.from(h2);await p.close();p=await open();await p.goto(U+'eldrake/');await p.waitForFunction("document.title.startsWith('新々版')&&window.__ready",null,{timeout:50000});console.log('触らずに待つ',await p.title());await p.waitForTimeout(1500);console.log('くり返し読みこまない',await p.evaluate(()=>performance.now()>1400))}
+// オフライン
+await p.close();await x.setOffline(true);srv.closeAllConnections();srv.close();p=await open();await p.goto(U+'eldrake/');await p.waitForFunction('window.__ready');await p.waitForTimeout(2500);console.log('オフライン起動',await p.title());await p.screenshot({path:__dirname+'/out/pw1.png'});await p.goto(U);console.log('オフラインの暗算',await p.title());console.log('errors',errs);await b.close()})()

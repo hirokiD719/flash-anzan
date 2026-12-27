@@ -1,0 +1,8 @@
+numpy
+scipy
+pillow
+skia-python
+trimesh
+embreex
+fonttools
+brotli

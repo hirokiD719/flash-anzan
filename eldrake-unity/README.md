@@ -75,9 +75,9 @@
 
 ### ブラウザ版（GitHub Pages）の更新
 
-`Tools/WebPreview/publish.sh` を実行すると、ビルドしてリポジトリ直下の `eldrake/` を置きかえる。それを `main` に入れる。
+`python3 Tools/WebPreview/publish.py` を実行すると、ビルドしてリポジトリ直下の `eldrake/` に写す。それを `main` に入れる。確認も含めた手順は `Docs/HANDOFF.md`。
 
-PWA（`wwwroot/manifest.webmanifest`・`icons/`・`sw.js`）に対応している。アイコンの紋章は `Tools/WebPreview/icon.py` が描く。最初の起動のあとに全ファイルを端末へ保存し、次からは通信なしでも遊べる。`sw.js` のファイル一覧は `publish.sh` が作るので、手で `eldrake/` を書きかえないこと。新しい版は起動中に裏で取りこみ、その次の起動で切りかわる。
+PWA（`wwwroot/manifest.webmanifest`・`icons/`・`sw.js`）に対応している。アイコンの紋章は `Tools/WebPreview/icon.py` が描く。最初の起動のあとに全ファイルを端末へ保存し、次からは通信なしでも遊べる。`sw.js` のファイル一覧は `publish.py` が作るので、手で `eldrake/` を書きかえないこと。新しい版は起動中に裏で取りこみ、その次の起動で切りかわる。
 
 絵は `shrink.py` が WebP に縮めてから入れる（`python3` と `pillow` が要る）。
 

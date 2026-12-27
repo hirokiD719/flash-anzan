@@ -1,0 +1,20 @@
+// はじめから操作の練習・竜の目ざめまで（a s b m c d）
+(async()=>{const w=process.argv[2];const hv=(id,l,d='')=>({id,level:l,exp:0,weaponLevel:Math.max(1,l>>1),awaken:0,dragon:d});
+const base={version:3,gems:0,coins:1000,mana:1000,pity:0,summons:0,playerName:'契約者',heroes:[hv('allen',1)],dragons:[],quests:[],party:['allen'],auto:false,muted:false,sawOpening:true,summonOpen:false,lessonsDone:false,guide:0,lastLogin:0};
+if(w=='b'||w=='m'){base.lessonsDone=true;base.auto=true;base.heroes[0].level=6}
+if(w=='c'||w=='d'){base.lessonsDone=true;base.quests=[{id:'q1',stars:3,hardStars:0,clears:1}];base.heroes=[hv('allen',3,'vulka'),hv('mirei',3),hv('fio',3)];base.dragons=[{id:'vulka',awaken:0}];base.party=['allen','mirei','fio']}
+if(w=='d'){base.guide=1;base.summonOpen=true;base.gems=1970;base.quests.push({id:'q2',stars:3,hardStars:0,clears:1});base.heroes.push(hv('gald',3));base.party.push('gald')}
+const g=await require('./lib.js').start({save:base});const p=g.p;const bl=async n=>{await p.evaluate('window.__blind=true');await g.step(n,.1);await p.evaluate('window.__blind=false')};
+await g.step(6);await g.tap(540,1000);await g.step(24);const S=n=>g.shot('t_'+n);
+const drag=async(dx,dy,n)=>{await p.mouse.move(216,430);await p.mouse.down();await g.step(1);await p.mouse.move(216+dx,430+dy);await g.step(n);await p.mouse.up();await g.step(1)};
+const go=async()=>{await g.tap(540,1600);await g.step(20);await g.tap(720,1640);await g.step(40);await g.tap(960,90);await g.step(20);await g.tap(540,1690);await g.step(20)};
+if(w=='a'){await S('home');await go();await g.step(30);await S('move');await drag(0,-60,40);await S('done');await g.step(50);await S('atk');for(let i=0;i<4;i++){await g.tap(540,1000);await g.step(14)}await g.step(50);await S('dodge');
+ await p.mouse.move(216,430);await p.mouse.down();await g.step(1);await p.mouse.move(300,430);await g.step(2);await p.mouse.up();await g.step(10);await S('dodged')}
+if(w=='s'){await go();const B=v=>p.evaluate('window.__blind='+v);const flick=async()=>{await p.mouse.move(216,430);await p.mouse.down();await g.step(1);await p.mouse.move(300,430);await g.step(2);await p.mouse.up();await g.step(1)};const walk=async(n,x=216,y=370)=>{await p.mouse.move(216,430);await p.mouse.down();await g.step(1);await p.mouse.move(x,y);await g.step(n,.1);await p.mouse.up();await g.step(1)};
+await B(true);await g.step(30);await drag(0,-60,40);await g.step(50);for(let i=0;i<5;i++){await g.tap(540,1000);await g.step(14)}await g.step(50);await flick();await g.step(20);for(let i=0;i<50;i++){await g.tap(540,1000);await g.step(3,.1)}
+await B(false);await S('sk0');await B(true);await walk(36,156,430);await walk(13,276,430);await walk(48);await g.step(20);await B(false);await S('sk');await g.tap(960,1540);await g.step(6);await S('sk2');await B(true);await g.step(60);await B(false);await S('ch');await p.mouse.move(216,430);await p.mouse.down();await g.step(45);await S('ch2');await p.mouse.up();await g.step(8);await S('ch3')}
+if(w=='b'){await go();await bl(+process.argv[3]||900);console.log('boss');await g.step(4);await S('aw1');await g.tap(540,1000);await g.step(3);await S('aw2');for(let i=0;i<3;i++){await g.tap(540,1000);await g.step(3)}await S('aw25');await g.tap(540,1000);await g.step(3);await g.step(8);await S('aw3');await bl(400);await g.step(30);await S('aw4');await g.tap(960,90);await g.step(40);await S('aw5');await g.tap(540,1690);await g.step(30);await S('aw6')}
+if(w=='m'){base;await go();await bl(410);await g.tap(838,74);await p.evaluate('window.__blind=true');for(let i=0;i<70;i++){await g.tap(540,1000);await g.step(3,.1)}await p.evaluate('window.__blind=false');await g.step(4);await S('w1');for(let i=0;i<6;i++){await g.tap(540,1000);await g.step(3)}await g.step(10);await S('w2');await g.tap(930,1780);await g.step(9);await S('w3')}
+if(w=='c'){await S('g1');await g.tap(660,1840);await g.step(24);await S('g2');await g.tap(160,800);await g.step(24);await S('g3');await g.tap(280,1000);await g.step(24);await S('g4')}
+if(w=='d'){await S('g5');await g.tap(930,1840);await g.step(24);await S('g6')}
+await g.end()})()

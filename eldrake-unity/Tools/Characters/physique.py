@@ -22,7 +22,7 @@ def physique(torso, arm, leg, head, neck, blade=1., neck0=1.105, flare=.2):
         return np.stack([s * (cx + (P[:, 0] * s - x0) * k), ny, cz + (P[:, 2] - z0) * k], 1)
     def f(P, bone, M):
         P = np.array(P, float); name = bone if isinstance(bone, str) else bone(P[len(P) // 2])[0]
-        if name in HEADSET or name.startswith(('~hair', '~side', '~pony')): Q = P * hs; Q[:, 1] = neck + (P[:, 1] - neck0) * hs[1]; return Q
+        if name in HEADSET or name.startswith(('~hair', '~side', '~pony', '~tw', '~hat')): Q = P * hs; Q[:, 1] = neck + (P[:, 1] - neck0) * hs[1]; return Q
         if name in ('weapon', 'weaponL'): o = M.pos0[name]; return limb(o[None], A, ARM0, M.w) + (P - o) * blade
         if name[:3] in ('arm', 'for'): return limb(P, A, ARM0, M.w)
         if name[:3] in ('leg', 'shi'): return limb(P, L, LEG0, M.w)

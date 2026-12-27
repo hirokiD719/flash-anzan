@@ -20,7 +20,7 @@ def blob(pts): C = curve(list(pts) + [pts[0]], 60); return [tuple(q) for q in C]
 
 def face2(M, skin, eye, eye2, hair, blush=.4, scar=True):
     """表情つきの顔。目・眉・口を絵で描き、表情は顔の上に重ねる小さな面で切りかえる。"""
-    M.skin = skin; ink = mix(dark(hair, .3), 0x1c1018, .5); sh = mix(skin, 0xe07a62, .42); CX, CY, W, H = .0885, .149, .0525, .0565
+    M.skin = skin; ink = mix(dark(hair, .3), 0x1c1018, .5); sh = mix(skin, 0xe07a62, .42); CX, CY, W, H = .084, .145, .0405, .0475
     Q = lambda s: (lambda x, y: E(s * (CX + x * W), CY + (y + x * .13) * H))
     def base(p):
         p.fill(skin); p.grad([(0, sh, .0), (.82, sh, 0), (1, sh, .3)])
@@ -32,7 +32,7 @@ def face2(M, skin, eye, eye2, hair, blush=.4, scar=True):
     def eye_(p, s, look=0.):
         q = Q(s); white = blob([q(-.95, -.1), q(-.74, .46), q(-.1, .84), q(.6, .88), q(1.0, .4), q(.94, -.34), q(.5, -.84), q(-.12, -.94), q(-.72, -.68)])
         p.poly(white, 0xfffaf6); c = p.c; c.save(); c.clipPath(p.path(white), doAntiAlias=True)
-        ox, oy = q(-.02, -.02); rx, ry = .72 * W / FS, 1.0 * H / FS; ov = lambda k, j=None: skia.Path().addOval(skia.Rect((ox - rx * k) * p.w, (oy - ry * (j or k)) * p.h, (ox + rx * k) * p.w, (oy + ry * (j or k)) * p.h))
+        ox, oy = q(-.02, -.02); rx, ry = .76 * W / FS, 1.04 * H / FS; ov = lambda k, j=None: skia.Path().addOval(skia.Rect((ox - rx * k) * p.w, (oy - ry * (j or k)) * p.h, (ox + rx * k) * p.w, (oy + ry * (j or k)) * p.h))
         p.oval(ox, oy, rx, ry, dark(eye, .24)); c.save(); c.clipPath(ov(.88, .92), doAntiAlias=True)
         p.grad([(0, dark(eye, .22)), (.34, dark(eye, .5)), (.58, eye), (.82, eye2), (1, light(eye2, .55))], box=(ox - rx, oy - ry, ox + rx, oy + ry))
         for k in range(15): a = (k - 7) * .2; p.line([(ox + math.sin(a) * rx * .45, oy + math.cos(a) * ry * .42), (ox + math.sin(a) * rx * .86, oy + math.cos(a) * ry * .9)], light(eye2, .7) if k % 2 else dark(eye, .5), .0018, .5)
@@ -40,11 +40,11 @@ def face2(M, skin, eye, eye2, hair, blush=.4, scar=True):
         p.oval(ox, oy - ry * .02, rx * .37, ry * .4, dark(eye, .1)); p.oval(ox, oy + ry * .13, rx * .2, ry * .13, eye, .7, .003); p.oval(ox + rx * .3, oy - ry * .5, rx * .42, ry * .22, 0x9a78c8, .35, .006)
         p.poly([q(-1.3, 1.3), q(1.3, 1.3), q(1.2, .5), q(.1, .72) + q(-1.1, .32)], 0x6a4668, .42, .004); c.restore()
         p.oval(ox - .32 * rx, oy - ry * .4, rx * .27, ry * .23, 0xffffff); p.oval(ox + .36 * rx, oy + ry * .4, rx * .14, ry * .115, 0xffffff, .95); p.oval(ox - .5 * rx, oy + ry * .02, rx * .075, ry * .065, 0xffffff, .8)
-        up = [q(-1.05, -.16), q(-.84, .45), q(-.36, .85), q(.2, 1.02), q(.74, .98), q(1.06, .55), q(1.2, .2)]; stroke(p, up, [.0015, .0074, .0108, .0128, .0148, .013, .001], ink); stroke(p, [q(.84, .76), q(1.08, .64), q(1.27, .56)], [.008, .0062, .0006], ink)
+        up = [q(-1.05, -.16), q(-.84, .45), q(-.36, .85), q(.2, 1.02), q(.74, .98), q(1.06, .55), q(1.2, .2)]; stroke(p, up, [.0015, .0066, .0096, .0112, .0126, .0116, .001], ink); stroke(p, [q(.84, .76), q(1.08, .64), q(1.27, .56)], [.008, .0062, .0006], ink)
         stroke(p, [q(.1, 1.1), q(.62, .97), q(.95, .62)], [.0005, .0035, .0005], mix(hair, 0xff8a50, .35), .7)
         stroke(p, [q(1.06, -.05), q(.92, -.5), q(.5, -.93), q(.0, -1.06)], [.0004, .0042, .0034, .0004], ink, .92); stroke(p, [q(-.5, 1.28), q(.1, 1.42), q(.85, 1.24)], [.0004, .0026, .0004], sh)
     def brow(p, s, dy=0., t=0., arch=.0):
-        a = lambda x, y=0: E(s * (CX + .001 + x * .046), CY + H * 1.66 + dy + (x + .2) * (.0072 + t) + arch * (1 - x * x) + y + .004 * (1 - x * x))
+        a = lambda x, y=0: E(s * (CX + .001 + x * .043), CY + H * 1.9 + dy + (x + .2) * (.0072 + t) + arch * (1 - x * x) + y + .004 * (1 - x * x))
         stroke(p, [a(-1.0), a(-.55), a(.1), a(.7), a(1.12)], [.0088, .0138, .0126, .008, .0006], mix(dark(hair, .66), ink, .2))
     def shut(p, s, up):
         q = Q(s)
@@ -73,7 +73,7 @@ def face2(M, skin, eye, eye2, hair, blush=.4, scar=True):
             c = p.c; c.save(); k = p.w / (2 * hw / FS); x, y = E(cx, cy); c.translate(p.w / 2 - x * k, p.h / 2 - y * k); q = Pen(c, k, k); base(q); draw(q); c.restore()
         M.tex(key, int(hw * 1250), int(hh * 1250), d); u, v = np.linspace(-hw, hw, 11), np.linspace(-hh, hh, 13); G = np.array([[(cx + a, CHIN + cy - b, 0) for a in u] for b in v]); G[..., 2] = fz(G[..., 0], G[..., 1]) + lift; M.grid(G, key, bone, center=HC, spherical=(V(0, CHIN + .2, -.02), .62), line=0., ao=0., glow=FG)
     for s in (-1, 1):
-        n = LR(s); patch('blink' + n, 'blink', s * .0885, .184, .074, .104, lambda p, s=s: (shut(p, s, False), brow(p, s, -.004))); patch('joy' + n, 'joy', s * .0885, .184, .074, .104, lambda p, s=s: (shut(p, s, True), brow(p, s, .003, -.003, .004)), .0045); patch('fierce' + n, 'fierce', s * .0885, .184, .074, .104, lambda p, s=s: (eye_(p, s), brow(p, s, -.0125, .0095)))
+        n = LR(s); patch('blink' + n, 'blink', s * .084, .18, .072, .1, lambda p, s=s: (shut(p, s, False), brow(p, s, -.004))); patch('joy' + n, 'joy', s * .084, .18, .072, .1, lambda p, s=s: (shut(p, s, True), brow(p, s, .003, -.003, .004)), .0045); patch('fierce' + n, 'fierce', s * .084, .18, .072, .1, lambda p, s=s: (eye_(p, s), brow(p, s, -.0125, .0095)))
     patch('shout', 'shout', 0, .062, .032, .033, shout); patch('grin', 'joy', 0, .062, .032, .033, grin); patch('grit', 'grit', 0, .062, .032, .033, grit)
     M.tex('ear', 64, 64, lambda p: (p.fill(skin), p.oval(.5, .5, .3, .34, sh, .75, .06), p.line([(.3, .3), (.5, .12) + (.72, .4), (.62, .72)], dark(sh, .78), .045, .7))); [M.ball((s * .183, CHIN + .15, -.034), (.012, .036, .024), 'ear', 'head', m=14, n=9, glow=.8) for s in (-1, 1)]
 

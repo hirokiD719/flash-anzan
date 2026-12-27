@@ -52,7 +52,7 @@ namespace UnityEngine.UI
         {
             if (!t.gameObject.activeSelf) return; var r = (RectTransform)t; var cs = t.gameObject.comps; Graphic g = null; Outline o = null; bool mask = false; for (int i = 1; i < cs.Count; i++) { if (cs[i] is Graphic x) g = x; else if (cs[i] is Outline y) o = y; else if (cs[i] is RectMask2D) mask = true; }
             Box(r, out var x0, out var y0, out var x1, out var y1); if (mask) { cx0 = MathF.Max(cx0, x0); cy0 = MathF.Max(cy0, y0); cx1 = MathF.Min(cx1, x1); cy1 = MathF.Min(cy1, y1); }
-            bool any = x1 > cx0 && x0 < cx1 && y1 > cy0 && y0 < cy1 || g is Text;
+            bool any = MathF.Max(x0, x1) > cx0 && MathF.Min(x0, x1) < cx1 && y1 > cy0 && y0 < cy1 || g is Text;
             if (g is not null && g.color.a > .003f && any && r.kx != 0 && r.ky != 0)
             {
                 var c = g.color; float dim = 1; foreach (var p in ptrs) if (p.btn is not null && ReferenceEquals(p.btn.gameObject, t.gameObject) && p.btn.transition != Selectable.Transition.None) dim = .78f; if ((n + 1) * S > buf.Length) Array.Resize(ref buf, buf.Length * 2); int k = n * S; Array.Clear(buf, k, S); buf[k + 1] = x0; buf[k + 2] = y0; buf[k + 3] = x1; buf[k + 4] = y1; buf[k + 5] = c.r * dim; buf[k + 6] = c.g * dim; buf[k + 7] = c.b * dim; buf[k + 8] = c.a; buf[k + 9] = cx0; buf[k + 10] = cy0; buf[k + 11] = cx1; buf[k + 12] = cy1;

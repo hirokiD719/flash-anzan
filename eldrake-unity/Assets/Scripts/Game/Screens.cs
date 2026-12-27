@@ -17,7 +17,7 @@ namespace Eldrake.Game
         static Color C(uint c, float a = 1) { return Ui.C(c, a); }
 
         // ---------- 画面の土台 ----------
-        RectTransform Open() { if (root != null) { root.gameObject.SetActive(false); UnityEngine.Object.Destroy(root.gameObject); } tick = null; points.Clear(); slides.Clear(); root = Ui.Rect(Ui.Frame, "Screen").Fill(); return root; }
+        RectTransform Open() { if (root != null) { root.gameObject.SetActive(false); UnityEngine.Object.Destroy(root.gameObject); } tick = null; points.Clear(); slides.Clear(); figures.Clear(); root = Ui.Rect(Ui.Frame, "Screen").Fill(); return root; }
         // 画面が変わる時の幕と、部品がすべりこむ動き
         Image veilImg; float veil = 1, flash, gateSize = 1; class Slide { public RectTransform r; public Vector2 to, from; public float wait, t; } readonly List<Slide> slides = new List<Slide>();
         /// <summary>部品を (dx, dy) だけずれた所からすべりこませる。同じ画面を作りなおしただけの時は動かさない。</summary>
@@ -37,8 +37,27 @@ namespace Eldrake.Game
             if (fx != null) { fx.Tick(dt); if (UnityEngine.Random.value < dt * 5) fx.Rise(new Vector3(0, .1f, 0), C(stage.theme.glow), 1, 5); }
             float k = camSnap ? 1 : Mathf.Min(1, dt * 6); camSnap = false; var t = app.cam.transform; t.position = Vector3.Lerp(t.position, camPos + new Vector3(Mathf.Sin(time * .3f) * .15f, Mathf.Sin(time * .4f) * .08f, 0), k); t.rotation = Quaternion.Slerp(t.rotation, Quaternion.LookRotation(camLook - camPos), k); app.sun.transform.position = Vector3.zero; if (tick != null) tick(dt);
             for (int i = slides.Count - 1; i >= 0; i--) { var q = slides[i]; q.t += dt; float e = 1 - Mathf.Clamp01((q.t - q.wait) / .38f); if (q.r != null) q.r.anchoredPosition = Vector2.Lerp(q.to, q.from, e * e * e); if (e <= 0) slides.RemoveAt(i); }
-            TickPoint(); if (veilImg == null) { veilImg = Ui.Img(Ui.Overlay, "flat", Color.black); veilImg.Fill(-1200, -200, -1200, -200); } veil = Mathf.Max(0, veil - Mathf.Min(dt, .05f) * 3.2f); flash = Mathf.Max(0, flash - dt * 1.3f); veilImg.color = flash > 0 ? new Color(1, .98f, .92f, flash) : C(0x0b0820, veil); veilImg.gameObject.SetActive(veil > 0 || flash > 0);
+            TickFigures(dt); TickPoint(); if (veilImg == null) { veilImg = Ui.Img(Ui.Overlay, "flat", Color.black); veilImg.Fill(-1200, -200, -1200, -200); } veil = Mathf.Max(0, veil - Mathf.Min(dt, .05f) * 3.2f); flash = Mathf.Max(0, flash - dt * 1.3f); veilImg.color = flash > 0 ? new Color(1, .98f, .92f, flash) : C(0x0b0820, veil); veilImg.gameObject.SetActive(veil > 0 || flash > 0);
         }
+
+        // ---------- 立ち絵を画面に立たせる ----------
+        class Figure { public RawImage pic; public float side, phase, pop; } readonly List<Figure> figures = new List<Figure>();
+        /// <summary>縦に長い画面で余った高さ。</summary>
+        static float Spare { get { return Mathf.Max(0, Ui.Height - 1920); } }
+        /// <summary>立ち絵を1人立たせる。x は中央からのずれ、y は足もとの高さ、h は背の高さ。flip で左右を逆にする。戦闘中のほかは、3Dの代わりにこれを使う。</summary>
+        Figure Stand(Transform p, string id, float x, float y, float h, bool flip = false, string face = null, float wait = 0)
+        {
+            var t = Ui.Illust(id, face); float w = h * t.width / t.height; var f = new Figure { side = flip ? -1 : 1, phase = figures.Count * 1.7f };
+            Ui.Img(p, "glow", new Color(.04f, .02f, .12f, .55f)).At(.5f, 0, x, y - h * .05f, w * .8f, h * .12f); f.pic = Ui.Pic(p, t).At(.5f, 0, x, y, w, h); In(f.pic, 0, -60, wait); figures.Add(f); return f;
+        }
+        /// <summary>隊の4人と、連れている竜。先頭のリーダーを手前に、大きく立たせる。</summary>
+        void StandParty(Transform p, float y, float h, bool pet, string face = null)
+        {
+            var d = pet ? S.party.Select(q => S.Hero(q).dragon).FirstOrDefault(q => q != "") : null; if (d != null) Stand(p, d, 0, y + h * .42f, h * 1.16f);
+            int n = S.party.Count; float[] x = n == 1 ? new[] { 0f } : n == 2 ? new[] { -190f, 190f } : n == 3 ? new[] { 0f, 330f, -330f } : new[] { -138f, 142f, -378f, 384f };
+            for (int i = n - 1; i >= 0; i--) { bool back = n > 2 && (n == 3 ? i > 0 : i > 1); Stand(p, S.party[i], x[i], y + (back ? h * .1f : 0), h * (Db.Hero(S.party[i]).id == "toto" ? .86f : 1) * (back ? .94f : 1), x[i] > 0, face, i * .05f); }
+        }
+        void TickFigures(float dt) { foreach (var f in figures) if (f.pic != null) { f.pop = Mathf.Max(0, f.pop - dt * 2.5f); float b = Mathf.Sin(time * 1.9f + f.phase) * .006f, k = 1 + .08f * Mathf.Sin(f.pop * 3.14f); f.pic.transform.localScale = new Vector3(f.side * k * (1 - b * .5f), k * (1 + b), 1); } }
 
         void Money(RectTransform p)
         {
@@ -77,11 +96,8 @@ namespace Eldrake.Game
         }
         public void Home()
         {
-            Greet(); var p = Open(); app.Day(); Sound.Music(greeted ? "home" : "title"); greeted = true; Set("home:" + string.Join(",", S.party.Select(x => x + S.Hero(x).dragon).ToArray()), 0, new Vector3(0, 2.7f, -13.2f), new Vector3(0, 1.25f, 0), () =>
-            {
-                float[] x = { -.47f, .52f, -1.4f, 1.46f }, z = { -2.4f, -2.2f, -1.3f, -1.2f }, a = { 170, 188, 160, 200 }; for (int i = 0; i < S.party.Count; i++) Put(Models.Hero(Db.Hero(S.party[i])), x[i], z[i], a[i]);
-                var d = S.party.Select(q => S.Hero(q).dragon).FirstOrDefault(q => q != ""); if (d != null) Put(Models.Dragon(Db.Dragon(d)), .3f, 2.9f, 196, 1.2f);
-            });
+            Greet(); var p = Open(); app.Day(); Sound.Music(greeted ? "home" : "title"); greeted = true; Set("home:" + string.Join(",", S.party.Select(x => x + S.Hero(x).dragon).ToArray()), 0, new Vector3(0, 2.7f, -13.2f), new Vector3(0, 1.25f, 0), () => { });
+            StandParty(p, NavTop + 440 + Spare * .22f, 690 + Spare * .28f, true);
             Money(p); In(Ui.Img(p, "logo", Color.white).At(0, 1, 20, -Ui.TopInset - 110, 400, 264), -420, 0); int next = NextQuest(); var q0 = Db.Quests[next];
             In(Ui.IconBtn(p, S.muted ? "sound0" : "sound1", () => { app.ToggleMute(); Home(); }, 104).At(1, 1, -156, -Ui.TopInset - 124, 104, 104), 300, 0); In(Ui.IconBtn(p, "gear", Settings, 104).At(1, 1, -32, -Ui.TopInset - 124, 104, 104), 300, 0, .05f);
             if (S.Quest("q1").clears > 0) { int ready = Missions.ReadyCount(S); var mb = In(Ui.IconBtn(p, "mission", MissionList, 104).At(1, 1, -32, -Ui.TopInset - 244, 104, 104), 300, 0, .1f); if (ready > 0) { var dot = Ui.Img(mb.transform, "circle", C(0xe8303f)).At(1, 1, 10, 10, 50, 50); Ui.Txt(dot.transform, ready.ToString(), 30, Color.white, TextAnchor.MiddleCenter, true).Fill(); } }
@@ -128,9 +144,9 @@ namespace Eldrake.Game
         {
             bool side = q.side != null, tower = q.floor > 0, done = tower && S.tower >= q.floor, twice = Side.Boosted(S, q); cat = side ? 1 : tower ? 2 : 0; var last = q.rooms[q.rooms.Length - 1]; var foe = Db.Enemy(last.waves[0][0]); var p = Open(); bool small = !foe.boss; Set("quest" + (q.side ?? q.id), q.theme, new Vector3(0, 3.4f, -15.2f), new Vector3(0, small ? -1f : side || tower ? -.1f : .35f, 0), () =>
             {
-                if (!small) { var r = Models.Enemy(foe, q.enemyElement); Put(r, 0, 1f, 184, r.scale * (foe.look == EnemyLook.Knight ? 1.25f : 1.05f) * (!tower ? 1 : foe.scale > 1.5f && foe.look == EnemyLook.Dragon ? .56f : .74f)); return; }
+                if (foe.id == "vald") return; if (!small) { var r = Models.Enemy(foe, q.enemyElement); Put(r, 0, 1f, 184, r.scale * (foe.look == EnemyLook.Knight ? 1.25f : 1.05f) * (!tower ? 1 : foe.scale > 1.5f && foe.look == EnemyLook.Dragon ? .56f : .74f)); return; }
                 var kinds = last.waves.SelectMany(w => w).Distinct().Take(3).ToArray(); float[] x = { 0, -1.75f, 1.75f }; for (int i = 0; i < kinds.Length; i++) { var r = Models.Enemy(Db.Enemy(kinds[i]), q.enemyElement); Put(r, x[i], i == 0 ? .2f : 1.6f, 180 - x[i] * 6, r.scale * (kinds[i] == "slime" ? 1.9f : 1.45f)); }
-            }); Money(p); Head(p, side ? q.chapter : q.chapter + "　" + q.name); if (tower) { Cats(p); Bag(p); Floors(p, q); } if (side) Tiers(p, q);
+            }); if (foe.id == "vald") Stand(p, "vald", 0, NavTop + (tower ? 780 : 560) + Spare * .3f, (tower ? 760 : 930) + Spare * .4f); Money(p); Head(p, side ? q.chapter : q.chapter + "　" + q.name); if (tower) { Cats(p); Bag(p); Floors(p, q); } if (side) Tiers(p, q);
             if (!tower) Ui.StarRow(p, hard ? S.Quest(q.id).hardStars : S.Quest(q.id).stars, 3, 84).At(1, 1, -40, -Ui.TopInset - 124, 222, 84); var weak = Elements.WeaknessOf(q.enemyElement); In(Ui.Tag(p, foe.boss ? "BOSS　" + foe.name : foe.name + "の群れ", 38, C(0xb02a44), .5f, 0, 0, NavTop + (side || tower ? 1010 : 846), 640, 92).transform.parent, 0, -900);
             var b = In(Ui.PanelBox(p).At(.5f, 0, 0, NavTop + 6, 1050, 880), 0, -900); var t = b.transform; Row(t, -62, "敵の属性"); Ui.ElementIcon(t, q.enemyElement, 72).At(0, 1, 270, -56, 72, 72); Ui.Txt(t, "おすすめ", 34, Ui.Sub, TextAnchor.MiddleLeft).At(0, 1, 560, -62, 300, 60); Ui.ElementIcon(t, weak, 72).At(0, 1, 730, -56, 72, 72); Ui.Txt(t, "1.5倍", 34, Ui.Gold, TextAnchor.MiddleLeft, true).At(0, 1, 816, -62, 200, 60);
             float avg = (float)S.party.Average(x => S.Hero(x).level); int rec = hard ? q.hardRecommended : q.recommended; Row(t, -138, "推奨レベル"); Ui.Txt(t, "Lv." + rec + (q.floor >= 20 ? "＋覚醒" : "") + "　（いまの平均 Lv." + avg.ToString("0") + "）", 38, avg + 3 < rec ? Ui.Red : Color.white, TextAnchor.MiddleLeft, true).At(0, 1, 270, -138, 700, 60); float k = hard ? Db.HardReward : 1; var qs = S.Quest(q.id); int st = hard ? qs.hardStars : qs.stars;
@@ -170,9 +186,9 @@ namespace Eldrake.Game
 
         void Detail(string id)
         {
-            var d = Db.Hero(id); var h = S.Hero(id); var m = S.Member(id); var st = Growth.Stats(m); var p = Open(); Set("detail:" + id + h.dragon, 3, new Vector3(0, 2.6f, -12.4f), new Vector3(0, -.85f, 0), () => { Put(Models.Hero(d), m.dragon != null ? -.42f : 0, -1.2f, 172, 1.15f); if (m.dragon != null) Put(Models.Dragon(m.dragon), 1.4f, 1.9f, 205, .95f); }); Money(p);
+            var d = Db.Hero(id); var h = S.Hero(id); var m = S.Member(id); var st = Growth.Stats(m); var p = Open(); Set("detail:" + id + h.dragon, 3, new Vector3(0, 2.6f, -12.4f), new Vector3(0, -.85f, 0), () => { }); if (m.dragon != null) Stand(p, m.dragon.id, 270, NavTop + 1010 + Spare * .4f, 500); Stand(p, id, m.dragon != null ? -20 : 40, NavTop + 640 + Spare * .3f, 900 + Spare * .6f); Money(p);
             In(Ui.Img(p, "ribbon", Color.white).At(0, 1, 0, -Ui.TopInset - 116, 640, 150), -600, 0); In(Ui.ElementIcon(p, d.element, 116).At(0, 1, 26, -Ui.TopInset - 132, 116, 116), -600, 0); In(Ui.Txt(p, d.title, 32, Ui.Cream, TextAnchor.MiddleLeft, true).At(0, 1, 160, -Ui.TopInset - 132, 800, 40), -600, 0); In(Ui.Ttl(p, d.name, 66, Color.white, TextAnchor.MiddleLeft).At(0, 1, 158, -Ui.TopInset - 168, 800, 84), -600, 0); Ui.Plate(p).At(1, 0, -20, NavTop + 1052, 334, 176); Ui.StarRow(p, d.rarity, d.rarity, 60).At(1, 0, -40, NavTop + 1156, 60 * d.rarity * .88f, 60);
-            Ui.Img(p, "weapon" + (int)d.weapon, Color.white).At(1, 0, -40, NavTop + 1062, 92, 92); Ui.Txt(p, Db.Weapons[d.weapon].name, 36, Ui.Cream, TextAnchor.MiddleRight, true).At(1, 0, -144, NavTop + 1080, 200, 56); if (h.awaken > 0) Ui.Tag(p, "覚醒 +" + h.awaken, 30, C(0x8a4ae0), 1, 0, -30, NavTop + 1236, 220, 64); Ui.Btn(p, "じっくり見る", C(0x46509a), () => Gaze(id), 34).At(0, 1, 32, -Ui.TopInset - 286, 290, 104);
+            Ui.Img(p, "weapon" + (int)d.weapon, Color.white).At(1, 0, -40, NavTop + 1062, 92, 92); Ui.Txt(p, Db.Weapons[d.weapon].name, 36, Ui.Cream, TextAnchor.MiddleRight, true).At(1, 0, -144, NavTop + 1080, 200, 56); if (h.awaken > 0) Ui.Tag(p, "覚醒 +" + h.awaken, 30, C(0x8a4ae0), 1, 0, -30, NavTop + 1236, 220, 64); Ui.Btn(p, "じっくり見る", C(0x46509a), () => Look(id), 34).At(0, 1, 32, -Ui.TopInset - 286, 290, 104);
             var sb = Ui.Btn(p, "ストーリー", C(0xc0487a), () => StoryList(id), 34).At(0, 1, 32, -Ui.TopInset - 396, 290, 104); if (Bond.Fresh(h)) Dot(sb); if (Side.Open(S) || S.charms.Count > 0) { var cb = Ui.Btn(p, m.charm == null ? "護符をつける" : null, C(0x3a4aa8), () => CharmList(id), 34).At(0, 1, 32, -Ui.TopInset - 506, 290, 104); if (m.charm != null) { Ui.Img(cb.transform, "charm", Color.white).At(0, .5f, 20, 2, 66, 66); Ui.Txt(cb.transform, Charms.Effect(m.charm, 0), 25, Ui.Gold, TextAnchor.MiddleLeft, true).At(0, .5f, 92, 2, 190, 60); } }
             var b = In(Ui.PanelBox(p).At(.5f, 0, 0, NavTop + 2, 1050, 1040), 0, -1100); var t = b.transform; string[] sn = { "HP", "攻撃", "戦力" }; int[] sv = { Mathf.RoundToInt((float)st.hp), Mathf.RoundToInt((float)st.atk), Growth.Power(m) }; for (int i = 0; i < 3; i++) { var c = Ui.Plate(t).At(0, 1, 50 + i * 322, -48, 306, 78); Ui.Txt(c.transform, sn[i], 30, Ui.Sub, TextAnchor.MiddleLeft).At(0, .5f, 28, 0, 120, 50); Ui.Txt(c.transform, sv[i].ToString("#,0"), 42, i == 2 ? Ui.Gold : Color.white, TextAnchor.MiddleRight, true).At(1, .5f, -28, 0, 220, 60); }
             bool maxL = h.level >= Growth.MaxLevel, maxW = h.weaponLevel >= Growth.MaxWeapon; int lc = Growth.LevelManaCost(h.level), wc = Growth.WeaponCost(h.weaponLevel);
@@ -216,19 +232,23 @@ namespace Eldrake.Game
                 if (on && held) actors[0].root.Rotate(0, (last - x) / Screen.width * 260, 0); held = on; last = x;
             };
         }
+        /// <summary>じっくり見る。まずイラストを見せ、そこから3Dにも切りかえられる。</summary>
+        void Look(string id) { Gaze(id); if (Ui.Illust(id) != null) Art(id); }
         void Art(string id)
         {
             var d = Db.Hero(id); var t = Ui.Illust(id); var p = Open(); actors[0].root.gameObject.SetActive(false); var z = Ui.Fit(t, 1080, 1920 - 260); var pic = Ui.Pic(p, t).At(.5f, 0, 0, Ui.BottomInset + 180, z.x, z.y); Ui.Txt(p, d.title, 40, Ui.Cream, TextAnchor.MiddleLeft, true).At(0, 1, 44, -Ui.TopInset - 24, 800, 50); Ui.Txt(p, d.name, 84, Color.white, TextAnchor.MiddleLeft, true).At(0, 1, 42, -Ui.TopInset - 74, 800, 100);
-            var alt = Ui.Illust(id + "_serious"); Ui.Btn(p, "もどる", C(0x46509a), () => Gaze(id), 42).At(.5f, 0, alt == null ? 0 : -220, Ui.BottomInset + 40, 400, 120); if (alt != null) Ui.Btn(p, "表情", Ui.Orange, () => pic.texture = pic.texture == t ? alt : t, 42).At(.5f, 0, 220, Ui.BottomInset + 40, 400, 120); float a = 0; tick = dt => { a += dt; float q = Mathf.Clamp01(a * 3); pic.color = new Color(1, 1, 1, q); pic.rectTransform.anchoredPosition = new Vector2(0, Ui.BottomInset + 180 - (1 - q) * 40); };
+            var alt = Ui.Illust(id + "_serious"); float bx = alt == null ? 215 : 345, bw = alt == null ? 400 : 325; Ui.Btn(p, "もどる", C(0x46509a), () => Detail(id), 42).At(.5f, 0, -bx, Ui.BottomInset + 40, bw, 120); Ui.Btn(p, "3Dを見る", C(0x9a5af0), () => Gaze(id), 42).At(.5f, 0, bx, Ui.BottomInset + 40, bw, 120); if (alt != null) Ui.Btn(p, "表情", Ui.Orange, () => pic.texture = pic.texture == t ? alt : t, 42).At(.5f, 0, 0, Ui.BottomInset + 40, bw, 120); float a = 0; tick = dt => { a += dt; float q = Mathf.Clamp01(a * 3); pic.color = new Color(1, 1, 1, q); pic.rectTransform.anchoredPosition = new Vector2(0, Ui.BottomInset + 180 - (1 - q) * 40); };
         }
         static string AuraText(PartyMember m) { float k = Growth.AuraRate(m); return "攻撃 +" + Mathf.RoundToInt(m.dragon.atkAura * k * 100) + "%　HP +" + Mathf.RoundToInt(m.dragon.hpAura * k * 100) + "%" + (m.dragon.element != m.def.element ? "（属性ちがい）" : "（属性一致）"); }
-        void Grown(string id) { app.Save(); Sound.Play("buff"); Detail(id); fx.Pillar(new Vector3(actors[0].root.localPosition.x, 0, -1.2f), Ui.Gold, .8f, 4, .6f); fx.Rise(new Vector3(actors[0].root.localPosition.x, 0, -1.2f), Ui.Gold, 14, .8f); }
+        void Grown(string id) { app.Save(); Sound.Play("buff"); Detail(id); fx.Pillar(new Vector3(0, 0, -1.2f), Ui.Gold, .8f, 4, .6f); fx.Rise(new Vector3(0, 0, -1.2f), Ui.Gold, 14, .8f); }
 
         // ---------- 召喚 ----------
+        /// <summary>竜門を守る2体。向かい合わせに立つ。</summary>
+        void Gate(Transform p, float y, float h) { Stand(p, "nidra", -300, y, h, true); Stand(p, "solaris", 300, y, h); }
         void SummonGate()
         {
             if (!S.summonOpen) { Ui.Toast("第2章をクリアすると、竜門がひらきます"); return; }
-            var p = Open(); Sound.Music("home"); gateSize = 1.35f; Set("summon", 5, new Vector3(0, 3.2f, -14.4f), new Vector3(0, .9f, 0), () => { Put(Models.Dragon(Db.Dragons[4]), -1.5f, 2.2f, 160, 1.1f); Put(Models.Dragon(Db.Dragons[3]), 1.6f, 2.2f, 200, 1.1f); Put(Models.Hero(Db.Hero("celes")), -.8f, -1.6f, 170, 1.1f); Put(Models.Hero(Db.Hero("luxia")), .8f, -1.6f, 190, 1.1f); }); gateSize = 1; Money(p); Head(p, "竜門の召喚"); float r5 = Summon.CurrentRate5(S);
+            var p = Open(); Sound.Music("home"); gateSize = 1.35f; Set("summon", 5, new Vector3(0, 3.2f, -14.4f), new Vector3(0, .9f, 0), () => { }); Gate(p, NavTop + 900 + Spare * .5f, 560 + Spare * .1f); Stand(p, "celes", -205, NavTop + 540 + Spare * .3f, 700 + Spare * .2f); Stand(p, "luxia", 215, NavTop + 540 + Spare * .3f, 700 + Spare * .2f, true); gateSize = 1; Money(p); Head(p, "竜門の召喚"); float r5 = Summon.CurrentRate5(S);
             var b = In(Ui.PanelBox(p).At(.5f, 0, 0, NavTop + 6, 1050, 600), 0, -700); var t = b.transform; Ui.Ttl(t, "仲間か竜が、どちらか現れます", 42, Ui.Cream).At(.5f, 1, 0, -44, 960, 54); Ui.Img(t, "line", Color.white).At(.5f, 1, 0, -98, 760, 40); float[] rate = { r5, Summon.Rate4, 1 - r5 - Summon.Rate4 }; for (int i = 0; i < 3; i++) { var c = Ui.Plate(t).At(0, 1, 50 + i * 322, -142, 306, 74); Ui.Img(c.transform, "star1", i == 0 ? Color.white : i == 1 ? C(0xc8d8ff) : C(0xe0a888)).At(0, .5f, 18, 2, 58, 58); Ui.Ttl(c.transform, (5 - i).ToString(), 40, Color.white, TextAnchor.MiddleLeft).At(0, .5f, 82, 0, 60, 60); Ui.Txt(c.transform, (rate[i] * 100).ToString("0.0") + "%", 40, i == 0 ? Ui.Gold : Color.white, TextAnchor.MiddleRight, true).At(1, .5f, -26, 0, 220, 60); }
             Ui.Txt(t, "★5が出るまで、10回ごとに確率が0.5%上がります\n10回召喚は★4以上が1つ確定。同じ仲間は覚醒 +6%\n竜晶石はクエストで手に入ります。課金はありません", 31, Ui.Sub).Wrap(1f).At(.5f, 1, 0, -226, 960, 150); int[] num = { 1, 10 }, cost = { Summon.SingleCost, Summon.TenCost }; for (int i = 0; i < 2; i++) { int n = num[i]; var c = Ui.Btn(t, null, S.gems >= cost[i] ? (i == 0 ? Ui.Blue : Ui.Orange) : C(0x59628c), () => Draw(n), 48).At(i, 0, i == 0 ? 50 : -50, 46, i == 0 ? 440 : 490, 176); Ui.Ttl(c.transform, n + "回召喚", 58, Color.white).At(.5f, 1, 0, -20, 460, 76); Ui.Img(c.transform, "gem", Color.white).At(.5f, 0, -76, 24, 58, 58); Ui.Txt(c.transform, cost[i].ToString("#,0"), 38, Color.white, TextAnchor.MiddleLeft, true).At(.5f, 0, 66, 28, 200, 48); } if (Guide == 2) Point(t.GetChild(t.childCount - 1), false); Nav(p, 3);
         }
@@ -299,8 +319,8 @@ namespace Eldrake.Game
         }
         public void GateOpened(Action done)
         {
-            var p = Open(); Sound.Play("dragon", .7f); gateSize = 1.35f; Set("gateopen", 5, new Vector3(0, 3.4f, -15.5f), new Vector3(0, 2.4f, 0), () => { Put(Models.Dragon(Db.Dragons[4]), -1.5f, 2.2f, 160, 1.1f); Put(Models.Dragon(Db.Dragons[3]), 1.6f, 2.2f, 200, 1.1f); }); gateSize = 1; flash = 1;
-            var rays = Ui.Img(p, "rays", C(0xffe08a, .45f)).At(.5f, .5f, 0, 260, 1700, 1700); Ui.Img(p, "vignette", Color.white).Fill(-200, 0, -200, 0); fx.Pillar(Vector3.zero, Ui.Gold, 1.6f, 9, 1.1f); fx.Rise(Vector3.zero, Ui.Gold, 24, 4);
+            var p = Open(); Sound.Play("dragon", .7f); gateSize = 1.35f; Set("gateopen", 5, new Vector3(0, 3.4f, -15.5f), new Vector3(0, 2.4f, 0), () => { }); gateSize = 1; flash = 1;
+            var rays = Ui.Img(p, "rays", C(0xffe08a, .45f)).At(.5f, .5f, 0, 260, 1700, 1700); Ui.Img(p, "vignette", Color.white).Fill(-200, 0, -200, 0); fx.Pillar(Vector3.zero, Ui.Gold, 1.6f, 9, 1.1f); fx.Rise(Vector3.zero, Ui.Gold, 24, 4); Gate(p, Ui.BottomInset + 760 + Spare * .4f, 620 + Spare * .1f);
             var b = In(Ui.PanelBox(p).At(.5f, 0, 0, Ui.BottomInset + 90, 1050, 530), 0, -670, .1f); var t = b.transform; Ui.Txt(t, "「召喚」で、新しい仲間や竜を呼べるようになりました", 38, Color.white, TextAnchor.MiddleCenter, true).At(.5f, 1, 0, -60, 980, 60); Ui.Img(t, "line", Color.white).At(.5f, 1, 0, -132, 800, 44); Ui.Img(t, "gem", Color.white).At(.5f, 1, -190, -190, 110, 110); Ui.Ttl(t, "+" + Rewards.SummonGift.ToString("#,0"), 80, C(0x9fe0ff), TextAnchor.MiddleLeft).At(.5f, 1, 100, -196, 400, 100); NoteEnd(p, t, "竜門が ひらいた！", rays, done);
         }
         /// <summary>仲間・契約の画面の大きなイラスト。無い人物は null（3Dの人物が立つ）。</summary>
@@ -319,9 +339,9 @@ namespace Eldrake.Game
         // ---------- 結果 ----------
         public void Result(QuestDef q, bool hard, Battle b, QuestReward r)
         {
-            bool win = r != null; var p = Open(); Set("result" + win, win ? 5 : 4, new Vector3(0, 3.0f, -13.5f), new Vector3(0, .3f, 0), () => { float[] x = { -.48f, .52f, -1.4f, 1.45f }; for (int i = 0; i < S.party.Count; i++) Put(Models.Hero(Db.Hero(S.party[i])), x[i], -1.6f + (i > 1 ? .7f : 0), 180, 1, win ? UnitState.Transform : UnitState.Idle); }); if (win) { Sound.MusicAfter("result"); Sound.Voice(S.party[0], "win"); } Money(p);
+            bool win = r != null; var p = Open(); Set("result" + win, win ? 5 : 4, new Vector3(0, 3.0f, -13.5f), new Vector3(0, .3f, 0), () => { }); if (win) { Sound.MusicAfter("result"); Sound.Voice(S.party[0], "win"); } Money(p);
             var rays = Ui.Img(p, "rays", win ? C(0xffe08a, .6f) : C(0x6a7ad0, .25f)).At(.5f, 1, 0, -Ui.TopInset + 480, 1500, 1500); Ui.Img(p, "vignette", C(0xffffff, .7f)).Fill(-200, 0, -200, 0); var band = Ui.Img(p, "flat", C(0x0d0a30, .6f)).At(.5f, 1, 0, -Ui.TopInset - 130, 2400, 150); Ui.Img(band.transform, "line", Color.white).At(.5f, 1, 0, 26, 1060, 52); Ui.Img(band.transform, "line", Color.white).At(.5f, 0, 0, -26, 1060, 52); var title = Ui.Ttl(p, win ? "クエスト クリア！" : "クエスト 失敗…", 108, win ? Ui.Gold : Ui.C(0xa9b6ea)).At(.5f, 1, 0, -Ui.TopInset - 136, 1080, 140); Ui.Ttl(p, q.chapter + "　" + q.name + (hard ? "（上級）" : ""), 44, Color.white).At(.5f, 1, 0, -Ui.TopInset - 306, 1080, 60);
-            var box = In(Ui.PanelBox(p).At(.5f, 0, 0, Ui.BottomInset + 30, 1050, 960), 0, -1000, .25f); var t = box.transform; bool tower = q.floor > 0, extra = tower || q.side != null; var stars = new List<Image>(); float a = 0; int rung = 0; if (!win) Ui.Img(box.transform, "line", Color.white).At(.5f, 1, 0, -112, 700, 47);
+            StandParty(p, Ui.BottomInset + 830 + Spare * .25f, 720 + Spare * .3f, false, win ? null : "serious"); var box = In(Ui.PanelBox(p).At(.5f, 0, 0, Ui.BottomInset + 30, 1050, 960), 0, -1000, .25f); var t = box.transform; bool tower = q.floor > 0, extra = tower || q.side != null; var stars = new List<Image>(); float a = 0; int rung = 0; if (!win) Ui.Img(box.transform, "line", Color.white).At(.5f, 1, 0, -112, 700, 47);
             tick = dt => { a += dt; Spin(rays, time * 9); float z = Mathf.Clamp01(a * 4); title.transform.localScale = Vector3.one * (Mathf.Lerp(2f, 1, z * (2 - z)) + .012f * Mathf.Sin(time * 3)); for (int i = 0; i < stars.Count; i++) { float e = Mathf.Clamp01((a - .7f - i * .32f) * 4); if (e > 0 && rung <= i) { rung = i + 1; Sound.Play("ready", .7f, 1 + i * .12f); } stars[i].transform.localScale = Vector3.one * (e <= 0 ? 0 : Mathf.Lerp(2.6f, 1, e * (2 - e))); Spin(stars[i], (1 - e) * -140); } };
             if (win)
             {

@@ -18,6 +18,10 @@ namespace Eldrake.Core
         public List<QuestSave> quests = new List<QuestSave>();
         public List<string> party = new List<string>();
         public bool auto, muted, sawOpening, summonOpen, lessonsDone; public int guide; public long lastLogin;
+        /// <summary>素材（竜鱗・輝石）、塔でクリアした階、今日の記録、受けとったミッション。</summary>
+        public int scales, lights, tower, day, boost, dayWin, daySide, dayGrow; public List<string> claimed = new List<string>();
+        /// <summary>日付が変わっていたら、今日の記録を空にする。</summary>
+        public bool NewDay(int today) { if (today == day) return false; day = today; boost = dayWin = daySide = dayGrow = 0; claimed.RemoveAll(c => c.StartsWith("d_")); return true; }
 
         public static SaveData NewGame()
         {
@@ -55,7 +59,7 @@ namespace Eldrake.Core
             if (version < 2) summonOpen = true; // 4人で始まっていた版のセーブは、そのまま続けられる
             if (version == 2 && Quest("q1").clears == 0) dragons.RemoveAll(d => d.id == "vulka"); // 竜を持って始まる版で、まだ1章の前なら、契約の場面から
             else if (version < 3) { lessonsDone = true; guide = 2; }
-            version = Math.Max(version, 3);
+            version = Math.Max(version, 3); if (claimed == null) claimed = new List<string>(); tower = Math.Max(0, Math.Min(tower, Tower.Top));
             heroes.RemoveAll(h => Db.Heroes.All(d => d.id != h.id)); dragons.RemoveAll(h => Db.Dragons.All(d => d.id != h.id));
             if (heroes.Count == 0) { var n = NewGame(); heroes = n.heroes; dragons = n.dragons; party = n.party; }
             foreach (var h in heroes) if (h.dragon == null || DragonOf(h.dragon) == null) h.dragon = "";
@@ -66,7 +70,7 @@ namespace Eldrake.Core
         public PartyMember Member(string id)
         {
             var h = Hero(id);
-            return new PartyMember { def = Db.Hero(id), level = h.level, weaponLevel = h.weaponLevel, awaken = h.awaken, dragon = string.IsNullOrEmpty(h.dragon) ? null : Db.Dragon(h.dragon) };
+            return new PartyMember { def = Db.Hero(id), level = h.level, weaponLevel = h.weaponLevel, awaken = h.awaken, dragon = string.IsNullOrEmpty(h.dragon) ? null : Db.Dragon(h.dragon), dragonAwaken = DragonOf(h.dragon) != null ? DragonOf(h.dragon).awaken : 0 };
         }
         public List<PartyMember> PartyMembers() { return party.Select(Member).ToList(); }
         public int PartyPower() { return PartyMembers().Sum(m => Growth.Power(m)); }
@@ -85,9 +89,17 @@ namespace Eldrake.Core
         public static Stat Stats(PartyMember m)
         {
             float lv = 1 + (m.level - 1) * .055f, wp = 1 + (m.weaponLevel - 1) * .045f, aw = 1 + m.awaken * .06f, a = 1, h = 1;
-            if (m.dragon != null) { float k = m.dragon.element == m.def.element ? 1 : .4f; a += m.dragon.atkAura * k; h += m.dragon.hpAura * k; }
+            if (m.dragon != null) { float k = AuraRate(m); a += m.dragon.atkAura * k; h += m.dragon.hpAura * k; }
             return new Stat { hp = (float)Math.Round(m.def.hp * lv * aw * h * (1 + (wp - 1) * .4f)), atk = (float)Math.Round(m.def.atk * lv * wp * aw * a) };
         }
+        /// <summary>竜の加護の効き。属性が合うと大きく、竜を強化すると1段で15%ずつ増える。</summary>
+        public static float AuraRate(PartyMember m) { return (m.dragon.element == m.def.element ? 1 : .4f) * (1 + m.dragonAwaken * .15f); }
+        static readonly int[] awakenCost = { 10, 20, 35, 55, 80 }, dragonCost = { 8, 16, 30, 50, 75 };
+        /// <summary>つぎの段に要る輝石・竜鱗の数。上限なら 0。</summary>
+        public static int AwakenCost(HeroSave h) { return h.awaken >= MaxAwaken ? 0 : awakenCost[h.awaken]; }
+        public static int DragonCost(DragonSave d) { return d.awaken >= MaxAwaken ? 0 : dragonCost[d.awaken]; }
+        public static bool AwakenUp(SaveData s, HeroSave h) { int c = AwakenCost(h); if (c == 0 || s.lights < c) return false; s.lights -= c; h.awaken++; s.dayGrow++; return true; }
+        public static bool DragonUp(SaveData s, DragonSave d) { int c = DragonCost(d); if (c == 0 || s.scales < c) return false; s.scales -= c; d.awaken++; s.dayGrow++; return true; }
         public static int Power(PartyMember m) { var s = Stats(m); return (int)(s.hp * .35f + s.atk * 2.2f); }
         public static int ExpToNext(int level) { return 40 + level * 14; }
         public static int LevelManaCost(int level) { return 60 + level * 28; }
@@ -103,12 +115,12 @@ namespace Eldrake.Core
         public static bool LevelUp(SaveData s, HeroSave h)
         {
             int c = LevelManaCost(h.level); if (h.level >= MaxLevel || s.mana < c) return false;
-            s.mana -= c; h.level++; return true;
+            s.mana -= c; h.level++; s.dayGrow++; return true;
         }
         public static bool WeaponUp(SaveData s, HeroSave h)
         {
             int c = WeaponCost(h.weaponLevel); if (h.weaponLevel >= MaxWeapon || s.coins < c) return false;
-            s.coins -= c; h.weaponLevel++; return true;
+            s.coins -= c; h.weaponLevel++; s.dayGrow++; return true;
         }
         /// <summary>竜は1体を1人だけが装備できる。ほかの人が付けていたら入れかえる。</summary>
         public static void Equip(SaveData s, HeroSave h, string dragon)
@@ -161,7 +173,7 @@ namespace Eldrake.Core
         }
     }
 
-    public class QuestReward { public string joined, contracted; public bool summonOpened; public int stars, coin, mana, gem, exp; public bool firstClear, noDown, fast; public List<string> levelUps = new List<string>(); }
+    public class QuestReward { public string joined, contracted; public bool summonOpened, boosted; public int stars, coin, mana, gem, exp, scale, light; public bool firstClear, noDown, fast; public List<string> levelUps = new List<string>(); }
 
     public static class Rewards
     {
@@ -172,11 +184,12 @@ namespace Eldrake.Core
             var qs = s.Quest(q.id); int old = hard ? qs.hardStars : qs.stars; float k = hard ? Db.HardReward : 1;
             var r = new QuestReward { noDown = b.totalDowns == 0, fast = b.time <= FastTime, firstClear = old == 0 };
             r.stars = 1 + (r.noDown ? 1 : 0) + (r.fast ? 1 : 0);
-            float bonus = 1 + b.chestsOpened * .25f;
-            r.coin = (int)(q.coin * k * bonus); r.mana = (int)(q.mana * k * bonus); r.exp = (int)(q.exp * k);
-            r.gem = (r.firstClear ? q.gem : 0) + Math.Max(0, r.stars - old) * 50 + 20;
+            r.boosted = Side.Boosted(s, q); int twice = r.boosted ? 2 : 1; float bonus = (1 + b.chestsOpened * .25f) * twice;
+            r.coin = (int)(q.coin * k * bonus); r.mana = (int)(q.mana * k * bonus); r.exp = (int)(q.exp * k) * twice; r.scale = q.scale * twice; r.light = q.light * twice;
+            r.gem = (r.firstClear ? q.gem : 0) + (q.floor > 0 ? 0 : Math.Max(0, r.stars - old) * 50 + 20); // 塔は、階ごとの石だけ
             if (hard) qs.hardStars = Math.Max(old, r.stars); else qs.stars = Math.Max(old, r.stars);
-            qs.clears++; s.coins += r.coin; s.mana += r.mana; s.gems += r.gem;
+            qs.clears++; s.coins += r.coin; s.mana += r.mana; s.gems += r.gem; s.scales += r.scale; s.lights += r.light;
+            s.dayWin++; if (q.side != null) s.daySide++; if (r.boosted) s.boost++; if (q.floor > 0) s.tower = Math.Max(s.tower, q.floor);
             foreach (var id in s.party) { int up = Growth.AddExp(s.Hero(id), r.exp); if (up > 0) r.levelUps.Add(Db.Hero(id).name + "  Lv." + s.Hero(id).level); }
             if (b.awakened && s.Contract(q.awakenDragon, q.awakenHero)) r.contracted = q.awakenDragon;
             if (!hard && s.Join(q.joinAfter)) r.joined = q.joinAfter;

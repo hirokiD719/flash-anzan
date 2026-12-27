@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Eldrake.Core
 {
-    public class PartyMember { public HeroDef def; public DragonDef dragon; public int level = 1, weaponLevel = 1, awaken; }
+    public class PartyMember { public HeroDef def; public DragonDef dragon; public int level = 1, weaponLevel = 1, awaken, dragonAwaken; }
 
     public struct RectArea
     {

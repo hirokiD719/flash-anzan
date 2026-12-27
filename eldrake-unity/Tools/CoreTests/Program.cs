@@ -93,6 +93,20 @@ static class Program
             s.heroes.Add(new HeroSave { id = "nobody" }); s.party.Add("nobody"); s.Repair(); Check(s.party.All(p => s.Hero(p) != null) && s.Hero("nobody") == null, "壊れたセーブを直せる");
         }
 
+        Console.WriteLine("[サブクエスト・塔・ミッション]");
+        {
+            var all = Side.All.SelectMany(d => d.tiers).Concat(Tower.Floors).ToArray(); Check(all.Select(q => q.id).Concat(Db.Quests.Select(q => q.id)).Distinct().Count() == all.Length + Db.Quests.Length, "クエストのIDに重複なし"); Check(all.All(q => q.rooms.All(r => r.waves.All(w => w.All(id => Db.Enemy(id) != null)))), "敵がすべて存在する");
+            Check(all.All(q => { var t = new Battle(q, false, Party(1, 1), 1).rooms; for (int i = 0; i < t.Count; i++) for (int j = i + 1; j < t.Count; j++) if (t[i].x0 < t[j].x1 && t[j].x0 < t[i].x1 && t[i].y0 < t[j].y1 && t[j].y0 < t[i].y1) return false; return true; }), "部屋どうしが重ならない");
+            var s = SaveData.NewGame(); foreach (var id in new[] { "mirei", "fio", "gald" }) s.Join(id); s.Contract("vulka", "allen"); Check(!Side.Open(s) && !Tower.Open(s), "はじめは閉じている"); s.Quest("q2").stars = 1; Check(Side.Open(s) && !Side.Open(s, 1) && !Tower.Open(s), "2章でサブクエストの初級が開く"); s.Quest("q3").stars = 1; Check(Tower.Open(s) && Side.Open(s, 1), "3章で塔と中級が開く");
+            s.NewDay(5); var f = Side.Featured(5); var q0 = f.tiers[0]; var b = Run(q0, false, Party(20, 10), 1); var r = Rewards.Apply(s, q0, false, b); Check(r.boosted && r.exp == q0.exp * 2, "本日のクエストは2倍"); Rewards.Apply(s, q0, false, b); Rewards.Apply(s, q0, false, b); Check(!Rewards.Apply(s, q0, false, b).boosted, "2倍は3回まで"); Check(!Rewards.Apply(s, Side.Featured(6).tiers[0], false, b).boosted, "ほかの種類は2倍にならない");
+            var scale = Side.Of("scale").tiers[1]; int n0 = s.scales; Rewards.Apply(s, scale, false, b); Check(s.scales == n0 + scale.scale, "竜鱗が手に入る");
+            float a0 = Growth.Stats(s.Member("allen")).atk; s.scales = 8; Check(Growth.DragonUp(s, s.DragonOf("vulka")) && s.scales == 0 && Growth.Stats(s.Member("allen")).atk > a0 && !Growth.DragonUp(s, s.DragonOf("vulka")), "竜鱗で竜を強くする"); a0 = Growth.Stats(s.Member("fio")).atk; s.lights = 10; Check(Growth.AwakenUp(s, s.Hero("fio")) && s.lights == 0 && Growth.Stats(s.Member("fio")).atk > a0, "輝石で覚醒する");
+            s.lights = s.scales = 9999; while (Growth.AwakenUp(s, s.Hero("fio"))) { } while (Growth.DragonUp(s, s.DragonOf("vulka"))) { } Check(s.Hero("fio").awaken == Growth.MaxAwaken && s.DragonOf("vulka").awaken == Growth.MaxAwaken && s.lights > 0, "上限で止まり、素材も減らない");
+            Check(Tower.Next(s).floor == 1, "塔は1階から"); r = Rewards.Apply(s, Tower.Next(s), false, b); Check(s.tower == 1 && Tower.Next(s).floor == 2 && r.gem == Tower.Floors[0].gem, "勝つと次の階へ"); s.tower = Tower.Top; Check(Tower.Next(s) == null, "30階で終わり");
+            var win = Missions.All.First(m => m.id == "d_win"); int g = s.gems; Check(Missions.Claim(s, win) == 50 && s.gems == g + 50 && Missions.Claim(s, win) == 0, "ごほうびは1度だけ"); var lng = Missions.All.First(m => m.id == "heroes"); Check(Missions.Claim(s, lng) == 100 && Missions.Step(s, lng) == 1, "実績は次の段へ進む"); s.NewDay(6); Check(s.dayWin == 0 && s.boost == 0 && !Missions.Ready(s, win) && Missions.Step(s, win) == 0 && Missions.Step(s, lng) == 1, "日が変わると、毎日の分だけ元に戻る");
+            var old = new SaveData { claimed = null }; old.heroes.Add(new HeroSave { id = "allen" }); old.Repair(); Check(Missions.ReadyCount(old) == 0, "前の版のセーブでも動く");
+        }
+
         // 強いパーティは敵をすぐ倒すので、部屋のどこにいても次へ進めるかを見る
         Console.WriteLine("[進行]");
         foreach (var q in Db.Quests)
@@ -116,6 +130,12 @@ static class Program
                 }
                 Console.WriteLine(line); if (okRate < .6) { failed++; Console.WriteLine("  NG  推奨レベルでのクリア率が低い"); }
             }
+        // サブクエストは覚醒なし、塔の上のほうは育てた隊（覚醒・竜の強化）が前提
+        Func<QuestDef, PartyMember[]> party = q => { int lv = q.recommended, up = q.floor == 0 ? 0 : Math.Clamp((lv - 25) / 5, 0, 5); var p = Party(lv, Math.Clamp(lv * 2 / 5 + 1, 1, 20)); foreach (var m in p) m.awaken = m.dragonAwaken = up; return p; };
+        Console.WriteLine("[難易度]  サブクエストと塔・推奨レベルで20戦ずつ（クリア率 / 平均時間 / ダウン）");
+        var extra = Side.All.SelectMany(d => d.tiers).Concat(Tower.Floors).ToArray(); var lines = new string[extra.Length]; var rates = new double[extra.Length];
+        Parallel.For(0, extra.Length, k => { var q = extra[k]; var rs = Enumerable.Range(1, 20).Select(i => Run(q, false, party(q), i)).ToArray(); rates[k] = rs.Count(b => b.result == BattleResult.Victory) / 20.0; lines[k] = string.Format("  {0,-7} Lv{1,2} {2,4:0}% {3,4:0}秒 {4:0.0}", q.id, q.recommended, rates[k] * 100, rs.Average(b => b.time), rs.Average(b => b.totalDowns)); });
+        for (int k = 0; k < extra.Length; k++) { Console.WriteLine(lines[k]); if (rates[k] < .6) { failed++; Console.WriteLine("  NG  推奨レベルでのクリア率が低い"); } }
         Console.WriteLine(failed == 0 ? "すべて合格" : failed + "件の失敗"); return failed == 0 ? 0 : 1;
     }
 }

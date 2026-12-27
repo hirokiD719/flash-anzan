@@ -138,5 +138,7 @@ namespace Eldrake.Core
         /// <summary>まだ契約していなければ、ボス戦の途中でこの竜が目ざめる。</summary>
         public string awakenDragon, awakenHero; public Line[] awakening; public bool lessons;
         public int recommended, hardRecommended, coin, mana, gem, exp; public float timeLimit = 300;
+        /// <summary>サブクエストの種類と難度・塔の階（物語なら null と 0）。集まる素材。</summary>
+        public string side; public int tier, floor, scale, light;
     }
 }

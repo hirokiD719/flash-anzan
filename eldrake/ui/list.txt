@@ -28,11 +28,13 @@ gear.webp
 gem.webp
 gring.webp
 home.webp
+light.webp
 line.webp
 lock.webp
 logo.webp
 magic.webp
 mana.webp
+mission.webp
 nav.webp
 orb.webp
 panel.webp
@@ -43,6 +45,7 @@ plate.webp
 quest.webp
 rays.webp
 ribbon.webp
+scale.webp
 slot.webp
 sound0.webp
 sound1.webp
@@ -51,6 +54,7 @@ star1.webp
 summon.webp
 tag.webp
 tagrim.webp
+tower.webp
 twinkle.webp
 vignette.webp
 weapon0.webp

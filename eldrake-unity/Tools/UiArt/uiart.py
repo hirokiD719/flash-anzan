@@ -103,6 +103,16 @@ def icons():
     def pause(a): [a.metal(rr(x, 24, x + 26, 104, 6), w=9) for x in (30, 72)]
     def back(a): a.metal(X(a, (18, 64), (64, 20), (64, 46), (110, 46), (110, 82), (64, 82), (64, 108)), w=9)
     def film(a): a.metal(rr(14, 28, 114, 100, 10), w=9); a.fill(rr(26, 42, 102, 86, 5), 0x1a2150); a.fill(X(a, (54, 48), (82, 64), (54, 80)), W); [a.fill(rr(x, y, x + 8, y + 6, 2), 0x3a2050) for x in range(22, 104, 14) for y in (33, 90)]
+    def scale(a):  # 竜鱗
+        p = X(a, (64, 10), (108, 26, 104, 62), (100, 96, 64, 120), (28, 96, 24, 62), (20, 26, 64, 10)); a.metal(p, w=9); q = X(a, (64, 22), (98, 34, 94, 62), (90, 90, 64, 106), (38, 90, 34, 62), (30, 34, 64, 22)); a.grad(q, [(0, 0xb8fff0), (.45, 0x22b8a8), (1, 0x0c4a6a)]); a.fill(X(a, (64, 22), (98, 34, 94, 62), (90, 90, 64, 106)), 0x063a5a, .32); a.stroke(a.path([(64, 26), (64, 104)], False), 3, W, .55)
+        [a.stroke(a.path([(64 - 26 + k * 4, 52 + k * 17), (64, 66 + k * 17, 64 + 26 - k * 4, 52 + k * 17)], False), 3, W, .4) for k in range(3)]; a.fill(a.circ(50, 42, 6), W, .8)
+    def lamp(a):  # 輝石
+        a.fill(a.circ(64, 64, 50), 0xffe27a, .45, 9); a.metal(a.poly(64, 64, 58, 8, 0, .52), w=8); q = a.poly(64, 64, 33, 6); a.stroke(q, 5, 0x7a4c1c); a.grad(q, [(0, 0xffffff), (.45, 0xffd0f0), (1, 0xe0509a)]); a.fill(X(a, (64, 31), (92, 48), (64, 64)), W, .5); a.fill(X(a, (64, 64), (92, 80), (64, 97)), 0x8a1a5a, .28); a.fill(X(a, (36, 48), (64, 64), (36, 80)), W, .35); a.fill(a.poly(50, 46, 9, 4, 0, .25), W)
+    def tower(a):
+        a.metal(X(a, (30, 114), (40, 46), (88, 46), (98, 114)), SILVER, w=9); a.metal(X(a, (32, 50), (32, 28), (44, 28), (44, 36), (58, 36), (58, 28), (70, 28), (70, 36), (84, 36), (84, 28), (96, 28), (96, 50)), w=8); a.fill(X(a, (54, 114), (54, 94), (64, 80, 74, 94), (74, 114)), 0x2a1a50); [a.fill(rr(x, y, x + 9, y + 15, 4), 0xffc84a) for x, y in ((50, 58), (69, 58))]; a.stroke(a.path([(64, 30), (64, 8)], False), 5, 0x1a1030); a.fill(X(a, (64, 6), (92, 12), (64, 22)), 0xe8404f)
+    def mission(a):
+        a.metal(rr(22, 18, 106, 116, 9), [(0, 0xb87048), (1, 0x6a3424)], w=9); a.metal(rr(31, 28, 97, 107, 4), [(0, 0xfffaf0), (1, 0xe0cda4)], w=0); a.metal(rr(44, 9, 84, 30, 7), w=6)
+        for k, y in enumerate((46, 67, 88)): a.stroke(a.path([(58, y), (88, y)], False), 5, 0x9a7a50); a.stroke(a.path([(39, y - 1), (44, y + 5), (52, y - 7)], False), 5, 0x2fa858 if k < 2 else 0xc8b48c)
     def star(on): return lambda a: (a.metal(a.poly(64, 70, 58, 5, 0, .5), GOLD if on else [(0, 0x59648c), (1, 0x343c62)], w=10), a.fill(a.path([(64, 12), (78, 50), (64, 70), (50, 50)]), W, .55 if on else .08), on and a.fill(a.poly(64, 70, 34, 5, 0, .5), 0xffffff, .25))
     def weapon(k):
         def f(a):
@@ -114,7 +124,7 @@ def icons():
             elif k == 4: a.stroke(a.path([(28, 14), (118, 26, 112, 112)], False), 17, 0x1a1030); a.stroke(a.path([(28, 14), (118, 26, 112, 112)], False), 10, 0xe0a044); a.stroke(a.path([(28, 14), (112, 112)], False), 3, 0xf4f0ff); sword(a, 24, 108, 104, 28, 4)
             else: a.metal(a.path([(20, 112), (76, 44), (86, 52), (30, 120)]), BRONZE, w=6); a.stroke(a.circ(88, 38, 26), 14, 0x1a1030); a.rim(a.circ(88, 38, 26), 8); a.gem(88, 38, 13, 0x5ab8ff)
         return f
-    for n, f in dict(coin=coin, gem=gemi, mana=mana, home=home, quest=quest, party=party, summon=summon, sound1=snd(1), sound0=snd(0), book=book, gear=gear, lock=lock, pause=pause, back=back, film=film, star1=star(1), star0=star(0), **{f'weapon{k}': weapon(k) for k in range(6)}).items(): a = A(128, 128); f(a); a.save(n)
+    for n, f in dict(scale=scale, light=lamp, tower=tower, mission=mission, coin=coin, gem=gemi, mana=mana, home=home, quest=quest, party=party, summon=summon, sound1=snd(1), sound0=snd(0), book=book, gear=gear, lock=lock, pause=pause, back=back, film=film, star1=star(1), star0=star(0), **{f'weapon{k}': weapon(k) for k in range(6)}).items(): a = A(128, 128); f(a); a.save(n)
 
 # ---------- 魔法陣・光・羽 ----------
 def magic():

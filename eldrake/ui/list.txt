@@ -15,6 +15,7 @@ chap2.webp
 chap3.webp
 chap4.webp
 chap5.webp
+charm.webp
 coin.webp
 crest.webp
 el0.webp
@@ -26,7 +27,9 @@ fill.webp
 film.webp
 gear.webp
 gem.webp
+gift.webp
 gring.webp
+heart.webp
 home.webp
 light.webp
 line.webp

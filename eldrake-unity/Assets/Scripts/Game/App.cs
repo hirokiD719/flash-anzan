@@ -49,7 +49,7 @@ namespace Eldrake.Game
         }
         public void BattleEnded(Battle b)
         {
-            Day(); bool win = b.result == BattleResult.Victory, first = win && !hard && quest.after != null && save.Quest(quest.id).clears == 0; var r = win ? Rewards.Apply(save, quest, hard, b) : null; Save(); CloseBattle();
+            Day(); bool win = b.result == BattleResult.Victory, first = win && !hard && quest.after != null && save.Quest(quest.id).clears == 0; var r = win ? Rewards.Apply(save, quest, hard, b, new System.Random()) : null; Save(); CloseBattle();
             Action result = () => screens.Result(quest, hard, b, r); if (r != null && r.summonOpened) { var after = result; result = () => screens.GateOpened(after); } if (r != null && r.joined != null) { var after = result; result = () => screens.Joined(r.joined, after); } if (r != null && r.contracted != null) { var after = result; result = () => screens.Contracted(r.contracted, after); } if (first) screens.Talk(quest.after, quest, result); else result();
         }
         public void Retire() { CloseBattle(); screens.Quests(); }

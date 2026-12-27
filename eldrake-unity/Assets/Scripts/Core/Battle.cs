@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Eldrake.Core
 {
-    public class PartyMember { public HeroDef def; public DragonDef dragon; public int level = 1, weaponLevel = 1, awaken, dragonAwaken; }
+    public class PartyMember { public HeroDef def; public DragonDef dragon; public int level = 1, weaponLevel = 1, awaken, dragonAwaken, bond = 1; public CharmSave charm; }
 
     public struct RectArea
     {
@@ -68,7 +68,7 @@ namespace Eldrake.Core
                 var stats = Growth.Stats(m);
                 heroes.Add(new HeroUnit
                 {
-                    id = nextId++, slot = slot, def = m.def, name = m.def.name, element = m.def.element, weapon = Db.Weapons[m.def.weapon], dragon = m.dragon,
+                    id = nextId++, slot = slot, def = m.def, name = m.def.name, element = m.def.element, weapon = Db.Weapons[m.def.weapon], dragon = m.dragon, charm = m.charm,
                     level = m.level, hp = stats.hp, maxHp = stats.hp, atk = stats.atk, pos = new V2((slot % 2 == 0 ? -1 : 1) * (slot == 0 ? 0 : 1.3f), -4f - slot * .9f)
                 });
                 slot++;
@@ -266,9 +266,9 @@ namespace Eldrake.Core
             if (!e.Alive) return;
             var el = h.IsDragon && h.dragon != null ? h.dragon.element : h.element;
             float mul = Elements.Multiplier(el, e.element);
-            bool crit = Rnd() < .06f + h.BuffSum(BuffKind.Crit);
+            bool crit = Rnd() < .06f + h.BuffSum(BuffKind.Crit) + Charms.Sum(h.charm, CharmKind.Crit);
             float dmg = h.atk * powerMul * mul * (1 + h.BuffSum(BuffKind.Attack)) * (crit ? 1.7f : 1) * Rnd(.95f, 1.05f);
-            if (h.IsDragon) dmg *= 1.5f;
+            if (h.IsDragon) dmg *= 1.5f; else if (skill) dmg *= 1 + Charms.Sum(h.charm, CharmKind.Skill);
             if (e.state == UnitState.Broken) dmg *= 1.5f;
             dmg = Math.Max(1, (float)Math.Round(dmg));
             e.hp -= dmg; h.damageDealt += dmg; e.flinch = .12f;
@@ -276,7 +276,7 @@ namespace Eldrake.Core
             dragonGauge = Math.Min(100, dragonGauge + (skill ? .3f : .22f));
             if (!skill && !h.IsDragon)
             {
-                float gain = (.95f * powerMul + .25f) * (1 + h.BuffSum(BuffKind.SkillGain));
+                float gain = (.95f * powerMul + .25f) * (1 + h.BuffSum(BuffKind.SkillGain) + Charms.Sum(h.charm, CharmKind.Gain));
                 h.sp1 = Math.Min(h.def.s1.cost, h.sp1 + gain); h.sp2 = Math.Min(h.def.s2.cost, h.sp2 + gain);
             }
             Emit(new BattleEvent { type = skill ? Ev.SkillHit : Ev.Hit, unit = h.id, target = e.id, pos = e.pos, value = dmg, crit = crit, advantage = mul > 1 ? 1 : mul < 1 ? -1 : 0, element = el, angle = ((from ?? h.pos) - e.pos).Angle });
@@ -286,7 +286,7 @@ namespace Eldrake.Core
             {
                 if (e.state != UnitState.Broken)
                 {
-                    e.gauge -= dmg * .11f * breakMul;
+                    e.gauge -= dmg * .11f * breakMul * (1 + Charms.Sum(h.charm, CharmKind.Break));
                     if (e.gauge <= 0) { CancelAttack(e); e.Set(UnitState.Broken); e.gauge = 0; dragonGauge = Math.Min(100, dragonGauge + 12); Emit(new BattleEvent { type = Ev.Break, target = e.id, pos = e.pos }); }
                 }
                 if (!e.enraged && e.hp < e.maxHp * .5f) { e.enraged = true; e.cooldown = .4f; Emit(new BattleEvent { type = Ev.Enrage, target = e.id, pos = e.pos }); }
@@ -313,7 +313,7 @@ namespace Eldrake.Core
             if (!h.Alive || h.invincible > 0) { if (h.Alive && h.state == UnitState.Dodge) Emit(new BattleEvent { type = Ev.Blocked, target = h.id, pos = h.pos }); return; }
             float mul = Elements.Multiplier(e.element, h.element);
             if (mul > 1) mul = 1.3f; else if (mul < 1) mul = .75f;
-            float dmg = e.atk * powerMul * mul * (1 - Math.Min(.6f, h.BuffSum(BuffKind.Defense))) * Rnd(.93f, 1.07f) * (e.enraged ? 1.12f : 1);
+            float dmg = e.atk * powerMul * mul * (1 - Math.Min(.6f, h.BuffSum(BuffKind.Defense) + Charms.Sum(h.charm, CharmKind.Defense))) * Rnd(.93f, 1.07f) * (e.enraged ? 1.12f : 1);
             if (h.slot != leader) dmg *= .7f;      // 仲間は避けるのが苦手なぶん、少し打たれ強い
             dmg = (float)Math.Round(dmg);
             if (h.IsDragon) { h.dragonTime = Math.Max(.01f, h.dragonTime - .7f); Emit(new BattleEvent { type = Ev.HeroHit, unit = e.id, target = h.id, pos = h.pos, value = 0 }); return; }

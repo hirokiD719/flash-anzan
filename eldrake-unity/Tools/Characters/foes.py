@@ -110,7 +110,7 @@ def dragon(name, main, sub, acc, horns=2, style='spike', eye=None, big=1.):
         M.sheet(np.array(G).transpose(1, 0, 2), 'wing', wb, 'wing2', thick=.012)
     return M
 
-def knight(name, armor, trim, clo, glow, light_=False):
+def knight(name, armor, trim, clo, glow, light_=False, tabc=None):
     """全身よろいの騎士。よろいの面・角かぶと・大剣。"""
     M = skeleton(name, 1.24, [], skirt_bones() + cape_bones(1.05)); basics(M, False); M.sx.update(plate=.5, paul=.6); gemtex(M, 'glow', glow); GO = lambda p, pts, w=.02: (p.line(pts, dark(glow, .8), w * 2.2, .5, .012), p.line(pts, glow, w), p.line(pts, light(glow, .8), w * .35))
     cloth(M, 'under', dark(armor, .55), 96, 96, 4); torso(M, 'under', False, 1.09, .62, .004); legs(M, 'under', (.088, .086, .078, .07, .066))
@@ -120,14 +120,15 @@ def knight(name, armor, trim, clo, glow, light_=False):
     metal(M, 'fauld', armor, 128, 48, None, lambda p: (p.trim(.74, .26, trim), [p.line([(x, 0), (x, .74)], dark(armor, .5), .04) for x in np.linspace(0, 1, 9)]))
     spk = (lambda d: -.022 * abs(np.sin(np.radians(d) * 5)))
     for i, y in enumerate((.835, .79, .74, .69)): skirt(M, 'fauld', y, y - .075, (.116 + i * .013, .1 + i * .013), (.142 + i * .017, .126 + i * .017), 0, 0, 'dark', n=5, m=40, bone='hips' if i < 2 else skirt_b, hem=spk)
-    def tab(p): p.grad([(0, clo), (1, dark(clo, .7))]); p.folds(dark(clo, .45), 6, .5); p.rect(0, 0, .09, 1, trim); p.rect(.91, 0, 1, 1, trim); p.trim(.9, .1, trim); p.star(.5, .5, .2, trim, 4, .35); p.star(.5, .5, .1, glow, 4, .4)
+    tabc = tabc or clo
+    def tab(p): p.grad([(0, tabc), (1, dark(tabc, .7))]); p.folds(dark(tabc, .45), 6, .5); p.rect(0, 0, .09, 1, trim); p.rect(.91, 0, 1, 1, trim); p.trim(.9, .1, trim); p.star(.5, .5, .2, trim, 4, .35); p.star(.5, .5, .1, glow, 4, .4)
     M.tex('tab', 96, 160, tab); [skirt(M, 'tab', .76, .24 if not light_ else .3, (.148, .134), (.19, .225), 0, 0, 'under', arc=a, n=12, m=12, bone=b, hem=lambda d: -.0 * d) for a, b in (((153, 207), '~skF'), ((-27, 27), '~skB'))]
     metal(M, 'paul', armor, 160, 80, None, lambda p: (p.trim(.8, .2, trim), p.trim(.28, .06, trim), GO(p, [(.0, .62), (1, .62)], .02))); metal(M, 'vam', armor, 96, 96, trim, lambda p: (p.line([(.5, .14), (.5, .85)], dark(armor, .5), .03), GO(p, [(.38, .3), (.5, .5), (.62, .3)], .02)))
     for s in (-1, 1):
         for i, (rx, y, x) in enumerate(((.128, 1.07, .165), (.11, 1.005, .182), (.094, .95, .186))): dome(M, s, 'paul', (rx, rx * .84, rx * 1.02), (x, y, 0), 18 + i * 6, (0, .54) if i == 0 else (.18, .57))
         b = 'arm' + LR(s); X = s * .2 * M.w
         if light_: [M.tube([(X, 1.12, .0), (X + s * (.1 + .02 * k), 1.2 + .05 * k, -.05 - k * .02), (X + s * (.2 - .03 * k), 1.24 + .11 * k, -.12 - k * .02)], [.03, .05, .002], 'trim_', b, m=8, n=10, flat=.3, side=(0, 1, 0)) for k in range(3)]
-        else: [M.tube([(X + s * k * .03, 1.13 - k * .035, z), (X + s * (.07 + k * .04), 1.23 - k * .02, z * 1.4), (X + s * (.08 + k * .07), 1.35 - k * .05, z * 1.9)], [.036, .026, .001], 'horn', b, m=7, n=10) for k, z in ((0, 0), (1, .05), (1, -.05))]
+        else: M.tube([(X + s * .02, 1.14, -.01), (X + s * .10, 1.22, -.01), (X + s * .125, 1.33, .0), (X + s * .07, 1.47, .02)], [.052, .046, .03, .001], 'trim_', b, m=10, n=18); M.tube([(X + s * .022, 1.145, -.01), (X + s * .045, 1.165, -.01)], [.062, .058], 'trim_', b, m=12, n=4)
         sleeve(M, s, [.05, .058, .056, .05], 'under', .97, .78); M.ball((s * .186 * M.w, .85, -.012), (.06, .054, .06), 'paul', 'fore' + LR(s), m=12, n=8); M.tube([(s * .2 * M.w, .85, -.05), (s * .23 * M.w, .87, -.13)], [.028, .001], 'horn', 'fore' + LR(s), m=6, n=4); sleeve(M, s, [.074, .07, .06, .052, .06], 'vam', .84, .655, bone='fore' + LR(s)); hand(M, s, 'gaunt', 1.35)
         leg(M, s, [.092, .094, .086], 'vam', .6, .42, bone='leg' + LR(s)); leg(M, s, [.074, .084, .076, .062, .056], 'vam', .355, .06, bone='shin' + LR(s)); M.ball((s * .087 * M.w, .385, .022), (.074, .068, .066), 'paul', 'shin' + LR(s), m=12, n=8); M.tube([(s * .087 * M.w, .39, .07), (s * .087 * M.w, .45, .115)], [.03, .001], 'horn', 'shin' + LR(s), m=6, n=4); shoe(M, s, 'gaunt', 'sole', 0, 1.25, 1.12)
     metal(M, 'gaunt', dark(armor, .8)); metal(M, 'trim_', trim); M.tex('horn', 48, 96, lambda p: (p.grad([(0, dark(armor, .6)), (.6, trim), (1, light(trim, .6))]), [p.line([(-.1, y), (1.1, y)], dark(armor, .4), .015, .5) for y in np.linspace(.06, .6, 8)])); metal(M, 'plate2', armor, 96, 32, trim); collar(M, 'plate2', .07, .088, 1.055, 30, .02)
@@ -143,10 +144,13 @@ def knight(name, armor, trim, clo, glow, light_=False):
         if light_:
             for k in range(4): M.tube([(s * .19, CHIN + .25 - k * .03, -.0), (s * (.29 - k * .012), CHIN + .36 - k * .055, -.06 - k * .015), (s * (.34 - k * .012), CHIN + .6 - k * .12, -.16 - k * .03)], [.03, .055, .002], 'feather', 'head', m=8, n=12, flat=.28, side=(0, .3, 1))
         else:
-            M.tube([(s * .16, CHIN + .29, .03), (s * .31, CHIN + .34, .0), (s * .37, CHIN + .5, .03), (s * .3, CHIN + .72, .1)], [.06, .052, .036, .001], 'horn', 'head', m=10, n=22); M.tube([(s * .19, CHIN + .15, -.02), (s * .28, CHIN + .13, -.1), (s * .34, CHIN + .2, -.24)], [.045, .036, .001], 'horn', 'head', m=8, n=12)
+            for k, (y0, L, up) in enumerate(((.24, .235, 1.), (.18, .19, .62), (.12, .14, .25))): o = V(s * .205, CHIN + y0, -.0 - .012 * k); d = V(s * .16, up, -.62) * L; M.tube([o, o + d * .5 + V(s * .035, 0, 0), o + d], [.03, .042, .001], 'trim_', 'head', m=8, n=12, flat=.34, side=(0, .5, 1)); M.tube([o + V(s * .006, 0, 0), o + d * .5 + V(s * .046, 0, 0), o + d * .86 + V(s * .012, 0, 0)], [.018, .028, .001], 'gaunt', 'head', m=8, n=10, flat=.34, side=(0, .5, 1))
+            M.ball((s * .213, CHIN + .19, .03), (.022, .05, .05), 'trim_', 'head', m=14, n=8); M.ball((s * .232, CHIN + .19, .03), (.014, .026, .026), 'glow', 'head', m=10, n=6)
     M.tex('feather', 48, 96, lambda p: (p.grad([(0, 0xd8dcea), (1, 0xffffff)]), p.line([(.5, 0), (.5, 1)], trim, .03), [p.line([(.5, y), (.5 + s * .5, y + .12)], 0xb8bdd2, .012) for y in np.linspace(0, .9, 10) for s in (-1, 1)])); HCc = clo if not light_ else trim
     hair_tex(M, HCc, tip=light(HCc, .3), shine=.5)                                       # 房かざり
-    for k in range(7): x = (k - 3) * .02; lock(M, [(x * .4, CHIN + .47, -.02), (x * 1.5, CHIN + .6 - abs(x), -.16), (x * 3, CHIN + .46, -.36), (x * 3.4, CHIN + .2, -.4 - .01 * (k % 2)), (x * 2.6, CHIN - .02 - .03 * (k % 3), -.35)], .05, 'hair2' if k % 2 else 'hair', prof=[.3, .8, 1, .95, .7, .4, 0], n=16)
+    if not light_:                                                                      # とさかの刃
+        M.tube([(0, CHIN + .30, .20), (0, CHIN + .43, .205), (0, CHIN + .57, .13)], [.044, .056, .001], 'trim_', 'head', m=8, n=14, flat=.3, side=(1, 0, 0)); M.tube([(0, CHIN + .33, .212), (0, CHIN + .43, .222), (0, CHIN + .53, .165)], [.028, .038, .001], 'gaunt', 'head', m=8, n=12, flat=.3, side=(1, 0, 0))
+    for k in range(7 if light_ else 0): x = (k - 3) * .02; lock(M, [(x * .4, CHIN + .47, -.02), (x * 1.5, CHIN + .6 - abs(x), -.16), (x * 3, CHIN + .46, -.36), (x * 3.4, CHIN + .2, -.4 - .01 * (k % 2)), (x * 2.6, CHIN - .02 - .03 * (k % 3), -.35)], .05, 'hair2' if k % 2 else 'hair', prof=[.3, .8, 1, .95, .7, .4, 0], n=16)
     cloth(M, 'cape', clo, 224, 192, 11, lambda p: (p.trim(.93, .07, trim), p.star(.5, .42, .2, trim, 8, .4), p.star(.5, .42, .1, glow, 4, .4))); plain(M, 'capeIn', dark(clo, .45)); cape(M, 'cape', 'capeIn', 1.08, .12, .16, .31, 7, .1 if not light_ else 0, z0=.115, z1=.27, tails=not light_)
     setup(M, glow, dark(armor, .9) if not light_ else 0xf0f3ff, trim, 0x3a2a34); M.glow = glow
     rod(M, 1, -.2, .12, [.02, .023, .02], 'grip'); orb(M, 1, -.23, .038, 'trim', False)
@@ -158,7 +162,7 @@ FOES = dict(
     vulka=lambda: dragon('vulka', 0xd8402f, 0xffd9a0, 0xff9a2e, 2, 'spike', 0xffc22e), melvie=lambda: dragon('melvie', 0x3f8fe0, 0xe2f6ff, 0x4fe0e8, 1, 'fin', 0xffd35a), zephyr=lambda: dragon('zephyr', 0x3aa856, 0xf4f3c0, 0xb7e84a, 2, 'leaf', 0xffc94a),
     solaris=lambda: dragon('solaris', 0xf3ecdc, 0xffe6a0, 0xffc83e, 2, 'gold', 0x39a8ff), nidra=lambda: dragon('nidra', 0x453163, 0xb9a0dc, 0xb14fe8, 3, 'dark', 0xff4f8a),
     icedragon=lambda: dragon('icedragon', 0x7cc4ea, 0xf2fbff, 0x3f8fe0, 2, 'fin', 0x7ff0ff, 1.35), valganos=lambda: dragon('valganos', 0x3c2f42, 0xa8506a, 0xe04a34, 3, 'dark', 0xffb52a, 1.5),
-    vald=lambda: knight('vald', 0x3b3650, 0x9a7fc0, 0x57307f, 0xff3f6e), guardian=lambda: knight('guardian', 0xe6e4ee, 0xe0b54a, 0x3f66b8, 0xffd85a, True))
+    vald=lambda: knight('vald', 0x35302f, 0xd09a3e, 0x8a1a2e, 0xff2a30, tabc=0x2c3358), guardian=lambda: knight('guardian', 0xe6e4ee, 0xe0b54a, 0x3f66b8, 0xffd85a, True))
 def one(a):
     from foes2 import FOEFIN
     i, out = a; M = FOES[i](); FOEFIN[i](M); M.bake(os.path.join(out, i))

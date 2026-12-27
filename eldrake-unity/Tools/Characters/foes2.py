@@ -165,19 +165,16 @@ def knightfin(M, lit):
     for sd in ('top', 'bottom'): pipe(M, 'plate', sd, .010); [pipe(M, 'vam', sd, .0085, which=w) for w in range(6)]
     [pipe(M, 'fauld', 'bottom', .008, which=w) for w in range(4)]; [pipe(M, 'cape', sd, .010) for sd in ('bottom', 'left', 'right')]; [pipe(M, 'tab', sd, .008, which=w) for sd in ('bottom', 'left', 'right') for w in (0, 1)]; [pipe(M, 'paul', 'bottom', .008, which=w) for w in range(3)]; [pipe(M, 'paul', 'bottom', .008, which=w) for w in (4, 5, 6)]
 def vald_(M):
-    knightfin(M, False); c = V(0, .985, .185); brooch(M, c, .04, 'glow', 'chest', pet=0); gemtex(M, 'gV', 0xff3f6e)
-    for s in (-1, 1):                                                                     # 胸の黒いつばさ、二重の肩の刃、逆立つかぶとの刃
+    knightfin(M, False); c = V(0, .985, .185); brooch(M, c, .04, 'glow', 'chest', pet=0); metal(M, 'gold', 0xe0a93e)
+    for s in (-1, 1):                                                                     # 胸の金のつばさ
         for k in range(4): d = V(s * (.17 - .02 * k), .085 - .055 * k, -.05); M.tube([c + V(s * .035, .012 - .014 * k, 0), c + d * .55 + V(0, 0, .012), c + d], [.011, .015, .001], 'gold', 'chest', m=6, n=8, flat=.5, side=(0, 1, 0))
-        X = s * .2 * M.w
-        for k, (a, L) in enumerate(((.25, .34), (.62, .30), (1.0, .26), (1.4, .2))): d = V(s * math.sin(a), math.cos(a), -.25); o = V(X, 1.10, -.02); M.tube([o + d * .06, o + d * L * .55 + V(0, .02, 0), o + d * L + V(0, .05, -.04)], [.04, .044, .001], 'paul', 'arm' + LR(s), m=6, n=8, flat=.32, side=(0, 0, 1))
-        for k in range(3): o = V(s * (.13 + .03 * k), CHIN + .4 - .07 * k, -.04 - .03 * k); M.tube([o, o + V(s * .05, .10, -.07), o + V(s * .06, .24 - .05 * k, -.18)], [.036, .03, .001], 'horn', 'head', m=6, n=8, flat=.5, side=(0, 0, 1))
         o = V(s * .17 * 1.2, .79, .06); chain(M, [o, o + V(s * .02, -.1, .03), o + V(s * .01, -.2, .02), o + V(s * .03, -.28, .03)], '~skR' if s > 0 else '~skL', .010, 10)
         brooch(M, (s * .2 * M.w, 1.09, .125), .022, 'glow', 'arm' + LR(s), (s * .3, .2, 1), 4); M.ball((s * .087 * M.w, .385, .09), (.018, .026, .012), 'glow', 'shin' + LR(s), m=8, n=6, glow=True)
     # えりのけものの毛
-    r = np.random.RandomState(2); plain(M, 'fur', 0x54406e, bot=0x1c1426)
-    for k, (n, rx, rz, y, L) in enumerate(((23, .175, .125, 1.09, .11), (19, .145, .105, 1.125, .09))):
-        for i in range(n): a = math.radians(lerp(52, 308, i / (n - 1))); d = V(math.sin(a), 0, math.cos(a)); q = V(d[0] * rx, y, d[2] * rz - .01); lock(M, [q + V(0, .02, 0), q + d * L * .5 + V(0, .018, 0), q + d * L + V(.012 * r.randn(), -.05, 0)], .042, 'fur', 'chest', center=(0, .98, 0), n=8, prof=[.6, 1, .8, .45, 0])
-    pantex(M, 'pan', 0x3a2458, lambda p: (p.line([(.5, .1), (.5, .85)], 0xff3f6e, .02), p.star(.5, .4, .15, 0xff3f6e, 4, .35))); [panel(M, 'pan', a, .06, .77, .30, (.165, .15), (.25, .24), .5, 'capeIn') for a in (-120, -62, 62, 120)]
+    r = np.random.RandomState(2); plain(M, 'fur', 0xf2e8da, bot=0xb39c84)
+    for k, (n, rx, rz, y, L) in enumerate(((27, .190, .150, 1.085, .15), (25, .165, .135, 1.125, .13), (21, .135, .115, 1.155, .10))):
+        for i in range(n): a = math.radians(lerp(30, 330, i / (n - 1))); d = V(math.sin(a), 0, math.cos(a)); q = V(d[0] * rx, y, d[2] * rz - .01); lock(M, [q + V(0, .02, 0), q + d * L * .5 + V(0, .018, 0), q + d * L + V(.014 * r.randn(), -.06, 0)], .055, 'fur', 'chest', center=(0, .98, 0), n=8, prof=[.6, 1, .8, .45, 0])
+    pantex(M, 'pan', 0x7a1828, lambda p: (p.star(.5, .42, .16, 0xe0a93e, 4, .4), p.poly([(.5, .62), (.6, .71), (.5, .8), (.4, .71)], 0xe0a93e))); [panel(M, 'pan', a, .06, .77, .30, (.165, .15), (.25, .24), .5, 'capeIn') for a in (-120, -62, 62, 120)]
     for d in (-1, 1): [wg(M, 1, [(d * .06, 0, z), (d * .13, 0, z + .03), (d * .15, 0, z + .12)], [.03, .024, .001], 'horn', flat=.5, side=(0, 0, 1)) for z in (.38, .62, .86)]
 def guardian_(M):
     knightfin(M, True); c = V(0, .985, .185); brooch(M, c, .04, 'glow', 'chest', pet=8); gemtex(M, 'gB2', 0x4f9cff)

@@ -9,9 +9,11 @@ namespace Eldrake.Game
         public const int Rate = 22050; static Sound me; readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>(); readonly Dictionary<string, float> last = new Dictionary<string, float>();
         AudioSource music, old; readonly List<AudioSource> voices = new List<AudioSource>(); int next; string playing = "", waiting; float fade = 1, fadeOld, jingleEnd; public static bool Muted; const float Loud = .62f;
 
+        AudioSource say; int sayRank; float sayEnd; readonly Dictionary<string, AudioClip> lines = new Dictionary<string, AudioClip>(); static bool voiceOff; static float voiceVol = 1;
+
         void Awake()
         {
-            me = this; music = Player(); old = Player();
+            me = this; music = Player(); old = Player(); say = Player();
             for (int i = 0; i < 10; i++) { var v = gameObject.AddComponent<AudioSource>(); v.spatialBlend = 0; v.playOnAwake = false; voices.Add(v); }
         }
         AudioSource Player() { var a = gameObject.AddComponent<AudioSource>(); a.playOnAwake = false; a.spatialBlend = 0; a.volume = 0; return a; }
@@ -34,7 +36,18 @@ namespace Eldrake.Game
             bool once = name == "victory" || name == "defeat"; var c = Resources.Load<AudioClip>("Music/" + name); if (c == null) { Debug.LogError("曲が見つかりません: " + name); return; }
             music.clip = c; music.loop = !once; if (once) { fade = 1; jingleEnd = Time.unscaledTime + (name == "victory" ? 8.6f : 15); } music.volume = fade * Loud; music.mute = Muted; music.Play();
         }
-        public static void SetMuted(bool m) { Muted = m; if (me != null) { me.music.mute = m; me.old.mute = m; } }
+        public static void SetMuted(bool m) { Muted = m; if (me != null) { me.music.mute = m; me.old.mute = m; if (m) Hush(); } }
+
+        // ---- キャラクターの声（Resources/Voice/(id)_(種類).ogg） ----
+        /// <summary>声を1つ鳴らす。いつも1人分だけで、新しい声が前の声に代わる。rank: 1=かけ声 2=仲間の技など 3=大事なセリフ。大事なセリフの途中では、それより低い声は鳴らさない。</summary>
+        public static bool Voice(string who, string line, int rank = 3)
+        {
+            if (me == null || Muted || voiceOff || !System.Array.Exists(Core.Db.Heroes, h => h.id == who) && who != "vulka" && who != "vald" || rank < me.sayRank && Time.unscaledTime < me.sayEnd) return false;
+            string key = who + "_" + line; AudioClip c; if (!me.lines.TryGetValue(key, out c)) me.lines[key] = c = Resources.Load<AudioClip>("Voice/" + key); if (c == null) return false;
+            me.sayRank = rank; me.sayEnd = Time.unscaledTime + (rank == 1 ? .7f : rank == 2 ? 1.5f : 2.4f); me.say.Stop(); me.say.clip = c; me.say.loop = false; me.say.mute = false; me.say.volume = voiceVol; me.say.Play(); return true;
+        }
+        public static void Hush() { if (me != null) { me.say.Stop(); me.sayEnd = 0; } }
+        public static void SetVoice(bool off, int down) { voiceOff = off; voiceVol = 1 - .2f * down; if (me == null) return; me.say.volume = voiceVol; if (off) Hush(); }
 
         void Update()
         {

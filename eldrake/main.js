@@ -139,11 +139,11 @@ function clip(id, rate, d) { clips.set(id, { rate, data: F(d) }); }
 // 曲は mp3。前後に .25 秒ずつ余分な音が入れてあり、その内側をくり返すので、つなぎ目が出ない（loops.json=くり返しの長さ、0=1回だけ）
 const loops = fetch('music/loops.json').then(r => r.json()), tunes = [];
 function music(id, name) { clips.set(id, { name }); }
-async function tune(c) { const d = await (await fetch(`music/${c.name}.mp3`)).arrayBuffer(), b = await new Promise((ok, ng) => ac.decodeAudioData(d, ok, ng)); c.len = (await loops)[c.name]; return b; }
+async function tune(c) { const d = await (await fetch(`${c.name.includes('/') ? c.name : 'music/' + c.name}.mp3`)).arrayBuffer(), b = await new Promise((ok, ng) => ac.decodeAudioData(d, ok, ng)); c.len = (await loops)[c.name]; return b; }
 function play(src, id, loop, vol, pitch) {
   if (!ac) { if (loop) waiting.set(src, [id, loop, vol, pitch]); return; } stop(src); const c = clips.get(id), g = ac.createGain(), x = { g, s: null }; g.gain.value = vol; g.connect(master); srcs.set(src, x);
   const go = b => { if (srcs.get(src) !== x) return; const s = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = pitch; s.loop = loop; if (c.name && c.len) { s.loopStart = .25; s.loopEnd = .25 + c.len; } s.connect(g); s.start(0, c.name && c.len ? .25 : 0); x.s = s; };
-  if (c.name) { (c.buf ||= tune(c)).then(go, e => { c.buf = null; console.warn('曲を読めません', c.name, e); }); const i = tunes.indexOf(c); if (i >= 0) tunes.splice(i, 1); tunes.push(c); if (tunes.length > 3) tunes.shift().buf = null; return; }      // ほどいた曲は大きいので、3曲だけ持つ
+  if (c.name) { (c.buf ||= tune(c)).then(go, e => { c.buf = null; console.warn('曲を読めません', c.name, e); }); if (c.name.includes('/')) return; const i = tunes.indexOf(c); if (i >= 0) tunes.splice(i, 1); tunes.push(c); if (tunes.length > 3) tunes.shift().buf = null; return; }      // ほどいた曲は大きいので、3曲だけ持つ
   if (!c.buf) { c.buf = ac.createBuffer(1, c.data.length, c.rate); c.buf.copyToChannel(c.data, 0); } go(c.buf);
 }
 function stop(src) { waiting.delete(src); const x = srcs.get(src); if (x) { try { x.s && x.s.stop(); } catch { } srcs.delete(src); } }

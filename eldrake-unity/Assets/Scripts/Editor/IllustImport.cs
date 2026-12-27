@@ -9,8 +9,8 @@ namespace Eldrake.EditorTools
         // 曲は長いので、メモリに広げず少しずつ読みながら鳴らす
         void OnPreprocessAudio()
         {
-            if (!assetPath.Contains("/Resources/Music/")) return;
-            var a = (AudioImporter)assetImporter; var q = a.defaultSampleSettings; q.loadType = AudioClipLoadType.Streaming; q.compressionFormat = AudioCompressionFormat.Vorbis; q.quality = .5f; a.defaultSampleSettings = q; a.loadInBackground = true;
+            var a = (AudioImporter)assetImporter; if (assetPath.Contains("/Resources/Voice/")) { a.forceToMono = true; return; } if (!assetPath.Contains("/Resources/Music/")) return;
+            var q = a.defaultSampleSettings; q.loadType = AudioClipLoadType.Streaming; q.compressionFormat = AudioCompressionFormat.Vorbis; q.quality = .5f; a.defaultSampleSettings = q; a.loadInBackground = true;
         }
         void OnPreprocessTexture()
         {

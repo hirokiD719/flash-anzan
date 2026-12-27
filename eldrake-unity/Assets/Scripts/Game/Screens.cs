@@ -68,9 +68,16 @@ namespace Eldrake.Game
         float NavTop { get { return 182 + Ui.BottomInset; } }
 
         // ---------- ホーム ----------
+        float greetAt = -1; int greetNo;
+        /// <summary>ホームに来たときのあいさつ。続けて出入りしても、くり返さない。竜ヴルカを連れていれば、ときどきヴルカが話す。</summary>
+        void Greet()
+        {
+            if (Time.unscaledTime < greetAt) return; int n = greetNo; string who = n % 3 == 2 && S.Hero(S.party[0]).dragon == "vulka" ? "vulka" : S.party[0];
+            if (Sound.Voice(who, n / (who == "vulka" ? 3 : 1) % 2 == 0 ? "home1" : "home2", 2)) { greetNo++; greetAt = Time.unscaledTime + 25; }
+        }
         public void Home()
         {
-            var p = Open(); app.Day(); Sound.Music(greeted ? "home" : "title"); greeted = true; Set("home:" + string.Join(",", S.party.Select(x => x + S.Hero(x).dragon).ToArray()), 0, new Vector3(0, 2.7f, -13.2f), new Vector3(0, 1.25f, 0), () =>
+            Greet(); var p = Open(); app.Day(); Sound.Music(greeted ? "home" : "title"); greeted = true; Set("home:" + string.Join(",", S.party.Select(x => x + S.Hero(x).dragon).ToArray()), 0, new Vector3(0, 2.7f, -13.2f), new Vector3(0, 1.25f, 0), () =>
             {
                 float[] x = { -.47f, .52f, -1.4f, 1.46f }, z = { -2.4f, -2.2f, -1.3f, -1.2f }, a = { 170, 188, 160, 200 }; for (int i = 0; i < S.party.Count; i++) Put(Models.Hero(Db.Hero(S.party[i])), x[i], z[i], a[i]);
                 var d = S.party.Select(q => S.Hero(q).dragon).FirstOrDefault(q => q != ""); if (d != null) Put(Models.Dragon(Db.Dragon(d)), .3f, 2.9f, 196, 1.2f);
@@ -85,8 +92,14 @@ namespace Eldrake.Game
         }
         void Settings()
         {
-            var back = Ui.Img(root, "flat", C(0x080b1c, .8f), true); back.Fill(-1200, 0, -1200, 0); var b = Ui.PanelBox(back.transform).At(.5f, .5f, 0, 0, 860, 900); Ui.Ttl(b.transform, "設定", 64, Ui.Gold).At(.5f, 1, 0, -54, 700, 84); Ui.Img(b.transform, "line", Color.white).At(.5f, 1, 0, -146, 640, 43); Action close = () => UnityEngine.Object.Destroy(back.gameObject);
-            Ui.Btn(b.transform, S.muted ? "音を出す" : "音を消す", Ui.Panel, () => { app.ToggleMute(); Home(); Settings(); }, 44).At(.5f, 1, 0, -216, 640, 128); Ui.Btn(b.transform, "オープニングを見る", Ui.Panel, () => Play(0), 44).At(.5f, 1, 0, -364, 640, 128); Ui.Btn(b.transform, "データを消して最初から", C(0x8f3042), () => { close(); ConfirmReset(); }, 40).At(.5f, 1, 0, -512, 640, 128); Ui.Btn(b.transform, "とじる", Ui.Orange, close, 46).At(.5f, 0, 0, 64, 500, 132);
+            var back = Ui.Img(root, "flat", C(0x080b1c, .8f), true); back.Fill(-1200, 0, -1200, 0); var b = Ui.PanelBox(back.transform).At(.5f, .5f, 0, 0, 860, 1270); Ui.Ttl(b.transform, "設定", 64, Ui.Gold).At(.5f, 1, 0, -54, 700, 84); Ui.Img(b.transform, "line", Color.white).At(.5f, 1, 0, -146, 640, 43); Action close = () => UnityEngine.Object.Destroy(back.gameObject);
+            Ui.Btn(b.transform, S.muted ? "音を出す" : "音を消す", Ui.Panel, () => { app.ToggleMute(); Home(); Settings(); }, 44).At(.5f, 1, 0, -216, 640, 128);
+            // 声: オン・オフと、5段階の大きさ。変えるとその大きさで話す
+            Action<bool, int> voice = (off, down) => { app.SetVoice(off, down); if (!off) Sound.Voice(S.party[0], "home1"); close(); Settings(); };
+            Ui.Btn(b.transform, S.voiceOff ? "声を出す" : "声を消す", Ui.Panel, () => voice(!S.voiceOff, S.voiceDown), 44).At(.5f, 1, 0, -364, 640, 128); var row = Ui.Rect(b.transform, "Voice").At(.5f, 1, 0, -508, 700, 120); float dim = S.voiceOff ? .35f : 1;
+            Ui.Txt(row, "声の大きさ", 38, new Color(1, 1, 1, dim), TextAnchor.MiddleLeft, true).At(0, .5f, 30, 0, 210, 60); var less = Ui.Btn(row, null, Ui.Panel, () => { if (!S.voiceOff && S.voiceDown < 4) voice(false, S.voiceDown + 1); }, 52, "btn").At(0, .5f, 246, 0, 104, 104); Ui.Img(less.transform, "flat", Color.white).At(.5f, .5f, 0, 4, 34, 7); Ui.Btn(row, "＋", Ui.Panel, () => { if (!S.voiceOff && S.voiceDown > 0) voice(false, S.voiceDown - 1); }, 52).At(1, .5f, -30, 0, 104, 104);
+            for (int i = 0; i < 5; i++) { bool on = i < 5 - S.voiceDown; Ui.Img(row, "round", on ? new Color(1, .82f, .35f, dim) : new Color(1, 1, 1, .18f)).At(0, .5f, 366 + i * 39, 0, 30, 36 + i * 10); }
+            Ui.Btn(b.transform, "オープニングを見る", Ui.Panel, () => Play(0), 44).At(.5f, 1, 0, -652, 640, 128); Ui.Btn(b.transform, "データを消して最初から", C(0x8f3042), () => { close(); ConfirmReset(); }, 40).At(.5f, 1, 0, -800, 640, 128); Ui.Txt(b.transform, "音声はAI生成（Google Gemini）", 30, Ui.Sub).At(.5f, 1, 0, -950, 760, 44); Ui.Btn(b.transform, "とじる", Ui.Orange, close, 46).At(.5f, 0, 0, 64, 500, 132);
         }
         int NextQuest() { for (int i = 0; i < Db.Quests.Length; i++) if (S.Quest(Db.Quests[i].id).stars == 0) return i; return Db.Quests.Length - 1; }
         void ConfirmReset() { Dialog("データを消して最初から始めますか？", "消した仲間や竜は、元に戻せません。", "消す", () => { app.ResetSave(); setName = ""; Title(); }); }
@@ -133,7 +146,7 @@ namespace Eldrake.Game
         /// <summary>仲間の札。mark: 1=編成中 2=選択中</summary>
         Button HeroCard(Transform parent, string id, int mark, Action click)
         {
-            var d = Db.Hero(id); var h = S.Hero(id); var b = Ui.Btn(parent, null, Color.white, click, 30, "card" + d.rarity); var t = b.transform; var r = Ui.Pic(t, app.portraits.Get(id)).rectTransform; r.anchorMin = new Vector2(.02f, .14f); r.anchorMax = new Vector2(.98f, .97f); r.offsetMin = r.offsetMax = Vector2.zero; Ui.Img(t, "cardf" + d.rarity, Color.white).Fill(); Ui.ElementIcon(t, d.element, 62).At(0, 1, 2, -2, 62, 62);
+            var d = Db.Hero(id); var h = S.Hero(id); var b = Ui.Btn(parent, null, Color.white, click, 30, "card" + d.rarity); var t = b.transform; var r = Ui.Pic(t, Ui.Face(id)).rectTransform; r.anchorMin = new Vector2(.02f, .14f); r.anchorMax = new Vector2(.98f, .97f); r.offsetMin = r.offsetMax = Vector2.zero; Ui.Img(t, "cardf" + d.rarity, Color.white).Fill(); Ui.ElementIcon(t, d.element, 62).At(0, 1, 2, -2, 62, 62);
             for (int k = 0; k < d.rarity; k++) Ui.Img(t, "star1", Color.white).At(0, 1, 7, -56 - k * 23, 28, 28); Ui.Txt(t, d.name, d.name.Length > 5 ? 26 : 31, Color.white, TextAnchor.MiddleCenter, true).At(.5f, 0, 0, 44, 210, 38); Ui.Txt(t, "Lv." + (h != null ? h.level : 1), 27, Ui.Gold, TextAnchor.MiddleCenter, true).At(.5f, 0, 0, 14, 210, 34); if (mark == 1) Ui.Tag(t, "編成中", 24, Ui.Orange, 1, 1, 6, 0, 130, 50); if (mark == 2) Ui.Img(t, "pick", Color.white).Fill(-10, -10, -10, -10); return b;
         }
         
@@ -306,7 +319,7 @@ namespace Eldrake.Game
         // ---------- 結果 ----------
         public void Result(QuestDef q, bool hard, Battle b, QuestReward r)
         {
-            bool win = r != null; var p = Open(); Set("result" + win, win ? 5 : 4, new Vector3(0, 3.0f, -13.5f), new Vector3(0, .3f, 0), () => { float[] x = { -.48f, .52f, -1.4f, 1.45f }; for (int i = 0; i < S.party.Count; i++) Put(Models.Hero(Db.Hero(S.party[i])), x[i], -1.6f + (i > 1 ? .7f : 0), 180, 1, win ? UnitState.Transform : UnitState.Idle); }); if (win) Sound.MusicAfter("result"); Money(p);
+            bool win = r != null; var p = Open(); Set("result" + win, win ? 5 : 4, new Vector3(0, 3.0f, -13.5f), new Vector3(0, .3f, 0), () => { float[] x = { -.48f, .52f, -1.4f, 1.45f }; for (int i = 0; i < S.party.Count; i++) Put(Models.Hero(Db.Hero(S.party[i])), x[i], -1.6f + (i > 1 ? .7f : 0), 180, 1, win ? UnitState.Transform : UnitState.Idle); }); if (win) { Sound.MusicAfter("result"); Sound.Voice(S.party[0], "win"); } Money(p);
             var rays = Ui.Img(p, "rays", win ? C(0xffe08a, .6f) : C(0x6a7ad0, .25f)).At(.5f, 1, 0, -Ui.TopInset + 480, 1500, 1500); Ui.Img(p, "vignette", C(0xffffff, .7f)).Fill(-200, 0, -200, 0); var band = Ui.Img(p, "flat", C(0x0d0a30, .6f)).At(.5f, 1, 0, -Ui.TopInset - 130, 2400, 150); Ui.Img(band.transform, "line", Color.white).At(.5f, 1, 0, 26, 1060, 52); Ui.Img(band.transform, "line", Color.white).At(.5f, 0, 0, -26, 1060, 52); var title = Ui.Ttl(p, win ? "クエスト クリア！" : "クエスト 失敗…", 108, win ? Ui.Gold : Ui.C(0xa9b6ea)).At(.5f, 1, 0, -Ui.TopInset - 136, 1080, 140); Ui.Ttl(p, q.chapter + "　" + q.name + (hard ? "（上級）" : ""), 44, Color.white).At(.5f, 1, 0, -Ui.TopInset - 306, 1080, 60);
             var box = In(Ui.PanelBox(p).At(.5f, 0, 0, Ui.BottomInset + 30, 1050, 960), 0, -1000, .25f); var t = box.transform; bool tower = q.floor > 0, extra = tower || q.side != null; var stars = new List<Image>(); float a = 0; int rung = 0; if (!win) Ui.Img(box.transform, "line", Color.white).At(.5f, 1, 0, -112, 700, 47);
             tick = dt => { a += dt; Spin(rays, time * 9); float z = Mathf.Clamp01(a * 4); title.transform.localScale = Vector3.one * (Mathf.Lerp(2f, 1, z * (2 - z)) + .012f * Mathf.Sin(time * 3)); for (int i = 0; i < stars.Count; i++) { float e = Mathf.Clamp01((a - .7f - i * .32f) * 4); if (e > 0 && rung <= i) { rung = i + 1; Sound.Play("ready", .7f, 1 + i * .12f); } stars[i].transform.localScale = Vector3.one * (e <= 0 ? 0 : Mathf.Lerp(2.6f, 1, e * (2 - e))); Spin(stars[i], (1 - e) * -140); } };

@@ -17,6 +17,8 @@ namespace Eldrake.Core
         public List<DragonSave> dragons = new List<DragonSave>();
         public List<QuestSave> quests = new List<QuestSave>();
         public List<string> party = new List<string>();
+        /// <summary>キャラクターの声。古いセーブでも鳴るよう、「オフにした」「下げた段数（0〜4）」で持つ。</summary>
+        public bool voiceOff; public int voiceDown;
         public bool auto, muted, sawOpening, summonOpen, lessonsDone; public int guide; public long lastLogin;
         /// <summary>素材（竜鱗・輝石）、塔でクリアした階、今日の記録、受けとったミッション。</summary>
         public int scales, lights, tower, day, boost, dayWin, daySide, dayGrow, loginDay, loginCount, charmNo; public List<string> claimed = new List<string>(); public List<CharmSave> charms = new List<CharmSave>(); public List<PresentSave> presents = new List<PresentSave>();
@@ -59,7 +61,7 @@ namespace Eldrake.Core
             if (version < 2) summonOpen = true; // 4人で始まっていた版のセーブは、そのまま続けられる
             if (version == 2 && Quest("q1").clears == 0) dragons.RemoveAll(d => d.id == "vulka"); // 竜を持って始まる版で、まだ1章の前なら、契約の場面から
             else if (version < 3) { lessonsDone = true; guide = 2; }
-            version = Math.Max(version, 3); if (claimed == null) claimed = new List<string>(); if (charms == null) charms = new List<CharmSave>(); if (presents == null) presents = new List<PresentSave>(); charms.RemoveAll(c => c.kind == null || c.value == null || c.kind.Length == 0 || c.kind.Length != c.value.Length || c.rarity < 3 || c.rarity > 5 || c.kind.Any(k => k < 0 || k > (int)CharmKind.Defense)); foreach (var h in heroes) if (Charms.Of(this, h.charm) == null) h.charm = 0; tower = Math.Max(0, Math.Min(tower, Tower.Top));
+            version = Math.Max(version, 3); voiceDown = Math.Max(0, Math.Min(voiceDown, 4)); if (claimed == null) claimed = new List<string>(); if (charms == null) charms = new List<CharmSave>(); if (presents == null) presents = new List<PresentSave>(); charms.RemoveAll(c => c.kind == null || c.value == null || c.kind.Length == 0 || c.kind.Length != c.value.Length || c.rarity < 3 || c.rarity > 5 || c.kind.Any(k => k < 0 || k > (int)CharmKind.Defense)); foreach (var h in heroes) if (Charms.Of(this, h.charm) == null) h.charm = 0; tower = Math.Max(0, Math.Min(tower, Tower.Top));
             heroes.RemoveAll(h => Db.Heroes.All(d => d.id != h.id)); dragons.RemoveAll(h => Db.Dragons.All(d => d.id != h.id));
             if (heroes.Count == 0) { var n = NewGame(); heroes = n.heroes; dragons = n.dragons; party = n.party; }
             foreach (var h in heroes) if (h.dragon == null || DragonOf(h.dragon) == null) h.dragon = "";

@@ -21,7 +21,7 @@ namespace Eldrake.Game
             foreach (var c in Camera.allCameras) c.gameObject.SetActive(false); foreach (var g in SceneManager.GetActiveScene().GetRootGameObjects()) foreach (var l in g.GetComponentsInChildren<Light>()) l.gameObject.SetActive(false);
             var cg = new GameObject("Main Camera"); cg.tag = "MainCamera"; cam = cg.AddComponent<Camera>(); cam.clearFlags = CameraClearFlags.SolidColor; cam.nearClipPlane = .3f; cam.farClipPlane = 90; cam.allowHDR = false; cam.allowMSAA = true; cg.AddComponent<AudioListener>();
             var lg = new GameObject("Sun"); sun = lg.AddComponent<Light>(); sun.type = LightType.Directional; sun.shadows = LightShadows.Soft; sun.shadowStrength = 1; sun.transform.rotation = Quaternion.Euler(50, 28, 0); sun.intensity = 1;
-            gameObject.AddComponent<Sound>(); Sound.SetMuted(save.muted); Ui.Init(); portraits = new Portraits(); screens = new Screens(this); Day(); screens.Boot();
+            gameObject.AddComponent<Sound>(); Sound.SetMuted(save.muted); Sound.SetVoice(save.voiceOff, save.voiceDown); Ui.Init(); portraits = new Portraits(); screens = new Screens(this); Day(); screens.Boot();
         }
 
         void Load()
@@ -32,8 +32,10 @@ namespace Eldrake.Game
         public void Save() { PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(save)); PlayerPrefs.Save(); }
         /// <summary>日付が変わっていたら、今日のミッションと本日2倍を新しくする。</summary>
         public void Day() { if (save.NewDay((DateTime.Now.Date - new DateTime(2024, 1, 1)).Days)) Save(); }
-        public void ResetSave() { save = SaveData.NewGame(); Day(); Save(); }
+        public void ResetSave() { save = SaveData.NewGame(); Sound.SetMuted(save.muted); Sound.SetVoice(false, 0); Day(); Save(); }
         public void ToggleMute() { save.muted = !save.muted; Sound.SetMuted(save.muted); Save(); }
+
+        public void SetVoice(bool off, int down) { save.voiceOff = off; save.voiceDown = Mathf.Clamp(down, 0, 4); Sound.SetVoice(save.voiceOff, save.voiceDown); Save(); }
 
         void Update()
         {

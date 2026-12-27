@@ -111,6 +111,8 @@ namespace Eldrake.Game
         /// <summary>表情つきの立ち絵（(id)_(表情).png）。無ければふだんの絵。</summary>
         public static Texture2D Illust(string id, string face) { return string.IsNullOrEmpty(face) ? Illust(id) : Illust(id + "_" + face) ?? Illust(id); }
         static readonly Dictionary<string, Texture2D> illust = new Dictionary<string, Texture2D>();
+        /// <summary>仲間の札に使う、顔まわりのイラスト（(id)_face.png）。無ければ3Dの顔写真。</summary>
+        public static Texture Face(string id) { var t = Illust(id + "_face"); return t != null ? t : App.I.portraits.Get(id); }
         /// <summary>縦横の比を保って、枠におさまる大きさにする。</summary>
         /// <summary>会話文の改行。入りきらない行は、句読点の後ろで折り返す（無ければ「！」や「、」が行の頭に来ない所で）。</summary>
         public static string Lines(string s, float width = 18.4f)

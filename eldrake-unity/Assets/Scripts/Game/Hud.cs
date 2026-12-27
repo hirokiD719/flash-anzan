@@ -22,7 +22,7 @@ namespace Eldrake.Game
             var cb = Ui.Img(root, "bar", Color.white); chargeBar = cb.rectTransform; chargeBar.sizeDelta = new Vector2(240, 48); chargeFill = Ui.Img(Ui.Rect(chargeBar, "In").Fill(7, 8, 7, 8), "fill", Ui.Gold); chargeBar.localScale = Vector3.one * .55f;
 
             // 上段
-            Ui.Img(root, "fade", Ui.C(0x0b0924, .55f)).At(.5f, 1, 0, 0, 2400, 260 + Ui.TopInset); Ui.IconBtn(root, "pause", () => Pause(true), 108).At(1, 1, -22, top - 18, 108, 108); var auto = Ui.Btn(root, "オート", Ui.Panel, () => { b.auto = !b.auto; app.save.auto = b.auto; app.Save(); RefreshAuto(); }, 36).At(1, 1, -142, top - 18, 200, 112); autoImg = auto.GetComponent<Image>();
+            Ui.Img(root, "fade", Ui.C(0x0b0924, .55f)).At(.5f, 1, 0, 0, 2400, 260 + Ui.TopInset); Ui.IconBtn(root, "pause", () => Pause(true), 108).At(1, 1, -22, top - 18, 108, 108); var auto = Ui.Btn(root, "オート", Ui.Panel, () => { b.auto = !b.auto; app.save.auto = b.auto; app.Save(); RefreshAuto(); }, 36).At(1, 1, -142, top - 18, 200, 112); autoImg = auto.GetComponent<Image>(); autoBtn = auto.gameObject;
             var tb = Ui.Plate(root).At(0, 1, 24, top - 24, 230, 96); timer = Ui.Ttl(tb.transform, "", 54, Color.white).Fill(0, 4, 0, 0); roomText = Ui.Txt(root, "", 34, Ui.Cream, TextAnchor.MiddleLeft, true).At(0, 1, 276, top - 24, 380, 96);
             boss = Ui.Rect(root, "Boss").At(.5f, 1, 0, top - 146, 1040, 150); bossName = Ui.Ttl(boss, "", 42, Color.white, TextAnchor.MiddleLeft).At(0, 1, 116, 2, 700, 54); var bb = Ui.Img(boss, "bar", Color.white).At(0, 1, 96, -54, 944, 50); var bi = Ui.Rect(bb.transform, "In").Fill(8, 8, 8, 8); bossLag = Ui.Img(bi, "fill", Ui.C(0xffe0a0)); bossHp = Ui.Img(bi, "fill", Ui.C(0xff4a40));
             var gb = Ui.Img(boss, "bar", Color.white).At(0, 1, 96, -104, 944, 32); bossGauge = Ui.Img(Ui.Rect(gb.transform, "In").Fill(8, 7, 8, 7), "fill", Ui.C(0xffb92e)); bossBreak = Ui.Txt(boss, "", 36, Ui.Gold, TextAnchor.MiddleRight, true).At(1, 1, -12, 0, 400, 54); boss.gameObject.SetActive(false); bossEl = Ui.Rect(boss, "El").At(0, 1, 0, -20, 116, 116);
@@ -46,7 +46,7 @@ namespace Eldrake.Game
             // 一時停止
             var pm = Ui.Img(root, "flat", Ui.C(0x080b1c, .78f), true); pm.Fill(-1200, 0, -1200, 0); pauseMenu = pm.gameObject; var box = Ui.PanelBox(pm.transform).At(.5f, .5f, 0, 0, 940, 1240); Ui.Ttl(box.transform, "ポーズ", 70, Ui.Gold).At(.5f, 1, 0, -54, 700, 90); Ui.Img(box.transform, "line", Color.white).At(.5f, 1, 0, -146, 700, 47);
             Ui.Txt(box.transform, "ずらす　　　　移動\nタップ　　　　攻撃（連打でつながる）\nはじく　　　　回避（その間は無敵）\n長押しで離す　ため攻撃（ブレイクに強い）\n仲間の絵　　　操作キャラの切りかえ\n\n赤い範囲が濃く染まる前に、外へ出よう。", 36, Ui.Cream, TextAnchor.UpperLeft).Wrap(1.2f).At(.5f, 1, 0, -218, 780, 430);
-            Ui.Btn(box.transform, "つづける", Ui.Orange, () => Pause(false), 54).At(.5f, 0, 0, 348, 640, 140); Ui.Btn(box.transform, app.save.muted ? "音を出す" : "音を消す", Ui.Panel, () => { app.ToggleMute(); foreach (var t in muteText.GetComponentsInChildren<Text>()) t.text = app.save.muted ? "音を出す" : "音を消す"; }, 42).At(.5f, 0, 0, 206, 640, 128); muteText = box.transform.GetChild(box.transform.childCount - 1).gameObject; Ui.Btn(box.transform, "あきらめる", Ui.C(0x8f3042), () => app.Retire(), 42).At(.5f, 0, 0, 66, 640, 128); pauseMenu.SetActive(false); RefreshAuto();
+            Ui.Btn(box.transform, "つづける", Ui.Orange, () => Pause(false), 54).At(.5f, 0, 0, 348, 640, 140); Ui.Btn(box.transform, app.save.muted ? "音を出す" : "音を消す", Ui.Panel, () => { app.ToggleMute(); foreach (var t in muteText.GetComponentsInChildren<Text>()) t.text = app.save.muted ? "音を出す" : "音を消す"; }, 42).At(.5f, 0, 0, 206, 640, 128); muteText = box.transform.GetChild(box.transform.childCount - 1).gameObject; Ui.Btn(box.transform, "あきらめる", Ui.C(0x8f3042), () => app.Retire(), 42).At(.5f, 0, 0, 66, 640, 128); pauseMenu.SetActive(false); RefreshAuto(); BuildLesson(top);
         }
         readonly GameObject muteText; readonly RectTransform bossEl; int bossElFor;
         void Pause(bool on) { view.paused = on; pauseMenu.SetActive(on); pauseMenu.transform.SetAsLastSibling(); }
@@ -56,6 +56,53 @@ namespace Eldrake.Game
         RectTransform Skill(int n, float x, float y, out Image fill, out Text name)
         {
             var bt = Ui.Btn(root, null, Ui.C(0x3a4272), () => view.Press(n), 30, "orb").At(1, 0, -24, 0, 206, 206); var r = bt.GetComponent<RectTransform>(); fill = Ui.Img(r, "orb", Color.white); fill.Fill(); fill.type = Image.Type.Filled; fill.fillMethod = Image.FillMethod.Vertical; fill.fillOrigin = 0; Ui.Img(r, "gring", Color.white).Fill(-6, -6, -6, -6); name = Ui.Txt(r, "", 32, Color.white, TextAnchor.MiddleCenter, true).Wrap(.95f).Fill(8, 8, 8, 8); return r;
+        }
+
+        // ---------- 操作の練習 ----------
+        readonly GameObject autoBtn; RectTransform lessonBox, demo; Text lessonHead, lessonText; Image demoDot, demoRing, mark, markArrow; Lesson lessonShown; float lessonTime, doneTime;
+        void BuildLesson(float top)
+        {
+            demo = Ui.Rect(root, "Demo").At(.5f, .5f, 0, -230, 10, 10); demoRing = Ui.Img(demo, "gring", Color.white).At(.5f, .5f, 0, 0, 230, 230); demoDot = Ui.Img(demo, "orb", Color.white).At(.5f, .5f, 0, 0, 110, 110); demo.gameObject.SetActive(false);
+            mark = Ui.Img(root, "gring", Ui.Gold).At(1, 0, 0, 0, 260, 260); markArrow = Ui.Img(mark.transform, "tag", Ui.C(0xd02a40)).At(0, .5f, -250, 0, 260, 92); Ui.Img(markArrow.transform, "tagrim", Color.white).Fill(); Ui.Txt(markArrow.transform, "タップ！", 40, Color.white, TextAnchor.MiddleCenter, true).Fill(); mark.gameObject.SetActive(false);
+            var box = Ui.PanelBox(root, .95f, false).At(.5f, 1, 0, top - 150, 1000, 276); lessonBox = box.rectTransform; lessonHead = Ui.Ttl(box.transform, "", 54, Ui.Gold, TextAnchor.MiddleLeft).At(0, 1, 54, -38, 640, 66); lessonText = Ui.Txt(box.transform, "", 38, Ui.Cream, TextAnchor.UpperLeft, true).Wrap(1.15f).At(0, 1, 56, -116, 900, 120);
+            Ui.Btn(box.transform, "説明をとばす", Ui.C(0x3a4a9c), () => { b.EndLessons(); app.save.lessonsDone = true; app.Save(); }, 28).At(1, 1, -30, -26, 250, 80); lessonBox.gameObject.SetActive(false);
+        }
+        public void LessonDone() { doneTime = 1.1f; lessonHead.text = "できた！"; lessonText.text = ""; }
+        /// <summary>光る輪で、押してほしいボタンを示す。</summary>
+        void Mark(RectTransform target) { mark.gameObject.SetActive(target != null); if (target == null) return; var r = mark.rectTransform; r.anchoredPosition = target.anchoredPosition + new Vector2(26, -26); r.sizeDelta = target.sizeDelta + new Vector2(52, 52); float s = 1 + .07f * Mathf.Sin(Time.unscaledTime * 7); r.localScale = new Vector3(s, s, 1); mark.transform.SetAsLastSibling(); }
+        void TickLesson(float dt)
+        {
+            bool ready = b.LessonReady && !Talking; autoBtn.SetActive(b.lesson == Lesson.None); doneTime -= dt; lessonTime += dt;
+            if (ready && doneTime <= 0 && lessonShown != b.lesson)
+            {
+                lessonShown = b.lesson; lessonTime = 0; string[] h = { "", "うごく", "こうげき", "かいひ", "スキル", "ため攻撃" };
+                string[] t = { "", "画面のどこでも、指をずらすと\nその方向へ走ります", "画面を軽くタップ。\nつづけて3回、剣をふってみよう", "すばやく、はじく！\n赤い範囲が出たら、これで外へ。その間は無敵です", "攻撃を当てるとたまります。\nいまは満タン。光るボタンをタップ！", "長押しして、光ったら離す。\nボスのブレイクゲージを大きくけずれます" }; lessonHead.text = h[(int)b.lesson]; lessonText.text = t[(int)b.lesson];
+            }
+            bool on = (ready && lessonShown == b.lesson) || doneTime > 0; lessonBox.gameObject.SetActive(on); lessonBox.localScale = Vector3.one * (doneTime > 0 ? 1 + .05f * Mathf.Sin(Mathf.Clamp01(1.1f - doneTime) * 9) : Mathf.Lerp(.9f, 1, Mathf.Clamp01(lessonTime * 6)));
+            bool show = on && doneTime <= 0 && b.lesson != Lesson.Skill && b.lesson != Lesson.None; demo.gameObject.SetActive(show); Mark(on && doneTime <= 0 && b.lesson == Lesson.Skill ? s1 : b.waitDragon && !Talking ? dragonBtn : null); if (!show) return;
+            // 指の動きのお手本
+            float c = lessonTime; Vector2 p = Vector2.zero; float a = .85f, s = 1, ring = 0, rs = 1;
+            if (b.lesson == Lesson.Move) { ring = .7f; p = new Vector2(Mathf.Cos(c * 2.2f), Mathf.Sin(c * 2.2f)) * 84; }
+            else if (b.lesson == Lesson.Attack) { float q = Mathf.Repeat(c * 2.4f, 1); s = q < .3f ? .8f : 1; ring = 1 - q; rs = .5f + q * .8f; }
+            else if (b.lesson == Lesson.Dodge) { float q = Mathf.Repeat(c * .9f, 1), z = Mathf.Clamp01(q * 4.5f); p = new Vector2(-190 + 380 * z * z, 0); a = q < .25f ? .9f : .9f - (q - .25f) * 2; }
+            else { float q = Mathf.Repeat(c * .55f, 1); s = q < .75f ? .82f : 1.1f; ring = q < .75f ? .4f + q * .8f : 1 - (q - .75f) * 4; rs = q < .75f ? 1.25f - q * .5f : 1 + (q - .75f) * 4; }
+            demoDot.rectTransform.anchoredPosition = p; demoDot.transform.localScale = Vector3.one * s; demoDot.color = new Color(1, .95f, .8f, Mathf.Clamp01(a)); demoRing.color = new Color(1, 1, 1, Mathf.Clamp01(ring)); demoRing.transform.localScale = Vector3.one * rs;
+        }
+
+        // ---------- 戦闘中の会話 ----------
+        public bool Talking { get; private set; }
+        /// <summary>竜の目ざめの会話。終わると、竜化ボタンが光って待つ。</summary>
+        public void Awaken(Line[] lines, Color col)
+        {
+            shownLeader = -1; Talking = true; if (lines == null || lines.Length == 0) { Talking = false; return; }
+            System.Action next = null; var hit = Ui.Btn(root, null, new Color(0, 0, 0, 0), () => next(), 30, "flat"); hit.Fill(-1200, 0, -1200, 0); var face = Ui.Rect(hit.transform, "Face").At(.5f, 0, -330, Ui.BottomInset + 452, 340, 396); Ui.Img(face, "card4", Color.white).Fill(); var pic = Ui.Pic(face, null).At(.5f, 1, 0, -8, 326, 326); Ui.Img(face, "cardf4", Color.white).Fill();
+            var box = Ui.PanelBox(hit.transform, .97f, false).At(.5f, 0, 0, Ui.BottomInset + 90, 1050, 400); var name = Ui.Tag(hit.transform, "", 42, col, .5f, 0, 80, Ui.BottomInset + 448, 420, 92); var text = Ui.Txt(box.transform, "", 48, Ui.Cream, TextAnchor.UpperLeft).Wrap(1.2f); text.Fill(74, 50, 74, 78); int at = -1;
+            next = () =>
+            {
+                if (++at >= lines.Length) { Talking = false; Object.Destroy(hit.gameObject); return; }
+                var l = lines[at]; var d = Db.Dragon(l.who); name.text = d != null ? d.name : Db.Hero(l.who).name; pic.texture = app.portraits.Get(l.who); text.text = l.text; Sound.Play(d != null ? "roar" : "tap", d != null ? .25f : .5f, d != null ? 1.5f : 1);
+            };
+            next();
         }
 
         // ---------- 出来事の表示 ----------
@@ -95,7 +142,7 @@ namespace Eldrake.Game
             if (shownLeader != b.leader || shownDragon != L.IsDragon) { shownLeader = b.leader; shownDragon = L.IsDragon; var col = Models.ElementColor(L.IsDragon ? L.dragon.element : L.element); s1Fill.color = s2Fill.color = col; s1Name.text = L.IsDragon ? L.dragon.breath.name : h0.s1.name; s2Name.text = h0.s2.name; s1Name.fontSize = s1Name.text.Length > 6 ? 22 : s1Name.text.Length > 5 ? 27 : 32; s2Name.fontSize = s2Name.text.Length > 6 ? 22 : s2Name.text.Length > 5 ? 27 : 32; s2.gameObject.SetActive(!L.IsDragon); dragonBtn.gameObject.SetActive(L.dragon != null); if (L.dragon != null) dragonPic.texture = app.portraits.Get(L.dragon.id); }
             for (int i = 0; i < cards.Count; i++) { var h = b.heroes[i]; var c = cards[i]; float r = h.hp / h.maxHp; Ui.Bar(c.hp, r); c.hp.color = r < .3f ? Ui.Red : r < .55f ? Ui.Orange : Ui.Green; Ui.Bar(c.sp1, h.sp1 / h.def.s1.cost); Ui.Bar(c.sp2, h.sp2 / h.def.s2.cost); c.frame.color = i == b.leader ? Color.white : new Color(1, 1, 1, 0); c.dim.gameObject.SetActive(!h.Alive); c.root.localScale = Vector3.one * (i == b.leader ? 1.04f : 1); }
             float a1 = L.IsDragon ? (L.breathUsed ? 0 : 1) : L.sp1 / h0.s1.cost, a2 = L.sp2 / h0.s2.cost, pulse = 1 + .05f * Mathf.Sin(Time.unscaledTime * 8); s1Fill.fillAmount = a1; s2Fill.fillAmount = a2; s1.localScale = Vector3.one * (a1 >= 1 ? pulse : .94f); s2.localScale = Vector3.one * (a2 >= 1 ? pulse : .94f); float dg = L.IsDragon ? L.dragonTime / Battle.DragonDuration : b.dragonGauge / 100; dragonFill.fillAmount = dg; dragonFill.color = L.IsDragon ? Ui.C(0x9fe8ff) : Ui.Orange; dragonText.text = L.IsDragon ? Mathf.CeilToInt(L.dragonTime) + "秒" : dg >= 1 ? "竜化！" : Mathf.FloorToInt(dg * 100) + "%"; dragonPic.color = dg >= 1 || L.IsDragon ? Color.white : new Color(.45f, .45f, .6f, 1); dragonBtn.localScale = Vector3.one * (dg >= 1 && !L.IsDragon ? pulse : 1);
-            combo.text = b.comboCount > 1 ? b.comboCount.ToString() : ""; comboLabel.gameObject.SetActive(b.comboCount > 1); combo.transform.localScale = Vector3.one * (1 + Mathf.Max(0, b.comboTimer - 2.35f) * 1.6f);
+            TickLesson(dt); combo.text = b.comboCount > 1 ? b.comboCount.ToString() : ""; comboLabel.gameObject.SetActive(b.comboCount > 1); combo.transform.localScale = Vector3.one * (1 + Mathf.Max(0, b.comboTimer - 2.35f) * 1.6f);
 
             var e = b.Boss; if (boss.gameObject.activeSelf != (e != null)) { boss.gameObject.SetActive(e != null); lag = 1; }
             if (e != null)

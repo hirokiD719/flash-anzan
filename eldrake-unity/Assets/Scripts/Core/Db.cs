@@ -63,7 +63,7 @@ namespace Eldrake.Core
         public static readonly HeroDef[] Heroes =
         {
             new HeroDef { id = "allen", name = "アレン", title = "竜契の少年", element = Element.Fire, weapon = WeaponType.Sword, rarity = 4, hp = 640, atk = 100,
-                profile = "辺境の村で育った剣士。幼いころに竜の卵を拾ったことから、竜と契約する力に目覚めた。", quote = "だいじょうぶ。みんなで帰ろう！",
+                profile = "辺境の村で育った剣士。森の奥から届いた竜の声にこたえ、竜と契約する力に目覚めた。", quote = "だいじょうぶ。みんなで帰ろう！",
                 s1 = Atk("紅蓮斬", "前方をなぎ払い、火傷を与える", 24, Cone(4.4f, 170), 1.7f, 4, Status.Burn, .7f, 8, 1.5f),
                 s2 = Buff("竜の鼓動", "味方全体の攻撃力を上げる", 38, BuffKind.Attack, .25f, 14),
                 look = new Look { hair = HairStyle.Spiky, hairColor = 0x8c3b22, main = 0xd9402f, sub = 0xf5ead8, accent = 0xf2b13a, eye = 0xb8461f, cape = true } },
@@ -185,8 +185,9 @@ namespace Eldrake.Core
         {
             new QuestDef { id = "q1", chapter = "第1章", name = "はじまりの森", place = "ささやきの森", enemyElement = Element.Wind, theme = 0, power = 1f, hardPower = 2.3f, recommended = 1, hardRecommended = 16, coin = 800, mana = 700, gem = 300, exp = 120,
                 rooms = new[] { Room(0, 0, 15, 15, false, "slime slime slime"), Room(0, 24, 16, 15, true, "goblin slime slime", "goblin goblin bat"), Room(23, 0, 16, 16, false, "goblin goblin bat bat"), Room(0, 27, 21, 21, false, "treant") },
-                before = new[] { L("allen", "この森の奥から、竜の声が聞こえたんだ。"), L("mirei", "あの……あなたにも聞こえましたか？"), L("allen", "きみは？"), L("mirei", "雫の巫女、ミレイです。……とても、苦しそうな声でした。"), L("allen", "ぼくはアレン。こっちは相棒のヴルカ。いっしょに行こう！") }, joinBefore = "mirei", joinAfter = "fio",
-                after = new[] { L("fio", "待って！ トレントを助けてくれたの？"), L("allen", "幹に、黒い鱗が刺さってたんだ。竜の鱗……だれかが、わざとやったのか？"), L("fio", "森のみんなが暴れてたのは、これのせい……。"), L("mirei", "鱗から、熱い山のにおいがします。東の坑道でしょうか。"), L("fio", "わたしも行く！ 森の狩人フィオ、弓ならまかせて！") } },
+                before = new[] { L("allen", "この森の奥から、竜の声が聞こえたんだ。"), L("mirei", "あの……あなたにも聞こえましたか？"), L("allen", "きみは？"), L("mirei", "雫の巫女、ミレイです。……とても、苦しそうな声でした。"), L("allen", "ぼくはアレン。いっしょに、声の主をさがそう！") }, joinBefore = "mirei", joinAfter = "fio", lessons = true,
+                awakenDragon = "vulka", awakenHero = "allen", awakening = new[] { L("allen", "くっ……強い！ このままじゃ……！"), L("vulka", "……聞こえるか、少年。わたしの声が。"), L("allen", "この声……！ ずっと呼んでいたのは、きみだったのか！"), L("vulka", "わが名はヴルカ。黒い鱗に、森ごと縛られていた。"), L("vulka", "契約だ、少年。わが炎を、おまえの翼に！") },
+                after = new[] { L("fio", "待って！ トレントを助けてくれたの？"), L("allen", "幹に、黒い鱗が刺さってたんだ。竜の鱗……だれかが、わざとやったのか？"), L("vulka", "わたしを縛っていたのも、その鱗だ。"), L("fio", "りゅ、竜がしゃべった！？ 森のみんなが暴れてたのも、鱗のせいなんだ……。"), L("mirei", "鱗から、熱い山のにおいがします。東の坑道でしょうか。"), L("fio", "わたしも行く！ 森の狩人フィオ、弓ならまかせて！") } },
             new QuestDef { id = "q2", chapter = "第2章", name = "炎の坑道", place = "ドルガ坑道", enemyElement = Element.Fire, theme = 1, power = 1.35f, hardPower = 3.2f, recommended = 6, hardRecommended = 24, coin = 1100, mana = 1000, gem = 300, exp = 180,
                 rooms = new[] { Room(0, 0, 15, 15, false, "goblin goblin goblin"), Room(-23, 0, 16, 15, true, "bat bat bat", "mage goblin goblin"), Room(0, 24, 16, 16, false, "mage mage slime slime"), Room(0, 27, 21, 21, false, "golem") },
                 joinAfter = "gald", opensSummon = true,

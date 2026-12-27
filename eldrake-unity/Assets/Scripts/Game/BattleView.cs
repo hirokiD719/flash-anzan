@@ -15,7 +15,7 @@ namespace Eldrake.Game
 
         public BattleView(App app, QuestDef quest, bool hard, int seed)
         {
-            this.app = app; battle = new Battle(quest, hard, app.save.PartyMembers(), seed) { auto = app.save.auto }; root = new GameObject("Battle").transform; stage = new Stage(quest.theme); stage.Build(battle); stage.Atmosphere(app.cam, app.sun, 27, 52); fx = new Fx(app.cam);
+            this.app = app; battle = new Battle(quest, hard, app.save.PartyMembers(), seed, app.save.WillAwaken(quest)) { auto = app.save.auto }; if (quest.lessons && !hard && !app.save.lessonsDone) battle.StartLessons(); root = new GameObject("Battle").transform; stage = new Stage(quest.theme); stage.Build(battle); stage.Atmosphere(app.cam, app.sun, 27, 52); fx = new Fx(app.cam);
             foreach (var h in battle.heroes) { var a = new Actor { rig = Models.Hero(h.def, root) }; if (h.dragon != null) { a.dragon = Models.Dragon(h.dragon, root); a.dragon.root.gameObject.SetActive(false); } Shadow(a, .55f); actors[h.id] = a; }
             arrow = Mats.Attach(root, "Arrow", Fx.Get("arrow"), Mats.Alpha, false).transform; leaderRing = Mats.Attach(root, "LeaderRing", Fx.Get("ring"), Mats.Alpha, false).transform; Tint(leaderRing.GetComponent<MeshRenderer>(), Ui.C(0x7fd4ff, .85f)); leaderRing.localScale = new Vector3(.62f, 1, .62f);
             hud = new Hud(app, battle, this); focus = P(battle.Leader.pos); Camera(1); Sound.Music(quest.theme == 1 || quest.theme >= 4 ? "battle2" : "battle");
@@ -29,7 +29,7 @@ namespace Eldrake.Game
         public void Tick(float dt)
         {
             time += dt; if (Input.GetKeyDown(KeyCode.Tab)) for (int i = 1; i < 4; i++) if (battle.SwitchLeader((battle.leader + i) % battle.heroes.Count)) break;
-            var cmd = gestures.Read(dt); if (paused) { hud.Tick(dt, gestures); return; }
+            var cmd = gestures.Read(dt); if (paused || hud.Talking) { tapped = 0; if (!paused) { Sync(dt); stage.Tick(battle, dt); fx.Tick(dt); Camera(Mathf.Min(1, dt * 5)); } hud.Tick(dt, gestures); return; }
             cmd.skill1 |= tapped == 1; cmd.skill2 |= tapped == 2; cmd.dragon |= tapped == 3; tapped = 0;
             // 指で操作したら、その場でオートを切る
             if (battle.auto && (cmd.attack || cmd.dodge || cmd.chargeHeld || cmd.move.Length > .3f)) { battle.auto = false; hud.RefreshAuto(); }
@@ -38,7 +38,7 @@ namespace Eldrake.Game
             buffer -= dt; if (cmd.skill1 || cmd.skill2 || cmd.dragon) buffer = .7f;
             // 1度きりの入力（攻撃など）は、最初の1コマにだけ渡す
             pending.attack |= cmd.attack; if (cmd.dodge) { pending.dodge = true; pending.dodgeDir = cmd.dodgeDir; } pending.skill1 |= cmd.skill1; pending.skill2 |= cmd.skill2; pending.dragon |= cmd.dragon;
-            while (acc >= Battle.Dt) { acc -= Battle.Dt; pending.move = cmd.move; pending.chargeHeld = cmd.chargeHeld; battle.Step(pending); var L = battle.Leader; bool busy = buffer > 0 && L.Alive && !L.Free; pending = new HeroInput { skill1 = busy && pending.skill1, skill2 = busy && pending.skill2, dragon = busy && pending.dragon }; stepped = true; }
+            while (acc >= Battle.Dt) { acc -= Battle.Dt; pending.move = cmd.move; pending.chargeHeld = cmd.chargeHeld; bool held = battle.waitDragon; battle.Step(pending); if (!held && battle.waitDragon) acc = 0; var L = battle.Leader; bool busy = buffer > 0 && L.Alive && !L.Free; pending = new HeroInput { skill1 = busy && pending.skill1, skill2 = busy && pending.skill2, dragon = busy && pending.dragon }; stepped = true; }
             if (stepped) { for (int i = 0; i < battle.events.Count; i++) Handle(battle.events[i]); battle.events.Clear(); }
             Sync(dt * speed); stage.Tick(battle, dt); fx.Tick(dt * (stop > 0 ? .35f : 1)); shake = Mathf.Max(0, shake - dt * 2.4f); Camera(Mathf.Min(1, dt * 5)); hud.Tick(dt, gestures);
             if (battle.result != BattleResult.Playing && battle.endTimer > 2.6f && !finished) { finished = true; app.BattleEnded(battle); }
@@ -141,6 +141,11 @@ namespace Eldrake.Game
                 case Ev.EnemyDead: fx.Death(at, el, e.value > 0); Sound.Play("boom", e.value > 0 ? 1 : .35f, e.value > 0 ? .8f : 1.4f); if (e.value > 0) { slow = 1.3f; Shake(1.4f); } break;
                 case Ev.HeroDown: fx.Glow(at + Vector3.up * .5f, Ui.C(0x7088ff), .5f, 2.4f, .6f); Sound.Play("lose", .3f, 1.4f); hud.Word(at + Vector3.up * 1.6f, "戦闘不能", Ui.Red); break;
                 case Ev.Break: fx.Ring(at, Ui.Gold, .5f, 7, .7f); fx.Glow(at + Vector3.up * 1.5f, Color.white, 1, 6, .5f); fx.Sparks(at + Vector3.up * 1.5f, Ui.Gold, 26, 9, .3f); Sound.Play("break"); slow = .7f; Shake(1.1f); hud.Big("BREAK!", "いまがチャンス！", Ui.Gold); break;
+                case Ev.LessonDone: Sound.Play("ready", .8f); fx.Ring(at, Ui.Gold, .3f, 1.8f, .4f); fx.Rise(at, Ui.Gold, 10, .6f); hud.LessonDone(); if ((Lesson)(int)e.value == Lesson.Charge) { app.save.lessonsDone = true; app.Save(); } break;
+                case Ev.Awaken:
+                    // 森の声の主が目ざめる: 会話のあと、竜化ボタンが押されるまで待つ
+                    app.save.lessonsDone = true; var chosen = battle.heroes.Find(h => h.id == e.unit); var ca = Of(e.unit); if (ca.dragon == null) { ca.dragon = Models.Dragon(chosen.dragon, root); ca.dragon.root.gameObject.SetActive(false); }
+                    Sound.Play("roar", .9f, 1.2f); Shake(1); fx.Pillar(at, el, 1.4f, 9, 1.4f); fx.Ring(at, el, .5f, 6, .9f); fx.Rise(at, Ui.Gold, 24, 1.4f); hud.Awaken(battle.quest.awakening, el); break;
                 case Ev.Enrage: fx.Ring(at, Ui.Red, .5f, 7, .8f); fx.Pillar(at, Ui.Red, 2, 6, .8f); Sound.Play("roar", 1, 1.15f); Shake(1); hud.Big("激昂", "攻撃がはげしくなった！", Ui.Red); break;
                 case Ev.RoomClear: Sound.Play("gate"); hud.Big("CLEAR", "矢印の方へ進もう", Ui.C(0x9fe8ff)); break;
                 case Ev.Orb: fx.Glow(at + Vector3.up * .5f, e.value == 0 ? Ui.Orange : Ui.Green, .3f, 1.3f, .25f); Sound.Play("item", .4f); break;

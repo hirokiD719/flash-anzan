@@ -83,7 +83,7 @@ namespace Eldrake.Core
     public enum Ev
     {
         Swing, Charge, ChargeReady, Hit, HeroHit, Heal, Buff, Dodge, SkillCast, SkillHit, Shoot, Transform, TransformEnd, EnemyStrike, EnemyWindup,
-        EnemyDead, EnemySpawn, HeroDown, Break, BreakEnd, Enrage, RoomClear, BossAppear, Orb, Chest, Ailment, Blocked, Victory, Defeat
+        EnemyDead, EnemySpawn, HeroDown, Break, BreakEnd, Enrage, RoomClear, BossAppear, Orb, Chest, Ailment, Blocked, Victory, Defeat, LessonDone, Awaken
     }
 
     public struct BattleEvent

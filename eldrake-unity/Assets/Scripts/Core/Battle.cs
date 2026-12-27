@@ -44,8 +44,9 @@ namespace Eldrake.Core
         public bool AllCleared { get { return room >= rooms.Count; } }
         public EnemyUnit Boss { get { foreach (var e in enemies) if (e.def.boss && e.Alive) return e; return null; } }
 
-        public Battle(QuestDef quest, bool hard, IEnumerable<PartyMember> party, int seed)
+        public Battle(QuestDef quest, bool hard, IEnumerable<PartyMember> party, int seed, bool awaken = false)
         {
+            awakenPending = awaken && quest.awakenDragon != null;
             this.quest = quest; power = hard ? quest.hardPower : quest.power; rng = new Random(seed); timeLeft = quest.timeLimit;
             var c = V2.Zero;
             for (int i = 0; i < quest.rooms.Length; i++)
@@ -79,12 +80,13 @@ namespace Eldrake.Core
         {
             input = playerInput;
             if (result != BattleResult.Playing) { endTimer += Dt; TickShots(); return; }
-            time += Dt; timeLeft -= Dt;
+            if (WaitingDragon()) return;
+            if (!Peaceful) { time += Dt; timeLeft -= Dt; }
             if (comboTimer > 0 && (comboTimer -= Dt) <= 0) comboCount = 0;
             TickRooms();
             foreach (var h in heroes) TickHero(h);
             for (int i = 0; i < enemies.Count; i++) TickEnemy(enemies[i]);
-            TickTelegraphs(); TickShots(); TickDelayed(); TickPickups(); Separate();
+            TickTelegraphs(); TickShots(); TickDelayed(); TickPickups(); Separate(); TickLesson(); TickAwaken();
             enemies.RemoveAll(e => !e.Alive && e.stateTime > 1.2f);
             if (heroes.TrueForAll(h => !h.Alive) || timeLeft <= 0) End(BattleResult.Defeat);
         }
@@ -110,6 +112,7 @@ namespace Eldrake.Core
                 if (r.Contains(Leader.pos, 1.5f)) { roomActive = true; wave = -1; spawnDelay = room == 0 ? .6f : .15f; }
                 return;
             }
+            if (Peaceful) return;
             foreach (var e in enemies) if (e.Alive) return;
             if ((spawnDelay -= Dt) > 0) return;
             if (++wave < def.waves.Length) { SpawnWave(def.waves[wave], r); spawnDelay = .7f; return; }
@@ -231,7 +234,7 @@ namespace Eldrake.Core
                 {
                     a.tick = 1;
                     if (u.IsHero) u.hp = Math.Max(1, u.hp - a.damage);
-                    else { u.hp -= a.damage; if (u.hp <= 0) Kill((EnemyUnit)u); }
+                    else { u.hp -= a.damage; CheckAwaken((EnemyUnit)u); if (u.hp <= 0) Kill((EnemyUnit)u); }
                     Emit(new BattleEvent { type = Ev.Ailment, target = u.id, pos = u.pos, value = a.damage });
                 }
                 if (!u.Alive) return;      // 倒れたときに一覧は空になっている
@@ -277,7 +280,7 @@ namespace Eldrake.Core
                 h.sp1 = Math.Min(h.def.s1.cost, h.sp1 + gain); h.sp2 = Math.Min(h.def.s2.cost, h.sp2 + gain);
             }
             Emit(new BattleEvent { type = skill ? Ev.SkillHit : Ev.Hit, unit = h.id, target = e.id, pos = e.pos, value = dmg, crit = crit, advantage = mul > 1 ? 1 : mul < 1 ? -1 : 0, element = el, angle = ((from ?? h.pos) - e.pos).Angle });
-            if (e.hp <= 0) { Kill(e); return; }
+            CheckAwaken(e); if (e.hp <= 0) { Kill(e); return; }
             Inflict(e, st, chance, stTime, h.atk);
             if (e.def.boss)
             {

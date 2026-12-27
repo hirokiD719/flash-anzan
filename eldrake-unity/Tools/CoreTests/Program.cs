@@ -13,11 +13,11 @@ static class Program
     static PartyMember P(string id, int lv, int wp, string dragon = null) { return new PartyMember { def = Db.Hero(id), level = lv, weaponLevel = wp, dragon = dragon == null ? null : Db.Dragon(dragon) }; }
     static PartyMember[] Party(int lv, int wp) { return new[] { P("allen", lv, wp, "vulka"), P("mirei", lv, wp), P("fio", lv, wp), P("gald", lv, wp) }; }
     /// <summary>初めてその章に挑むときの隊。1章は2人、2章は3人、3章からは4人。</summary>
-    static PartyMember[] StoryParty(QuestDef q, bool hard, int lv, int wp) { return Party(lv, wp).Take(hard ? 4 : Math.Min(4, 2 + Array.IndexOf(Db.Quests, q))).ToArray(); }
+    static PartyMember[] StoryParty(QuestDef q, bool hard, int lv, int wp) { var p = Party(lv, wp).Take(hard ? 4 : Math.Min(4, 2 + Array.IndexOf(Db.Quests, q))).ToArray(); if (q == Db.Quests[0] && !hard) p[0].dragon = null; return p; }
 
     static Battle Run(QuestDef q, bool hard, PartyMember[] party, int seed)
     {
-        var b = new Battle(q, hard, party, seed) { auto = true };
+        var b = new Battle(q, hard, party, seed, party.All(p => p.dragon == null)) { auto = true };
         for (int i = 0; i < 60 * 400 && b.result == BattleResult.Playing; i++)
         {
             b.Step(new HeroInput()); b.events.Clear();
@@ -65,12 +65,24 @@ static class Program
 
         Console.WriteLine("[仲間が増える順番]");
         {
-            var s = SaveData.NewGame(); s.Repair(); Check(s.party.SequenceEqual(new[] { "allen" }) && s.heroes.Count == 1 && !s.summonOpen, "アレン1人で始まり、召喚は閉じている");
+            var s = SaveData.NewGame(); s.Repair(); Check(s.party.SequenceEqual(new[] { "allen" }) && s.heroes.Count == 1 && !s.summonOpen && s.dragons.Count == 0 && s.WillAwaken(Db.Quests[0]), "アレン1人で始まり、竜はまだいない。召喚は閉じている");
             s.Join(Db.Quests[0].joinBefore); Check(string.Join(",", s.party) == "allen,mirei", "1章の出発前にミレイが加わる"); s.Hero("allen").level = 9; s.Hero("mirei").level = 5;
-            var b = Run(Db.Quests[0], false, Party(12, 6), 1); var r = Rewards.Apply(s, Db.Quests[0], false, b); Check(r.joined == "fio" && s.party.Count == 3 && s.Hero("fio").level >= 7 && !s.summonOpen, "1章クリアでフィオが、隊と同じくらいのレベルで加わる");
+            var b = Run(Db.Quests[0], false, StoryParty(Db.Quests[0], false, 12, 6), 1); var r = Rewards.Apply(s, Db.Quests[0], false, b); Check(b.awakened && r.contracted == "vulka" && s.Hero("allen").dragon == "vulka" && !s.WillAwaken(Db.Quests[0]), "1章のボス戦で竜が目ざめ、勝つと契約する"); Check(r.joined == "fio" && s.party.Count == 3 && s.Hero("fio").level >= 7 && !s.summonOpen, "1章クリアでフィオが、隊と同じくらいのレベルで加わる");
             Check(Rewards.Apply(s, Db.Quests[0], false, b).joined == null, "2回目は加わらない"); int g = s.gems; r = Rewards.Apply(s, Db.Quests[1], false, b); Check(r.joined == "gald" && s.party.Count == 4 && r.summonOpened && s.summonOpen && s.gems == g + r.gem + 1500, "2章クリアでガルドが加わり、召喚が開いて石をもらう");
+            var v2 = SaveData.NewGame(); v2.version = 2; v2.Contract("vulka", "allen"); v2.Repair(); Check(v2.dragons.Count == 0 && v2.Hero("allen").dragon == "" && !v2.lessonsDone, "竜を持って始まる版で1章の前なら、契約の場面から");
             var o = new SaveData(); o.heroes.Add(new HeroSave { id = "allen" }); o.Repair(); Check(o.summonOpen, "前の版のセーブは召喚が使えるまま");
             Check(Db.Quests.All(q => q.before.Concat(q.after).All(l => l.who != "")), "会話の話し手がある");
+        }
+
+        Console.WriteLine("[操作の練習と竜の目ざめ]");
+        {
+            var b = new Battle(Db.Quests[0], false, StoryParty(Db.Quests[0], false, 1, 1), 3, true); b.StartLessons(); Action<HeroInput, int> go = (inp, n) => { for (int i = 0; i < n; i++) b.Step(inp); };
+            go(new HeroInput(), 300); Check(b.lesson == Lesson.Move && b.enemies.Count == 0 && b.time == 0, "動くまでは敵も時間も待つ"); go(new HeroInput { move = new V2(0, .5f) }, 60); go(new HeroInput(), 100); Check(b.lesson == Lesson.Attack && b.enemies.Count > 0, "移動 → 敵が出て、攻撃の練習");
+            for (int i = 0; i < 3; i++) { go(new HeroInput { attack = true }, 1); go(new HeroInput(), 40); } go(new HeroInput(), 60); Check(b.lesson == Lesson.Dodge, "攻撃3回 → 回避"); go(new HeroInput { dodge = true, dodgeDir = new V2(0, -1) }, 1); go(new HeroInput(), 100); Check(b.lesson == Lesson.Skill && !b.LessonReady, "回避 → スキルは次の部屋まで待つ");
+            b.auto = true; for (int i = 0; i < 60 * 200 && !b.waitDragon && b.result == BattleResult.Playing; i++) b.Step(new HeroInput()); b.auto = false; Check(b.lesson == Lesson.None, "ボスまでに練習は終わる");
+            Console.WriteLine("      目ざめ " + b.time.ToString("0") + "秒"); if (b.auto == false && !b.waitDragon) { b = new Battle(Db.Quests[0], false, StoryParty(Db.Quests[0], false, 1, 1), 4, true) { auto = true }; while (b.result == BattleResult.Playing && !(b.Boss != null)) b.Step(new HeroInput()); b.auto = false; }
+            for (int i = 0; i < 60 * 90 && !b.waitDragon && b.result == BattleResult.Playing; i++) { var e = b.Boss; var d = e == null ? new V2(0, 1) : e.pos - b.Leader.pos; b.Step(new HeroInput { attack = d.Length < 3 && i % 20 == 0, move = d.Length < 2.5f ? V2.Zero : d.Normalized }); foreach (var h in b.heroes) h.hp = h.maxHp; }
+            Check(b.waitDragon && b.Leader.def.id == "allen" && b.Leader.dragon != null && b.Boss != null, "ボスのHPが減ると目ざめる"); float hp = b.Boss.hp, tm = b.time; go(new HeroInput { attack = true }, 200); Check(b.time == tm && b.Boss.hp == hp, "竜化ボタンを押すまで止まる"); go(new HeroInput { dragon = true }, 1); go(new HeroInput(), 5); Check(b.Leader.IsDragon && !b.waitDragon, "押すと竜化する");
         }
 
         Console.WriteLine("[育成・報酬]");

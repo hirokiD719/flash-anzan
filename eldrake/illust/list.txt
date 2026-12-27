@@ -19,10 +19,16 @@ igna_face.webp
 luxia.webp
 luxia_cut.webp
 luxia_face.webp
+melvie.webp
+melvie_cut.webp
+melvie_face.webp
 mirei.webp
 mirei_cut.webp
 mirei_face.webp
 mirei_serious.webp
+nidra.webp
+nidra_cut.webp
+nidra_face.webp
 nox.webp
 nox_cut.webp
 nox_face.webp
@@ -32,6 +38,9 @@ riese_face.webp
 shion.webp
 shion_cut.webp
 shion_face.webp
+solaris.webp
+solaris_cut.webp
+solaris_face.webp
 toto.webp
 toto_cut.webp
 toto_face.webp
@@ -43,3 +52,6 @@ vulka.webp
 vulka_cut.webp
 vulka_face.webp
 vulka_serious.webp
+zephyr.webp
+zephyr_cut.webp
+zephyr_face.webp

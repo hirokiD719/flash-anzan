@@ -9,4 +9,4 @@ await p.evaluate(()=>{window.__manual=true});const W=()=>p.viewportSize();
 const o={p,b,errs,step:(n,dt=1/30)=>p.evaluate(([n,dt])=>{for(let i=0;i<n;i++)window.__step(dt)},[n,dt]),
 tap:async(x,y)=>{// 1080x1920基準, 左上原点
  const v=W(),k=Math.min(v.width/1080,v.height/1920),X=v.width/2+(x-540)*k,Y=y*k;await p.mouse.move(X,Y);await p.mouse.down();await o.step(1);await p.mouse.up();await o.step(2)},
-shot:async n=>{for(let i=0;i<4;i++){await o.step(1,.001);await p.waitForFunction('!window.__busy()',null,{timeout:20000});}await o.step(1);await p.screenshot({path:path.join(out,n+'.png')})},end:async()=>{console.log('stats',await p.evaluate('window.__stats'));console.log('errors',errs.slice(0,6));await b.close();srv.close()}};return o};
+shot:async n=>{for(let i=0;i<4;i++){await o.step(1,.001);await p.waitForFunction('!window.__busy()',null,{timeout:60000});}await o.step(1);await p.screenshot({path:path.join(out,n+'.png')})},end:async()=>{console.log('stats',await p.evaluate('window.__stats'));console.log('errors',errs.slice(0,6));await b.close();srv.close()}};return o};

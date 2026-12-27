@@ -49,7 +49,7 @@ namespace Eldrake.Game
                 CharmFace(t, c, 142); Ui.Ttl(t, Charms.Name(c), 42, Color.white, TextAnchor.MiddleLeft).At(0, 1, 190, -22, 520, 56); if (Charms.Quality(c) >= .8f) Ui.Tag(t, "良品", 24, C(0xc0489a), 0, 1, 520, -26, 110, 48);
                 Ui.Txt(t, Charms.Effect(c, 0), 36, Ui.Gold, TextAnchor.MiddleLeft, true).At(0, 1, 192, -80, 600, 46); if (c.kind.Length > 1) Ui.Txt(t, string.Join("　", Enumerable.Range(1, c.kind.Length - 1).Select(k => Charms.Effect(c, k)).ToArray()), 29, Ui.Cream, TextAnchor.MiddleLeft, true).At(0, 1, 192, -126, 620, 40);
                 if (owner == null) Ui.Btn(t, "売る", C(0x59628c), () => { if (c.rarity >= 4) Dialog("「" + Charms.Name(c) + "」を売りますか？", "コイン " + Charms.Price(c).ToString("#,0") + " になります。元には戻せません。", "売る", () => Sold(id, new List<CharmSave> { c })); else Sold(id, new List<CharmSave> { c }); }, 34).At(1, .5f, -30, 0, 170, 100);
-                else { Ui.Pic(t, app.portraits.Get(owner.id)).At(1, .5f, -58, 16, 112, 112); Ui.Txt(t, c == on ? "装備中" : Db.Hero(owner.id).name, 26, c == on ? Ui.Gold : Ui.Cream, TextAnchor.MiddleCenter, true).At(1, 0, -18, 14, 190, 38); } if (c == on) Ui.Img(t, "pick", Color.white).Fill(-2, -2, -2, -2);
+                else { Ui.Pic(t, Ui.Face(owner.id)).At(1, .5f, -58, 16, 112, 112); Ui.Txt(t, c == on ? "装備中" : Db.Hero(owner.id).name, 26, c == on ? Ui.Gold : Ui.Cream, TextAnchor.MiddleCenter, true).At(1, 0, -18, 14, 190, 38); } if (c == on) Ui.Img(t, "pick", Color.white).Fill(-2, -2, -2, -2);
             }
             Nav(p, 2);
         }

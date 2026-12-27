@@ -124,7 +124,7 @@ namespace Eldrake.Game
         public void Word(Vector3 at, string s, Color c) { Pop(at, s, 50, c, 1.2f); }
         public void Pain() { painA = .4f; }
         public void Big(string s, string sub, Color c) { big.text = s; bigSub.text = sub; big.color = c; bigTime = 1.9f; bigRoot.gameObject.SetActive(true); }
-        public void CutIn(string portrait, string name, Color c, bool leader) { if (!leader && cutTime > 0) return; var art = Ui.Illust(portrait + "_cut"); if (art != null) { cutPic.texture = art; cutPic.At(0, .5f, 0, 0, 286, 159); } else { cutPic.texture = app.portraits.Get(portrait); cutPic.At(0, .5f, 4, 22, 260, 260); } cutText.text = name; cutBack.color = new Color(c.r * .8f, c.g * .8f, c.b * .8f, .96f); cutTime = leader ? 1.25f : 1.0f; cut.localScale = Vector3.one * (leader ? 1 : .72f); cut.gameObject.SetActive(true); }
+        public void CutIn(string portrait, string name, Color c, bool leader) { if (!leader && cutTime > 0) return; var art = Ui.Illust(portrait + "_cut"); if (art != null) { cutPic.texture = art; cutPic.At(0, .5f, 0, 0, 286, 159); } else { cutPic.texture = app.portraits.Get(portrait); cutPic.At(0, .5f, 4, 22, 260, 260); } cutText.text = name; cutText.fontSize = Mathf.Min(72, 530 / Mathf.Max(1, name.Length)); cutBack.color = new Color(c.r * .8f, c.g * .8f, c.b * .8f, .96f); cutTime = leader ? 1.25f : 1.0f; cut.localScale = Vector3.one * (leader ? 1 : .72f); cut.gameObject.SetActive(true); }
         public void BossAction(string name, float time) { action.gameObject.SetActive(true); actionText.text = name; actionTime = time + .2f; }
 
         /// <summary>3Dの位置を、画面の部品の座標へ直す。</summary>

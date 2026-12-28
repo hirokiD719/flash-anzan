@@ -24,7 +24,7 @@ namespace Eldrake.Game
         {
             if (!S.summonOpen) { Ui.Toast("第2章をクリアすると、竜門がひらきます"); return; }
             var p = Open(); Sound.Music("home"); Set("summon", 5, new Vector3(0, 3.2f, -14.4f), new Vector3(0, .9f, 0), () => { });
-            var halo = Ui.Img(p, "rays", C(0xffd98a, .5f)).At(.5f, 0, 0, NavTop + 620 + Spare * .4f, 1300, 1300); var ring = Ui.Img(p, "magic", C(0xbfd8ff, .55f)).At(.5f, 0, 0, NavTop + 830 + Spare * .4f, 880, 880);
+            var glow = PaintGate(p, .6f); var halo = Ui.Img(p, "rays", C(0xffd98a, .5f)).At(.5f, .5f, 0, GateMid, 1300, 1300); var ring = Ui.Img(p, "magic", C(0xbfd8ff, .55f)).At(.5f, .5f, 0, GateMid, 880, 880);
             // 6本を扇のように並べる。まん中の2本が手前
             int[] order = { 4, 5, 6, 3, 2, 1 }; float[] x = { -370, 372, 232, -240, 92, -92 }, up = { 0, 0, 40, 40, 90, 90 }, turn = { 24, -24, -13, 13, -5, 5 }; var arts = new RectTransform[6]; float h = 620 + Spare * .35f;
             for (int i = 0; i < 6; i++) { var c = Ui.Rect(p, "Relic").At(.5f, 0, x[i], NavTop + 690 + up[i] + Spare * .3f, 330, h); RelicArt(c, order[i], 330, order[i] == 3 ? h * .8f : h, turn[i]); arts[i] = c; In(c, 0, 500, i * .05f); }
@@ -33,7 +33,7 @@ namespace Eldrake.Game
             float[] rate = { WeaponSummon.Rate5, WeaponSummon.Rate4, 1 - WeaponSummon.Rate5 - WeaponSummon.Rate4 }; for (int i = 0; i < 3; i++) { var c = Ui.Plate(t).At(0, 1, 50 + i * 322, -142, 306, 74); Ui.Img(c.transform, "star1", i == 0 ? Color.white : i == 1 ? C(0xc8d8ff) : C(0xe0a888)).At(0, .5f, 18, 2, 58, 58); Ui.Ttl(c.transform, (5 - i).ToString(), 40, Color.white, TextAnchor.MiddleLeft).At(0, .5f, 82, 0, 60, 60); Ui.Txt(c.transform, (rate[i] * 100).ToString("0.0") + "%", 40, i == 0 ? Ui.Gold : Color.white, TextAnchor.MiddleRight, true).At(1, .5f, -26, 0, 220, 60); }
             Ui.Txt(t, "あと " + WeaponSummon.Left(S) + "回で、★5が必ず出ます", 36, Ui.Gold, TextAnchor.MiddleCenter, true).At(.5f, 1, 0, -226, 960, 50); Ui.Txt(t, "必ず出る回は、持っていない★5が優先。★4・★3は、ふつうの武具です\n同じ★5が重なると、専用の技が強くなります。課金はありません", 28, Ui.Sub).Wrap(1.1f).At(.5f, 1, 0, -282, 980, 90);
             int[] num = { 1, 10 }, cost = { WeaponSummon.SingleCost, WeaponSummon.TenCost }; for (int i = 0; i < 2; i++) { int n = num[i]; var c = Ui.Btn(t, null, S.gems >= cost[i] ? (i == 0 ? Ui.Blue : Ui.Orange) : C(0x59628c), () => DrawArms(n), 48).At(i, 0, i == 0 ? 50 : -50, 46, i == 0 ? 440 : 490, 176); Ui.Ttl(c.transform, n + "回召喚", 58, Color.white).At(.5f, 1, 0, -20, 460, 76); Ui.Img(c.transform, "gem", Color.white).At(.5f, 0, -76, 24, 58, 58); Ui.Txt(c.transform, cost[i].ToString("#,0"), 38, Color.white, TextAnchor.MiddleLeft, true).At(.5f, 0, 66, 28, 200, 48); }
-            Nav(p, 3); tick = dt => { Spin(halo, time * 6); Spin(ring, -time * 9); };
+            Nav(p, 3); tick = dt => { glow(dt); Spin(halo, time * 6); Spin(ring, -time * 9); };
         }
 
         void DrawArms(int n)
@@ -44,7 +44,7 @@ namespace Eldrake.Game
 
         void ShowArms(List<ForgeResult> res)
         {
-            var p = Open(); flash = 1; Ui.Img(p, "flat", C(0x141040, .72f)).Fill(-1200, 0, -1200, 0); Ui.Img(p, "vignette", Color.white).Fill(-200, 0, -200, 0); bool one = res.Count == 1; var spin = new List<Image>(); if (one) spin.Add(Ui.Img(p, "rays", res[0].Rarity >= 5 ? C(0xffd36b, .85f) : C(0xa8c4ff, .5f)).At(.5f, .5f, 0, 120, 1700, 1700)); Money(p); Head(p, "召喚結果"); var cards = new List<RectTransform>(); float w = one ? 560 : 316, h = one ? 690 : 324;
+            var p = Open(); flash = 1; Paint(p, "gate"); Ui.Img(p, "flat", C(0x141040, .72f)).Fill(-1200, 0, -1200, 0); Ui.Img(p, "vignette", Color.white).Fill(-200, 0, -200, 0); bool one = res.Count == 1; var spin = new List<Image>(); if (one) spin.Add(Ui.Img(p, "rays", res[0].Rarity >= 5 ? C(0xffd36b, .85f) : C(0xa8c4ff, .5f)).At(.5f, .5f, 0, 120, 1700, 1700)); Money(p); Head(p, "召喚結果"); var cards = new List<RectTransform>(); float w = one ? 560 : 316, h = one ? 690 : 324;
             for (int i = 0; i < res.Count; i++)
             {
                 var r = res[i]; var d = r.relic; var c = Ui.Rect(p, "Card"); if (one) c.At(.5f, .5f, 0, d != null ? 210 : 120, w, h); else c.At(0, 1, 46 + i % 3 * 336 + (i == 9 ? 336 : 0), -Ui.TopInset - 236 - i / 3 * 334, w, h); if (d != null && !one) spin.Add(Ui.Img(c, "rays", C(0xffe27a, .95f)).Fill(-110, -110, -110, -110)); Ui.Img(c, d != null ? "card4" : "card" + r.Rarity, d != null ? RelicBack : Color.white).Fill();
@@ -64,7 +64,7 @@ namespace Eldrake.Game
         /// <summary>★5の武器6本の一覧。持っていない物も、効果を見られる。</summary>
         void RelicList()
         {
-            var p = Open(); Set("summon", 5, new Vector3(0, 3.2f, -14.4f), new Vector3(0, .9f, 0), () => { }); Dim(p); Money(p); Head(p, "★5の武器"); Ui.Btn(p, "もどる", C(0x46509a), ArmsGate, 40).At(0, 1, 30, -Ui.TopInset - 236, 300, 104); Ui.Txt(p, "持っている数 " + Relics.All.Count(d => Relics.Have(S, d.no) != null) + " / " + Relics.All.Length, 34, Ui.Cream, TextAnchor.MiddleRight, true).At(1, 1, -40, -Ui.TopInset - 262, 600, 50);
+            var p = Open(); Set("summon", 5, new Vector3(0, 3.2f, -14.4f), new Vector3(0, .9f, 0), () => { }); Paint(p, "gate"); Dim(p); Money(p); Head(p, "★5の武器"); Ui.Btn(p, "もどる", C(0x46509a), ArmsGate, 40).At(0, 1, 30, -Ui.TopInset - 236, 300, 104); Ui.Txt(p, "持っている数 " + Relics.All.Count(d => Relics.Have(S, d.no) != null) + " / " + Relics.All.Length, 34, Ui.Cream, TextAnchor.MiddleRight, true).At(1, 1, -40, -Ui.TopInset - 262, 600, 50);
             var list = Ui.Scroll(Ui.Rect(p, "List").Fill(0, NavTop, 0, Ui.TopInset + 356), Relics.All.Length * 364 + 20);
             for (int i = 0; i < Relics.All.Length; i++)
             {

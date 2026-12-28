@@ -45,10 +45,24 @@ namespace Eldrake.Game
         /// <summary>縦に長い画面で余った高さ。</summary>
         static float Spare { get { return Mathf.Max(0, Ui.Height - Ui.TopInset - Ui.BottomInset - 1920); } }
         /// <summary>背景の絵を、画面いっぱいに広げる。縦長の端末では左右が切れる。横長の画面では、左右に裏返した絵をつなげる。</summary>
-        void Paint(Transform p, string id)
+        RectTransform Paint(Transform p, string id)
         {
-            var t = Ui.Illust(id); float h = Mathf.Max(Ui.Height, 1300f * t.height / t.width * .9f), w = h * t.width / t.height;
+            var o = p; var r = Ui.Rect(o, "Paint").Fill(); p = r; var t = Ui.Illust(id); float h = Mathf.Max(Ui.Height, 1300f * t.height / t.width * .9f), w = h * t.width / t.height;
             for (int i = -1; i < 2; i++) Ui.Pic(p, t).At(.5f, .5f, i * (w - 1), 0, w, h).transform.localScale = new Vector3(i == 0 ? 1 : -1, 1, 1);
+            return r;
+        }
+        /// <summary>竜門の絵で、門のまん中がある高さ（画面の中央から）。</summary>
+        static float GateMid { get { return Ui.Height * .193f; } }
+        /// <summary>召喚の画面の背景。竜門の絵の上で、門の光がゆっくり明るくなったり暗くなったりし、光の粒がのぼる。戻り値を毎フレーム呼ぶ。</summary>
+        Action<float> PaintGate(Transform p, float power = 1)
+        {
+            Paint(p, "gate"); float mid = GateMid; var halo = Ui.Img(p, "glow", C(0xfff0c8, 0)).At(.5f, .5f, 0, mid, 900, 900); var ring = Ui.Img(p, "magic", C(0xffffff, 0)).At(.5f, .5f, 0, mid, 640, 640);
+            var dots = new Image[14]; var at = new Vector3[14]; for (int i = 0; i < 14; i++) { at[i] = new Vector3(UnityEngine.Random.Range(-520, 520f), UnityEngine.Random.value, UnityEngine.Random.Range(.6f, 1.4f)); dots[i] = Ui.Img(p, "glow", C(0xfff0c0, 0)).At(.5f, .5f, 0, 0, 34 * at[i].z, 34 * at[i].z); }
+            return dt =>
+            {
+                halo.color = C(0xfff0c8, (.16f + .1f * Mathf.Sin(time * 1.3f)) * power); ring.color = C(0xfff6dc, .3f * power); Spin(ring, time * 8);
+                for (int i = 0; i < 14; i++) { float q = Mathf.Repeat(at[i].y + time * .06f * at[i].z, 1); dots[i].color = C(0xfff0c0, Mathf.Sin(q * 3.14f) * .75f); dots[i].rectTransform.anchoredPosition = new Vector2(at[i].x + Mathf.Sin(time * .7f + i) * 26, (q - .45f) * 1300); }
+            };
         }
         /// <summary>立ち絵を1人立たせる。x は中央からのずれ、y は足もとの高さ、h は背の高さ。flip で左右を逆にする。戦闘中のほかは、3Dの代わりにこれを使う。</summary>
         Figure Stand(Transform p, string id, float x, float y, float h, bool flip = false, string face = null, float wait = 0)
@@ -271,7 +285,7 @@ namespace Eldrake.Game
         void SummonGate()
         {
             if (!S.summonOpen) { Ui.Toast("第2章をクリアすると、竜門がひらきます"); return; }
-            var p = Open(); Sound.Music("home"); gateSize = 1.35f; Set("summon", 5, new Vector3(0, 3.2f, -14.4f), new Vector3(0, .9f, 0), () => { }); Gate(p, NavTop + 900 + Spare * .5f, 560 + Spare * .1f); Stand(p, "celes", -205, NavTop + 540 + Spare * .3f, 700 + Spare * .2f); Stand(p, "luxia", 215, NavTop + 540 + Spare * .3f, 700 + Spare * .2f, true); gateSize = 1; Money(p); Head(p, "竜門の召喚"); GateTabs(p, false); float r5 = Summon.CurrentRate5(S);
+            var p = Open(); Sound.Music("home"); gateSize = 1.35f; Set("summon", 5, new Vector3(0, 3.2f, -14.4f), new Vector3(0, .9f, 0), () => { }); tick = PaintGate(p); Gate(p, NavTop + 900 + Spare * .5f, 560 + Spare * .1f); Stand(p, "celes", -205, NavTop + 540 + Spare * .3f, 700 + Spare * .2f); Stand(p, "luxia", 215, NavTop + 540 + Spare * .3f, 700 + Spare * .2f, true); gateSize = 1; Money(p); Head(p, "竜門の召喚"); GateTabs(p, false); float r5 = Summon.CurrentRate5(S);
             var b = In(Ui.PanelBox(p).At(.5f, 0, 0, NavTop + 6, 1050, 600), 0, -700); var t = b.transform; Ui.Ttl(t, "仲間か竜が、どちらか現れます", 42, Ui.Cream).At(.5f, 1, 0, -44, 960, 54); Ui.Img(t, "line", Color.white).At(.5f, 1, 0, -98, 760, 40); float[] rate = { r5, Summon.Rate4, 1 - r5 - Summon.Rate4 }; for (int i = 0; i < 3; i++) { var c = Ui.Plate(t).At(0, 1, 50 + i * 322, -142, 306, 74); Ui.Img(c.transform, "star1", i == 0 ? Color.white : i == 1 ? C(0xc8d8ff) : C(0xe0a888)).At(0, .5f, 18, 2, 58, 58); Ui.Ttl(c.transform, (5 - i).ToString(), 40, Color.white, TextAnchor.MiddleLeft).At(0, .5f, 82, 0, 60, 60); Ui.Txt(c.transform, (rate[i] * 100).ToString("0.0") + "%", 40, i == 0 ? Ui.Gold : Color.white, TextAnchor.MiddleRight, true).At(1, .5f, -26, 0, 220, 60); }
             Ui.Txt(t, "★5が出るまで、10回ごとに確率が0.5%上がります\n10回召喚は★4以上が1つ確定。同じ仲間は覚醒 +6%\n竜晶石はクエストで手に入ります。課金はありません", 31, Ui.Sub).Wrap(1f).At(.5f, 1, 0, -226, 960, 150); int[] num = { 1, 10 }, cost = { Summon.SingleCost, Summon.TenCost }; for (int i = 0; i < 2; i++) { int n = num[i]; var c = Ui.Btn(t, null, S.gems >= cost[i] ? (i == 0 ? Ui.Blue : Ui.Orange) : C(0x59628c), () => Draw(n), 48).At(i, 0, i == 0 ? 50 : -50, 46, i == 0 ? 440 : 490, 176); Ui.Ttl(c.transform, n + "回召喚", 58, Color.white).At(.5f, 1, 0, -20, 460, 76); Ui.Img(c.transform, "gem", Color.white).At(.5f, 0, -76, 24, 58, 58); Ui.Txt(c.transform, cost[i].ToString("#,0"), 38, Color.white, TextAnchor.MiddleLeft, true).At(.5f, 0, 66, 28, 200, 48); } if (Guide == 2) Point(t.GetChild(t.childCount - 1), false); Nav(p, 3);
         }
@@ -283,19 +297,20 @@ namespace Eldrake.Game
         void Rite(int best, Action result)
         {
             var col = best >= 5 ? Ui.Gold : best == 4 ? C(0x9fc4ff) : C(0xe0a070);
-            var p = Open(); Sound.Play("summon"); Ui.Img(p, "vignette", Color.white).Fill(-200, 0, -200, 0); var dark = Ui.Img(p, "flat", C(0x0a0628, 0)); dark.Fill(-1200, 0, -1200, 0); var rays = Ui.Img(p, "rays", new Color(1, 1, 1, 0)).At(.5f, .5f, 0, 100, 1900, 1900); var ring = Ui.Img(p, "magic", new Color(1, 1, 1, 0)).At(.5f, .5f, 0, 100, 980, 980); var ring2 = Ui.Img(p, "magic", new Color(1, 1, 1, 0)).At(.5f, .5f, 0, 100, 560, 560); var core = Ui.Img(p, "glow", new Color(1, 1, 1, 0)).At(.5f, .5f, 0, 100, 500, 500); var star = Ui.Img(p, "twinkle", new Color(1, 1, 1, 0)).At(.5f, .5f, 0, 100, 600, 600);
+            var p = Open(); Sound.Play("summon"); var back = Paint(p, "gate"); Ui.Img(p, "vignette", Color.white).Fill(-200, 0, -200, 0); var dark = Ui.Img(p, "flat", C(0x0a0628, 0)); dark.Fill(-1200, 0, -1200, 0); var rays = Ui.Img(p, "rays", new Color(1, 1, 1, 0)).At(.5f, .5f, 0, GateMid, 1900, 1900); var ring = Ui.Img(p, "magic", new Color(1, 1, 1, 0)).At(.5f, .5f, 0, GateMid, 980, 980); var ring2 = Ui.Img(p, "magic", new Color(1, 1, 1, 0)).At(.5f, .5f, 0, GateMid, 560, 560); var core = Ui.Img(p, "glow", new Color(1, 1, 1, 0)).At(.5f, .5f, 0, GateMid, 500, 500); var star = Ui.Img(p, "twinkle", new Color(1, 1, 1, 0)).At(.5f, .5f, 0, GateMid, 600, 600);
             var white = Ui.Img(p, "flat", new Color(1, 1, 1, 0), true); white.Fill(-1200, 0, -1200, 0); Ui.Txt(p, "タップでスキップ", 34, Ui.Sub, TextAnchor.MiddleCenter, true).At(.5f, 0, 0, Ui.BottomInset + 80, 600, 50); float t = 0, beat = 0; bool shown = false, burst = false; var btn = white.gameObject.AddComponent<Button>(); btn.transition = Selectable.Transition.None; Action show = () => { if (shown) return; shown = true; result(); }; btn.onClick.AddListener(() => show()); camPos = new Vector3(0, 5.5f, -17); camLook = new Vector3(0, 2.6f, 0);
             tick = dt =>
             {
                 // 白い光で始まり、いちばん良い結果の色に変わる
                 t += dt; beat -= dt; float q = Mathf.Clamp01(t * 1.5f), hot = Mathf.Clamp01((t - 1.25f) * 4); var c = Color.Lerp(C(0xbfd8ff), col, hot); if (beat <= 0 && t < 2.1f) { beat = .2f; fx.Ring(Vector3.zero, c, 6, .5f, .6f); fx.Pillar(Vector3.zero, c, .6f + t, 9, .5f); fx.Rise(Vector3.zero, c, 8, 4); } if (t > 1.25f && !burst) { burst = true; Sound.Play(best >= 5 ? "dragon" : "ready"); }
                 dark.color = C(0x0a0628, q * .55f); ring.color = new Color(c.r, c.g, c.b, q * .9f); ring2.color = new Color(1, 1, 1, q * .7f); Spin(ring, t * t * 150); Spin(ring2, -t * t * 230); float pull = 1.35f - .35f * q + hot * hot * .5f; ring.transform.localScale = Vector3.one * pull; ring2.transform.localScale = Vector3.one * (pull * (1 + .1f * Mathf.Sin(t * 14))); rays.color = new Color(c.r, c.g, c.b, hot * .8f); Spin(rays, t * 40); core.color = new Color(c.r, c.g, c.b, q); core.transform.localScale = Vector3.one * (.4f + t * .9f + hot * 1.6f); star.color = new Color(1, 1, 1, q); star.transform.localScale = Vector3.one * (.3f + .25f * t + hot); Spin(star, t * 60);
+                float near = t * t * .09f; back.localScale = Vector3.one * (1 + near); back.anchoredPosition = new Vector2(0, -GateMid * near); // 門へ吸いこまれるように近づく
                 white.color = new Color(1, 1, 1, Mathf.Clamp01((t - 1.95f) * 2.6f)); if (t > 2.4f) show();
             };
         }
         void ShowDraw(List<SummonResult> res)
         {
-            var p = Open(); flash = 1; Ui.Img(p, "flat", C(0x141040, .72f)).Fill(-1200, 0, -1200, 0); Ui.Img(p, "vignette", Color.white).Fill(-200, 0, -200, 0); bool one = res.Count == 1; var big = one ? Ui.Img(p, "rays", res[0].rarity >= 5 ? C(0xffd36b, .85f) : C(0xa8c4ff, .5f)).At(.5f, .5f, 0, 80, 1700, 1700) : null; Money(p); Head(p, "召喚結果"); var cards = new List<RectTransform>(); var beams = new List<Image>(); float w = one ? 560 : 316, h = one ? 690 : 324;
+            var p = Open(); flash = 1; Paint(p, "gate"); Ui.Img(p, "flat", C(0x141040, .72f)).Fill(-1200, 0, -1200, 0); Ui.Img(p, "vignette", Color.white).Fill(-200, 0, -200, 0); bool one = res.Count == 1; var big = one ? Ui.Img(p, "rays", res[0].rarity >= 5 ? C(0xffd36b, .85f) : C(0xa8c4ff, .5f)).At(.5f, .5f, 0, 80, 1700, 1700) : null; Money(p); Head(p, "召喚結果"); var cards = new List<RectTransform>(); var beams = new List<Image>(); float w = one ? 560 : 316, h = one ? 690 : 324;
             for (int i = 0; i < res.Count; i++)
             {
                 var r = res[i]; string id = r.hero != null ? r.hero.id : r.dragon.id; var c = Ui.Rect(p, "Card"); if (one) c.At(.5f, .5f, 0, 80, w, h); else c.At(0, 1, 46 + i % 3 * 336 + (i == 9 ? 336 : 0), -Ui.TopInset - 236 - i / 3 * 334, w, h); if (r.rarity >= 5 && !one) beams.Add(Ui.Img(c, "rays", C(0xffe27a, .95f)).Fill(-110, -110, -110, -110)); Ui.Img(c, "card" + r.rarity, Color.white).Fill();
@@ -345,7 +360,7 @@ namespace Eldrake.Game
         }
         public void GateOpened(Action done)
         {
-            var p = Open(); Sound.Play("dragon", .7f); gateSize = 1.35f; Set("gateopen", 5, new Vector3(0, 3.4f, -15.5f), new Vector3(0, 2.4f, 0), () => { }); gateSize = 1; flash = 1;
+            var p = Open(); Sound.Play("dragon", .7f); gateSize = 1.35f; Set("gateopen", 5, new Vector3(0, 3.4f, -15.5f), new Vector3(0, 2.4f, 0), () => { }); gateSize = 1; flash = 1; Paint(p, "gate");
             var rays = Ui.Img(p, "rays", C(0xffe08a, .45f)).At(.5f, .5f, 0, 260, 1700, 1700); Ui.Img(p, "vignette", Color.white).Fill(-200, 0, -200, 0); fx.Pillar(Vector3.zero, Ui.Gold, 1.6f, 9, 1.1f); fx.Rise(Vector3.zero, Ui.Gold, 24, 4); Gate(p, Ui.BottomInset + 760 + Spare * .4f, 620 + Spare * .1f);
             var b = In(Ui.PanelBox(p).At(.5f, 0, 0, Ui.BottomInset + 90, 1050, 530), 0, -670, .1f); var t = b.transform; Ui.Txt(t, "「召喚」で、新しい仲間や竜を呼べるようになりました", 38, Color.white, TextAnchor.MiddleCenter, true).At(.5f, 1, 0, -60, 980, 60); Ui.Img(t, "line", Color.white).At(.5f, 1, 0, -132, 800, 44); Ui.Img(t, "gem", Color.white).At(.5f, 1, -190, -190, 110, 110); Ui.Ttl(t, "+" + Rewards.SummonGift.ToString("#,0"), 80, C(0x9fe0ff), TextAnchor.MiddleLeft).At(.5f, 1, 100, -196, 400, 100); NoteEnd(p, t, "竜門が ひらいた！", rays, done);
         }

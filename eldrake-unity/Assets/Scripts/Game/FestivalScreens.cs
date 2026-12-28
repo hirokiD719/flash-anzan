@@ -61,7 +61,7 @@ namespace Eldrake.Game
         {
             if (!S.summonOpen) { Ui.Toast("第2章をクリアすると、竜門がひらきます"); return; } var f = FesNow(); if (f == null) return;
             var p = Open(); Sound.Music("home"); Set("summon", 5, new Vector3(0, 3.2f, -14.4f), new Vector3(0, .9f, 0), () => { }); Paint(p, f.art); var halo = Ui.Img(p, "rays", C(0xffe8a8, .55f)).At(.5f, .5f, 0, GateMid, 1500, 1500);
-            float y = NavTop + 560 + Spare * .3f, h = Mathf.Min(900 + Spare * .4f, Ui.Height - Ui.TopInset - 300 - y); Stand(p, f.heroes[0], -232, y, h); Stand(p, f.heroes[1], 238, y, h, true); Stand(p, f.heroes[2], 0, y - 40, h * .72f); FesHead(p, f, f.name + "の召喚"); GateTabs(p, 2); float r5 = Summon.CurrentRate5(S);
+            Trio(p, f.heroes, true); FesHead(p, f, f.name + "の召喚"); GateTabs(p, 2); float r5 = Summon.CurrentRate5(S);
             var b = In(Ui.PanelBox(p).At(.5f, 0, 0, NavTop + 6, 1050, 600), 0, -700); var t = b.transform; var star = f.heroes.Select(Db.Hero).Where(d => d.rarity == 5).Select(d => d.name).ToArray(); Ui.Ttl(t, "いまだけ会える仲間が、出やすい召喚", 42, Ui.Cream).At(.5f, 1, 0, -44, 960, 54); Ui.Img(t, "line", Color.white).At(.5f, 1, 0, -98, 760, 40); Rates(t, r5);
             Ui.Txt(t, S.fesSure ? "つぎの★5は、かならず" + string.Join("か", star) + "です" : "★5の半分は、" + string.Join("か", star) + "。ちがったら、つぎの★5で必ず", 33, Ui.Gold, TextAnchor.MiddleCenter, true).At(.5f, 1, 0, -226, 980, 48); Ui.Txt(t, "★4の半分は、" + string.Join("・", f.heroes.Select(Db.Hero).Where(d => d.rarity == 4).Select(d => d.name).ToArray()) + "。同じ仲間は覚醒 +6%\n★5の確率は、ふつうの召喚と共通。課金はありません", 30, Ui.Sub).Wrap(1.1f).At(.5f, 1, 0, -282, 980, 90);
             Pulls(t, true); Nav(p, 3); tick = dt => Spin(halo, time * 6);

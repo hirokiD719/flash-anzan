@@ -63,6 +63,19 @@ static class Program
             Check(Summon.Draw(new SaveData { gems = 100 }, 1, rng) == null, "石が足りなければ引けない");
         }
 
+        Console.WriteLine("[召喚の一覧]");
+        {
+            Check(Summon.Newest.Length == 3 && Summon.Newest.All(id => Db.Hero(id) != null && Db.Hero(id).fes == null), "目玉の3人は、ふつうの召喚で出る");
+            // 一覧の確率と、同じ状態から何度も引いた結果をくらべる。0=ふつう 1=イベント 2=限定が必ずの回 3=限定の1人がもういる 4=★5の確率が上がっている
+            for (int kind = 0; kind < 5; kind++) foreach (var f in kind == 0 || kind == 4 ? new FestivalDef[] { null } : Festival.All)
+            {
+                Func<SaveData> make = () => { var x = SaveData.NewGame(); x.gems = 150; if (f != null) x.NewDay(f.from); x.gems = 150; x.fesSure = kind == 2; if (kind == 3) x.heroes.Add(new HeroSave { id = f.heroes[0] }); if (kind == 4) x.pity = 45; return x; };
+                var rows = Summon.Lineup(make(), f); var rng = new Random(11); int n = 120000; var got = new Dictionary<string, int>(); for (int i = 0; i < n; i++) { var x = f == null ? Summon.Draw(make(), 1, rng)[0] : Festival.Draw(make(), 1, rng)[0]; string id = x.hero != null ? x.hero.id : x.dragon.id; int c; got.TryGetValue(id, out c); got[id] = c + 1; }
+                double worst = rows.Max(r => { int c; got.TryGetValue(r.Id, out c); return Math.Abs(c / (double)n - r.chance) / Math.Sqrt(Math.Max(r.chance, 1e-5) / n); });
+                Check(Math.Abs(rows.Sum(r => r.chance) - 1) < 1e-4 && got.Keys.All(k => rows.Any(r => r.Id == k && r.chance > 0)) && rows.Select(r => r.Id).Distinct().Count() == rows.Count && worst < 4.5, "一覧の確率が、実際に出る割合と合う（" + (f == null ? "ふつう" : f.name) + kind + "）");
+            }
+        }
+
         Console.WriteLine("[仲間が増える順番]");
         {
             var s = SaveData.NewGame(); s.Repair(); Check(s.party.SequenceEqual(new[] { "allen" }) && s.heroes.Count == 1 && !s.summonOpen && s.dragons.Count == 0 && s.WillAwaken(Db.Quests[0]), "アレン1人で始まり、竜はまだいない。召喚は閉じている");

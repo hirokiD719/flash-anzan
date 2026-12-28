@@ -285,7 +285,7 @@ namespace Eldrake.Game
         void SummonGate()
         {
             if (!S.summonOpen) { Ui.Toast("第2章をクリアすると、竜門がひらきます"); return; }
-            var p = Open(); Sound.Music("home"); gateSize = 1.35f; Set("summon", 5, new Vector3(0, 3.2f, -14.4f), new Vector3(0, .9f, 0), () => { }); tick = PaintGate(p); Gate(p, NavTop + 900 + Spare * .5f, 560 + Spare * .1f); Stand(p, "celes", -205, NavTop + 540 + Spare * .3f, 700 + Spare * .2f); Stand(p, "luxia", 215, NavTop + 540 + Spare * .3f, 700 + Spare * .2f, true); gateSize = 1; Money(p); Head(p, "竜門の召喚"); GateTabs(p, 0); float r5 = Summon.CurrentRate5(S);
+            var p = Open(); Sound.Music("home"); Set("summon", 5, new Vector3(0, 3.2f, -14.4f), new Vector3(0, .9f, 0), () => { }); tick = PaintGate(p); Trio(p, Summon.Newest, false); Money(p); Head(p, "竜門の召喚"); GateTabs(p, 0); float r5 = Summon.CurrentRate5(S);
             var b = In(Ui.PanelBox(p).At(.5f, 0, 0, NavTop + 6, 1050, 600), 0, -700); var t = b.transform; Ui.Ttl(t, "仲間か竜が、どちらか現れます", 42, Ui.Cream).At(.5f, 1, 0, -44, 960, 54); Ui.Img(t, "line", Color.white).At(.5f, 1, 0, -98, 760, 40); Rates(t, r5);
             Ui.Txt(t, "★5が出るまで、10回ごとに確率が0.5%上がります\n10回召喚は★4以上が1つ確定。同じ仲間は覚醒 +6%\n竜晶石はクエストで手に入ります。課金はありません", 31, Ui.Sub).Wrap(1f).At(.5f, 1, 0, -226, 960, 150); Pulls(t, false); if (Guide == 2) Point(t.GetChild(t.childCount - 1), false); Nav(p, 3);
         }

@@ -1,0 +1,8 @@
+// 召喚の「出る仲間と確率」。 node lineup.js n|t|s [日付] （1096〜 謹賀新年、1110〜 雪灯り。無ければ、ふつうの召喚）
+(async()=>{const [vpn='n',d]=process.argv.slice(2);const day=d?+d:undefined;const save={version:3,gems:6000,coins:1000,mana:1000,pity:0,summons:0,playerName:'契約者',heroes:['allen','mirei','fio','gald','celes','luxia'].map(id=>({id,level:30,exp:0,weaponLevel:10,awaken:0,dragon:''})),dragons:[{id:'vulka',awaken:0}],quests:[1,2,3,4,5].map(i=>({id:'q'+i,stars:3,hardStars:0,clears:1})),party:['allen'],auto:true,muted:true,sawOpening:true,summonOpen:true,lessonsDone:true,guide:2,lastLogin:0};
+const vp={n:undefined,t:{width:393,height:852},s:{width:375,height:667}}[vpn];const g=await require('./lib.js').start({save,vp,day});const H=vp?vp.height*1080/vp.width:1920;let k=0;const S=()=>g.shot('l_'+vpn+(d||'')+'_'+k++);const T=async(x,y,n=24)=>{await g.tap(x,y>950?y+(H-1920):y);await g.step(n)};
+await g.step(6);await T(540,1000);await T(930,1840,110);if(d)await T(140,290,60);await S(); // 0 召喚の画面
+await T(890,1062,40);await S();await T(540,1628); // 1 右の札の紹介
+await T(900,290,50);await S();const w=g.p.viewportSize();await g.p.mouse.move(w.width/2,w.height*.6);await g.p.mouse.down();for(let i=1;i<=12;i++){await g.p.mouse.move(w.width/2,w.height*(.6-.04*i));await g.step(2)}await g.p.mouse.up();await g.step(30);await g.p.mouse.move(w.width/2,w.height*.7);await g.p.mouse.down();for(let i=1;i<=12;i++){await g.p.mouse.move(w.width/2,w.height*(.7-.04*i));await g.step(2)}await g.p.mouse.up();await g.step(60);await S(); // 2・3 一覧の上と下
+await T(664,790,50);await S();await T(900,1628,40);await S();await T(540,1628,40);await S(); // 4 紹介 5 次の人 6 一覧へもどる
+await g.end()})()

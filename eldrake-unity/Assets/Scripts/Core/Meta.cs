@@ -138,6 +138,9 @@ namespace Eldrake.Core
 
     public class SummonResult { public HeroDef hero; public DragonDef dragon; public int rarity; public bool isNew; public int mana; public string Name { get { return hero != null ? hero.name : dragon.name; } } }
 
+    /// <summary>召喚で出るものの一覧の1つ。front は、新しい仲間かイベント限定の仲間。</summary>
+    public class LineupRow { public HeroDef hero; public DragonDef dragon; public int rarity; public float chance; public bool front; public string Id { get { return hero != null ? hero.id : dragon.id; } } public string Name { get { return hero != null ? hero.name : dragon.name; } } public Element Element { get { return hero != null ? hero.element : dragon.element; } } }
+
     /// <summary>召喚。石はゲーム内で手に入るものだけで、課金の仕組みはない。</summary>
     public static class Summon
     {
@@ -156,6 +159,25 @@ namespace Eldrake.Core
                 if (count >= 10 && i == count - 1 && rarity == 3 && list.All(x => x.rarity == 3)) rarity = 4;
                 if (rarity == 5) s.pity = 0; else s.pity++;
                 list.Add(Give(s, rarity, rng, pick == null ? null : pick(rarity)));
+            }
+            return list;
+        }
+
+        /// <summary>新しく加わった仲間。召喚の画面に大きく立ち、一覧でも先に並ぶ。仲間を足したら、ここを入れかえる。</summary>
+        public static readonly string[] Newest = { "iris", "ordo", "kai" };
+
+        /// <summary>いま1回引いたときに出る仲間と竜の全員と、その確率。Draw・Festival.Draw と同じ計算。</summary>
+        public static List<LineupRow> Lineup(SaveData s, FestivalDef fes)
+        {
+            var list = new List<LineupRow>(); float r5 = CurrentRate5(s); var front = fes != null ? fes.heroes : Newest;
+            foreach (int rarity in new[] { 5, 4, 3 })
+            {
+                float rate = rarity == 5 ? r5 : rarity == 4 ? Rate4 : 1 - r5 - Rate4; var rows = new List<LineupRow>();
+                var pick = fes == null ? new HeroDef[0] : fes.heroes.Select(Db.Hero).Where(h => h.rarity == rarity).ToArray(); var fresh = pick.Where(h => s.Hero(h.id) == null).ToArray(); if (fresh.Length == 0) fresh = pick;
+                float share = pick.Length == 0 ? 0 : rarity == 5 && s.fesSure ? 1 : .5f; foreach (var h in pick) rows.Add(new LineupRow { hero = h, chance = fresh.Contains(h) ? rate * share / fresh.Length : 0 });
+                var hs = Db.Heroes.Where(h => h.rarity == rarity && h.fes == null).ToArray(); var ds = Db.Dragons.Where(d => d.rarity == rarity).ToArray(); float each = rate * (1 - share) / (hs.Length + ds.Length);
+                rows.AddRange(hs.Select(h => new LineupRow { hero = h, chance = each })); rows.AddRange(ds.Select(d => new LineupRow { dragon = d, chance = each }));
+                foreach (var r in rows) { r.rarity = rarity; r.front = r.hero != null && Array.IndexOf(front, r.hero.id) >= 0; } list.AddRange(rows.OrderBy(r => r.front ? 0 : 1));
             }
             return list;
         }

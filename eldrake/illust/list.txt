@@ -13,6 +13,7 @@ gald.webp 1017 1488
 gald_cut.webp 504 280
 gald_face.webp 320 320
 gald_serious.webp 1018 1491
+home.webp 1024 1536
 igna.webp 904 1509
 igna_cut.webp 504 280
 igna_face.webp 320 320

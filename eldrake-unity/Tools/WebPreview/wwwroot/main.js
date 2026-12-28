@@ -177,7 +177,7 @@ let party = [], opened = false; try { const v = JSON.parse(localStorage.getItem(
 const fonts = Promise.all([document.fonts.load('40px MPlus', 'あ'), document.fonts.load('40px Kaisei', 'あ')]);
 const core = Promise.all([list('illust/', ''), list('ui/', 'ui/')]).then(() => {
   const near = [...party, 'allen', 'vulka', 'mirei', 'fio', 'gald', 'zephyr', 'melvie', 'solaris', 'nidra'], begin = j => j.key.startsWith('i:ui/') || ['i:title', 'c:set5', 'c:sky5'].includes(j.key);
-  const rank = j => { const [t, n] = [j.key[0], j.key.slice(2)], k = near.findIndex(x => n === x || n === x + '_face'); return begin(j) ? 0 : /^(set|sky)/.test(n) || !opened && n === 'valganos' ? 1 : t === 'i' && k >= 0 ? 2 + k / 100 : t === 'c' && party.includes(n) ? 3 : t === 'c' && ['slime', 'goblin', 'bat', 'treant', 'allen', 'vulka', 'mirei'].includes(n) ? 4 : t === 'i' ? 5 : 6; };
+  const rank = j => { const [t, n] = [j.key[0], j.key.slice(2)], k = near.findIndex(x => n === x || n === x + '_face'); return begin(j) ? 0 : /^(set|sky|home$)/.test(n) || !opened && n === 'valganos' ? 1 : t === 'i' && k >= 0 ? 2 + k / 100 : t === 'c' && party.includes(n) ? 3 : t === 'c' && ['slime', 'goblin', 'bat', 'treant', 'allen', 'vulka', 'mirei'].includes(n) ? 4 : t === 'i' ? 5 : 6; };
   order.sort((a, b) => rank(a) - rank(b)); const must = order.filter(begin); let got = 0; pump(); return Promise.all(must.map(j => j.p.then(() => { part[1] = ++got / must.length; show(); })));
 });
 const part = [0, 0], show = () => bar(part[0] * .6 + part[1] * .4, '読みこんでいます');

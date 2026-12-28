@@ -44,6 +44,12 @@ namespace Eldrake.Game
         class Figure { public RawImage pic; public float side, phase, pop; } readonly List<Figure> figures = new List<Figure>();
         /// <summary>縦に長い画面で余った高さ。</summary>
         static float Spare { get { return Mathf.Max(0, Ui.Height - Ui.TopInset - Ui.BottomInset - 1920); } }
+        /// <summary>背景の絵を、画面いっぱいに広げる。縦長の端末では左右が切れる。横長の画面では、左右に裏返した絵をつなげる。</summary>
+        void Paint(Transform p, string id)
+        {
+            var t = Ui.Illust(id); float h = Mathf.Max(Ui.Height, 1300f * t.height / t.width * .9f), w = h * t.width / t.height;
+            for (int i = -1; i < 2; i++) Ui.Pic(p, t).At(.5f, .5f, i * (w - 1), 0, w, h).transform.localScale = new Vector3(i == 0 ? 1 : -1, 1, 1);
+        }
         /// <summary>立ち絵を1人立たせる。x は中央からのずれ、y は足もとの高さ、h は背の高さ。flip で左右を逆にする。戦闘中のほかは、3Dの代わりにこれを使う。</summary>
         Figure Stand(Transform p, string id, float x, float y, float h, bool flip = false, string face = null, float wait = 0)
         {
@@ -98,6 +104,7 @@ namespace Eldrake.Game
         public void Home()
         {
             Greet(); var p = Open(); app.Day(); Sound.Music(greeted ? "home" : "title"); greeted = true; Set("home:" + string.Join(",", S.party.Select(x => x + S.Hero(x).dragon).ToArray()), 0, new Vector3(0, 2.7f, -13.2f), new Vector3(0, 1.25f, 0), () => { });
+            Paint(p, "home"); // 背景まで描いた絵。届くまでは、うしろの3Dの景色が見える
             // 下の枠は、つぎにすることの案内があるときだけ。あいさつは声だけで、文字は出さない
             string hint = Guide == 1 ? "よくやった。つぎの戦いにそなえて、「仲間」で強化しよう" : Guide == 2 ? "竜門がひらいた。「召喚」で、新しい仲間をさがそう" : Side.Open(S) && !Side.All.Any(d => d.tiers.Any(q => S.quests.Any(x => x.id == q.id && x.clears > 0))) ? "「クエスト」に「サブ」が増えた。素材や経験値を集めよう" : null;
             float foot = NavTop + (hint != null ? 440 : 310) + Spare * .3f; StandParty(p, foot, Mathf.Min(Mathf.Min(735, (hint != null ? 690 : 735) + Spare * .28f), (Ui.Height - Ui.TopInset - 262 - foot) / 1.58f), true); // 竜の角が、左上の題字にかからない高さまで

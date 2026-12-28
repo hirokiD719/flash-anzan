@@ -36,6 +36,7 @@
 | `side.js a`（ほか s t g） | ホーム、ミッション、サブクエスト、塔、育成 |
 | `tower.js x`（ほか y z s n k m） | 塔の上の階。x と s は縦長のスマホ |
 | `more.js story`（ほか foes gear hunt deep fight win、つづけて画面の種類 n t s） | 30話の一覧、ボス、装備、強敵、終わりのない塔、通しの戦闘 |
+| `gear.js n riese`（ほか t s、仲間のid） | 装備の絵と、強化の表示 |
 | `bond.js l`（ほか s c e r） | ログインボーナス、物語、護符、結果 |
 | `talk.js`（`t` は縦長スマホ） | 会話で、人の次に竜が話すところ |
 | `speed.js フォルダ Mbps`（`new` ははじめての人） | 遅い回線をまねた、初めて開くときの待ち時間 |

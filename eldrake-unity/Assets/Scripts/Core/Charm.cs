@@ -44,6 +44,8 @@ namespace Eldrake.Core
         // 主な効果に出る種類。武具は攻め、防具は守り
         static readonly int[][] mains = { new[] { 0, 1, 2, 3, 4, 5, 6 }, new[] { 0, 0, 2, 3, 5 }, new[] { 1, 1, 4, 6 } };
 
+        /// <summary>絵の名前。武具は地方と使う人の武器、防具は地方、護符は効果で変わる。</summary>
+        public static string Art(CharmSave c, WeaponType w) { return c.slot == 0 ? "amu" + c.kind[0] : c.slot == 1 ? "arm" + Math.Max(1, c.land) + "_" + (int)w : "mail" + Math.Max(1, c.land); }
         public static string Name(CharmSave c) { return (c.relic > 0 ? Relics.Of(c).name : c.slot == 0 ? names[c.kind[0]] : prefix[c.land] + "の" + SlotName[c.slot]) + (c.plus > 0 ? " +" + c.plus : ""); }
         /// <summary>強化をふくめた、いまの効果（%）。1段ごとに、もとの1割ずつ増える。</summary>
         public static int Value(CharmSave c, int i) { return (int)Math.Round(c.value[i] * (1 + c.plus * .1)); }

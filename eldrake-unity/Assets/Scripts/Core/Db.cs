@@ -213,6 +213,24 @@ namespace Eldrake.Core
                 after = new[] { L("allen", "竜王の声が、聞こえた。「ありがとう」って。"), L("mirei", "千年ずっと、ひとりだったのですね。"), L("ヴァルド", "……おれも、やり直せるだろうか。"), L("gald", "焼き菓子の作り方なら、教えてやる。"), L("fio", "あはは！ それじゃ、帰ろう！"), L("allen", "うん。みんなで！") } },
         };
 
+        /// <summary>ホームでのあいさつ。声の home1・home2 と同じ文（Docs/voice/lines.json）。</summary>
+        public static readonly Dictionary<string, string[]> Hello = new Dictionary<string, string[]>
+        {
+            { "allen", new[] { "今日も一緒にがんばろう！", "ヴルカ、おなかすいてない？" } },
+            { "mirei", new[] { "おけがは、ありませんか？", "お茶をいれましょうか。" } },
+            { "fio", new[] { "ねえねえ、今日はどこ行く？", "このキノコ、食べられるかな？" } },
+            { "gald", new[] { "来たか。準備はできている。", "……菓子が焼けた。食え。" } },
+            { "riese", new[] { "おはよう！ 走りに行こう！", "じっとしてるの、苦手なんだ！" } },
+            { "toto", new[] { "よう！ もうけ話か？", "盗んでねえよ、借りただけ！" } },
+            { "igna", new[] { "新作の花火、見ていく？", "火気げんきん？ 知らない言葉だなあ。" } },
+            { "nox", new[] { "……まだ昼じゃないか。", "……星が、きみを心配していたよ。" } },
+            { "valerie", new[] { "よう、しけた顔してないかい？", "飯は、全員そろってからだよ！" } },
+            { "celes", new[] { "静かですね。よい日です。", "……ケーキの話なら、聞きます。" } },
+            { "luxia", new[] { "おはようございます！ いい朝です！", "道なら、おまかせください！ たぶん！" } },
+            { "shion", new[] { "……用か。", "……猫を見なかったか。" } },
+            { "vulka", new[] { "うむ。今日も良い日だ。", "肉は、焼きすぎるくらいがよい。" } },
+        };
+
         public static HeroDef Hero(string id) { return Heroes.First(h => h.id == id); }
         public static DragonDef Dragon(string id) { return Dragons.FirstOrDefault(d => d.id == id); }
         public static EnemyDef Enemy(string id) { return Enemies.First(e => e.id == id); }

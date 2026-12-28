@@ -135,11 +135,11 @@ namespace Eldrake.Game
             float h = Mathf.Clamp(Height - TopInset - BottomInset - floor - roof, 1920 - floor - roof, 2180 - floor - roof);
             var box = Rect(parent, "Bust").At(.5f, 0, 0, BottomInset + floor - under, 1080, h + under); box.gameObject.AddComponent<RectMask2D>(); return Pic(box, null);
         }
-        /// <summary>縦長の人物はひざ上を大きく、竜のような横に広い絵は全体を見せる。</summary>
-        public static void Show(RawImage pic, Texture2D t, float under = 0)
+        /// <summary>縦長の人物はひざ上を大きく、竜のような横に広い絵は全体を見せる。close にすると、竜も顔と胸に寄せて、人物と並ぶ大きさにする（会話用）。</summary>
+        public static void Show(RawImage pic, Texture2D t, float under = 0, bool close = false)
         {
             var box = (RectTransform)pic.transform.parent; box.gameObject.SetActive(t != null); if (t == null) return; pic.texture = t; float h = box.sizeDelta.y - under;
-            bool tall = t.height > t.width * 1.3f; var z = tall ? Fit(t, 1300, h * 1.516f) : Fit(t, 1060, h - 10); pic.At(.5f, tall ? 1 : 0, 0, tall ? 0 : under, z.x, z.y);
+            bool tall = t.height > t.width * 1.3f; if (!tall && close) { float ch = h * 1.35f, cw = ch * t.width / t.height; pic.At(.5f, 1, cw * .08f, 0, cw, ch); return; } /* 竜の顔は、絵の左から42%にある */ var z = tall ? Fit(t, 1300, h * 1.516f) : Fit(t, 1060, h - 10); pic.At(.5f, tall ? 1 : 0, 0, tall ? 0 : under, z.x, z.y);
         }
         public static Vector2 Fit(Texture2D t, float w, float h) { float k = Mathf.Min(w / t.width, h / t.height); return new Vector2(t.width * k, t.height * k); }
         public static RawImage Pic(Transform parent, Texture tex) { var r = Rect(parent, "Pic"); var i = r.gameObject.AddComponent<RawImage>(); i.texture = tex; i.raycastTarget = false; return i; }

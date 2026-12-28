@@ -4,23 +4,87 @@ using System.Linq;
 
 namespace Eldrake.Core
 {
+    /// <summary>イベントの交換所にならぶ品。hero なら仲間（2回目からは覚醒）、それ以外は icon の素材を n 個。</summary>
+    public class FestivalItem { public string icon, name, hero; public int n, cost, limit; }
+
     /// <summary>期間限定のイベント1回分。from は 2024年1月1日から数えた日数（SaveData.day と同じ）。</summary>
     public class FestivalDef
     {
-        public string id, name; public int from, days = Festival.Span; public string[] heroes;
+        /// <summary>tab は召喚の札、token は集めるもの、art は背景の絵。</summary>
+        public string id, name, tab, token, art; public int from, days = Festival.Span; public string[] heroes; public QuestDef[] quests = new QuestDef[0]; public FestivalItem[] shop = new FestivalItem[0];
         public bool On(int day) { return day >= from && day < from + days; }
         public int DaysLeft(int day) { return from + days - day; }
     }
 
-    /// <summary>2週間ごとのイベント。限定の仲間（HeroDef.fes）は、開いている間のイベント召喚だけで出る。一度仲間になれば、終わったあともずっと使える。</summary>
+    /// <summary>2週間ごとのイベント。限定の仲間（HeroDef.fes）は、イベント召喚か交換所だけで会える。一度仲間になれば、終わったあともずっと使える。</summary>
     public static class Festival
     {
-        public const int Span = 14;
+        public const int Span = 14, BoostMax = 3, FirstGift = 1500, DayGift = 150, LeftCoin = 100;
+        public static readonly string[] TierName = { "初級", "中級", "上級" };
+        static Line L(string who, string text) { return new Line(who, text); }
+        static Line S(string who, string text) { return new Line(who, text, "serious"); }
+
         // 新しいイベントは、ここへ足す。期間は重ねない
-        public static FestivalDef[] All = { new FestivalDef { id = "newyear27", name = "謹賀新年", from = 1096, heroes = new string[0] } };
+        public static FestivalDef[] All =
+        {
+            new FestivalDef
+            {
+                id = "newyear27", name = "謹賀新年", tab = "お正月", token = "福玉", art = "newyear", from = 1096, heroes = new[] { "amane", "shishiri", "mei" },
+                quests = Make("newyear27", "天空の初詣", "初日の参道", "kagamimochi", "mochi", 3, new[] { Element.Water, Element.Wind, Element.Dark }, new[] { 1.05f, 3.3f, 9.2f }, new[] { 5, 25, 50 },
+                    new[] { L("mei", "たいへんです〜！ かがみもちが、福玉をぜんぶ食べちゃいました〜！"), L("allen", "福玉？"), L("amane", "一年のしあわせがつまった玉です。元日の朝に、みんなへくばるはずでした。"), L("shishiri", "食いすぎて、山みたいにふくれてるよ。ありゃあ、かみごたえがありそうだ。"), S("amane", "このままでは、新しい年が明けません。力を貸していただけますか？"), L("allen", "もちろん！ みんなで、おもちつきだ！") },
+                    new[] { L("mei", "しぼみました〜！ 福玉が、ころころ出てきます〜！"), L("shishiri", "おっと、またふくらんできた。こりゃあ、何度もつかないとだめだね。"), L("amane", "取りもどした福玉は、わたくしたちが、よいものと交換いたしますね。"), L("allen", "あけましておめでとう！ 今年も、いっしょに冒険しよう！") }),
+                shop = new[]
+                {
+                    new FestivalItem { icon = "party", name = "メイ", hero = "mei", n = 1, cost = 200, limit = 6 }, new FestivalItem { icon = "gem", name = "竜晶石", n = 300, cost = 100, limit = 10 },
+                    new FestivalItem { icon = "scale", name = "竜鱗", n = 10, cost = 60, limit = 10 }, new FestivalItem { icon = "light", name = "輝石", n = 10, cost = 60, limit = 10 },
+                    new FestivalItem { icon = "coin", name = "コイン", n = 5000, cost = 40, limit = 10 }, new FestivalItem { icon = "mana", name = "マナ", n = 5000, cost = 40, limit = 10 }
+                }
+            }
+        };
+
+        /// <summary>イベントのクエスト3段。小さい敵の群れのあと、ボス。会話は、初めて初級に行くときだけ。</summary>
+        static QuestDef[] Make(string id, string name, string place, string boss, string mob, int theme, Element[] e, float[] power, int[] rec, Line[] before, Line[] after)
+        {
+            var small = new[] { new[] { mob, mob, mob }, new[] { mob, mob, mob, mob } };
+            return Enumerable.Range(0, 3).Select(i => new QuestDef
+            {
+                id = id + "-" + (i + 1), fes = id, tier = i, chapter = name, name = TierName[i], place = place, enemyElement = e[i], theme = theme, power = power[i], hardPower = power[i], recommended = rec[i], hardRecommended = rec[i], timeLimit = 240,
+                rooms = new[] { new RoomDef { w = 17, h = 17, waves = i == 0 ? new[] { small[0] } : small }, new RoomDef { dy = 27, w = 23, h = 23, waves = new[] { new[] { boss } } } },
+                tama = new[] { 10, 25, 45 }[i], gem = new[] { 200, 300, 500 }[i], coin = new[] { 800, 2500, 6000 }[i], mana = new[] { 800, 2500, 6000 }[i], exp = new[] { 180, 700, 1500 }[i], before = i == 0 ? before : null, after = i == 0 ? after : null
+            }).ToArray();
+        }
 
         /// <summary>いま開いているイベント。なければ null。</summary>
         public static FestivalDef Now(int day) { return All.FirstOrDefault(f => f.On(day)); }
+        /// <summary>イベントのクエストに行けるか。1章の1話をクリアしてから。</summary>
+        public static bool Open(SaveData s) { return Now(s.day) != null && s.Quest("q1").clears > 0; }
+
+        /// <summary>日が変わったときに呼ぶ。終わったイベントの残りをコインにして届け、新しいイベントの記録を始める。</summary>
+        public static void NewDay(SaveData s)
+        {
+            var old = All.FirstOrDefault(f => f.id == s.fes); s.fesBoost = 0;
+            if (s.tama > 0 && (old == null || !old.On(s.day))) { Presents.Send(s, "あまった" + (old != null ? old.token : "イベントの品") + "のお礼", "coin", s.tama * LeftCoin); s.tama = 0; }
+            var f0 = Now(s.day); if (f0 == null || f0.id == s.fes) return; s.fes = f0.id; s.tama = s.fesLogin = s.fesGift = 0; s.fesSure = false; s.bought.Clear();
+        }
+
+        // ---------- お年玉（期間中のログイン） ----------
+        public static bool GiftReady(SaveData s) { return Open(s) && s.fesGift != s.day; }
+        public static int GiftSize(SaveData s) { return s.fesLogin == 0 ? FirstGift : DayGift; }
+        /// <summary>その日の分を、プレゼント箱へ届ける。もらった数を返す。</summary>
+        public static int TakeGift(SaveData s) { if (!GiftReady(s)) return 0; int n = GiftSize(s); s.fesGift = s.day; s.fesLogin++; Presents.Send(s, "お年玉 " + s.fesLogin + "回目", "gem", n); return n; }
+
+        // ---------- 集めたものと、交換所 ----------
+        /// <summary>1日に3回まで、集まる数が2倍になる。</summary>
+        public static bool Boosted(SaveData s, QuestDef q) { return q.fes != null && s.fesBoost < BoostMax; }
+        public static int Bought(SaveData s, int i) { return i < s.bought.Count ? s.bought[i] : 0; }
+        public static bool CanBuy(SaveData s, int i) { var f = Now(s.day); return f != null && i < f.shop.Length && s.tama >= f.shop[i].cost && Bought(s, i) < f.shop[i].limit; }
+        /// <summary>1つ交換する。仲間なら、1人目は加わり、2回目からは覚醒する（最大ならマナ）。</summary>
+        public static bool Buy(SaveData s, int i)
+        {
+            if (!CanBuy(s, i)) return false; var x = Now(s.day).shop[i]; s.tama -= x.cost; while (s.bought.Count <= i) s.bought.Add(0); s.bought[i]++;
+            if (x.hero != null) { var h = s.Hero(x.hero); if (h == null) s.heroes.Add(new HeroSave { id = x.hero }); else if (h.awaken < Growth.MaxAwaken) h.awaken++; else s.mana += Db.Hero(x.hero).rarity * 300; return true; }
+            switch (x.icon) { case "gem": s.gems += x.n; break; case "coin": s.coins += x.n; break; case "mana": s.mana += x.n; break; case "scale": s.scales += x.n; break; case "light": s.lights += x.n; break; } return true;
+        }
 
         /// <summary>イベント召喚。確率・石・★5までの回数は、ふつうの召喚と同じ。
         /// ★5・★4が出たとき、半分は限定の仲間になる。★5で限定が出なければ、つぎの★5は必ず限定。まだいない人が先。</summary>

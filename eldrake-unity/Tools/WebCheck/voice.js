@@ -1,7 +1,7 @@
 // 仲間の札のイラスト（p）、声の設定（v）、戦闘で鳴る声（b）、ヴァルド戦（k）、技の帯（c d e f）、竜の一覧と竜化（r 竜のid）。鳴った声の名前を順に出す
 (async()=>{const w=process.argv[2];const hv=(id,l,d='')=>({id,level:l,exp:0,weaponLevel:Math.min(20,l*.4|0)||1,awaken:0,dragon:d});const L=w=='k'?48:w=='r'?30:20;
-const D=process.argv[3]||'vulka';const ids=['allen','mirei','fio','gald','riese','toto','igna','nox','valerie','celes','luxia','shion','kai','ordo','iris'];
-const base={version:3,gems:300,coins:20000,mana:20000,playerName:'契約者',heroes:ids.map((x,i)=>hv(x,L,i?'':D)),dragons:['vulka','melvie','zephyr','solaris','nidra'].map(id=>({id,awaken:0})),quests:Array.from({length:w=='k'?6:4},(_,i)=>({id:'q'+(i+1),stars:3,hardStars:0,clears:1})),party:w=='b'||w=='c'?['allen','mirei','fio','gald']:w=='d'?['riese','toto','igna','nox']:w=='e'?['valerie','celes','luxia','shion']:w=='f'?['kai','ordo','iris','mirei']:['allen','nox','valerie','celes'],auto:true,muted:false,sawOpening:true,summonOpen:true,lessonsDone:true,guide:2,tower:w=='k'?24:0};
+const D=process.argv[3]||'vulka';const ids=['allen','mirei','fio','gald','riese','toto','igna','nox','valerie','celes','luxia','shion','kai','ordo','iris','amane','shishiri','mei'];
+const base={version:3,gems:300,coins:20000,mana:20000,playerName:'契約者',heroes:ids.map((x,i)=>hv(x,L,i?'':D)),dragons:['vulka','melvie','zephyr','solaris','nidra'].map(id=>({id,awaken:0})),quests:Array.from({length:w=='k'?6:4},(_,i)=>({id:'q'+(i+1),stars:3,hardStars:0,clears:1})),party:w=='b'||w=='c'?['allen','mirei','fio','gald']:w=='d'?['riese','toto','igna','nox']:w=='e'?['valerie','celes','luxia','shion']:w=='f'?['kai','ordo','iris','amane','shishiri','mei','mirei']:['allen','nox','valerie','celes'],auto:true,muted:false,sawOpening:true,summonOpen:true,lessonsDone:true,guide:2,tower:w=='k'?24:0};
 if(w=='o')base.voiceOff=true; // 声をオフにしたセーブ
 const g=await require('./lib.js').start({save:base});const p=g.p;const S=n=>g.shot('v_'+w+n);
 // 声のファイルが鳴り始めた順を記録する

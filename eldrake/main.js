@@ -67,7 +67,7 @@ const flip = (l, o) => { const a = [l[o + 4], l[o + 5], l[o + 6]], b = [l[o + 7]
 
 // ---------- 人物モデル（骨と絵） ----------
 const files = new Map(), pics = new Map(); let pal = null, use = [];
-const HEROES = 'allen mirei fio gald riese toto igna nox valerie celes luxia shion kai ordo iris vulka melvie zephyr solaris nidra icedragon valganos vald guardian golem treant'.split(' '), MOBS = 'slime goblin bat mage mushroom wisp roller beetle mimic'.split(' ');     // MOBS は形が1つ、絵が属性ごとに5枚
+const HEROES = 'allen mirei fio gald riese toto igna nox valerie celes luxia shion kai ordo iris amane shishiri mei vulka melvie zephyr solaris nidra icedragon valganos vald guardian golem treant mochi'.split(' '), MOBS = 'slime goblin bat mage mushroom wisp roller beetle mimic'.split(' ');     // MOBS は形が1つ、絵が属性ごとに5枚
 const white = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, white); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
 const get = async f => { const r = await fetch('chars/' + f); if (!r.ok) throw Error(f + ' ' + r.status); return r; };
 async function fetchShape(id) { const r = await get(id + '.bytes.gz'); files.set(id, new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())); }

@@ -1,0 +1,12 @@
+// 期間限定イベントの画面。 node fes.js home|gift|hub|shop|gate|quest|end|fight [n|t|s] [day]
+(async()=>{const [w='home',vpn='n',d='1098']=process.argv.slice(2);const hv=(id,o={})=>({id,level:50,exp:0,weaponLevel:20,awaken:3,dragon:'',...o});const vp={n:undefined,t:{width:393,height:852},s:{width:375,height:667}}[vpn];
+const own=w=='fight'||w=='party'?['amane','shishiri','mei','allen']:['allen','mirei','fio','gald'];const save={version:3,gems:6000,coins:48000,mana:20000,summons:5,tama:w=='shop'?1240:80,bought:w=='shop'?[1,3,0,10]:[],heroes:[...own,'celes'].map((id,i)=>hv(id,i?{}:{dragon:'vulka'})),dragons:[{id:'vulka',awaken:3}],quests:Array.from({length:6},(_,i)=>({id:'q'+(i+1),stars:3,hardStars:0,clears:1})).concat(w=='fight'?[{id:'newyear27-1',stars:2,hardStars:0,clears:1}]:[]),party:own,auto:true,muted:false,sawOpening:true,summonOpen:true,lessonsDone:true,guide:2,tower:12};
+if(w=='gift')save.fesGift=0,save.fes='';const g=await require('./lib.js').start({save,vp,day:+d});const S=x=>g.shot('f_'+w+vpn+x);const H=vp?vp.height*1080/vp.width:1920;const T=async(x,y,k=26)=>{await g.tap(x,y>950?y+(H-1920):y);await g.step(k)};
+await g.step(6);await T(540,1000,40);await S(0);const hub=()=>T(300,1185,40);
+if(w=='gift'){await T(540,H>1920?1280-(H-1920)/2:1470,40);await S(1)}
+if(w=='hub'||w=='shop'||w=='quest'||w=='fight'){await hub();await S(1)}
+if(w=='shop'){await T(280,1655);await S(2);await T(920,470);await S(3)}
+if(w=='gate'){await T(920,1840,40);await S(1);await T(770,1560,90);await S(2);await g.step(60);await g.step(60);await S(3)}
+if(w=='quest'){await T(540,1110,40);await S(2);await T(720,1640,40);await S(3)}
+if(w=='fight'){await T(540,1450,40);await S(2);await T(720,1640,60);await S('a');for(let i=0;i<14;i++){await g.p.evaluate('window.__blind=true');await g.step(60,.05);await g.p.evaluate('window.__blind=false');await g.step(1);await S('b'+i)}}
+await g.end()})()

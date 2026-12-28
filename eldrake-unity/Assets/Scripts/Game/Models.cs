@@ -66,6 +66,7 @@ namespace Eldrake.Game
                 case EnemyLook.Roller: r = Mob("roller", (int)el, new Rig { height = 1.2f, slime = true, roll = true }, parent); break;
                 case EnemyLook.Beetle: r = Mob("beetle", (int)el, new Rig { height = 1.2f, slime = true }, parent); break;
                 case EnemyLook.Mimic: r = Mob("mimic", (int)el, new Rig { height = 1.1f, slime = true }, parent); break;
+                case EnemyLook.Mochi: r = Mob("mochi", -1, new Rig { height = 1.35f, slime = true }, parent); break;
                 case EnemyLook.Knight: r = Knight(d.id, parent); break;
                 default: r = Dragon(d.id, parent); break;
             }

@@ -10,11 +10,12 @@ namespace Eldrake.Game
     /// <summary>武器の召喚と、★5の武器（竜装）の一覧。</summary>
     public partial class Screens
     {
-        /// <summary>召喚の画面の上で、仲間と武器を切りかえる。</summary>
-        void GateTabs(RectTransform p, bool arms)
+        /// <summary>召喚の画面の上で、仲間と武器を切りかえる。
+        /// 0 = 仲間と竜、1 = 武器、2 = イベント（開いている間だけ、いちばん左に出る）。</summary>
+        void GateTabs(RectTransform p, int now)
         {
-            string[] n = { "仲間と竜", "武器" }; Action[] go = { SummonGate, ArmsGate };
-            for (int i = 0; i < 2; i++) { bool on = arms == (i == 1); var b = Ui.Btn(p, n[i], on ? Ui.Orange : C(0x46509a), go[i], 42).At(0, 1, 30 + i * 330, -Ui.TopInset - 236, 318, 108); if (on) Ui.Img(b.transform, "pick", Color.white).Fill(-4, -4, -4, -4); else if (i == 1 && S.forges == 0) Ui.Tag(b.transform, "NEW", 26, C(0xe8404f), 1, 1, 10, 14, 120, 52); }
+            var f = Festival.Now(S.day); string[] n = { "仲間と竜", "武器", f != null ? f.tab : "" }; Action[] go = { SummonGate, ArmsGate, FesGate }; int[] order = f != null ? new[] { 2, 0, 1 } : new[] { 0, 1 }; float w = f != null ? 240 : 330;
+            for (int k = 0; k < order.Length; k++) { int i = order[k]; bool on = now == i; var b = Ui.Btn(p, n[i], on ? Ui.Orange : i == 2 ? C(0xc02838) : C(0x46509a), go[i], f != null ? 38 : 42).At(0, 1, (f != null ? 20 : 30) + k * w, -Ui.TopInset - 236, w - 12, 108); if (on) Ui.Img(b.transform, "pick", Color.white).Fill(-4, -4, -4, -4); else if (i == 1 && S.forges == 0) Ui.Tag(b.transform, "NEW", 26, C(0xe8404f), 1, 1, 10, 14, 120, 52); }
         }
         /// <summary>武器の絵。わくの中に、少しかたむけて置く。</summary>
         static readonly Color RelicBack = C(0x6a74d8);
@@ -28,7 +29,7 @@ namespace Eldrake.Game
             // 6本を扇のように並べる。まん中の2本が手前
             int[] order = { 4, 5, 6, 3, 2, 1 }; float[] x = { -370, 372, 232, -240, 92, -92 }, up = { 0, 0, 40, 40, 90, 90 }, turn = { 24, -24, -13, 13, -5, 5 }; var arts = new RectTransform[6]; float h = 620 + Spare * .35f;
             for (int i = 0; i < 6; i++) { var c = Ui.Rect(p, "Relic").At(.5f, 0, x[i], NavTop + 690 + up[i] + Spare * .3f, 330, h); RelicArt(c, order[i], 330, order[i] == 3 ? h * .8f : h, turn[i]); arts[i] = c; In(c, 0, 500, i * .05f); }
-            Money(p); Head(p, "武器の召喚"); GateTabs(p, true); Ui.Btn(p, "武器の一覧", C(0x9a5af0), RelicList, 36).At(1, 1, -30, -Ui.TopInset - 236, 300, 108);
+            Money(p); Head(p, "武器の召喚"); GateTabs(p, 1); Ui.Btn(p, "武器の一覧", C(0x9a5af0), RelicList, 36).At(1, 1, -30, -Ui.TopInset - 236, 300, 108);
             var b = In(Ui.PanelBox(p).At(.5f, 0, 0, NavTop + 6, 1050, 600), 0, -700); var t = b.transform; Ui.Ttl(t, "★5は、召喚だけで出る特別な武器", 42, Ui.Cream).At(.5f, 1, 0, -44, 960, 54); Ui.Img(t, "line", Color.white).At(.5f, 1, 0, -98, 760, 40);
             float[] rate = { WeaponSummon.Rate5, WeaponSummon.Rate4, 1 - WeaponSummon.Rate5 - WeaponSummon.Rate4 }; for (int i = 0; i < 3; i++) { var c = Ui.Plate(t).At(0, 1, 50 + i * 322, -142, 306, 74); Ui.Img(c.transform, "star1", i == 0 ? Color.white : i == 1 ? C(0xc8d8ff) : C(0xe0a888)).At(0, .5f, 18, 2, 58, 58); Ui.Ttl(c.transform, (5 - i).ToString(), 40, Color.white, TextAnchor.MiddleLeft).At(0, .5f, 82, 0, 60, 60); Ui.Txt(c.transform, (rate[i] * 100).ToString("0.0") + "%", 40, i == 0 ? Ui.Gold : Color.white, TextAnchor.MiddleRight, true).At(1, .5f, -26, 0, 220, 60); }
             Ui.Txt(t, "あと " + WeaponSummon.Left(S) + "回で、★5が必ず出ます", 36, Ui.Gold, TextAnchor.MiddleCenter, true).At(.5f, 1, 0, -226, 960, 50); Ui.Txt(t, "必ず出る回は、持っていない★5が優先。★4・★3は、ふつうの武具です\n同じ★5が重なると、専用の技が強くなります。課金はありません", 28, Ui.Sub).Wrap(1.1f).At(.5f, 1, 0, -282, 980, 90);

@@ -1,5 +1,5 @@
 // 物語30話・装備・終わりのない塔・週替わりの強敵（story foes gear hunt deep fight win）と画面の種類（n t i s）
-(async()=>{const [w,vpn='n',arg='']=process.argv.slice(2);const day=Math.round((new Date().setHours(12,0,0,0)-new Date(2024,0,1,12))/864e5);const hv=(id,l,o={})=>({id,level:l,exp:0,weaponLevel:l>40?20:Math.max(1,l*.4|0),awaken:l>40?3:0,dragon:'',...o});
+(async()=>{const [w,vpn='n',arg='']=process.argv.slice(2);const day=1085;const hv=(id,l,o={})=>({id,level:l,exp:0,weaponLevel:l>40?20:Math.max(1,l*.4|0),awaken:l>40?3:0,dragon:'',...o});
 const ch=(uid,slot,rarity,land,kind,value,plus=0)=>({uid,slot,rarity,land,kind,value,plus});const L=w=='story'?22:50;
 const charms=[ch(1,1,5,2,[0,1,2],[18,8,7],7),ch(2,2,4,2,[1,6],[14,3],2),ch(3,0,5,0,[3,0,2],[11,6,9],0),ch(4,1,3,1,[0],[7],0),ch(5,1,4,4,[2,3],[13,4],0),ch(6,1,5,6,[5,0,6],[28,7,5],10),ch(7,2,3,3,[6],[4],0),ch(8,0,3,0,[1],[8],0)];
 const n=w=='story'?4:6;const base={version:3,gems:300,coins:48000,mana:20000,pity:0,summons:0,playerName:'契約者',heroes:[hv('allen',L,{dragon:'vulka',arms:1,charm:3}),hv('mirei',L,{arms:6}),hv('fio',L),hv('gald',L)],dragons:[{id:'vulka',awaken:3}],quests:Array.from({length:n},(_,i)=>({id:'q'+(i+1),stars:3,hardStars:0,clears:1})),party:['allen','mirei','fio','gald'],auto:true,muted:false,sawOpening:true,summonOpen:true,lessonsDone:true,guide:2,lastLogin:0,tower:w=='deep'?33:12,charms,charmNo:20};

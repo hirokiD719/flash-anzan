@@ -137,6 +137,22 @@ namespace Eldrake.Core
                 s1 = Atk("黒百合の槍", "闇をまとって踏みこみ、敵をつらぬく", 25, Band(8f, 2.8f), 1.85f, 5, Status.None, 0, 0, 3f),
                 s2 = Buff("夜明けの誓い", "HPを回復し、味方全体の攻撃力を上げる", 39, BuffKind.Attack, .28f, 14, .14f),
                 look = new Look { hair = HairStyle.Long, hairColor = 0x40303e, main = 0x33262f, sub = 0xb02444, accent = 0xd8a24c, eye = 0xc22a7c, cape = true, skirt = true } },
+            // ここから下は、期間限定イベントの仲間（fes）。ふつうの召喚には出ない
+            new HeroDef { id = "amane", fes = "newyear27", name = "アマネ", title = "初日の舞姫", element = Element.Light, weapon = WeaponType.Sword, rarity = 5, hp = 700, atk = 117,
+                profile = "元日の夜明けに舞い、初日の出をむかえる舞姫。朝には強いが、夜の八時にはもう眠い。", quote = "わたくしと、初日の出を見ませんか？",
+                s1 = Atk("初日の剣", "日の出の光をまとって、前方をなぎ払う", 25, Cone(5.6f, 180), 1.95f, 4, Status.Stun, .25f, 2.5f, 2f),
+                s2 = Buff("光の舞", "HPを回復し、味方全体の会心率を上げる", 38, BuffKind.Crit, .22f, 14, .15f),
+                look = new Look { hair = HairStyle.Long, hairColor = 0xf08aa6, main = 0xfffaf4, sub = 0xd8323a, accent = 0xecb648, eye = 0xe89a20, cape = true, skirt = true } },
+            new HeroDef { id = "shishiri", fes = "newyear27", name = "シシリ", title = "獅子舞の踊り手", element = Element.Fire, weapon = WeaponType.Lance, rarity = 5, hp = 730, atk = 118,
+                profile = "町から町へ、厄ばらいの獅子舞を届ける旅の踊り手。頭をかむと、子どもはだいたい泣く。", quote = "頭、かんでやろうか？ 厄よけだよ！",
+                s1 = Atk("紅蓮の獅子", "炎の獅子となって、敵の中を駆けぬける", 25, Band(8f, 2.8f), 1.85f, 5, Status.Burn, .6f, 8, 4f),
+                s2 = Atk("厄ばらい", "まわりの敵を、炎の牙でかみ砕く", 35, Circle(5.2f), 1.5f, 6),
+                look = new Look { hair = HairStyle.Bob, hairColor = 0x3a3240, main = 0xc22634, sub = 0x2e2630, accent = 0xe6ae42, eye = 0xd8283c, cape = true } },
+            new HeroDef { id = "mei", fes = "newyear27", name = "メイ", title = "餅つきの娘", element = Element.Wind, weapon = WeaponType.Axe, rarity = 4, hp = 720, atk = 96,
+                profile = "羊の里でいちばんの力もち。大きなきねを軽々とふり、つきたてのおもちを、だれにでも分けてくれる。", quote = "おもち、いくつ食べますか〜？",
+                s1 = Atk("大もちつき", "大きなきねで地面をたたき、気絶させる", 26, Circle(4.6f), 5.6f, 1, Status.Stun, .4f, 3),
+                s2 = Buff("おもち配り", "味方全体のHPを回復し、少しずつ回復し続ける", 34, BuffKind.Regen, .02f, 8, .22f),
+                look = new Look { hair = HairStyle.Long, hairColor = 0xf6ece6, main = 0xfff6e2, sub = 0x8fb84a, accent = 0xf2a0ae, eye = 0x86b82c, skirt = true } },
         };
 
         // ================= 竜 =================
@@ -196,6 +212,11 @@ namespace Eldrake.Core
                 attacks = new[] { EA("ころがり", Band(13f, 3.4f), 1.4f, 1.2f, 12f, .8f, 10.5f), EA("地ひびき", Circle(6f), 1.3f, 1.35f, 5.5f), EA("石の雨", Rain(12, 2f, 5), 1.05f, 1.2f, 11f), EA("大ころがり", Band(13f, 3.8f), 1.25f, 1f, 13f, .8f, 11f, Status.None, 0, 3, true, 2) } },
             new EnemyDef { id = "kingmimic", name = "宝箱の王", look = EnemyLook.Mimic, boss = true, hp = 15500, atk = 106, speed = 2.9f, radius = 1.4f, scale = 2.5f, breakGauge = 1500, cooldown = 1.35f,
                 attacks = new[] { EA("大がぶり", Cone(5.4f, 120), 1.25f, .95f, 4.6f), EA("舌のムチ", Band(11f, 2.2f), 1.1f, .95f, 10f), EA("宝石の雨", Rain(12, 2f, 5), 1.05f, 1.15f, 11f), EA("ふみつけ", Circle(5.4f), 1.3f, 1.25f, 5f), EA("まるのみ", Cone(9f, 90), 1.9f, 1.7f, 8f, 1.2f, 0, Status.Stun, .5f, 1, true, 2) } },
+            // お正月のイベントの敵
+            new EnemyDef { id = "mochi", name = "ちびもち", look = EnemyLook.Mochi, hp = 480, atk = 44, speed = 2.5f, radius = .5f, scale = .6f, cooldown = 2.1f,
+                attacks = new[] { EA("もちもち体当たり", Band(4.6f, 1.3f), 1f, .95f, 4f, .7f, 3.4f) } },
+            new EnemyDef { id = "kagamimochi", name = "かがみもち大王", look = EnemyLook.Mochi, boss = true, hp = 11500, atk = 80, speed = 2.1f, radius = 1.5f, scale = 2.1f, breakGauge = 1200, cooldown = 1.6f,
+                attacks = new[] { EA("もちプレス", Circle(5.4f), 1.3f, 1.3f, 5f), EA("のび〜るもち", Band(11f, 2.2f), 1.05f, .95f, 10f), EA("だいだい落とし", Rain(12, 2f, 5), 1.05f, 1.2f, 11f), EA("しめなわ回し", Cone(5.2f, 150), 1.15f, .95f, 4.4f), EA("初夢ころがり", Band(12.5f, 3.4f), 1.25f, 1.05f, 12f, .8f, 10f, Status.None, 0, 3, true, 2) } },
             new EnemyDef { id = "treant", name = "大樹トレント", look = EnemyLook.Treant, boss = true, hp = 9500, atk = 74, speed = 1.7f, radius = 1.35f, scale = 1.25f, breakGauge = 900, cooldown = 1.7f,
                 attacks = new[] { EA("なぎ払い", Cone(5.2f, 140), 1.1f, 1.15f, 4.2f), EA("根の槍", Rain(10, 1.9f, 4), 1.05f, 1.3f, 9f), EA("地ならし", Circle(5.4f), 1.4f, 1.6f, 4.8f), EA("若葉の嵐", Rain(12, 2.1f, 4), 1.1f, 1.1f, 12f, 1f, 0, Status.None, 0, 2, true, 2) } },
             new EnemyDef { id = "golem", name = "溶岩ゴーレム", look = EnemyLook.Golem, boss = true, hp = 11500, atk = 84, speed = 1.9f, radius = 1.4f, scale = 1.3f, breakGauge = 1100, cooldown = 1.8f,

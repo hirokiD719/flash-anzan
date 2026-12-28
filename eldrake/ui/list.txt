@@ -59,6 +59,7 @@ star1.webp 128 128
 summon.webp 128 128
 tag.webp 320 96
 tagrim.webp 320 96
+tama.webp 128 128
 tower.webp 128 128
 twinkle.webp 64 64
 vignette.webp 64 64

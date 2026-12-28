@@ -107,7 +107,7 @@ namespace Eldrake.Core
     }
 
     // ---- 敵 ----
-    public enum EnemyLook { Slime, Goblin, Bat, Mage, Golem, Treant, Knight, Dragon, Mushroom, Wisp, Roller, Beetle, Mimic }
+    public enum EnemyLook { Slime, Goblin, Bat, Mage, Golem, Treant, Knight, Dragon, Mushroom, Wisp, Roller, Beetle, Mimic, Mochi }
 
     public class EnemyAttack
     {
@@ -142,6 +142,8 @@ namespace Eldrake.Core
         public int recommended, hardRecommended, coin, mana, gem, exp; public float timeLimit = 300;
         /// <summary>サブクエストの種類と難度・塔の階（物語なら null と 0）。集まる素材。</summary>
         public string side; public int tier, floor, scale, light;
+        /// <summary>期間限定イベントのクエストなら、そのイベントの id と、集まるものの数。</summary>
+        public string fes; public int tama;
         /// <summary>物語の何章め（0から）の何話めか。</summary>
         public int part, episode;
         /// <summary>週替わりの強敵の段（1〜3）と特性。それ以外は 0 と null。</summary>

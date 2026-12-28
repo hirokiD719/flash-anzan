@@ -1,68 +1,68 @@
-back.webp
-bar.webp
-book.webp
-btn.webp
-btnrim.webp
-card3.webp
-card4.webp
-card5.webp
-cardf3.webp
-cardf4.webp
-cardf5.webp
-chap0.webp
-chap1.webp
-chap2.webp
-chap3.webp
-chap4.webp
-chap5.webp
-charm.webp
-coin.webp
-crest.webp
-el0.webp
-el1.webp
-el2.webp
-el3.webp
-el4.webp
-fill.webp
-film.webp
-gear.webp
-gem.webp
-gift.webp
-gring.webp
-heart.webp
-home.webp
-light.webp
-line.webp
-lock.webp
-logo.webp
-magic.webp
-mana.webp
-mission.webp
-nav.webp
-orb.webp
-panel.webp
-party.webp
-pause.webp
-pick.webp
-plate.webp
-quest.webp
-rays.webp
-ribbon.webp
-scale.webp
-slot.webp
-sound0.webp
-sound1.webp
-star0.webp
-star1.webp
-summon.webp
-tag.webp
-tagrim.webp
-tower.webp
-twinkle.webp
-vignette.webp
-weapon0.webp
-weapon1.webp
-weapon2.webp
-weapon3.webp
-weapon4.webp
-weapon5.webp
+back.webp 128 128
+bar.webp 160 48
+book.webp 128 128
+btn.webp 200 132
+btnrim.webp 200 132
+card3.webp 240 280
+card4.webp 240 280
+card5.webp 240 280
+cardf3.webp 240 280
+cardf4.webp 240 280
+cardf5.webp 240 280
+chap0.webp 1020 210
+chap1.webp 1020 210
+chap2.webp 1020 210
+chap3.webp 1020 210
+chap4.webp 1020 210
+chap5.webp 1020 210
+charm.webp 128 128
+coin.webp 128 128
+crest.webp 480 480
+el0.webp 128 128
+el1.webp 128 128
+el2.webp 128 128
+el3.webp 128 128
+el4.webp 128 128
+fill.webp 96 40
+film.webp 128 128
+gear.webp 128 128
+gem.webp 128 128
+gift.webp 128 128
+gring.webp 256 256
+heart.webp 128 128
+home.webp 128 128
+light.webp 128 128
+line.webp 720 48
+lock.webp 128 128
+logo.webp 1060 700
+magic.webp 640 640
+mana.webp 128 128
+mission.webp 128 128
+nav.webp 256 190
+orb.webp 256 256
+panel.webp 240 240
+party.webp 128 128
+pause.webp 128 128
+pick.webp 240 280
+plate.webp 160 96
+quest.webp 128 128
+rays.webp 640 640
+ribbon.webp 760 120
+scale.webp 128 128
+slot.webp 240 280
+sound0.webp 128 128
+sound1.webp 128 128
+star0.webp 128 128
+star1.webp 128 128
+summon.webp 128 128
+tag.webp 320 96
+tagrim.webp 320 96
+tower.webp 128 128
+twinkle.webp 64 64
+vignette.webp 64 64
+weapon0.webp 128 128
+weapon1.webp 128 128
+weapon2.webp 128 128
+weapon3.webp 128 128
+weapon4.webp 128 128
+weapon5.webp 128 128

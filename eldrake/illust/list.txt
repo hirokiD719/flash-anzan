@@ -1,58 +1,58 @@
-allen.webp
-allen_cut.webp
-allen_face.webp
-allen_serious.webp
-celes.webp
-celes_cut.webp
-celes_face.webp
-fio.webp
-fio_cut.webp
-fio_face.webp
-fio_serious.webp
-gald.webp
-gald_cut.webp
-gald_face.webp
-gald_serious.webp
-igna.webp
-igna_cut.webp
-igna_face.webp
-luxia.webp
-luxia_cut.webp
-luxia_face.webp
-melvie.webp
-melvie_cut.webp
-melvie_face.webp
-mirei.webp
-mirei_cut.webp
-mirei_face.webp
-mirei_serious.webp
-nidra.webp
-nidra_cut.webp
-nidra_face.webp
-nox.webp
-nox_cut.webp
-nox_face.webp
-riese.webp
-riese_cut.webp
-riese_face.webp
-shion.webp
-shion_cut.webp
-shion_face.webp
-solaris.webp
-solaris_cut.webp
-solaris_face.webp
-title.webp
-toto.webp
-toto_cut.webp
-toto_face.webp
-vald.webp
-valerie.webp
-valerie_cut.webp
-valerie_face.webp
-vulka.webp
-vulka_cut.webp
-vulka_face.webp
-vulka_serious.webp
-zephyr.webp
-zephyr_cut.webp
-zephyr_face.webp
+allen.webp 1005 1522
+allen_cut.webp 504 280
+allen_face.webp 320 320
+allen_serious.webp 1005 1521
+celes.webp 969 1512
+celes_cut.webp 504 280
+celes_face.webp 320 320
+fio.webp 772 1530
+fio_cut.webp 504 280
+fio_face.webp 320 320
+fio_serious.webp 775 1530
+gald.webp 1017 1488
+gald_cut.webp 504 280
+gald_face.webp 320 320
+gald_serious.webp 1018 1491
+igna.webp 904 1509
+igna_cut.webp 504 280
+igna_face.webp 320 320
+luxia.webp 952 1514
+luxia_cut.webp 504 280
+luxia_face.webp 320 320
+melvie.webp 1510 1016
+melvie_cut.webp 504 280
+melvie_face.webp 320 320
+mirei.webp 764 1522
+mirei_cut.webp 504 280
+mirei_face.webp 320 320
+mirei_serious.webp 765 1522
+nidra.webp 1510 1016
+nidra_cut.webp 504 280
+nidra_face.webp 320 320
+nox.webp 919 1529
+nox_cut.webp 504 280
+nox_face.webp 320 320
+riese.webp 865 1516
+riese_cut.webp 504 280
+riese_face.webp 320 320
+shion.webp 875 1526
+shion_cut.webp 504 280
+shion_face.webp 320 320
+solaris.webp 1516 1015
+solaris_cut.webp 504 280
+solaris_face.webp 320 320
+title.webp 992 1586
+toto.webp 790 1522
+toto_cut.webp 504 280
+toto_face.webp 320 320
+vald.webp 1000 1513
+valerie.webp 995 1519
+valerie_cut.webp 504 280
+valerie_face.webp 320 320
+vulka.webp 1487 1014
+vulka_cut.webp 504 280
+vulka_face.webp 320 320
+vulka_serious.webp 1485 1015
+zephyr.webp 1517 1010
+zephyr_cut.webp 504 280
+zephyr_face.webp 320 320

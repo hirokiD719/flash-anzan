@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Eldrake.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -44,10 +45,17 @@ namespace Eldrake.Game
             portraits.Tick(); Ui.Tick(dt);
         }
 
+        /// <summary>ブラウザ版だけが使う。人物や舞台のデータがまだ届いていなければ、届いてから続きをする。Unity では、いつもすぐに続ける。</summary>
+        public static Func<string, Action, bool> Loader;
+        public static void Need(string models, Action then) { if (Loader == null || Loader(models, then)) then(); }
+        public const string Stages = "set0 sky0 set1 sky1 set2 sky2 set3 sky3 set4 sky4 set5 sky5";
+        public static string Foes(QuestDef q) { return string.Join(" ", q.rooms.SelectMany(r => r.waves).SelectMany(w => w).Distinct().Select(id => Models.File(Db.Enemy(id))).ToArray()); }
+        string Fighters(QuestDef q) { return Foes(q) + " " + string.Join(" ", save.party.SelectMany(id => new[] { id, save.Hero(id).dragon }).Concat(new[] { q.awakenDragon ?? "" }).ToArray()); }
+
         public void StartQuest(QuestDef q, bool isHard)
         {
             quest = q; hard = isHard; bool story = !hard && q.before != null && save.Quest(q.id).clears == 0, met = save.Join(q.joinBefore); if (met) Save();
-            Action go = () => { screens.Leave(); battle = new BattleView(this, q, hard, Environment.TickCount); }; if (story) screens.Talk(q.before, q, () => { if (met) screens.Joined(q.joinBefore, go); else go(); }); else go();
+            Action go = () => Need(Fighters(q), () => { screens.Leave(); battle = new BattleView(this, q, hard, Environment.TickCount); }); if (story) screens.Talk(q.before, q, () => { if (met) screens.Joined(q.joinBefore, go); else go(); }); else go();
         }
         public void BattleEnded(Battle b)
         {

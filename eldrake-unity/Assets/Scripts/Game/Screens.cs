@@ -98,7 +98,7 @@ namespace Eldrake.Game
         {
             Greet(); var p = Open(); app.Day(); Sound.Music(greeted ? "home" : "title"); greeted = true; Set("home:" + string.Join(",", S.party.Select(x => x + S.Hero(x).dragon).ToArray()), 0, new Vector3(0, 2.7f, -13.2f), new Vector3(0, 1.25f, 0), () => { });
             StandParty(p, NavTop + 440 + Spare * .22f, 690 + Spare * .28f, true);
-            Money(p); In(Ui.Img(p, "logo", Color.white).At(0, 1, 16, -Ui.TopInset - 28, 580, 383), -420, 0); int next = NextQuest(); var q0 = Db.Quests[next];
+            Money(p); In(Ui.Img(p, "logo", Color.white).At(0, 1, 14, -Ui.TopInset - 30, 470, 310), -420, 0); int next = NextQuest(); var q0 = Db.Quests[next];
             In(Ui.IconBtn(p, S.muted ? "sound0" : "sound1", () => { app.ToggleMute(); Home(); }, 104).At(1, 1, -156, -Ui.TopInset - 124, 104, 104), 300, 0); In(Ui.IconBtn(p, "gear", Settings, 104).At(1, 1, -32, -Ui.TopInset - 124, 104, 104), 300, 0, .05f);
             if (S.Quest("q1").clears > 0) { int ready = Missions.ReadyCount(S); var mb = In(Ui.IconBtn(p, "mission", MissionList, 104).At(1, 1, -32, -Ui.TopInset - 244, 104, 104), 300, 0, .1f); if (ready > 0) { var dot = Ui.Img(mb.transform, "circle", C(0xe8303f)).At(1, 1, 10, 10, 50, 50); Ui.Txt(dot.transform, ready.ToString(), 30, Color.white, TextAnchor.MiddleCenter, true).Fill(); } }
             if (S.Quest("q1").clears > 0) { int had = S.claimed.Count; Presents.News(S); if (S.claimed.Count > had) app.Save(); var gb = In(Ui.IconBtn(p, "gift", PresentBox, 104).At(1, 1, -156, -Ui.TopInset - 244, 104, 104), 300, 0, .1f); if (S.presents.Count > 0) Dot(gb, 10, 10, S.presents.Count.ToString()); }
@@ -140,7 +140,8 @@ namespace Eldrake.Game
             }
             Nav(p, 1);
         }
-        void QuestDetail(QuestDef q, bool hard)
+        void QuestDetail(QuestDef q, bool hard) { App.Need(App.Foes(q), () => ShowQuest(q, hard)); }
+        void ShowQuest(QuestDef q, bool hard)
         {
             bool side = q.side != null, tower = q.floor > 0, done = tower && S.tower >= q.floor, twice = Side.Boosted(S, q); cat = side ? 1 : tower ? 2 : 0; var last = q.rooms[q.rooms.Length - 1]; var foe = Db.Enemy(last.waves[0][0]); var p = Open(); bool small = !foe.boss; Set("quest" + (q.side ?? q.id), q.theme, new Vector3(0, 3.4f, -15.2f), new Vector3(0, small ? -1f : side || tower ? -.1f : .35f, 0), () =>
             {
@@ -217,10 +218,12 @@ namespace Eldrake.Game
             else Ui.Txt(t, d.profile, 31, Ui.Sub, TextAnchor.UpperLeft).Wrap(1.1f).At(.5f, 1, 0, -802, 930, 100); Ui.Btn(t, "もどる", C(0x46509a), Party, 44).At(.5f, 0, 0, 34, 460, 112); Nav(p, 2);
         }
         /// <summary>キャラクターを間近でながめる画面。指で回し、顔・全身・ポーズを切りかえる。</summary>
-        void Gaze(string id, bool face = false, int pose = 0)
+        void Gaze(string id, bool face = false, int pose = 0) { App.Need(id, () => ShowGaze(id, face, pose)); }
+        static readonly int[] gazeThemes = { 1, 3, 0, 5, 4 };
+        void ShowGaze(string id, bool face, int pose)
         {
-            var d = Db.Hero(id); int[] themes = { 1, 3, 0, 5, 4 }; var p = Open(); var at = new Vector3(0, 0, -1);
-            Set("gaze" + id, themes[Mathf.Clamp((int)d.element, 0, 4)], new Vector3(0, 1.3f, -6.3f), new Vector3(0, .8f, -1), () => Put(Models.Hero(d), 0, -1, 172)); actors[0].root.gameObject.SetActive(true); if (face) { camPos = new Vector3(0, 1.42f, -3.5f); camLook = new Vector3(0, 1.22f, -1); } else { camPos = new Vector3(0, 1.3f, -6.3f); camLook = new Vector3(0, .8f, -1); }
+            var d = Db.Hero(id); var p = Open(); var at = new Vector3(0, 0, -1);
+            Set("gaze" + id, gazeThemes[Mathf.Clamp((int)d.element, 0, 4)], new Vector3(0, 1.3f, -6.3f), new Vector3(0, .8f, -1), () => Put(Models.Hero(d), 0, -1, 172)); actors[0].root.gameObject.SetActive(true); if (face) { camPos = new Vector3(0, 1.42f, -3.5f); camLook = new Vector3(0, 1.22f, -1); } else { camPos = new Vector3(0, 1.3f, -6.3f); camLook = new Vector3(0, .8f, -1); }
             UnitState[] states = { UnitState.Idle, UnitState.Attack, UnitState.Charging, UnitState.Skill, UnitState.Move, UnitState.Transform }; string[] names = { "待機", "攻撃", "ため", "スキル", "走る", "竜化" }; poses[0] = states[pose];
             Ui.Img(p, "vignette", Color.white).Fill(-200, 0, -200, 0); In(Ui.Img(p, "ribbon", Color.white).At(0, 1, 0, -Ui.TopInset - 24, 680, 150), -700, 0); In(Ui.ElementIcon(p, d.element, 118).At(0, 1, 28, -Ui.TopInset - 40, 118, 118), -700, 0); In(Ui.Txt(p, d.title, 34, Ui.Cream, TextAnchor.MiddleLeft, true).At(0, 1, 166, -Ui.TopInset - 40, 800, 46), -700, 0); In(Ui.Ttl(p, d.name, 70, Color.white, TextAnchor.MiddleLeft).At(0, 1, 164, -Ui.TopInset - 78, 800, 86), -700, 0);
             Ui.Txt(p, "指をすべらせると回せます", 32, Ui.Cream, TextAnchor.MiddleCenter, true).At(.5f, 0, 0, Ui.BottomInset + 190, 900, 50);
@@ -233,10 +236,10 @@ namespace Eldrake.Game
             };
         }
         /// <summary>じっくり見る。まずイラストを見せ、そこから3Dにも切りかえられる。</summary>
-        void Look(string id) { Gaze(id); if (Ui.Illust(id) != null) Art(id); }
+        void Look(string id) { if (Ui.Illust(id) == null) { Gaze(id); return; } Set("look" + id, gazeThemes[Mathf.Clamp((int)Db.Hero(id).element, 0, 4)], new Vector3(0, 1.3f, -6.3f), new Vector3(0, .8f, -1), () => { }); Art(id); }
         void Art(string id)
         {
-            var d = Db.Hero(id); var t = Ui.Illust(id); var p = Open(); actors[0].root.gameObject.SetActive(false); var z = Ui.Fit(t, 1080, 1920 - 260); var pic = Ui.Pic(p, t).At(.5f, 0, 0, Ui.BottomInset + 180, z.x, z.y); Ui.Txt(p, d.title, 40, Ui.Cream, TextAnchor.MiddleLeft, true).At(0, 1, 44, -Ui.TopInset - 24, 800, 50); Ui.Txt(p, d.name, 84, Color.white, TextAnchor.MiddleLeft, true).At(0, 1, 42, -Ui.TopInset - 74, 800, 100);
+            var d = Db.Hero(id); var t = Ui.Illust(id); var p = Open(); if (actors.Count > 0) actors[0].root.gameObject.SetActive(false); var z = Ui.Fit(t, 1080, 1920 - 260); var pic = Ui.Pic(p, t).At(.5f, 0, 0, Ui.BottomInset + 180, z.x, z.y); Ui.Txt(p, d.title, 40, Ui.Cream, TextAnchor.MiddleLeft, true).At(0, 1, 44, -Ui.TopInset - 24, 800, 50); Ui.Txt(p, d.name, 84, Color.white, TextAnchor.MiddleLeft, true).At(0, 1, 42, -Ui.TopInset - 74, 800, 100);
             var alt = Ui.Illust(id + "_serious"); float bx = alt == null ? 215 : 345, bw = alt == null ? 400 : 325; Ui.Btn(p, "もどる", C(0x46509a), () => Detail(id), 42).At(.5f, 0, -bx, Ui.BottomInset + 40, bw, 120); Ui.Btn(p, "3Dを見る", C(0x9a5af0), () => Gaze(id), 42).At(.5f, 0, bx, Ui.BottomInset + 40, bw, 120); if (alt != null) Ui.Btn(p, "表情", Ui.Orange, () => pic.texture = pic.texture == t ? alt : t, 42).At(.5f, 0, 0, Ui.BottomInset + 40, bw, 120); float a = 0; tick = dt => { a += dt; float q = Mathf.Clamp01(a * 3); pic.color = new Color(1, 1, 1, q); pic.rectTransform.anchoredPosition = new Vector2(0, Ui.BottomInset + 180 - (1 - q) * 40); };
         }
         static string AuraText(PartyMember m) { float k = Growth.AuraRate(m); return "攻撃 +" + Mathf.RoundToInt(m.dragon.atkAura * k * 100) + "%　HP +" + Mathf.RoundToInt(m.dragon.hpAura * k * 100) + "%" + (m.dragon.element != m.def.element ? "（属性ちがい）" : "（属性一致）"); }
@@ -285,18 +288,16 @@ namespace Eldrake.Game
         // ---------- 会話 ----------
         public void Talk(Line[] lines, QuestDef q, Action done)
         {
-            var p = Open(); Sound.MusicAfter("story"); // まだ隊にいない人が話すときは、その人も舞台に立たせる
-            var guests = lines.Select(l => l.who).Distinct().Where(w => !S.party.Contains(w) && Db.Heroes.Any(h => h.id == w)).Take(4 - S.party.Count).ToList(); Set("talk" + q.id, q.theme, new Vector3(0, 2.8f, -11.6f), new Vector3(0, .5f, 0), () => { float[] x = { -.48f, .48f, -1.36f, 1.36f }; for (int i = 0; i < S.party.Count; i++) Put(Models.Hero(Db.Hero(S.party[i])), x[i], -1.4f + (i > 1 ? .8f : 0), i % 2 == 0 ? 168 : 192); foreach (var g in guests) Put(Models.Hero(Db.Hero(g)), x[actors.Count], -1.4f + (actors.Count > 1 ? .8f : 0), actors.Count % 2 == 0 ? 168 : 192); var pet = S.party.Select(x => S.Hero(x).dragon).FirstOrDefault(x => x != ""); if (pet != null) Put(Models.Dragon(Db.Dragon(pet)), .2f, 2.9f, 194, 1.1f); });
+            var p = Open(); Sound.MusicAfter("story");
+            Set("talk" + q.id, q.theme, new Vector3(0, 2.8f, -11.6f), new Vector3(0, .5f, 0), () => { });
             Ui.Img(p, "vignette", C(0xffffff, .7f)).Fill(-200, 0, -200, 0); In(Ui.Img(p, "ribbon", Color.white).At(0, 1, 0, -Ui.TopInset - 40, 700, 108), -700, 0); In(Ui.Ttl(p, q.chapter + "　" + q.name, 46, Color.white, TextAnchor.MiddleLeft).At(0, 1, 40, -Ui.TopInset - 58, 640, 70), -700, 0);
-            var bust = Ui.Bust(p); var face0 = Ui.Rect(p, "Face").At(0, 0, 46, Ui.BottomInset + 452, 340, 396); var plate = Ui.Img(face0, "card4", Color.white); plate.Fill(); var pic = Ui.Pic(face0, null); var rim = Ui.Img(face0, "cardf4", Color.white); rim.Fill(); var b = Ui.PanelBox(p, .97f, false).At(.5f, 0, 0, Ui.BottomInset + 90, 1050, 400); var name = Ui.Tag(p, "", 42, Ui.Orange, 0, 0, 400, Ui.BottomInset + 448, 420, 92); var tagImg = name.transform.parent.GetComponent<Image>(); var text = Ui.Txt(b.transform, "", 48, Ui.Cream, TextAnchor.UpperLeft).Wrap(1.2f); text.Fill(74, 50, 74, 78); var mark = Ui.Img(b.transform, "twinkle", Ui.Gold).At(1, 0, -56, 50, 54, 54); int at = -1; float shown = 0, shake = 0; string full = ""; int who = -1; Vector3 cam0 = camPos, look0 = camLook;
+            var bust = Ui.Bust(p); var face0 = Ui.Rect(p, "Face").At(0, 0, 46, Ui.BottomInset + 452, 340, 396); var plate = Ui.Img(face0, "card4", Color.white); plate.Fill(); var pic = Ui.Pic(face0, null); var rim = Ui.Img(face0, "cardf4", Color.white); rim.Fill(); var b = Ui.PanelBox(p, .97f, false).At(.5f, 0, 0, Ui.BottomInset + 90, 1050, 400); var name = Ui.Tag(p, "", 42, Ui.Orange, 0, 0, 400, Ui.BottomInset + 448, 420, 92); var tagImg = name.transform.parent.GetComponent<Image>(); var text = Ui.Txt(b.transform, "", 48, Ui.Cream, TextAnchor.UpperLeft).Wrap(1.2f); text.Fill(74, 50, 74, 78); var mark = Ui.Img(b.transform, "twinkle", Ui.Gold).At(1, 0, -56, 50, 54, 54); int at = -1; float shown = 0, shake = 0; string full = "";
             Action next = () =>
             {
                 if (at >= 0 && shown < full.Length) { shown = 999; return; }
                 if (++at >= lines.Length) { done(); return; }
                 var l = lines[at]; var hero = Db.Heroes.FirstOrDefault(x => x.id == l.who); full = Ui.Lines(l.text); shown = 0; name.text = hero != null ? hero.name : l.who; var beast = Db.Dragon(l.who); if (beast != null) name.text = beast.name; string face = hero != null ? hero.id : beast != null ? beast.id : "vald"; var art = Ui.Illust(face, l.face); plate.gameObject.SetActive(art == null); rim.gameObject.SetActive(art == null); Ui.Show(bust, art, 0, true); pic.gameObject.SetActive(art == null); pic.At(.5f, 1, 0, -8, 326, 326); tagImg.color = hero != null ? Models.ElementColor(hero.element) : beast != null ? Models.ElementColor(beast.element) : C(0x5a3a8a); shake = 1;
-                foreach (var r in actors) r.root.gameObject.SetActive(art == null); // イラストの人物が話す間は、後ろの3Dと二重に見せない
-                // 話している仲間に、カメラを寄せる
-                who = S.party.IndexOf(face); if (who < 0 && guests.Contains(face)) who = S.party.Count + guests.IndexOf(face); if (who >= 0 && art == null) { var o = actors[who].root.localPosition; camPos = new Vector3(o.x * .85f, 1.75f, o.z - 6.4f); camLook = new Vector3(o.x * .85f, .15f, o.z); for (int i = 0; i < poses.Count; i++) poses[i] = UnitState.Idle; } else { camPos = cam0; camLook = look0; } if (art == null) pic.texture = app.portraits.Get(face); pic.color = bust.color = l.who == "???" ? new Color(.05f, .05f, .12f, 1) : Color.white;
+                if (art == null) pic.texture = app.portraits.Get(face); pic.color = bust.color = l.who == "???" ? new Color(.05f, .05f, .12f, 1) : Color.white;
             };
             var hit = Ui.Btn(p, null, new Color(0, 0, 0, 0), next, 30, "flat"); hit.Fill(-1200, 0, -1200, 0); Ui.Btn(p, "スキップ", C(0x46509a), done, 36).At(1, 1, -24, -Ui.TopInset - 40, 240, 108); tick = dt => { shake = Mathf.Max(0, shake - dt * 5); face0.localScale = Vector3.one * (1 + .05f * Mathf.Sin(shake * 3.14f)); bust.transform.localScale = Vector3.one * (1 + .012f * Mathf.Sin(shake * 3.14f)); Spin(mark, time * 90); shown += dt * 32; text.text = full.Substring(0, Mathf.Clamp((int)shown, 0, full.Length)); mark.color = C(0xffd36b, shown >= full.Length ? .6f + .4f * Mathf.Sin(time * 6) : 0); }; next();
         }

@@ -4,7 +4,7 @@ const root=path.join(__dirname,'../WebPreview/dist/wwwroot'),out=path.join(__dir
 exports.start=async(opt={})=>{const srv=http.createServer((q,r)=>{let f=path.join(root,decodeURIComponent(q.url.split('?')[0]));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':mt[path.extname(f)]||'application/octet-stream'});r.end(d)})}).listen(0);
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:opt.vp||{width:432,height:768}});const errs=[];p.on('console',m=>{if(m.type()==='error'||/warn/.test(m.text()))errs.push(m.text())});p.on('pageerror',e=>errs.push('PE '+e.message));
 if(opt.save&&opt.save.loginDay===undefined)opt.save.loginDay=Math.round((new Date().setHours(12,0,0,0)-new Date(2024,0,1,12))/864e5);if(opt.save)await p.addInitScript(s=>{localStorage.setItem('eldrake.save',s)},JSON.stringify(opt.save));
-await p.goto('http://localhost:'+srv.address().port+'/');try{await p.waitForFunction('window.__ready',null,{timeout:40000})}catch(e){console.log('NOTREADY',errs);process.exit(1)}
+await p.goto('http://localhost:'+srv.address().port+'/');try{await p.waitForFunction('window.__all',null,{timeout:40000})}catch(e){console.log('NOTREADY',errs);process.exit(1)}
 await p.evaluate(()=>{window.__manual=true});const W=()=>p.viewportSize();
 const o={p,b,errs,step:(n,dt=1/30)=>p.evaluate(([n,dt])=>{for(let i=0;i<n;i++)window.__step(dt)},[n,dt]),
 tap:async(x,y)=>{// 1080x1920基準, 左上原点

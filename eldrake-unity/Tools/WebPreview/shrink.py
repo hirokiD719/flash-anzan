@@ -10,3 +10,5 @@ def one(f):
 if __name__ == '__main__':
     os.makedirs(CACHE, exist_ok=True); fs = [f for d in ('chars', 'ui') for f in glob.glob(os.path.join(sys.argv[1], d, '*.png'))]
     with ProcessPoolExecutor() as p: print('webp:', len(fs), '枚', sum(p.map(one, fs)) // 1024, 'KB')
+    for d in ('illust', 'ui'):  # 一覧に大きさも書く。ゲームは、絵が届く前から場所を決められる
+        n = sorted(glob.glob(os.path.join(sys.argv[1], d, '*.webp'))); open(os.path.join(sys.argv[1], d, 'list.txt'), 'w').write(''.join('%s %d %d\n' % ((os.path.basename(f),) + Image.open(f).size) for f in n))

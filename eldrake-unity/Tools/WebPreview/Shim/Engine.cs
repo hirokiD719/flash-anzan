@@ -110,7 +110,7 @@ namespace UnityEngine
         const string M = "main.js"; [JSImport("mesh", M)] internal static partial void Mesh(int id, [JSMarshalAs<JSType.MemoryView>] Span<byte> v, [JSMarshalAs<JSType.MemoryView>] Span<byte> n, [JSMarshalAs<JSType.MemoryView>] Span<byte> t, [JSMarshalAs<JSType.MemoryView>] Span<byte> c, [JSMarshalAs<JSType.MemoryView>] Span<byte> tri);
         [JSImport("skin", M)] internal static partial void Skin(int id, [JSMarshalAs<JSType.MemoryView>] Span<byte> uv, [JSMarshalAs<JSType.MemoryView>] Span<byte> bones); [JSImport("want", M)] internal static partial void Want(string name); [JSImport("free", M)] internal static partial void Free(int mesh); [JSImport("illust", M)] internal static partial int Illust(string name, int id); [JSImport("asset", M)] internal static partial byte[] Asset(string name); [JSImport("bones", M)] internal static partial void Bones([JSMarshalAs<JSType.MemoryView>] Span<byte> d, string tex);
         [JSImport("tex", M)] internal static partial void Tex(int id, int w, int h, [JSMarshalAs<JSType.MemoryView>] Span<byte> px); [JSImport("draw", M)] internal static partial void Draw(int target, [JSMarshalAs<JSType.MemoryView>] Span<byte> cam, [JSMarshalAs<JSType.MemoryView>] Span<byte> list, int n);
-        [JSImport("ui", M)] internal static partial void Ui([JSMarshalAs<JSType.MemoryView>] Span<byte> list, int n, string[] texts); [JSImport("load", M)] internal static partial string Load(string k); [JSImport("save", M)] internal static partial void Save(string k, string v);
+        [JSImport("ui", M)] internal static partial void Ui([JSMarshalAs<JSType.MemoryView>] Span<byte> list, int n, string[] texts); [JSImport("need", M)] internal static partial bool Need(string models); [JSImport("load", M)] internal static partial string Load(string k); [JSImport("save", M)] internal static partial void Save(string k, string v);
         [JSImport("clip", M)] internal static partial void Clip(int id, int rate, [JSMarshalAs<JSType.MemoryView>] Span<byte> d); [JSImport("music", M)] internal static partial void Music(int id, string name); [JSImport("play", M)] internal static partial void Play(int src, int clip, bool loop, float vol, float pitch); [JSImport("stop", M)] internal static partial void Stop(int src); [JSImport("volume", M)] internal static partial void Volume(int src, float v);
     }
 
@@ -120,7 +120,8 @@ namespace UnityEngine
         const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public; internal static void Add(MonoBehaviour m) { var u = m.GetType().GetMethod("Update", F); if (u != null) scripts.Add(new Script { m = m, update = (Action)u.CreateDelegate(typeof(Action), m) }); m.GetType().GetMethod("Awake", F)?.Invoke(m, null); }
         public static void Main() { }
 
-        [JSExport] public static void Start(int w, int h, float it, float ib) { Resize(w, h, it, ib); typeof(Eldrake.Game.App).GetMethod("Boot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null); }
+        [JSExport] public static void Start(int w, int h, float it, float ib) { Eldrake.Game.App.Loader = (m, then) => { if (Js.Need(m)) return true; pending = then; return false; }; Resize(w, h, it, ib); typeof(Eldrake.Game.App).GetMethod("Boot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null); }
+        static Action pending; /* 待っていたデータが届いた */ [JSExport] public static void Loaded() { var f = pending; pending = null; f?.Invoke(); }
         [JSExport] public static void Resize(int w, int h, float it, float ib) { Screen.width = w; Screen.height = h; Screen.insetTop = it; Screen.insetBottom = ib; }
         // kind: 0=指をつけた 1=動いた 2=離した
         [JSExport] public static void Pointer(int id, int kind, float x, float y, bool mouse)

@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "WebPreview",
   "resources": {
-    "hash": "sha256-xCAd1M3TBn1Ul3XyvtPSURVCnFg7xtAkvnizsNLK9tw=",
+    "hash": "sha256-LT3A7sX0lrFjEqVBvWVc4EPzxjrlZ93SsdCX5smtU58=",
     "jsModuleNative": {
       "dotnet.native.8.0.34.byi5dd4rt6.js": "sha256-jM5CDYGrtS2pA0oytUArKrGJ9S6Ovlw0f8d56LMfReg="
     },
@@ -9,21 +9,21 @@
       "dotnet.runtime.8.0.34.i8hsugcaaw.js": "sha256-yfeZF+44sm5Vmntzx5cJUWTQnreqOew1wNJPII7IWP4="
     },
     "wasmNative": {
-      "dotnet.native.wasm": "sha256-O5WKqfanCqGnHRP23+7m8Sa6miqe/qofrdnHGVEVs78="
+      "dotnet.native.wasm": "sha256-Rgs9DIvp2DxnGaf25oyEnOpTX9+iZJTMiyja/MCdonM="
     },
     "assembly": {
       "System.Collections.Concurrent.dll": "sha256-1IKfXi6Sy9f1lZEOk+pRl7+U6TTCrKpylLOmln39Wbc=",
       "System.Collections.dll": "sha256-y13Exo4rnT4DXM3YZCUM3slhRmnB3RLtcwVGheJcpO0=",
       "System.Console.dll": "sha256-+BeCXfzxHMkms67XWlQYMfOmDwWfosxy00gbeKzfDjs=",
-      "System.Linq.dll": "sha256-AYzg1ho0GIrVf7HmzXbkIpqs7y2Xlb1w5hBxjeyR060=",
+      "System.Linq.dll": "sha256-oOaMl+aVzmt1OVbZrAPKsiCxqJcZ8zfXJ3UUIDnaWfs=",
       "System.Memory.dll": "sha256-sSuiiBsuTCUu0pS/dtJqZnAzHMkmAFUtUxkKz+s3oB4=",
-      "System.Private.CoreLib.dll": "sha256-3RWbUuAnCzWA9zQMiOdEcGEej/IulASp6jMUGEpz6RE=",
+      "System.Private.CoreLib.dll": "sha256-+rtSoomHntbDbJVWbQ5gV+x7U4B3WrrLsHTE6IZdzwM=",
       "System.Private.Uri.dll": "sha256-eQhdtM+I1jknfdfuaDl7lxpcz53qhTEg6MxOHbvmvgI=",
       "System.Runtime.dll": "sha256-i+fhwbwIsJ7Vp0p9aSkiq2MjsprCchIkwKT/VOYey8g=",
       "System.Runtime.InteropServices.JavaScript.dll": "sha256-ZVoKGOmpZ2gG6WgN4jqQ1nTaZw4H4lb8rnJcxzXhgFk=",
       "System.Text.Encodings.Web.dll": "sha256-Obm8Kh/XAZfQCLpGrha/rasz9BFCdjRYm7hwXwSsFJ4=",
       "System.Text.Json.dll": "sha256-95uuCmEqaPjztuI0DAX1XlR8sbRUdfGqfLRKfbC7InE=",
-      "WebPreview.dll": "sha256-oZzQOxLsnzavnmOJm1CGIAQDNt4H/dFTqicxJ9IVYHg="
+      "WebPreview.dll": "sha256-hpRFPgvXiYKl5tjC6fCW3lOe3SKwLC/iwfEf4FaHTpE="
     }
   },
   "cacheBootResources": true,

@@ -45,6 +45,8 @@ namespace Eldrake.Game
         static Rig Dragon(string id, Transform parent) { var rig = new Rig { height = 2.9f, floating = true }; CharModel.Load(id).Build(rig, parent, "Dragon"); return rig; }
 
         // ================= 敵 =================
+        /// <summary>敵が使うモデルのファイル名。</summary>
+        public static string File(EnemyDef d) { return d.look == EnemyLook.Knight || d.look == EnemyLook.Dragon ? d.id : d.look.ToString().ToLower(); }
         public static Rig Enemy(EnemyDef d, Element el, Transform parent = null)
         {
             Rig r;

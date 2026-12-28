@@ -84,7 +84,7 @@ function want(id) {
 }
 const SETS = [0, 1, 2, 3, 4, 5].flatMap(i => ['set' + i, 'sky' + i]);
 const fetchChar = id => MOBS.includes(id) ? Promise.all([fetchShape(id), ...[0, 1, 2, 3, 4].map(e => fetchPic(id + '_' + e))]) : Promise.all([fetchShape(id), fetchPic(id)]);
-const asset = name => files.get(name);
+const asset = name => { const d = files.get(name); if (!d) lost = true; return d; };
 function skin(id, uv, b) { const m = meshes.get(id); gl.bindVertexArray(m.vao); [[uv, 2, gl.FLOAT, false], [b, 4, gl.UNSIGNED_BYTE, true]].forEach(([d, k, ty, nm], i) => { const q = gl.createBuffer(); m.bufs.push(q); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, d.slice(), gl.STATIC_DRAW); gl.enableVertexAttribArray(4 + i); gl.vertexAttribPointer(4 + i, k, ty, nm, 0, 0); }); gl.bindVertexArray(null); }
 function bones(d, t) { pal = F(d); use = t ? t.split(',').map(x => { const [n, a, c] = x.split(':'); return [n, +a, +c]; }) : []; }
 const bindSkin = (Q, i) => { gl.uniform1i(Q.skin, i ? 1 : 0); if (!i) return true; const [n, a, c] = use[i - 1], t = want(n); if (!t) return false; gl.uniform4fv(Q.bn, pal.subarray(a * 12, (a + c) * 12)); if (Q === P) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.activeTexture(gl.TEXTURE0); } return true; };
@@ -153,13 +153,45 @@ const load = k => { try { return localStorage.getItem(k) ?? null; } catch { retu
 document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
 
 // ---------- 起動 ----------
-const { setModuleImports, getAssemblyExports, getConfig, runMain } = await dotnet.withModuleConfig({ onDownloadResourceProgress: (a, b) => { bar(.3 * a / b, 'ゲームを準備しています'); } }).create();
-// 立ち絵: illust/list.txt に並ぶ png を先に読んでおく
-const arts = new Map(); function illust(name, id) { const i = arts.get(name); if (!i) return 0; texs.set(id, i); return i.width * 65536 + i.height; }
-for (const [dir, pre] of [['illust/', ''], ['ui/', 'ui/']]) try { const r = await fetch(dir + 'list.txt'); if (r.ok) await Promise.all((await r.text()).split(/\s+/).filter(x => x).map(async f => { const q = await fetch(dir + f); if (q.ok) arts.set(pre + f.replace(/\.\w+$/, ''), await createImageBitmap(await q.blob())); })); } catch (e) { console.warn('絵を読めませんでした', dir, e); }
+// タイトルに要る分だけを先に受け取って始め、残りは遊んでいる間に裏で受け取る。人物が要る場面に先に着いたら、App.Need が need() で待つ
+const jobs = new Map(), order = []; let running = 0, lost = false;
+function job(key, fn) { const j = { key, fn, on: false, done: false }; j.p = new Promise(r => j.ok = r); jobs.set(key, j); order.push(j); return j; }
+function pump() {
+  while (running < 8 && order.length) {
+    const j = order.shift(); j.on = true; running++;
+    j.fn().then(() => { running--; j.done = true; j.ok(); pump(); }, e => { running--; console.warn('受け取り直します', j.key, e); setTimeout(() => { order.unshift(j); pump(); }, 2000); });      // つながりが切れても、あきらめない
+  }
+}
+const first = j => { const i = order.indexOf(j); if (i > 0) { order.splice(i, 1); order.unshift(j); } return j; };
+// 絵の大きさは一覧（名前 幅 高さ）でわかるので、中身が届く前から置ける。届いたら出る
+const arts = new Map(); function illust(name, id) { const a = arts.get(name); if (!a) return 0; if (a.im) texs.set(id, a.im); else { a.ids.push(id); first(a.job); } return a.w * 65536 + a.h; }
+async function list(dir, pre) {
+  const r = await fetch(dir + 'list.txt'); if (!r.ok) throw Error(dir + ' ' + r.status);
+  for (const [f, w, h] of (await r.text()).split('\n').filter(x => x.trim()).map(x => x.trim().split(' '))) {
+    const name = pre + f.replace(/\.\w+$/, ''), a = { w: +w, h: +h, im: null, ids: [] }; arts.set(name, a);
+    a.job = job('i:' + name, async () => { const q = await fetch(dir + f); if (!q.ok) throw Error(f + ' ' + q.status); a.im = await createImageBitmap(await q.blob()); for (const id of a.ids) texs.set(id, a.im); });
+  }
+}
+for (const h of [...SETS, ...HEROES, ...MOBS]) job('c:' + h, () => fetchChar(h));
+let party = [], opened = false; try { const v = JSON.parse(localStorage.getItem('eldrake.save')); opened = v.sawOpening; party = v.party.flatMap(h => [h, (v.heroes.find(x => x.id === h) || {}).dragon]).filter(x => x); } catch { }
+const fonts = Promise.all([document.fonts.load('40px MPlus', 'あ'), document.fonts.load('40px Kaisei', 'あ')]);
+const core = Promise.all([list('illust/', ''), list('ui/', 'ui/')]).then(() => {
+  const near = [...party, 'allen', 'vulka', 'mirei', 'fio', 'gald', 'zephyr', 'melvie', 'solaris', 'nidra'], begin = j => j.key.startsWith('i:ui/') || ['i:title', 'c:set5', 'c:sky5'].includes(j.key);
+  const rank = j => { const [t, n] = [j.key[0], j.key.slice(2)], k = near.findIndex(x => n === x || n === x + '_face'); return begin(j) ? 0 : /^(set|sky)/.test(n) || !opened && n === 'valganos' ? 1 : t === 'i' && k >= 0 ? 2 + k / 100 : t === 'c' && party.includes(n) ? 3 : t === 'c' && ['slime', 'goblin', 'bat', 'treant', 'allen', 'vulka', 'mirei'].includes(n) ? 4 : t === 'i' ? 5 : 6; };
+  order.sort((a, b) => rank(a) - rank(b)); const must = order.filter(begin); let got = 0; pump(); return Promise.all(must.map(j => j.p.then(() => { part[1] = ++got / must.length; show(); })));
+});
+const part = [0, 0], show = () => bar(part[0] * .6 + part[1] * .4, '読みこんでいます');
+const all = core.then(() => Promise.all([...jobs.values()].map(j => j.p)));
+// 要るデータがまだなら、画面をおさえて「読みこみ中」を出す。そろったら続きをする
+function wall(js, then) {
+  const d = document.createElement('div'); d.id = 'wall'; d.innerHTML = '<div>読みこみ中</div><p><b></b></p>'; box.append(d); const b = d.querySelector('b'); let n = 0;
+  js.forEach(first); pump(); Promise.all(js.map(j => j.p.then(() => { b.style.width = ++n / js.length * 100 + '%'; }))).then(() => { d.remove(); then(); });
+}
+function need(models) { const js = [...new Set(models.split(' '))].map(n => jobs.get('c:' + n)).filter(j => j && !j.done); if (!js.length) return true; wall(js, () => X.Loaded()); return false; }
+const { setModuleImports, getAssemblyExports, getConfig, runMain } = await dotnet.withModuleConfig({ onDownloadResourceProgress: (a, b) => { part[0] = a / b; show(); } }).create();
 const free = id => { const m = meshes.get(id); if (!m) return; meshes.delete(id); for (const b of m.bufs || []) gl.deleteBuffer(b); gl.deleteVertexArray(m.vao); };
-setModuleImports('main.js', { illust, want, free, mesh, tex, draw, ui, load, save, clip, music, play, stop, volume, skin, asset, bones }); let got = 0; const ALL = [...HEROES, ...MOBS, ...SETS]; await Promise.all(ALL.map(h => fetchChar(h).then(() => bar(.3 + .7 * ++got / ALL.length, 'キャラクターと世界を読みこんでいます')))); const X = (await getAssemblyExports(getConfig().mainAssemblyName)).UnityEngine.Runtime; await runMain(getConfig().mainAssemblyName, []);
-await Promise.all([document.fonts.load('40px MPlus', 'あ'), document.fonts.load('40px Kaisei', 'あ')]);
+setModuleImports('main.js', { illust, need, want, free, mesh, tex, draw, ui, load, save, clip, music, play, stop, volume, skin, asset, bones }); await core; const X = (await getAssemblyExports(getConfig().mainAssemblyName)).UnityEngine.Runtime; await runMain(getConfig().mainAssemblyName, []);
+await fonts;
 const box = document.getElementById('box'); let k = 1;
 function fit() { const r = box.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2), css = getComputedStyle(document.documentElement); k = dpr; const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr); if (cv.width === w && cv.height === h) return null; cv.width = uc.width = w; cv.height = uc.height = h; return [w, h, (parseFloat(css.getPropertyValue('--t')) || 0) * dpr, (parseFloat(css.getPropertyValue('--b')) || 0) * dpr]; }
 X.Start(...(fit() || [cv.width, cv.height, 0, 0])); setTimeout(() => { msg.style.opacity = 0; setTimeout(() => msg.remove(), 700); }, 250);
@@ -168,5 +200,5 @@ uc.addEventListener('pointerdown', e => { e.preventDefault(); wake(); try { uc.s
 const kn = c => c.replace(/^Key/, '').replace(/^Digit/, 'Alpha').replace(/^Arrow(.*)/, '$1Arrow'); addEventListener('keydown', e => { if (/Arrow|Space|Tab/.test(e.code)) e.preventDefault(); wake(); X.Key(kn(e.code), true); }); addEventListener('keyup', e => X.Key(kn(e.code), false));
 let last = performance.now(); const stats = window.__stats = { frames: 0, ms: 0, max: 0, calls: 0, errors: 0 };
 function frame(now) { requestAnimationFrame(frame); if (window.__manual) return; step((now - last) / 1000); last = now; }
-function step(dt) { const s = fit(); if (s) X.Resize(...s); const t = performance.now(); try { X.Frame(Math.max(0, dt)); } catch (e) { if (stats.errors++ < 5) console.error(e.message + '\n' + (e.stack || '')); } const d = performance.now() - t; stats.frames++; stats.ms += d; stats.max = Math.max(stats.max, d); stats.calls = calls; }
-window.__busy = () => redo.length > 0 || [...pics.values()].some(p => !p.t); window.__step = step; requestAnimationFrame(frame); window.__ready = true;
+function step(dt) { const s = fit(); if (s) X.Resize(...s); const t = performance.now(); try { X.Frame(Math.max(0, dt)); } catch (e) { if (stats.errors++ < 5) console.error(e.message + '\n' + (e.stack || '')); if (lost) { lost = false; window.__manual = true; wall([...jobs.values()].filter(j => !j.done), () => location.reload()); } } const d = performance.now() - t; stats.frames++; stats.ms += d; stats.max = Math.max(stats.max, d); stats.calls = calls; }
+window.__busy = () => redo.length > 0 || [...arts.values()].some(a => a.ids.length && !a.im) || [...pics.values()].some(p => !p.t); window.__step = step; requestAnimationFrame(frame); window.__ready = true; all.then(() => { window.__all = true; });

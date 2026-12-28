@@ -208,3 +208,4 @@ def one(a):
 if __name__ == '__main__':
     load(); out = sys.argv[1]; os.makedirs(out, exist_ok=True); ids = sys.argv[2:] or list(MOBS); from multiprocessing import Pool
     with Pool(4) as p: p.map(one, [(i, e, out) for i in ids for e in ((None,) if i in ('golem', 'treant', 'mochi') else range(5))], 1)
+    if 'mochi' in ids: import mobs3; mobs3.red(out)

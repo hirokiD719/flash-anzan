@@ -35,3 +35,15 @@ def mochi():
     # 手足。小さなおもち
     for s in (-1, 1): M.ball((s * .80, .36, .22), (.14, .115, .13), 'riceb', 'legL' if False else 'hips', m=12, n=8); M.ball((s * .34, .055, .58), (.17, .075, .16), 'riceb', 'hips', m=12, n=7); gem(M, (s * .30, .93, .30), .03, 'gR', '~tip1')
     return M
+
+
+def red(out):
+    """紅いかがみもち（超級・絶級のボス）。形は同じで、絵のもちの白だけを紅に染める。mochi を作ったあとに呼ぶ。"""
+    import os, shutil
+    import numpy as np
+    from PIL import Image, ImageDraw
+    im = Image.open(os.path.join(out, 'mochi.png')).convert('RGBA'); n = im.width; a = np.array(im).astype(float); c = a[..., :3]; mx, mn = c.max(2), c.min(2)
+    w = np.clip((mx - 120) / 60, 0, 1) * np.clip((.24 - (mx - mn) / (mx + 1)) / .1, 0, 1); g = Image.fromarray(((w > .05) * 255).astype('uint8')).copy()
+    for x, y in ((.01, .01), (.5, .02)): ImageDraw.floodfill(g, (int(n * x), int(n * y)), 128)  # 目の光と牙は、つながっていないので白いまま残る
+    w = (w * (np.array(g) == 128))[..., None]; v = np.linspace(0, 1, n)[:, None, None]; a[..., :3] = c * (1 - w) + c * w * (np.array([1., .5, .52]) * (1 - v) + np.array([.98, .30, .36]) * v)
+    Image.fromarray(a.clip(0, 255).astype('uint8')).save(os.path.join(out, 'mochi2.png')); shutil.copy(os.path.join(out, 'mochi.bytes'), os.path.join(out, 'mochi2.bytes'))

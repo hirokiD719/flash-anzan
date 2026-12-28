@@ -20,7 +20,11 @@ namespace Eldrake.Core
     public static class Festival
     {
         public const int Span = 14, BoostMax = 3, FirstGift = 1500, DayGift = 150, LeftCoin = 100;
-        public static readonly string[] TierName = { "初級", "中級", "上級" };
+        public static readonly string[] TierName = { "初級", "中級", "上級", "超級", "絶級" };
+        // All より前に置く（上から順に用意されるため）
+        static readonly int[] Rec = { 5, 25, 50, 50, 50 };
+        /// <summary>いちばん上の段のボスの特性。強くて速い。</summary>
+        static readonly HuntTrait Rage = new HuntTrait { name = "怒り", desc = "休まず、重い攻撃をくり出す", tip = "赤い範囲をよく見て回避し、ブレイクした所をねらおう", atk = 1.15f, fast = true };
         static Line L(string who, string text) { return new Line(who, text); }
         static Line S(string who, string text) { return new Line(who, text, "serious"); }
 
@@ -30,9 +34,10 @@ namespace Eldrake.Core
             new FestivalDef
             {
                 id = "newyear27", name = "謹賀新年", tab = "お正月", token = "福玉", art = "newyear", from = 1096, heroes = new[] { "amane", "shishiri", "mei" },
-                quests = Make("newyear27", "天空の初詣", "初日の参道", "kagamimochi", "mochi", 3, new[] { Element.Water, Element.Wind, Element.Dark }, new[] { 1.05f, 3.3f, 9.2f }, new[] { 5, 25, 50 },
+                quests = Make("newyear27", "天空の初詣", "初日の参道", "kagamimochi", "benimochi", "mochi", 3, new[] { Element.Water, Element.Wind, Element.Dark, Element.Fire, Element.Light }, new[] { 1.05f, 3.3f, 9.2f, 13f, 17f },
                     new[] { L("mei", "たいへんです〜！ かがみもちが、福玉をぜんぶ食べちゃいました〜！"), L("allen", "福玉？"), L("amane", "一年のしあわせがつまった玉です。元日の朝に、みんなへくばるはずでした。"), L("shishiri", "食いすぎて、山みたいにふくれてるよ。ありゃあ、かみごたえがありそうだ。"), S("amane", "このままでは、新しい年が明けません。力を貸していただけますか？"), L("allen", "もちろん！ みんなで、おもちつきだ！") },
-                    new[] { L("mei", "しぼみました〜！ 福玉が、ころころ出てきます〜！"), L("shishiri", "おっと、またふくらんできた。こりゃあ、何度もつかないとだめだね。"), L("amane", "取りもどした福玉は、わたくしたちが、よいものと交換いたしますね。"), L("allen", "あけましておめでとう！ 今年も、いっしょに冒険しよう！") }),
+                    new[] { L("mei", "しぼみました〜！ 福玉が、ころころ出てきます〜！"), L("shishiri", "おっと、またふくらんできた。こりゃあ、何度もつかないとだめだね。"), L("amane", "取りもどした福玉は、わたくしたちが、よいものと交換いたしますね。"), L("allen", "あけましておめでとう！ 今年も、いっしょに冒険しよう！") },
+                    new[] { L("mei", "あわわ〜！ こんどは、赤いおもちが来ました〜！"), L("shishiri", "紅白そろって、めでたいねえ。……って、でかすぎるだろ！"), S("amane", "あれは、紅かがみもち大王。白いほうの、お兄さまです。手ごわいですよ。"), L("allen", "なら、しっかり育てた全力の隊で行こう！") }),
                 shop = new[]
                 {
                     new FestivalItem { icon = "party", name = "メイ", hero = "mei", n = 1, cost = 200, limit = 6 }, new FestivalItem { icon = "gem", name = "竜晶石", n = 300, cost = 100, limit = 10 },
@@ -42,18 +47,20 @@ namespace Eldrake.Core
             }
         };
 
-        /// <summary>イベントのクエスト3段。小さい敵の群れのあと、ボス。会話は、初めて初級に行くときだけ。</summary>
-        static QuestDef[] Make(string id, string name, string place, string boss, string mob, int theme, Element[] e, float[] power, int[] rec, Line[] before, Line[] after)
+        /// <summary>イベントのクエスト5段。小さい敵の群れのあと、ボス。超級と絶級は、強いほうのボス（ace）。絶級は手下を連れ、特性もつく。会話は、初めての初級と超級だけ。</summary>
+        static QuestDef[] Make(string id, string name, string place, string boss, string ace, string mob, int theme, Element[] e, float[] power, Line[] before, Line[] after, Line[] deep)
         {
             var small = new[] { new[] { mob, mob, mob }, new[] { mob, mob, mob, mob } };
-            return Enumerable.Range(0, 3).Select(i => new QuestDef
+            return Enumerable.Range(0, 5).Select(i => new QuestDef
             {
-                id = id + "-" + (i + 1), fes = id, tier = i, chapter = name, name = TierName[i], place = place, enemyElement = e[i], theme = theme, power = power[i], hardPower = power[i], recommended = rec[i], hardRecommended = rec[i], timeLimit = 240,
-                rooms = new[] { new RoomDef { w = 17, h = 17, waves = i == 0 ? new[] { small[0] } : small }, new RoomDef { dy = 27, w = 23, h = 23, waves = new[] { new[] { boss } } } },
-                tama = new[] { 10, 25, 45 }[i], gem = new[] { 200, 300, 500 }[i], coin = new[] { 800, 2500, 6000 }[i], mana = new[] { 800, 2500, 6000 }[i], exp = new[] { 180, 700, 1500 }[i], before = i == 0 ? before : null, after = i == 0 ? after : null
+                id = id + "-" + (i + 1), fes = id, tier = i, chapter = name, name = TierName[i], place = place, enemyElement = e[i], theme = theme, power = power[i], hardPower = power[i], recommended = Rec[i], hardRecommended = Rec[i], timeLimit = 240, trait = i == 4 ? Rage : null,
+                rooms = new[] { new RoomDef { w = 17, h = 17, waves = i == 0 ? new[] { small[0] } : small }, new RoomDef { dy = 27, w = 23, h = 23, waves = new[] { i == 4 ? new[] { ace, mob, mob, mob } : new[] { i == 3 ? ace : boss } } } },
+                tama = new[] { 10, 25, 45, 70, 110 }[i], gem = new[] { 200, 300, 500, 700, 1000 }[i], coin = new[] { 800, 2500, 6000, 9000, 14000 }[i], mana = new[] { 800, 2500, 6000, 9000, 14000 }[i], exp = new[] { 180, 700, 1500, 2000, 2600 }[i], before = i == 0 ? before : i == 3 ? deep : null, after = i == 0 ? after : null
             }).ToArray();
         }
 
+        /// <summary>超級と絶級は、1つ下の段をクリアすると開く。</summary>
+        public static bool TierOpen(SaveData s, FestivalDef f, int i) { return i < 3 || s.Quest(f.quests[i - 1].id).clears > 0; }
         /// <summary>いま開いているイベント。なければ null。</summary>
         public static FestivalDef Now(int day) { return All.FirstOrDefault(f => f.On(day)); }
         /// <summary>イベントのクエストに行けるか。1章の1話をクリアしてから。</summary>

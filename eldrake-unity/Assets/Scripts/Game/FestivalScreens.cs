@@ -25,17 +25,18 @@ namespace Eldrake.Game
             Ui.Ttl(t, f.name, 62, Color.white, TextAnchor.MiddleLeft).At(0, .5f, 44, 20, 420, 80); Ui.Txt(t, "お正月のイベント　".Replace("お正月", f.tab) + FesLeft(f, S.day), 30, Ui.Gold, TextAnchor.MiddleLeft, true).At(0, .5f, 48, -42, 560, 42); if (S.fesBoost < Festival.BoostMax) Dot(b, 4, 6);
         }
 
-        /// <summary>イベントの入口。3段のクエストと、交換所・召喚への道。</summary>
+        /// <summary>イベントの入口。5段のクエストと、交換所・召喚への道。</summary>
         public void Fes()
         {
             var f = FesNow(); if (f == null) return; if (!Festival.Open(S)) { Ui.Toast("第1章の1話をクリアすると、参加できます"); return; }
-            var p = Open(); Sound.Music("home"); Set("fes", 5, new Vector3(0, 3.2f, -14.4f), new Vector3(0, .9f, 0), () => { }); Paint(p, f.art); float foot = NavTop + 790 + Spare * .3f, h = Mathf.Min(760 + Spare * .4f, Ui.Height - Ui.TopInset - 330 - foot + 60);
+            var p = Open(); Sound.Music("home"); Set("fes", 5, new Vector3(0, 3.2f, -14.4f), new Vector3(0, .9f, 0), () => { }); Paint(p, f.art); float foot = NavTop + 900 + Spare * .3f, h = Mathf.Min(760 + Spare * .4f, Ui.Height - Ui.TopInset - 330 - foot + 60);
             Stand(p, f.heroes[0], -250, foot - 30, h); Stand(p, f.heroes[1], 250, foot - 30, h, true); Stand(p, f.heroes[2], 0, foot - 90, h * .9f); FesHead(p, f, f.name); Tama(p, -24, -Ui.TopInset - 222);
-            var b = In(Ui.PanelBox(p).At(.5f, 0, 0, NavTop + 6, 1050, 850), 0, -850); var t = b.transform; Ui.Ttl(t, f.quests[0].chapter, 46, Ui.Gold, TextAnchor.MiddleLeft).At(0, 1, 56, -40, 520, 60); int left = Festival.BoostMax - S.fesBoost; Ui.Tag(t, left > 0 ? "本日" + f.token + "2倍　あと" + left + "回" : "本日の2倍は終了", 30, left > 0 ? C(0xe8404f) : C(0x59628c), 1, 1, -44, -38, 420, 66);
+            var b = In(Ui.PanelBox(p).At(.5f, 0, 0, NavTop + 6, 1050, 960), 0, -960); var t = b.transform; Ui.Ttl(t, f.quests[0].chapter, 46, Ui.Gold, TextAnchor.MiddleLeft).At(0, 1, 56, -40, 520, 60); int left = Festival.BoostMax - S.fesBoost; Ui.Tag(t, left > 0 ? "本日" + f.token + "2倍　あと" + left + "回" : "本日の2倍は終了", 30, left > 0 ? C(0xe8404f) : C(0x59628c), 1, 1, -44, -38, 420, 66);
             for (int i = 0; i < f.quests.Length; i++)
             {
-                var q = f.quests[i]; var c = In(Ui.Btn(t, null, Color.white, () => QuestDetail(q, false), 40, "chap" + q.theme).At(.5f, 1, 0, -118 - i * 170, 966, 162), 1100, 0, .05f + i * .05f); var k = c.transform; Ui.ElementIcon(k, q.enemyElement, 104).At(0, .5f, 30, 2, 104, 104); Ui.Ttl(k, q.name, 54, Color.white, TextAnchor.MiddleLeft).At(0, 1, 156, -26, 240, 66); Ui.Txt(k, "推奨 Lv." + q.recommended, 30, Ui.Gold, TextAnchor.MiddleLeft, true).At(0, 0, 158, 24, 260, 42);
-                Ui.Img(k, "tama", Color.white).At(0, .5f, 420, 0, 84, 84); Ui.Txt(k, "×" + q.tama * (left > 0 ? 2 : 1), 44, left > 0 ? Ui.Gold : Color.white, TextAnchor.MiddleLeft, true).At(0, .5f, 512, 0, 160, 60); Ui.StarRow(k, S.Quest(q.id).stars, 3, 66).At(1, .5f, -36, 0, 176, 66); if (S.Quest(q.id).stars == 0) Ui.Tag(k, "NEW", 26, C(0xe8404f), 1, 1, -20, -10, 130, 50);
+                var q = f.quests[i]; bool open = Festival.TierOpen(S, f, i); string need = i > 0 ? f.quests[i - 1].name : ""; var c = In(Ui.Btn(t, null, open ? Color.white : C(0x767c9a), () => { if (open) QuestDetail(q, false); else Ui.Toast(need + "をクリアすると、挑めます"); }, 40, "chap" + (i > 2 ? 4 : q.theme)).At(.5f, 1, 0, -114 - i * 126, 966, 120), 1100, 0, .05f + i * .04f); var k = c.transform; if (i > 2) Ui.Img(k, "round", C(0xc01830, open ? .38f : .15f)).Fill(8, 8, 8, 8);
+                Ui.ElementIcon(k, q.enemyElement, 84).At(0, .5f, 28, 2, 84, 84); Ui.Ttl(k, q.name, 48, Color.white, TextAnchor.MiddleLeft).At(0, .5f, 128, 0, 130, 62); Ui.Txt(k, open ? "Lv." + q.recommended + (i == 3 ? "\n＋覚醒" : i == 4 ? "\n＋覚醒と装備" : "") : need + "クリア\nで開く", 27, Ui.Gold, TextAnchor.MiddleLeft, true).At(0, .5f, 262, 0, 200, 84);
+                Ui.Img(k, "tama", Color.white).At(0, .5f, 462, 0, 76, 76); Ui.Txt(k, "×" + q.tama * (left > 0 ? 2 : 1), 42, left > 0 ? Ui.Gold : Color.white, TextAnchor.MiddleLeft, true).At(0, .5f, 546, 0, 160, 60); Ui.StarRow(k, S.Quest(q.id).stars, 3, 60).At(1, .5f, -34, 0, 164, 60); if (open && S.Quest(q.id).stars == 0) Ui.Tag(k, "NEW", 24, C(0xe8404f), 1, 1, -20, -4, 120, 44);
             }
             bool can = Enumerable.Range(0, f.shop.Length).Any(i => Festival.CanBuy(S, i)); var sb = Ui.Btn(t, f.token + "の交換所", C(0xc07a20), FesShop, 44).At(0, 0, 44, 46, 470, 150); if (can) Dot(sb); Ui.Btn(t, "イベント召喚", S.summonOpen ? Ui.Orange : C(0x59628c), FesGate, 44).At(1, 0, -44, 46, 470, 150); Nav(p, -1);
         }

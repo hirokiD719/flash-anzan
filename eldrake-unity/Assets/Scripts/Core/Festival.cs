@@ -10,8 +10,8 @@ namespace Eldrake.Core
     /// <summary>期間限定のイベント1回分。from は 2024年1月1日から数えた日数（SaveData.day と同じ）。</summary>
     public class FestivalDef
     {
-        /// <summary>tab は召喚の札、token は集めるもの、art は背景の絵。</summary>
-        public string id, name, tab, token, art; public int from, days = Festival.Span; public string[] heroes; public QuestDef[] quests = new QuestDef[0]; public FestivalItem[] shop = new FestivalItem[0];
+        /// <summary>tab は召喚の札、token は集めるもの、icon はその絵、art は背景の絵、gift は毎日の贈り物の呼び名、hello は初日のあいさつ、tint は入口の色。</summary>
+        public string id, name, tab, token, art, icon = "tama", gift = "お年玉", hello = "あけましておめでとう！"; public uint tint = 0xd0202c; public int from, days = Festival.Span; public string[] heroes; public QuestDef[] quests = new QuestDef[0]; public FestivalItem[] shop = new FestivalItem[0];
         public bool On(int day) { return day >= from && day < from + days; }
         public int DaysLeft(int day) { return from + days - day; }
     }
@@ -44,6 +44,20 @@ namespace Eldrake.Core
                     new FestivalItem { icon = "scale", name = "竜鱗", n = 10, cost = 60, limit = 10 }, new FestivalItem { icon = "light", name = "輝石", n = 10, cost = 60, limit = 10 },
                     new FestivalItem { icon = "coin", name = "コイン", n = 5000, cost = 40, limit = 10 }, new FestivalItem { icon = "mana", name = "マナ", n = 5000, cost = 40, limit = 10 }
                 }
+            },
+            new FestivalDef
+            {
+                id = "snowlight27", name = "雪灯りの祭典", tab = "雪まつり", token = "雪灯り", icon = "snowlamp", art = "snowfest", gift = "雪の贈り物", hello = "雪灯りの祭典へようこそ！", tint = 0x2a5ac8, from = 1110, heroes = new[] { "sylvie", "lumie", "cocotte" },
+                quests = Make("snowlight27", "雪灯りの都", "まっくらな雪の広場", "yukiking", "kuroyuki", "yuki", 2, new[] { Element.Wind, Element.Water, Element.Light, Element.Dark, Element.Dark }, new[] { 1.05f, 3.3f, 9.2f, 13f, 17f },
+                    new[] { L("cocotte", "うわーん、まっくら！ ゆきだるまが、町の雪灯りを、ぜんぶ食べちゃったの！"), L("allen", "ゆきだるまが、食べた！？"), L("sylvie", "広場のみんなで作った、大きいやつ。王冠をのせたら、その気になっちゃった。"), S("lumie", "雪灯りは、旅人の目印だ。消えたままでは、だれも町へ帰れない。"), L("allen", "それは大変だ。取りかえしに行こう！"), L("sylvie", "うん！ 氷の上なら、わたしにまかせ……わっ！ ……ここ、まだ地面だった。") },
+                    new[] { L("cocotte", "やったあ！ おなかから、雪灯りが、ぽろぽろ出てきたよ！"), L("lumie", "見て。町に、少しずつ灯がもどっていく。"), L("sylvie", "でもあの子、また起きあがってる。まだまだ、おどり足りないみたい！"), L("cocotte", "集めた雪灯りは、あたしたちが、いいものと交換するね！") },
+                    new[] { L("cocotte", "た、たいへん！ こんどは、まっ黒なのが来たあ！"), L("sylvie", "うわ、大きい。あんな子、だれも作ってないよ？"), S("lumie", "消えた灯の影が、集まったものだ。さっきのとは、くらべものにならない。"), L("allen", "それなら、いちばん強い隊で行こう。みんな、気をつけて！") }),
+                shop = new[]
+                {
+                    new FestivalItem { icon = "party", name = "ココット", hero = "cocotte", n = 1, cost = 200, limit = 6 }, new FestivalItem { icon = "gem", name = "竜晶石", n = 300, cost = 100, limit = 10 },
+                    new FestivalItem { icon = "scale", name = "竜鱗", n = 10, cost = 60, limit = 10 }, new FestivalItem { icon = "light", name = "輝石", n = 10, cost = 60, limit = 10 },
+                    new FestivalItem { icon = "coin", name = "コイン", n = 5000, cost = 40, limit = 10 }, new FestivalItem { icon = "mana", name = "マナ", n = 5000, cost = 40, limit = 10 }
+                }
             }
         };
 
@@ -63,6 +77,8 @@ namespace Eldrake.Core
         public static bool TierOpen(SaveData s, FestivalDef f, int i) { return i < 3 || s.Quest(f.quests[i - 1].id).clears > 0; }
         /// <summary>いま開いているイベント。なければ null。</summary>
         public static FestivalDef Now(int day) { return All.FirstOrDefault(f => f.On(day)); }
+        /// <summary>集めるものの絵。</summary>
+        public static string Icon(string id) { var f = All.FirstOrDefault(x => x.id == id); return f != null ? f.icon : "tama"; }
         /// <summary>イベントのクエストに行けるか。1章の1話をクリアしてから。</summary>
         public static bool Open(SaveData s) { return Now(s.day) != null && s.Quest("q1").clears > 0; }
 
@@ -74,11 +90,11 @@ namespace Eldrake.Core
             var f0 = Now(s.day); if (f0 == null || f0.id == s.fes) return; s.fes = f0.id; s.tama = s.fesLogin = s.fesGift = 0; s.fesSure = false; s.bought.Clear();
         }
 
-        // ---------- お年玉（期間中のログイン） ----------
+        // ---------- 毎日の贈り物（お年玉など。期間中のログイン） ----------
         public static bool GiftReady(SaveData s) { return Open(s) && s.fesGift != s.day; }
         public static int GiftSize(SaveData s) { return s.fesLogin == 0 ? FirstGift : DayGift; }
         /// <summary>その日の分を、プレゼント箱へ届ける。もらった数を返す。</summary>
-        public static int TakeGift(SaveData s) { if (!GiftReady(s)) return 0; int n = GiftSize(s); s.fesGift = s.day; s.fesLogin++; Presents.Send(s, "お年玉 " + s.fesLogin + "回目", "gem", n); return n; }
+        public static int TakeGift(SaveData s) { if (!GiftReady(s)) return 0; int n = GiftSize(s); s.fesGift = s.day; s.fesLogin++; Presents.Send(s, Now(s.day).gift + " " + s.fesLogin + "回目", "gem", n); return n; }
 
         // ---------- 集めたものと、交換所 ----------
         /// <summary>1日に3回まで、集まる数が2倍になる。</summary>

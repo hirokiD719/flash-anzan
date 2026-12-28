@@ -51,6 +51,9 @@ arm6_5.webp 192 192
 celes.webp 969 1512
 celes_cut.webp 504 280
 celes_face.webp 320 320
+cocotte.webp 1006 1519
+cocotte_cut.webp 504 280
+cocotte_face.webp 320 320
 fio.webp 772 1530
 fio_cut.webp 504 280
 fio_face.webp 320 320
@@ -70,6 +73,9 @@ iris_face.webp 320 320
 kai.webp 986 1501
 kai_cut.webp 504 280
 kai_face.webp 320 320
+lumie.webp 978 1519
+lumie_cut.webp 504 280
+lumie_face.webp 320 320
 luxia.webp 952 1514
 luxia_cut.webp 504 280
 luxia_face.webp 320 320
@@ -114,9 +120,13 @@ shion_face.webp 320 320
 shishiri.webp 1012 1508
 shishiri_cut.webp 504 280
 shishiri_face.webp 320 320
+snowfest.webp 1024 1536
 solaris.webp 1516 1015
 solaris_cut.webp 504 280
 solaris_face.webp 320 320
+sylvie.webp 1008 1505
+sylvie_cut.webp 504 280
+sylvie_face.webp 320 320
 title.webp 992 1586
 toto.webp 790 1522
 toto_cut.webp 504 280

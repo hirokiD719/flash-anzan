@@ -7,8 +7,8 @@ ROOT = Path(__file__).resolve().parents[2]
 PNG, WEB, SIZE = ROOT / 'Assets/Resources/Illust', ROOT / 'Tools/WebPreview/illust', 320
 # 顔の中心の横、切り出しの上のはし、1辺。どれも立ち絵の高さを1とした割合
 CUT = dict(allen=(.330, -.015, .29), mirei=(.250, -.012, .32), fio=(.232, .0, .32), gald=(.360, -.012, .335), riese=(.285, .02, .31), toto=(.242, -.005, .32),
-           igna=(.295, -.005, .33), nox=(.300, .0, .345), valerie=(.330, -.012, .30), celes=(.340, -.012, .29), luxia=(.300, .0, .32), shion=(.253, -.012, .28), kai=(.308, -.01, .30), ordo=(.336, .04, .28), iris=(.317, .072, .25), amane=(.25, .055, .27), shishiri=(.365, .045, .28), mei=(.31, .0, .30), vulka=(.578, -.01, .56), melvie=(.61, -.01, .56), nidra=(.63, -.01, .56), solaris=(.635, -.01, .60), zephyr=(.63, -.01, .56))
-EYES = dict(kai=.02, ordo=.0, iris=.0, amane=.19, shishiri=.17, mei=.11, nox=.30, toto=.24, gald=.06, vulka=.10, melvie=.18, nidra=.12, solaris=.18, zephyr=.14)  # 帯の絵の上のはし（1辺の割合）。帽子が高い人は下げる
+           igna=(.295, -.005, .33), nox=(.300, .0, .345), valerie=(.330, -.012, .30), celes=(.340, -.012, .29), luxia=(.300, .0, .32), shion=(.253, -.012, .28), kai=(.308, -.01, .30), ordo=(.336, .04, .28), iris=(.317, .072, .25), amane=(.25, .055, .27), shishiri=(.365, .045, .28), mei=(.31, .0, .30), sylvie=(.322, .055, .25), lumie=(.297, .115, .25), cocotte=(.308, .02, .30), vulka=(.578, -.01, .56), melvie=(.61, -.01, .56), nidra=(.63, -.01, .56), solaris=(.635, -.01, .60), zephyr=(.63, -.01, .56))
+EYES = dict(kai=.02, ordo=.0, iris=.0, amane=.19, shishiri=.17, mei=.11, sylvie=.04, lumie=.03, cocotte=.15, nox=.30, toto=.24, gald=.06, vulka=.10, melvie=.18, nidra=.12, solaris=.18, zephyr=.14)  # 帯の絵の上のはし（1辺の割合）。帽子が高い人は下げる
 for who, (cx, top, side) in CUT.items():
     im = Image.open(PNG / f'{who}.png').convert('RGBA'); h = im.height; s = round(side * h); x, y = round(cx * h - s / 2), round(top * h)
     im.crop((x, y, x + s, y + s)).resize((SIZE, SIZE), Image.LANCZOS).save(PNG / f'{who}_face.png', optimize=True)

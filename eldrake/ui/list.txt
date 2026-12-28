@@ -52,6 +52,7 @@ ribbon.webp 760 120
 scale.webp 128 128
 shield.webp 128 128
 slot.webp 240 280
+snowlamp.webp 128 128
 sound0.webp 128 128
 sound1.webp 128 128
 star0.webp 128 128

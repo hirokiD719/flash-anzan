@@ -136,11 +136,18 @@ namespace Eldrake.Game
         }
 
         // ---------- 毎フレーム ----------
+        /// <summary>丸いボタンの技の名前。長い名前は「の」のところで2行に分ける。</summary>
+        static void Label(Text t, string name)
+        {
+            int no = name.IndexOf('の'), n = name.Length; bool two = n > 6 && no > 0; if (two) { int cut = no >= n - no - 1 ? no : no + 1; t.text = name.Substring(0, cut) + "\n" + name.Substring(cut); } else t.text = name;
+            t.fontSize = two ? 26 : n > 6 ? 22 : n > 5 ? 27 : 32;
+        }
+
         public void Tick(float dt, Gestures g)
         {
             int sec = Mathf.Max(0, Mathf.CeilToInt(b.timeLeft)); timer.text = sec / 60 + ":" + (sec % 60).ToString("00"); timer.color = sec < 30 ? Ui.Red : Color.white; roomText.text = "エリア " + Mathf.Min(b.room + 1, b.rooms.Count) + " / " + b.rooms.Count; painA = Mathf.Max(0, painA - dt); pain.color = Ui.C(0xff2030, painA); foreach (var f in pool) if (f.used) { f.life -= dt; if (f.life <= 0) { f.used = false; f.t.gameObject.SetActive(false); } else Place(f, 1 - f.life / f.max); }
             var L = b.Leader; var h0 = L.def;
-            if (shownLeader != b.leader || shownDragon != L.IsDragon) { shownLeader = b.leader; shownDragon = L.IsDragon; var col = Models.ElementColor(L.IsDragon ? L.dragon.element : L.element); s1Fill.color = s2Fill.color = col; s1Name.text = L.IsDragon ? L.dragon.breath.name : h0.s1.name; s2Name.text = h0.s2.name; s1Name.fontSize = s1Name.text.Length > 6 ? 22 : s1Name.text.Length > 5 ? 27 : 32; s2Name.fontSize = s2Name.text.Length > 6 ? 22 : s2Name.text.Length > 5 ? 27 : 32; s2.gameObject.SetActive(!L.IsDragon); dragonBtn.gameObject.SetActive(L.dragon != null); if (L.dragon != null) dragonPic.texture = Ui.Face(L.dragon.id); }
+            if (shownLeader != b.leader || shownDragon != L.IsDragon) { shownLeader = b.leader; shownDragon = L.IsDragon; var col = Models.ElementColor(L.IsDragon ? L.dragon.element : L.element); s1Fill.color = s2Fill.color = col; Label(s1Name, L.IsDragon ? L.dragon.breath.name : h0.s1.name); Label(s2Name, h0.s2.name); s2.gameObject.SetActive(!L.IsDragon); dragonBtn.gameObject.SetActive(L.dragon != null); if (L.dragon != null) dragonPic.texture = Ui.Face(L.dragon.id); }
             for (int i = 0; i < cards.Count; i++) { var h = b.heroes[i]; var c = cards[i]; float r = h.hp / h.maxHp; Ui.Bar(c.hp, r); c.hp.color = r < .3f ? Ui.Red : r < .55f ? Ui.Orange : Ui.Green; Ui.Bar(c.sp1, h.sp1 / h.def.s1.cost); Ui.Bar(c.sp2, h.sp2 / h.def.s2.cost); c.frame.color = i == b.leader ? Color.white : new Color(1, 1, 1, 0); c.dim.gameObject.SetActive(!h.Alive); c.root.localScale = Vector3.one * (i == b.leader ? 1.04f : 1); }
             float a1 = L.IsDragon ? (L.breathUsed ? 0 : 1) : L.sp1 / h0.s1.cost, a2 = L.sp2 / h0.s2.cost, pulse = 1 + .05f * Mathf.Sin(Time.unscaledTime * 8); s1Fill.fillAmount = a1; s2Fill.fillAmount = a2; s1.localScale = Vector3.one * (a1 >= 1 ? pulse : .94f); s2.localScale = Vector3.one * (a2 >= 1 ? pulse : .94f); float dg = L.IsDragon ? L.dragonTime / Battle.DragonDuration : b.dragonGauge / 100; dragonFill.fillAmount = dg; dragonFill.color = L.IsDragon ? Ui.C(0x9fe8ff) : Ui.Orange; dragonText.text = L.IsDragon ? Mathf.CeilToInt(L.dragonTime) + "秒" : dg >= 1 ? "竜化！" : Mathf.FloorToInt(dg * 100) + "%"; dragonPic.color = dg >= 1 || L.IsDragon ? Color.white : new Color(.45f, .45f, .6f, 1); dragonBtn.localScale = Vector3.one * (dg >= 1 && !L.IsDragon ? pulse : 1);
             TickLesson(dt); combo.text = b.comboCount > 1 ? b.comboCount.ToString() : ""; comboLabel.gameObject.SetActive(b.comboCount > 1); combo.transform.localScale = Vector3.one * (1 + Mathf.Max(0, b.comboTimer - 2.35f) * 1.6f);

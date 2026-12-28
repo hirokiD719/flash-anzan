@@ -175,7 +175,17 @@ namespace Eldrake.Game
             else if (s == UnitState.Strike) { y = Mathf.Sin(Mathf.Clamp01(p) * Mathf.PI) * .7f; q = .25f; }
             else if (s == UnitState.Stagger) q = -.3f;
             else if (s == UnitState.Dead) q = -.9f * Mathf.Clamp01(p * 3);
-            r.hips.localScale = Vector3.Lerp(r.hips.localScale, new Vector3(1 - q * .6f, 1 + q, 1 - q * .6f), .4f); r.hips.localPosition = new Vector3(0, y, 0);
+            else if (s == UnitState.Broken) q = -.22f + Mathf.Sin(time * 3) * .03f;
+            if (r.roll)
+            {
+                // いわころ: 進むときと攻撃のときは転がる。止まると、顔が前へもどる
+                bool go = s == UnitState.Move, hit = s == UnitState.Strike; y = hit || go ? 0 : y; q = go || hit ? 0 : q * .5f;
+                if (go) r.hips.localRotation = E(time * 330 % 360); else if (hit) r.hips.localRotation = E(Mathf.Clamp01(p) * 1080); else To(r.hips, E(s == UnitState.Windup ? -26 + Mathf.Sin(time * 45) * 3 : s == UnitState.Broken ? 24 : 0, 0, Mathf.Sin(time * 1.8f) * 4), .25f);
+            }
+            r.hips.localScale = Vector3.Lerp(r.hips.localScale, new Vector3(1 - q * .6f, 1 + q, 1 - q * .6f), .4f); r.hips.localPosition = new Vector3(0, RestHeight(r) + y, 0);
+            // ミミックのふた、ヨロイムシの足とつの
+            if (r.jaw != null) { float o = s == UnitState.Strike ? 74 * (1 - Mathf.Clamp01(p)) : s == UnitState.Windup ? 62 + Mathf.Sin(time * 40) * 3 : s == UnitState.Move ? 24 + 16 * Mathf.Sin(time * 12) : s == UnitState.Dead ? 4 : s == UnitState.Broken ? 80 : 28 + 5 * Mathf.Sin(time * 2.4f); To(r.jaw, E(-o), .45f); }
+            if (r.legL != null) { float w = s == UnitState.Move ? Mathf.Sin(time * 17) * 15 : 0; To(r.legL, E(0, w, w * .3f), .5f); To(r.legR, E(0, -w, w * .3f), .5f); To(r.head, E(s == UnitState.Windup ? 22 : s == UnitState.Strike ? -34 * Mathf.Sin(Mathf.Clamp01(p) * Mathf.PI) : s == UnitState.Broken ? 26 : Mathf.Sin(time * 2) * 3), .4f); }
             if (r.springs.Count > 0) { float dt = r.lastTime < 0 ? 0 : Mathf.Clamp(time - r.lastTime, 0, .1f); r.lastTime = time; for (int i = 0; i < r.springs.Count; i++) r.springs[i].Tick(r, dt); }
         }
     }

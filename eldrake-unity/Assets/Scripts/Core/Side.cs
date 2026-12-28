@@ -55,8 +55,29 @@ namespace Eldrake.Core
     /// <summary>竜王の塔。1階ずつ上る。上るほど敵が強く、5階ごとにボスがいる。報酬は階ごとに1度だけ。</summary>
     public static class Tower
     {
-        public const int Top = 30; const string Gate = "q3";
+        /// <summary>Top までは決まった階。その先は「終わりのない塔」で、Sky まで上れる。</summary>
+        public const int Top = 30, Sky = 9999; const string Gate = "q3";
         public static readonly QuestDef[] Floors = Enumerable.Range(1, Top).Select(Make).ToArray();
+        public static QuestDef Floor(int f) { return f <= Top ? Floors[f - 1] : Deep(f); }
+        public static bool IsFloor(string id) { int n; return id.Length > 1 && id[0] == 't' && int.TryParse(id.Substring(1), out n); }
+
+        // 30階から先。階の番号から決まるので、同じ階はいつも同じ敵になる。1階ごとに約2.5%ずつ強くなる
+        static readonly string[] bosses = { "kingmushroom", "treant", "kingbeetle", "golem", "kingwisp", "icedragon", "kingroller", "guardian", "kingmimic", "vald", "valganos" }, mobs = { "slime", "goblin", "bat", "mage", "mushroom", "wisp", "roller", "beetle" };
+        static QuestDef Deep(int f)
+        {
+            var r = new Random(f * 7919 + 17); bool big = f % 5 == 0; float p = Floors[Top - 1].power * (float)Math.Pow(1.025, f - Top); int k = big ? 3 : 1, up = Math.Min(f - Top, 100); var a = mobs[r.Next(mobs.Length)]; var b = mobs[r.Next(mobs.Length)]; var c = mobs[r.Next(mobs.Length)];
+            Func<int, string[]> pack = n => Enumerable.Range(0, n).Select(i => i % 3 == 0 ? a : i % 3 == 1 ? b : c).ToArray(); var last = big ? new[] { bosses[(f / 5 - Top / 5 - 1) % bosses.Length] } : f % 5 == 3 ? new[] { "mimic", a, b } : pack(5);
+            p *= big ? Hunt.Even(last[0]) * .85f : 1.35f; // ボスの階と、群れの階の手ごたえをそろえる
+            return new QuestDef
+            {
+                id = "t" + f, floor = f, chapter = "終わりのない塔", name = f + "階", place = "終わりのない塔", enemyElement = (Element)r.Next(5), theme = r.Next(6), power = p, hardPower = p, recommended = 50, timeLimit = 240,
+                rooms = new[] { new RoomDef { w = 17, h = 17, waves = new[] { pack(3), pack(4) } }, new RoomDef { dy = big ? 27 : 25, w = big ? 22 : 18, h = big ? 22 : 18, waves = new[] { last } } },
+                gem = big ? 100 : 20, coin = (4000 + up * 120) * k, mana = (3500 + up * 100) * k, exp = 800, scale = (6 + up / 10) * k, light = (6 + up / 10) * k
+            };
+        }
+        /// <summary>その階に挑むときの、戦力の目安。</summary>
+        public static int Power(int f) { return (int)(DeepPower * Math.Pow(1.014, f - Top) * (f % 5 == 0 ? 1.35 : 1) / 100) * 100; }
+        const float DeepPower = 8000;
 
         static QuestDef Make(int f)
         {
@@ -73,7 +94,44 @@ namespace Eldrake.Core
         public static bool Open(SaveData s) { return s.Quest(Gate).stars > 0; }
         public static string GateName { get { return Db.Quest(Gate).chapter; } }
         /// <summary>次に挑む階。のぼりきっていれば null。</summary>
-        public static QuestDef Next(SaveData s) { return s.tower >= Top ? null : Floors[s.tower]; }
+        public static QuestDef Next(SaveData s) { return s.tower >= Sky ? null : Floor(s.tower + 1); }
+    }
+
+    /// <summary>週替わりの強敵が持つ特性。</summary>
+    public class HuntTrait { public static readonly HuntTrait None = new HuntTrait(); public string name, desc, tip; public float atk = 1, guard = 1, regen, poison; public bool fast; }
+
+    /// <summary>週替わりの強敵。月曜に、ボスと特性が入れかわる。3つの段があり、石は段ごとに週1回だけ、装備は勝つたびに落ちる。</summary>
+    public static class Hunt
+    {
+        const string Gate = "q4"; public static readonly string[] RankName = { "中級", "上級", "極級" }; static readonly int[] rec = { 28, 50, 50 }, gem = { 200, 300, 500 }; static readonly float[] pow = { 3.4f, 11f, 17.5f };
+        static readonly string[] foes = { "kingbeetle", "icedragon", "kingwisp", "golem", "kingmimic", "guardian", "kingroller", "vald", "kingmushroom", "treant", "valganos" }; static readonly float[] even = { 1, 1.05f, .8f, 1.15f, 1, .88f, .92f, .82f, 1.15f, 1.15f, .8f };
+        static readonly HuntTrait[] traits =
+        {
+            new HuntTrait { name = "剛力", desc = "攻撃が、とても重い", tip = "赤い範囲をよく見て回避しよう", atk = 1.35f },
+            new HuntTrait { name = "堅守", desc = "ふだんは、ダメージが半分になる", tip = "ため攻撃でブレイクした所をねらおう", guard = .5f },
+            new HuntTrait { name = "俊足", desc = "休まず、つぎつぎに攻撃してくる", tip = "攻撃の合間に、少しずつ当てよう", fast = true },
+            new HuntTrait { name = "再生", desc = "HPが、少しずつもどる", tip = "竜化とスキルで、一気に押しきろう", regen = .0035f },
+            new HuntTrait { name = "猛毒", desc = "どの攻撃にも、毒がある", tip = "回復できる仲間を連れていこう", poison = .6f },
+        };
+        /// <summary>何週めか。day は 2024年1月1日（月曜）から数えた日数。</summary>
+        public static int Week(int day) { return day / 7; }
+        public static int DaysLeft(int day) { return 7 - day % 7; }
+        public static bool Open(SaveData s) { return s.Quest(Gate).stars > 0; }
+        public static string GateName { get { return Db.Quest(Gate).chapter; } }
+        public static HuntTrait Trait(int week) { return traits[week % traits.Length]; }
+        public static bool Done(SaveData s, int rank) { return (s.huntDone & 1 << rank) != 0; }
+        /// <summary>どのボスでも、同じくらいの手ごたえにそろえる倍率。</summary>
+        public static float Even(string id) { return (float)Math.Pow(13000 / Db.Enemy(id).hp, .7) * even[Array.IndexOf(foes, id)]; }
+        /// <summary>rank は 1〜3。</summary>
+        public static QuestDef Make(int week, int rank)
+        {
+            var foe = Db.Enemy(foes[week % foes.Length]); int i = rank - 1; var e = (Element)(week * 3 % 5); float size = Even(foe.id);
+            return new QuestDef
+            {
+                id = "hunt" + rank, hunt = rank, trait = Trait(week), chapter = "週替わりの強敵", name = RankName[i], place = "強敵の間", enemyElement = e, theme = week % 6, power = pow[i] * size, hardPower = pow[i] * size, recommended = rec[i], timeLimit = 240,
+                rooms = new[] { new RoomDef { w = 24, h = 24, waves = new[] { new[] { foe.id } } } }, gem = gem[i], coin = new[] { 2500, 6000, 10000 }[i], mana = new[] { 2500, 6000, 10000 }[i], scale = new[] { 4, 10, 18 }[i], light = new[] { 4, 10, 18 }[i]
+            };
+        }
     }
 
     /// <summary>目標と、そのごほうび。steps が1つなら1回きり、いくつもあれば順に進む。</summary>
@@ -88,10 +146,13 @@ namespace Eldrake.Core
             Day("win", "クエストを{0}回クリアする", 3, 50, s => s.dayWin),
             Day("side", "サブクエストを{0}回クリアする", 1, 50, s => s.daySide),
             Day("grow", "レベル・武器・竜などを{0}回強化する", 2, 50, s => s.dayGrow),
-            Long("wins", "クエストを{0}回クリアする", new[] { 10, 30, 100, 300 }, s => s.quests.Sum(q => q.clears)),
+            Long("wins", "クエストを{0}回クリアする", new[] { 10, 30, 100, 300 }, s => s.quests.Sum(q => q.clears) + s.tower),
             Long("sides", "サブクエストを{0}回クリアする", new[] { 5, 20, 60, 150 }, s => s.quests.Where(q => Side.All.Any(d => d.tiers.Any(t => t.id == q.id))).Sum(q => q.clears)),
             Long("tower", "竜王の塔を{0}階まで上る", new[] { 5, 10, 20, 30 }, s => s.tower),
-            Long("stars", "★を{0}個集める", new[] { 9, 25, 50, 90 }, s => s.quests.Where(q => !q.id.StartsWith("t")).Sum(q => q.stars + q.hardStars)),
+            Long("deep", "終わりのない塔を{0}階まで上る", new[] { 35, 40, 50, 70 }, s => s.tower),
+            Long("hunt", "週替わりの強敵に{0}回勝つ", new[] { 1, 5, 15, 40 }, s => s.huntWins),
+            Long("gear", "装備の強化を、合わせて{0}にする", new[] { 3, 15, 50, 120 }, s => s.charms.Sum(c => c.plus)),
+            Long("stars", "★を{0}個集める", new[] { 9, 40, 100, 200 }, s => s.quests.Where(q => !q.id.StartsWith("t")).Sum(q => q.stars + q.hardStars)),
             Long("heroes", "仲間を{0}人集める", new[] { 4, 6, 9, 12 }, s => s.heroes.Count),
             Long("level", "だれかをレベル{0}にする", new[] { 15, 25, 40, 50 }, s => s.heroes.Max(h => h.level)),
             Long("awaken", "仲間の覚醒を、合わせて{0}にする", new[] { 1, 5, 15, 30 }, s => s.heroes.Sum(h => h.awaken)),

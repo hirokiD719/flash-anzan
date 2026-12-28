@@ -5,7 +5,7 @@ using System.Linq;
 namespace Eldrake.Core
 {
     // ---- セーブデータ（JsonUtility で保存するため、公開フィールドだけで作る） ----
-    [Serializable] public class HeroSave { public string id; public int level = 1, exp, weaponLevel = 1, awaken, bond, read, charm; public string dragon = ""; }
+    [Serializable] public class HeroSave { public string id; public int level = 1, exp, weaponLevel = 1, awaken, bond, read, charm, arms, mail; public string dragon = ""; }
     [Serializable] public class DragonSave { public string id; public int awaken; }
     [Serializable] public class QuestSave { public string id; public int stars, hardStars, clears; }
 
@@ -21,9 +21,9 @@ namespace Eldrake.Core
         public bool voiceOff; public int voiceDown;
         public bool auto, muted, sawOpening, summonOpen, lessonsDone; public int guide; public long lastLogin;
         /// <summary>素材（竜鱗・輝石）、塔でクリアした階、今日の記録、受けとったミッション。</summary>
-        public int scales, lights, tower, day, boost, dayWin, daySide, dayGrow, loginDay, loginCount, charmNo; public List<string> claimed = new List<string>(); public List<CharmSave> charms = new List<CharmSave>(); public List<PresentSave> presents = new List<PresentSave>();
+        public int scales, lights, tower, day, boost, dayWin, daySide, dayGrow, loginDay, loginCount, charmNo, huntWeek, huntDone, huntWins; public List<string> claimed = new List<string>(); public List<CharmSave> charms = new List<CharmSave>(); public List<PresentSave> presents = new List<PresentSave>();
         /// <summary>日付が変わっていたら、今日の記録を空にする。</summary>
-        public bool NewDay(int today) { if (today == day) return false; day = today; boost = dayWin = daySide = dayGrow = 0; claimed.RemoveAll(c => c.StartsWith("d_")); return true; }
+        public bool NewDay(int today) { if (today == day) return false; day = today; boost = dayWin = daySide = dayGrow = 0; if (Hunt.Week(day) != huntWeek) { huntWeek = Hunt.Week(day); huntDone = 0; } claimed.RemoveAll(c => c.StartsWith("d_")); return true; }
 
         public static SaveData NewGame()
         {
@@ -61,7 +61,7 @@ namespace Eldrake.Core
             if (version < 2) summonOpen = true; // 4人で始まっていた版のセーブは、そのまま続けられる
             if (version == 2 && Quest("q1").clears == 0) dragons.RemoveAll(d => d.id == "vulka"); // 竜を持って始まる版で、まだ1章の前なら、契約の場面から
             else if (version < 3) { lessonsDone = true; guide = 2; }
-            version = Math.Max(version, 3); voiceDown = Math.Max(0, Math.Min(voiceDown, 4)); if (claimed == null) claimed = new List<string>(); if (charms == null) charms = new List<CharmSave>(); if (presents == null) presents = new List<PresentSave>(); charms.RemoveAll(c => c.kind == null || c.value == null || c.kind.Length == 0 || c.kind.Length != c.value.Length || c.rarity < 3 || c.rarity > 5 || c.kind.Any(k => k < 0 || k > (int)CharmKind.Defense)); foreach (var h in heroes) if (Charms.Of(this, h.charm) == null) h.charm = 0; tower = Math.Max(0, Math.Min(tower, Tower.Top));
+            version = Math.Max(version, 3); voiceDown = Math.Max(0, Math.Min(voiceDown, 4)); if (claimed == null) claimed = new List<string>(); if (charms == null) charms = new List<CharmSave>(); if (presents == null) presents = new List<PresentSave>(); charms.RemoveAll(c => c.kind == null || c.value == null || c.kind.Length == 0 || c.kind.Length != c.value.Length || c.rarity < 3 || c.rarity > 5 || c.slot < 0 || c.slot > 2 || c.plus < 0 || c.plus > Charms.MaxPlus || c.land < 0 || c.land > 6 || c.slot > 0 && c.land == 0 || c.kind.Any(k => k < 0 || k > (int)CharmKind.Defense)); foreach (var h in heroes) { Func<int, int, int> ok = (uid, slot) => { var c = Charms.Of(this, uid); return c == null || c.slot != slot ? 0 : uid; }; h.charm = ok(h.charm, 0); h.arms = ok(h.arms, 1); h.mail = ok(h.mail, 2); } tower = Math.Max(0, Math.Min(tower, Tower.Sky)); quests.RemoveAll(q => Tower.IsFloor(q.id));
             heroes.RemoveAll(h => Db.Heroes.All(d => d.id != h.id)); dragons.RemoveAll(h => Db.Dragons.All(d => d.id != h.id));
             if (heroes.Count == 0) { var n = NewGame(); heroes = n.heroes; dragons = n.dragons; party = n.party; }
             foreach (var h in heroes) if (h.dragon == null || DragonOf(h.dragon) == null) h.dragon = "";
@@ -72,14 +72,15 @@ namespace Eldrake.Core
         public PartyMember Member(string id)
         {
             var h = Hero(id);
-            return new PartyMember { bond = Bond.Level(h.bond), charm = Charms.Of(this, h.charm), def = Db.Hero(id), level = h.level, weaponLevel = h.weaponLevel, awaken = h.awaken, dragon = string.IsNullOrEmpty(h.dragon) ? null : Db.Dragon(h.dragon), dragonAwaken = DragonOf(h.dragon) != null ? DragonOf(h.dragon).awaken : 0 };
+            return new PartyMember { bond = Bond.Level(h.bond), gear = Charms.GearOf(this, h), def = Db.Hero(id), level = h.level, weaponLevel = h.weaponLevel, awaken = h.awaken, dragon = string.IsNullOrEmpty(h.dragon) ? null : Db.Dragon(h.dragon), dragonAwaken = DragonOf(h.dragon) != null ? DragonOf(h.dragon).awaken : 0 };
         }
         public List<PartyMember> PartyMembers() { return party.Select(Member).ToList(); }
         public int PartyPower() { return PartyMembers().Sum(m => Growth.Power(m)); }
         public bool Unlocked(int questIndex, bool hard)
         {
             if (hard) return Quest(Db.Quests[questIndex].id).stars > 0;
-            return questIndex == 0 || Quest(Db.Quests[questIndex - 1].id).stars > 0;
+            // 話を足す前に先まで進んでいたセーブでも、クリアした所までは全部開いている
+            for (int i = Math.Max(0, questIndex - 1); i < Db.Quests.Length; i++) if (Quest(Db.Quests[i].id).stars > 0) return true; return questIndex == 0;
         }
     }
 
@@ -90,7 +91,7 @@ namespace Eldrake.Core
         public const int MaxLevel = 50, MaxWeapon = 20, MaxAwaken = 5;
         public static Stat Stats(PartyMember m)
         {
-            float lv = 1 + (m.level - 1) * .055f, wp = 1 + (m.weaponLevel - 1) * .045f, aw = (1 + m.awaken * .06f) * (1 + (m.bond - 1) * .01f), a = 1 + Charms.Sum(m.charm, CharmKind.Attack), h = 1 + Charms.Sum(m.charm, CharmKind.Hp);
+            float lv = 1 + (m.level - 1) * .055f, wp = 1 + (m.weaponLevel - 1) * .045f, aw = (1 + m.awaken * .06f) * (1 + (m.bond - 1) * .01f), a = 1 + m.gear.Sum(CharmKind.Attack), h = 1 + m.gear.Sum(CharmKind.Hp);
             if (m.dragon != null) { float k = AuraRate(m); a += m.dragon.atkAura * k; h += m.dragon.hpAura * k; }
             return new Stat { hp = (float)Math.Round(m.def.hp * lv * aw * h * (1 + (wp - 1) * .4f)), atk = (float)Math.Round(m.def.atk * lv * wp * aw * a) };
         }
@@ -183,15 +184,16 @@ namespace Eldrake.Core
         /// <summary>★は、クリア・だれも倒れない・2分半以内、で1つずつ。</summary>
         public static QuestReward Apply(SaveData s, QuestDef q, bool hard, Battle b, Random rng = null)
         {
-            var qs = s.Quest(q.id); int old = hard ? qs.hardStars : qs.stars; float k = hard ? Db.HardReward : 1;
+            var qs = q.floor > 0 ? new QuestSave { id = q.id, stars = s.tower >= q.floor ? 1 : 0 } : s.Quest(q.id); int old = hard ? qs.hardStars : qs.stars; float k = hard ? Db.HardReward : 1;
+            if (q.hunt > 0) old = (s.huntDone & 1 << q.hunt) != 0 ? 1 : 0; // 強敵の石は、週に1度だけ
             var r = new QuestReward { noDown = b.totalDowns == 0, fast = b.time <= FastTime, firstClear = old == 0 };
             r.stars = 1 + (r.noDown ? 1 : 0) + (r.fast ? 1 : 0);
             r.boosted = Side.Boosted(s, q); int twice = r.boosted ? 2 : 1; float bonus = (1 + b.chestsOpened * .25f) * twice;
             r.coin = (int)(q.coin * k * bonus); r.mana = (int)(q.mana * k * bonus); r.exp = (int)(q.exp * k) * twice; r.scale = q.scale * twice; r.light = q.light * twice;
-            r.gem = (r.firstClear ? q.gem : 0) + (q.floor > 0 ? 0 : Math.Max(0, r.stars - old) * 50 + 20); // 塔は、階ごとの石だけ
+            r.gem = (r.firstClear ? q.gem : 0) + (q.floor > 0 || q.hunt > 0 ? 0 : Math.Max(0, r.stars - old) * 50 + 20); // 塔と強敵は、決まった石だけ
             if (hard) qs.hardStars = Math.Max(old, r.stars); else qs.stars = Math.Max(old, r.stars);
             qs.clears++; s.coins += r.coin; s.mana += r.mana; s.gems += r.gem; s.scales += r.scale; s.lights += r.light;
-            s.dayWin++; if (q.side != null) s.daySide++; if (r.boosted) s.boost++; if (q.floor > 0) s.tower = Math.Max(s.tower, q.floor);
+            s.dayWin++; if (q.side != null) s.daySide++; if (r.boosted) s.boost++; if (q.floor > 0) s.tower = Math.Max(s.tower, q.floor); if (q.hunt > 0) { s.huntDone |= 1 << q.hunt; s.huntWins++; }
             foreach (var id in s.party) { int up = Growth.AddExp(s.Hero(id), r.exp); if (up > 0) r.levelUps.Add(Db.Hero(id).name + "  Lv." + s.Hero(id).level); }
             foreach (var id in s.party) { var h = s.Hero(id); int lv = Bond.Level(h.bond); h.bond += Bond.Win + (id == s.party[0] ? Bond.Leader : 0); if (Bond.Level(h.bond) > lv) r.bondUps.Add(Db.Hero(id).name + " " + Bond.Level(h.bond)); }
             r.charm = Charms.Drop(s, q, hard, rng); if (r.charm != null) { if (s.charms.Count < Charms.Max) s.charms.Add(r.charm); else s.coins += r.charmSold = Charms.Price(r.charm); }

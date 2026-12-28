@@ -160,6 +160,27 @@ namespace Eldrake.Core
                 attacks = new[] { EA("急降下", Band(4.2f, 1.2f), .9f, .7f, 3.6f, .6f, 3.6f) } },
             new EnemyDef { id = "mage", name = "あやしい術士", look = EnemyLook.Mage, hp = 430, atk = 60, speed = 2.4f, radius = .5f, cooldown = 2.4f,
                 attacks = new[] { EA("魔弾", Bolt(9, .45f), .9f, .8f, 7.5f), EA("落とし火", Rain(8, 1.7f), 1.1f, 1.2f, 7.5f) } },
+            // 2つめの敵の組（物語の追加分）。大型は king〜 で、形は同じ
+            new EnemyDef { id = "mushroom", name = "ドクキノコ", look = EnemyLook.Mushroom, hp = 520, atk = 44, speed = 1.7f, radius = .55f, cooldown = 2f,
+                attacks = new[] { EA("毒の胞子", Circle(2.7f), .85f, 1.05f, 2.3f, .7f, 0, Status.Poison, .55f) } },
+            new EnemyDef { id = "wisp", name = "鬼火", look = EnemyLook.Wisp, hp = 310, atk = 48, speed = 2.9f, radius = .45f, cooldown = 2.3f,
+                attacks = new[] { EA("火の玉", Bolt(8.5f, .4f, 3), .65f, .95f, 7f), EA("はじける火", Circle(2.3f), 1.05f, .8f, 1.8f) } },
+            new EnemyDef { id = "roller", name = "いわころ", look = EnemyLook.Roller, hp = 720, atk = 60, speed = 2f, radius = .6f, cooldown = 2.2f,
+                attacks = new[] { EA("ころがり", Band(6.8f, 1.5f), 1.05f, 1f, 6f, .8f, 5.8f) } },
+            new EnemyDef { id = "beetle", name = "ヨロイムシ", look = EnemyLook.Beetle, hp = 880, atk = 55, speed = 2.6f, radius = .6f, cooldown = 1.9f,
+                attacks = new[] { EA("つの突き", Band(4.4f, 1.4f), 1.05f, .85f, 3.8f, .6f, 3f), EA("かち上げ", Cone(2.7f, 100), 1.1f, .8f, 2f) } },
+            new EnemyDef { id = "mimic", name = "ミミック", look = EnemyLook.Mimic, hp = 1500, atk = 70, speed = 3f, radius = .7f, scale = 1.15f, cooldown = 1.6f,
+                attacks = new[] { EA("がぶり", Cone(3f, 110), 1.15f, .8f, 2.4f), EA("舌のムチ", Band(6.2f, 1.2f), .95f, .9f, 5.6f) } },
+            new EnemyDef { id = "kingmushroom", name = "森のぬし", look = EnemyLook.Mushroom, boss = true, hp = 9200, atk = 72, speed = 1.5f, radius = 1.4f, scale = 2.5f, breakGauge = 900, cooldown = 1.8f,
+                attacks = new[] { EA("傘たたき", Cone(5f, 130), 1.1f, 1.1f, 4.2f), EA("胞子の雨", Rain(11, 2f, 4), .95f, 1.25f, 10f, .8f, 0, Status.Poison, .4f), EA("おおゆれ", Circle(5.6f), 1.35f, 1.6f, 5f), EA("満開", Circle(8f), 1.6f, 2.2f, 8f, 1.4f, 0, Status.Poison, .8f, 1, true, 2) } },
+            new EnemyDef { id = "kingbeetle", name = "大甲虫ゴウガ", look = EnemyLook.Beetle, boss = true, hp = 11800, atk = 84, speed = 2.6f, radius = 1.4f, scale = 2.5f, breakGauge = 1250, cooldown = 1.6f,
+                attacks = new[] { EA("つの払い", Cone(5f, 120), 1.15f, .95f, 4.2f), EA("大突進", Band(12f, 3f), 1.4f, 1.15f, 11f, .9f, 9.5f), EA("羽ばたき", Circle(5.6f), 1.2f, 1.3f, 5f), EA("つづけ突進", Band(12f, 3f), 1.2f, 1f, 12f, .8f, 9.5f, Status.None, 0, 3, true, 2) } },
+            new EnemyDef { id = "kingwisp", name = "鬼火の王", look = EnemyLook.Wisp, boss = true, hp = 11000, atk = 78, speed = 2.6f, radius = 1.2f, scale = 2.5f, breakGauge = 1200, cooldown = 1.5f,
+                attacks = new[] { EA("火の玉の輪", Bolt(12f, .55f, 7), .9f, 1.05f, 11f), EA("青い火柱", Rain(12, 1.9f, 5), 1f, 1.15f, 11f), EA("はじける王火", Circle(5.4f), 1.35f, 1.35f, 5f), EA("魂の嵐", Rain(13, 2.1f, 6), 1.1f, 1.1f, 13f, .9f, 0, Status.Burn, .5f, 2, true, 2) } },
+            new EnemyDef { id = "kingroller", name = "大岩ドルメン", look = EnemyLook.Roller, boss = true, hp = 15000, atk = 98, speed = 1.9f, radius = 1.5f, scale = 2.6f, breakGauge = 1500, cooldown = 1.6f,
+                attacks = new[] { EA("ころがり", Band(13f, 3.4f), 1.4f, 1.2f, 12f, .8f, 10.5f), EA("地ひびき", Circle(6f), 1.3f, 1.35f, 5.5f), EA("石の雨", Rain(12, 2f, 5), 1.05f, 1.2f, 11f), EA("大ころがり", Band(13f, 3.8f), 1.25f, 1f, 13f, .8f, 11f, Status.None, 0, 3, true, 2) } },
+            new EnemyDef { id = "kingmimic", name = "宝箱の王", look = EnemyLook.Mimic, boss = true, hp = 15500, atk = 106, speed = 2.9f, radius = 1.4f, scale = 2.5f, breakGauge = 1500, cooldown = 1.35f,
+                attacks = new[] { EA("大がぶり", Cone(5.4f, 120), 1.25f, .95f, 4.6f), EA("舌のムチ", Band(11f, 2.2f), 1.1f, .95f, 10f), EA("宝石の雨", Rain(12, 2f, 5), 1.05f, 1.15f, 11f), EA("ふみつけ", Circle(5.4f), 1.3f, 1.25f, 5f), EA("まるのみ", Cone(9f, 90), 1.9f, 1.7f, 8f, 1.2f, 0, Status.Stun, .5f, 1, true, 2) } },
             new EnemyDef { id = "treant", name = "大樹トレント", look = EnemyLook.Treant, boss = true, hp = 9500, atk = 74, speed = 1.7f, radius = 1.35f, scale = 1.25f, breakGauge = 900, cooldown = 1.7f,
                 attacks = new[] { EA("なぎ払い", Cone(5.2f, 140), 1.1f, 1.15f, 4.2f), EA("根の槍", Rain(10, 1.9f, 4), 1.05f, 1.3f, 9f), EA("地ならし", Circle(5.4f), 1.4f, 1.6f, 4.8f), EA("若葉の嵐", Rain(12, 2.1f, 4), 1.1f, 1.1f, 12f, 1f, 0, Status.None, 0, 2, true, 2) } },
             new EnemyDef { id = "golem", name = "溶岩ゴーレム", look = EnemyLook.Golem, boss = true, hp = 11500, atk = 84, speed = 1.9f, radius = 1.4f, scale = 1.3f, breakGauge = 1100, cooldown = 1.8f,
@@ -183,7 +204,7 @@ namespace Eldrake.Core
         /// <summary>真剣な顔で話す。</summary>
         static Line S(string who, string text) { return new Line(who, text, "serious"); }
 
-        public static readonly QuestDef[] Quests =
+        static readonly QuestDef[] chapters =
         {
             new QuestDef { id = "q1", chapter = "第1章", name = "はじまりの森", place = "ささやきの森", enemyElement = Element.Wind, theme = 0, power = 1f, hardPower = 2.3f, recommended = 1, hardRecommended = 16, coin = 800, mana = 700, gem = 300, exp = 120,
                 rooms = new[] { Room(0, 0, 15, 15, false, "slime slime slime"), Room(0, 24, 16, 15, true, "goblin slime slime", "goblin goblin bat"), Room(23, 0, 16, 16, false, "goblin goblin bat bat"), Room(0, 27, 21, 21, false, "treant") },
@@ -212,6 +233,9 @@ namespace Eldrake.Core
                 before = new[] { L("mirei", "雲の上に、祭壇が……。"), L("gald", "ここから先は、帰り道の保証はないぞ。"), L("fio", "じゃあ、みんなで帰り道をつくろう！"), L("allen", "行こう。ヴルカ、力を貸して！") },
                 after = new[] { L("allen", "竜王の声が、聞こえた。「ありがとう」って。"), L("mirei", "千年ずっと、ひとりだったのですね。"), L("ヴァルド", "……おれも、やり直せるだろうか。"), L("gald", "焼き菓子の作り方なら、教えてやる。"), L("fio", "あはは！ それじゃ、帰ろう！"), L("allen", "うん。みんなで！") } },
         };
+
+        /// <summary>物語の全話（1〜5章は1話目、最終章は5話目が、上のもとの話）。</summary>
+        public static readonly QuestDef[] Quests = Episodes.Weave(chapters);
 
         public static HeroDef Hero(string id) { return Heroes.First(h => h.id == id); }
         public static DragonDef Dragon(string id) { return Dragons.FirstOrDefault(d => d.id == id); }

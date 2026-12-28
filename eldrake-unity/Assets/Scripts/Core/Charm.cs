@@ -7,43 +7,91 @@ namespace Eldrake.Core
     /// <summary>護符の効果。並びはセーブに残るので、足すときは後ろへ。</summary>
     public enum CharmKind { Attack, Hp, Skill, Crit, Gain, Break, Defense }
 
-    /// <summary>手に入れた護符。kind と value の先頭が主な効果、残りがおまけの効果（%）。</summary>
-    [Serializable] public class CharmSave { public int uid, rarity; public int[] kind, value; }
+    /// <summary>手に入れた装備。kind と value の先頭が主な効果、残りがおまけの効果（%）。slot は 0=護符 1=武具 2=防具、plus は強化の段、land は見つけた地方（1〜6、0 は昔の護符）。</summary>
+    [Serializable] public class CharmSave { public int uid, rarity, slot, plus, land; public int[] kind, value; }
 
-    /// <summary>クエストで落ちる装備。効果の種類と強さは、落ちるたびに変わる。1人に1つ。</summary>
+    /// <summary>1人がつけている装備を合わせた効果。</summary>
+    public class Gear
+    {
+        public static readonly Gear None = new Gear(new CharmSave[0]); readonly float[] v = new float[7];
+        /// <summary>そろえた地方と個数（2個以上のときだけ）。</summary>
+        public readonly int land, same;
+        public Gear(IEnumerable<CharmSave> list)
+        {
+            var on = list.Where(c => c != null).ToArray(); foreach (var c in on) for (int i = 0; i < c.kind.Length; i++) v[c.kind[i]] += Charms.Value(c, i) * .01f;
+            var g = on.Where(c => c.land > 0).GroupBy(c => c.land).OrderByDescending(x => x.Count()).FirstOrDefault(); if (g != null && g.Count() > 1) { land = g.Key; same = g.Count(); v[(int)Charms.SetKind[land]] += Charms.SetValue(land, same) * .01f; }
+        }
+        public float Sum(CharmKind k) { return v[(int)k]; }
+    }
+
+    /// <summary>クエストで落ちる装備。効果の種類と強さは、落ちるたびに変わる。護符・武具・防具を1つずつ、1人に3つまで。</summary>
     public static class Charms
     {
-        public const int Max = 100;
+        public const int Max = 200, MaxPlus = 10;
+        public static readonly string[] SlotName = { "護符", "武具", "防具" }, SlotIcon = { "charm", "weapon0", "shield" };
         static readonly string[] names = { "獅子の護符", "大樹の護符", "星読みの護符", "鷹の目の護符", "泉の護符", "砕岩の護符", "守人の護符" }, effects = { "攻撃", "HP", "スキル威力", "会心率", "スキルゲージ", "ブレイク力", "被ダメージ" };
+        static readonly string[] prefix = { "", "森守り", "炎鉱", "霜夜", "白亜", "黒城", "天翼" };
+        public static readonly string[] LandName = { "", "ささやきの森", "ドルガ坑道", "ネーヴェ", "セラフィン", "廃城グラウ", "天空" };
+        // 同じ地方の装備を2つ・3つそろえたときの効果
+        public static readonly CharmKind[] SetKind = { CharmKind.Attack, CharmKind.Hp, CharmKind.Attack, CharmKind.Defense, CharmKind.Skill, CharmKind.Crit, CharmKind.Break }; static readonly int[][] setValue = { null, new[] { 8, 20 }, new[] { 6, 15 }, new[] { 4, 10 }, new[] { 8, 20 }, new[] { 5, 12 }, new[] { 12, 30 } };
+        public static int SetValue(int land, int same) { return same < 2 ? 0 : setValue[land][Math.Min(same, 3) - 2]; }
+        public static string SetText(int land, int same) { return prefix[land] + "そろえ（" + same + "）　" + effects[(int)SetKind[land]] + (SetKind[land] == CharmKind.Defense ? " -" : " +") + SetValue(land, same) + "%"; }
         // ★3・★4・★5 の、主な効果の下限と上限
         static readonly int[][] range = { new[] { 5, 8, 8, 13, 13, 20 }, new[] { 6, 10, 10, 16, 16, 25 }, new[] { 6, 10, 10, 16, 16, 25 }, new[] { 3, 5, 5, 8, 8, 12 }, new[] { 5, 9, 9, 15, 15, 24 }, new[] { 8, 13, 13, 21, 21, 32 }, new[] { 3, 5, 5, 8, 8, 12 } };
+        // 主な効果に出る種類。武具は攻め、防具は守り
+        static readonly int[][] mains = { new[] { 0, 1, 2, 3, 4, 5, 6 }, new[] { 0, 0, 2, 3, 5 }, new[] { 1, 1, 4, 6 } };
 
-        public static string Name(CharmSave c) { return names[c.kind[0]]; }
-        public static string Effect(CharmSave c, int i) { return effects[c.kind[i]] + (c.kind[i] == (int)CharmKind.Defense ? " -" : " +") + c.value[i] + "%"; }
+        public static string Name(CharmSave c) { return (c.slot == 0 ? names[c.kind[0]] : prefix[c.land] + "の" + SlotName[c.slot]) + (c.plus > 0 ? " +" + c.plus : ""); }
+        /// <summary>強化をふくめた、いまの効果（%）。1段ごとに、もとの1割ずつ増える。</summary>
+        public static int Value(CharmSave c, int i) { return (int)Math.Round(c.value[i] * (1 + c.plus * .1)); }
+        public static string Effect(CharmSave c, int i) { return effects[c.kind[i]] + (c.kind[i] == (int)CharmKind.Defense ? " -" : " +") + Value(c, i) + "%"; }
         public static string Effects(CharmSave c) { return string.Join("　", Enumerable.Range(0, c.kind.Length).Select(i => Effect(c, i)).ToArray()); }
-        public static float Sum(CharmSave c, CharmKind k) { float v = 0; if (c != null) for (int i = 0; i < c.kind.Length; i++) if (c.kind[i] == (int)k) v += c.value[i] * .01f; return v; }
-        public static int Price(CharmSave c) { return new[] { 300, 900, 2500 }[c.rarity - 3]; }
+        /// <summary>つぎの段へ強化するコイン。上限なら 0。</summary>
+        public static int PlusCost(CharmSave c) { return c.plus >= MaxPlus ? 0 : (c.plus + 1) * 400 * (c.rarity - 2); }
+        public static bool PlusUp(SaveData s, CharmSave c) { int n = PlusCost(c); if (n == 0 || s.coins < n) return false; s.coins -= n; c.plus++; s.dayGrow++; return true; }
+        /// <summary>売り値。強化に使ったコインも、半分もどる。</summary>
+        public static int Price(CharmSave c) { return new[] { 300, 900, 2500 }[c.rarity - 3] + c.plus * (c.plus + 1) * 100 * (c.rarity - 2); }
         /// <summary>上限いっぱいなら最大値の何割か。並べかえと「良品」の目安に使う。</summary>
         public static float Quality(CharmSave c) { int r = (c.rarity - 3) * 2; var g = range[c.kind[0]]; return (c.value[0] - g[r]) / (float)(g[r + 1] - g[r]); }
+        // その人に合うかの目安。剣や斧などの前に立つ人は守りも、杖の人はスキルを重く見る
+        static readonly float[] worth = { 1.25f, .9f, .75f, 1.5f, .55f, .3f, 1.5f };
+        public static float Score(CharmSave c, HeroDef d) { float v = 0; for (int i = 0; i < c.kind.Length; i++) v += Value(c, i) * worth[c.kind[i]] * (d.weapon == WeaponType.Staff ? (c.kind[i] == 2 || c.kind[i] == 4 ? 1.5f : 1) : 1); return v; }
 
-        public static CharmSave Make(SaveData s, int rarity, Random rng)
+        public static CharmSave Make(SaveData s, int rarity, Random rng, int slot = 0, int land = 0)
         {
-            var kinds = Enumerable.Range(0, names.Length).OrderBy(_ => rng.Next()).Take(rarity - 2).ToArray(); int r = (rarity - 3) * 2;
-            return new CharmSave { uid = ++s.charmNo, rarity = rarity, kind = kinds, value = kinds.Select((k, i) => i == 0 ? rng.Next(range[k][r], range[k][r + 1] + 1) : Math.Max(2, rng.Next(range[k][r], range[k][r + 1] + 1) / 2)).ToArray() };
+            int r = (rarity - 3) * 2, first = mains[slot][rng.Next(mains[slot].Length)]; var kinds = new[] { first }.Concat(Enumerable.Range(0, 7).Where(k => k != first).OrderBy(x => rng.Next())).Take(rarity - 2).ToArray();
+            return new CharmSave { uid = ++s.charmNo, rarity = rarity, slot = slot, land = land, kind = kinds, value = kinds.Select((k, i) => i == 0 ? rng.Next(range[k][r], range[k][r + 1] + 1) : Math.Max(2, rng.Next(range[k][r], range[k][r + 1] + 1) / 2)).ToArray() };
         }
+        /// <summary>宝箱の魔物が出るクエストでは、必ず落ちる。</summary>
+        public static bool Sure(QuestDef q) { return q.hunt > 0 || q.floor > 0 && q.floor % 5 == 0 || q.rooms.Any(r => r.waves.Any(w => w.Any(e => e.EndsWith("mimic")))); }
         /// <summary>クリアしたときの落とし物。落ちなければ null。推奨レベルが高いほど良いものが出る。</summary>
         public static CharmSave Drop(SaveData s, QuestDef q, bool hard, Random rng)
         {
             if (rng == null || !Side.Open(s)) return null; int lv = hard ? q.hardRecommended : q.recommended;
-            float chance = q.floor > 0 ? (q.floor % 5 == 0 ? 1 : .4f) : q.side != null ? .5f : hard ? .6f : .35f; if (rng.NextDouble() >= chance) return null;
-            float r5 = lv >= 44 ? .16f : lv >= 30 ? .08f : lv >= 15 ? .03f : 0, r4 = lv >= 30 ? .42f : lv >= 15 ? .28f : .12f; if (q.floor > 0 && q.floor % 5 == 0) { r5 += .2f; r4 += .3f; }
-            double x = rng.NextDouble(); return Make(s, x < r5 ? 5 : x < r5 + r4 ? 4 : 3, rng);
+            float chance = Sure(q) ? 1 : q.floor > 0 ? .5f : q.side != null ? .65f : hard ? .75f : .5f; if (rng.NextDouble() >= chance) return null;
+            float r5 = lv >= 44 ? .16f : lv >= 30 ? .08f : lv >= 15 ? .03f : 0, r4 = lv >= 30 ? .42f : lv >= 15 ? .28f : .12f; if (q.floor > 0 && q.floor % 5 == 0) { r5 += .2f; r4 += .3f; } if (q.floor > Tower.Top) r5 += Math.Min(.3f, (q.floor - Tower.Top) * .005f); if (q.hunt > 0) { r5 = new[] { .15f, .35f, .65f }[q.hunt - 1]; r4 = 1 - r5; }
+            double x = rng.NextDouble(); return Make(s, x < r5 ? 5 : x < r5 + r4 ? 4 : 3, rng, rng.Next(3), q.theme + 1);
         }
         public static CharmSave Of(SaveData s, int uid) { return uid == 0 ? null : s.charms.FirstOrDefault(c => c.uid == uid); }
-        public static HeroSave Owner(SaveData s, CharmSave c) { return s.heroes.FirstOrDefault(h => h.charm == c.uid); }
+        /// <summary>その場所につけている装備の番号。</summary>
+        public static int On(HeroSave h, int slot) { return slot == 0 ? h.charm : slot == 1 ? h.arms : h.mail; }
+        static void Put(HeroSave h, int slot, int uid) { if (slot == 0) h.charm = uid; else if (slot == 1) h.arms = uid; else h.mail = uid; }
+        public static Gear GearOf(SaveData s, HeroSave h) { return new Gear(new[] { Of(s, h.charm), Of(s, h.arms), Of(s, h.mail) }); }
+        public static HeroSave Owner(SaveData s, CharmSave c) { return s.heroes.FirstOrDefault(h => On(h, c.slot) == c.uid); }
         /// <summary>つける。ほかの人がつけていたら入れかえる。同じものなら外す。</summary>
-        public static void Equip(SaveData s, HeroSave h, CharmSave c) { if (h.charm == c.uid) { h.charm = 0; return; } var o = Owner(s, c); if (o != null) o.charm = h.charm; h.charm = c.uid; }
-        /// <summary>売る。つけている護符は売れない。</summary>
+        public static void Equip(SaveData s, HeroSave h, CharmSave c) { int now = On(h, c.slot); if (now == c.uid) { Put(h, c.slot, 0); return; } var o = Owner(s, c); if (o != null) Put(o, c.slot, now); Put(h, c.slot, c.uid); }
+        /// <summary>だれもつけていない物と今の物から、いちばん合う組をつける。同じ地方でそろえた効果も数える。変わったら true。</summary>
+        public static bool Best(SaveData s, HeroSave h)
+        {
+            var d = Db.Hero(h.id); var pick = Enumerable.Range(0, 3).Select(k => s.charms.Where(c => c.slot == k && (Owner(s, c) ?? h) == h).OrderByDescending(c => Score(c, d)).ToArray()).ToArray(); CharmSave[] best = null; float top = -1;
+            for (int land = 0; land <= 6; land++)
+            {
+                var set = pick.Select(l => (land > 0 ? l.FirstOrDefault(c => c.land == land) : null) ?? l.FirstOrDefault()).ToArray(); int n = set.Where(c => c != null && c.land > 0).GroupBy(c => c.land).Select(g => g.Count()).DefaultIfEmpty(0).Max(), at = n < 2 ? 0 : set.Where(c => c != null && c.land > 0).GroupBy(c => c.land).OrderByDescending(g => g.Count()).First().Key;
+                float v = set.Where(c => c != null).Sum(c => Score(c, d)) + (n < 2 ? 0 : SetValue(at, n) * worth[(int)SetKind[at]]); if (v > top) { top = v; best = set; }
+            }
+            bool change = false; for (int k = 0; k < 3; k++) { int uid = best[k] == null ? 0 : best[k].uid; if (On(h, k) != uid) { Put(h, k, uid); change = true; } } return change;
+        }
+        /// <summary>売る。つけている装備は売れない。</summary>
         public static int Sell(SaveData s, IEnumerable<CharmSave> list) { int sum = 0; foreach (var c in list.Where(c => Owner(s, c) == null).ToList()) { sum += Price(c); s.charms.Remove(c); } s.coins += sum; return sum; }
     }
 
@@ -71,7 +119,7 @@ namespace Eldrake.Core
     public static class Presents
     {
         // 全員へのおくりもの（1人1回）。更新のときに、ここへ足す
-        static readonly string[][] news = { new[] { "gift-charm", "護符とキャラストーリーの追加記念", "gem", "300" } };
+        static readonly string[][] news = { new[] { "gift-charm", "護符とキャラストーリーの追加記念", "gem", "300" }, new[] { "gift-story30", "物語30話と装備の追加記念", "gem", "500" } };
         public static void Send(SaveData s, string title, string icon, int n) { s.presents.Add(new PresentSave { title = title, icon = icon, n = n }); }
         public static void News(SaveData s) { if (s.Quest("q1").clears == 0) return; foreach (var g in news) if (!s.claimed.Contains(g[0])) { s.claimed.Add(g[0]); Send(s, g[1], g[2], int.Parse(g[3])); } }
         public static void Open(SaveData s, PresentSave p)

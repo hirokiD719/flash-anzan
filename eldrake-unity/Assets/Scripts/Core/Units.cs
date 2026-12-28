@@ -41,7 +41,7 @@ namespace Eldrake.Core
         public float sp1, sp2; public SkillDef casting; public int ticksDone;
         public float dragonTime; public bool breathUsed;
         public float aiThink, aiReact; public V2 aiMove;
-        public float damageDealt; public int downs; public CharmSave charm;
+        public float damageDealt; public int downs; public Gear gear = Gear.None;
         public bool IsDragon { get { return dragonTime > 0; } }
         /// <summary>行動を変えられるか（移動・攻撃の開始）。</summary>
         public bool Free { get { return (state == UnitState.Idle || state == UnitState.Move || state == UnitState.Charging) && !Disabled; } }

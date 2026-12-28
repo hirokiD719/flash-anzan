@@ -30,10 +30,10 @@ namespace Eldrake.Core
                     if (e.repeatLeft > 0) { e.repeatLeft--; BeginAttack(e, e.attack, .75f); return; }
                     e.Set(UnitState.Recover); return;
                 case UnitState.Recover:
-                    if (e.stateTime > e.attack.recover) { e.cooldown = e.def.cooldown * Rnd(.7f, 1.15f) * (e.enraged ? .65f : 1); e.Set(UnitState.Idle); }
+                    if (e.stateTime > e.attack.recover) { e.cooldown = e.def.cooldown * Rnd(.7f, 1.15f) * (Trait.fast ? .55f : 1) * (e.enraged ? .65f : 1); e.Set(UnitState.Idle); }
                     return;
             }
-            e.cooldown -= Dt;
+            e.cooldown -= Dt; if (Trait.regen > 0 && e.def.boss) e.hp = Math.Min(e.maxHp, e.hp + e.maxHp * Trait.regen * Dt);
             if (e.target == null || !e.target.Alive || e.stateTime % 3 < Dt) e.target = PickTarget(e);
             if (e.target == null) return;
             var d = e.target.pos - e.pos; float dist = d.Length - e.target.radius;
@@ -43,7 +43,7 @@ namespace Eldrake.Core
                 var a = PickAttack(e, dist);
                 if (a != null) { e.repeatLeft = a.repeat - 1; BeginAttack(e, a, 1); return; }
             }
-            float keep = e.def.look == EnemyLook.Mage ? 6 : e.radius + 1.1f;
+            float keep = e.def.look == EnemyLook.Mage ? 6 : e.def.look == EnemyLook.Wisp ? 4.5f : e.radius + 1.1f;
             if (dist > keep) { Move(e, V2.FromAngle(e.angle) * (e.def.speed * (e.enraged ? 1.2f : 1) * Dt)); if (e.state != UnitState.Move) e.Set(UnitState.Move); }
             else if (e.state != UnitState.Idle) e.Set(UnitState.Idle);
         }
@@ -79,7 +79,7 @@ namespace Eldrake.Core
         void BeginAttack(EnemyUnit e, EnemyAttack a, float speed)
         {
             e.attack = a; e.Set(UnitState.Windup);
-            float dur = a.windup * speed * (e.enraged ? .88f : 1);
+            float dur = a.windup * speed * (e.enraged ? .88f : 1) * (Trait.fast ? .9f : 1);
             if (e.target != null && e.target.Alive) e.angle = (e.target.pos - e.pos).Angle;
             Emit(new BattleEvent { type = Ev.EnemyWindup, unit = e.id, pos = e.pos, text = a.name, value = dur });
             if (a.area.shape == Shape.Rain)

@@ -31,6 +31,7 @@ gift.webp 128 128
 gring.webp 256 256
 heart.webp 128 128
 home.webp 128 128
+hunt.webp 128 128
 light.webp 128 128
 line.webp 720 48
 lock.webp 128 128
@@ -49,6 +50,7 @@ quest.webp 128 128
 rays.webp 640 640
 ribbon.webp 760 120
 scale.webp 128 128
+shield.webp 128 128
 slot.webp 240 280
 sound0.webp 128 128
 sound1.webp 128 128

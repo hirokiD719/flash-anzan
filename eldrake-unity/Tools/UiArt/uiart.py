@@ -115,6 +115,13 @@ def icons():
         for k, y in enumerate((46, 67, 88)): a.stroke(a.path([(58, y), (88, y)], False), 5, 0x9a7a50); a.stroke(a.path([(39, y - 1), (44, y + 5), (52, y - 7)], False), 5, 0x2fa858 if k < 2 else 0xc8b48c)
     def charm(a):  # 護符
         a.stroke(a.path([(64, 34), (44, 10, 64, 8), (84, 10, 64, 34)], False), 11, 0x1a1030); a.stroke(a.path([(64, 34), (44, 10, 64, 8), (84, 10, 64, 34)], False), 6, 0xe8404f); a.metal(X(a, (64, 26), (104, 48), (104, 92), (64, 118), (24, 92), (24, 48)), w=9); q = X(a, (64, 38), (93, 54), (93, 86), (64, 105), (35, 86), (35, 54)); a.grad(q, [(0, 0x5a6ae0), (1, 0x231a6a)]); a.stroke(q, 3, 0x7a4c1c, .8); sym(a, a.poly(64, 71, 27, 4, 0, .34)); a.fill(a.circ(64, 71, 6), 0x5ad0ff)
+    def shield(a):  # 防具
+        p = X(a, (64, 8), (86, 24, 110, 24), (112, 84, 64, 120), (16, 84, 18, 24), (42, 24, 64, 8)); a.metal(p, w=9); q = X(a, (64, 23), (82, 35, 98, 36), (98, 78, 64, 104), (30, 78, 30, 36), (46, 35, 64, 23)); a.grad(q, [(0, 0x8ab8ff), (.5, 0x3a6ad8), (1, 0x1c2f86)]); a.fill(X(a, (64, 23), (82, 35, 98, 36), (98, 78, 64, 104)), 0x101a5a, .35); a.metal(X(a, (58, 34), (70, 34), (70, 54), (86, 54), (86, 66), (70, 66), (70, 92), (64, 97), (58, 92), (58, 66), (42, 66), (42, 54), (58, 54)), w=4); a.gem(64, 60, 9, 0xff5a4a)
+    def hunt(a):  # 強敵
+        for m in (1, -1): a.metal(X(a, (64 + 20 * m, 46), (64 + 54 * m, 44, 64 + 50 * m, 8), (64 + 34 * m, 24, 64 + 8 * m, 30)), [(0, 0xffe9c0), (1, 0xa8703a)], w=8)
+        a.metal(X(a, (64, 24), (106, 26, 102, 66), (100, 82, 84, 90), (82, 116), (46, 116), (44, 90), (28, 82, 26, 66), (22, 26, 64, 24)), [(0, 0xff7a6a), (.5, 0xc8283c), (1, 0x6a1030)], w=9)
+        for m in (1, -1): a.fill(X(a, (64 + 8 * m, 70), (64 + 32 * m, 52), (64 + 28 * m, 74, 64 + 12 * m, 76)), 0x22081a); a.fill(a.circ(64 + 20 * m, 66, 5), 0xffe05a)
+        a.fill(X(a, (64, 78), (70, 88), (58, 88)), 0x22081a); [a.fill(X(a, (x - 4, 98), (x + 4, 98), (x, 114)), W) for x in (52, 60, 68, 76)]
     def gift(a):  # 贈りもの
         b = X(a, (20, 56), (108, 56), (102, 114), (26, 114)); a.metal(b, w=8); q = X(a, (29, 62), (99, 62), (94, 106), (34, 106)); a.grad(q, [(0, 0xff7a8a), (1, 0xb01f48)]); a.fill(X(a, (55, 62), (73, 62), (72, 106), (56, 106)), 0xffe08a)
         l = X(a, (12, 38), (116, 38), (116, 62), (12, 62)); a.metal(l, w=8); q = X(a, (19, 44), (109, 44), (109, 56), (19, 56)); a.grad(q, [(0, 0xff9aa6), (1, 0xd03058)]); a.fill(X(a, (54, 44), (74, 44), (74, 56), (54, 56)), 0xffe08a)
@@ -131,7 +138,7 @@ def icons():
             elif k == 4: a.stroke(a.path([(28, 14), (118, 26, 112, 112)], False), 17, 0x1a1030); a.stroke(a.path([(28, 14), (118, 26, 112, 112)], False), 10, 0xe0a044); a.stroke(a.path([(28, 14), (112, 112)], False), 3, 0xf4f0ff); sword(a, 24, 108, 104, 28, 4)
             else: a.metal(a.path([(20, 112), (76, 44), (86, 52), (30, 120)]), BRONZE, w=6); a.stroke(a.circ(88, 38, 26), 14, 0x1a1030); a.rim(a.circ(88, 38, 26), 8); a.gem(88, 38, 13, 0x5ab8ff)
         return f
-    for n, f in dict(gift=gift, charm=charm, heart=heart, scale=scale, light=lamp, tower=tower, mission=mission, coin=coin, gem=gemi, mana=mana, home=home, quest=quest, party=party, summon=summon, sound1=snd(1), sound0=snd(0), book=book, gear=gear, lock=lock, pause=pause, back=back, film=film, star1=star(1), star0=star(0), **{f'weapon{k}': weapon(k) for k in range(6)}).items(): a = A(128, 128); f(a); a.save(n)
+    for n, f in dict(shield=shield, hunt=hunt, gift=gift, charm=charm, heart=heart, scale=scale, light=lamp, tower=tower, mission=mission, coin=coin, gem=gemi, mana=mana, home=home, quest=quest, party=party, summon=summon, sound1=snd(1), sound0=snd(0), book=book, gear=gear, lock=lock, pause=pause, back=back, film=film, star1=star(1), star0=star(0), **{f'weapon{k}': weapon(k) for k in range(6)}).items(): a = A(128, 128); f(a); a.save(n)
 
 # ---------- 魔法陣・光・羽 ----------
 def magic():

@@ -12,8 +12,8 @@ static class Program
 
     static PartyMember P(string id, int lv, int wp, string dragon = null) { return new PartyMember { def = Db.Hero(id), level = lv, weaponLevel = wp, dragon = dragon == null ? null : Db.Dragon(dragon) }; }
     static PartyMember[] Party(int lv, int wp) { return new[] { P("allen", lv, wp, "vulka"), P("mirei", lv, wp), P("fio", lv, wp), P("gald", lv, wp) }; }
-    /// <summary>初めてその章に挑むときの隊。1章は2人、2章は3人、3章からは4人。</summary>
-    static PartyMember[] StoryParty(QuestDef q, bool hard, int lv, int wp) { var p = Party(lv, wp).Take(hard ? 4 : Math.Min(4, 2 + Array.IndexOf(Db.Quests, q))).ToArray(); if (q == Db.Quests[0] && !hard) p[0].dragon = null; return p; }
+    /// <summary>初めてその話に挑むときの隊。1章1話は2人、2章1話までは3人、そこからは4人。</summary>
+    static PartyMember[] StoryParty(QuestDef q, bool hard, int lv, int wp) { var p = Party(lv, wp).Take(hard ? 4 : (q.id == "q1" ? 2 : q.part == 0 || q.id == "q2" ? 3 : 4)).ToArray(); if (q == Db.Quests[0] && !hard) p[0].dragon = null; return p; }
 
     static Battle Run(QuestDef q, bool hard, PartyMember[] party, int seed)
     {
@@ -68,7 +68,7 @@ static class Program
             var s = SaveData.NewGame(); s.Repair(); Check(s.party.SequenceEqual(new[] { "allen" }) && s.heroes.Count == 1 && !s.summonOpen && s.dragons.Count == 0 && s.WillAwaken(Db.Quests[0]), "アレン1人で始まり、竜はまだいない。召喚は閉じている");
             s.Join(Db.Quests[0].joinBefore); Check(string.Join(",", s.party) == "allen,mirei", "1章の出発前にミレイが加わる"); s.Hero("allen").level = 9; s.Hero("mirei").level = 5;
             var b = Run(Db.Quests[0], false, StoryParty(Db.Quests[0], false, 12, 6), 1); var r = Rewards.Apply(s, Db.Quests[0], false, b); Check(b.awakened && r.contracted == "vulka" && s.Hero("allen").dragon == "vulka" && !s.WillAwaken(Db.Quests[0]), "1章のボス戦で竜が目ざめ、勝つと契約する"); Check(r.joined == "fio" && s.party.Count == 3 && s.Hero("fio").level >= 7 && !s.summonOpen, "1章クリアでフィオが、隊と同じくらいのレベルで加わる");
-            Check(Rewards.Apply(s, Db.Quests[0], false, b).joined == null, "2回目は加わらない"); int g = s.gems; r = Rewards.Apply(s, Db.Quests[1], false, b); Check(r.joined == "gald" && s.party.Count == 4 && r.summonOpened && s.summonOpen && s.gems == g + r.gem + 1500, "2章クリアでガルドが加わり、召喚が開いて石をもらう");
+            Check(Rewards.Apply(s, Db.Quests[0], false, b).joined == null, "2回目は加わらない"); int g = s.gems; r = Rewards.Apply(s, Db.Quest("q2"), false, b); Check(r.joined == "gald" && s.party.Count == 4 && r.summonOpened && s.summonOpen && s.gems == g + r.gem + 1500, "2章クリアでガルドが加わり、召喚が開いて石をもらう");
             var v2 = SaveData.NewGame(); v2.version = 2; v2.Contract("vulka", "allen"); v2.Repair(); Check(v2.dragons.Count == 0 && v2.Hero("allen").dragon == "" && !v2.lessonsDone, "竜を持って始まる版で1章の前なら、契約の場面から");
             var o = new SaveData(); o.heroes.Add(new HeroSave { id = "allen" }); o.Repair(); Check(o.summonOpen, "前の版のセーブは召喚が使えるまま");
             Check(Db.Quests.All(q => q.before.Concat(q.after).All(l => l.who != "")), "会話の話し手がある");
@@ -102,7 +102,7 @@ static class Program
             var scale = Side.Of("scale").tiers[1]; int n0 = s.scales; Rewards.Apply(s, scale, false, b); Check(s.scales == n0 + scale.scale, "竜鱗が手に入る");
             float a0 = Growth.Stats(s.Member("allen")).atk; s.scales = 8; Check(Growth.DragonUp(s, s.DragonOf("vulka")) && s.scales == 0 && Growth.Stats(s.Member("allen")).atk > a0 && !Growth.DragonUp(s, s.DragonOf("vulka")), "竜鱗で竜を強くする"); a0 = Growth.Stats(s.Member("fio")).atk; s.lights = 10; Check(Growth.AwakenUp(s, s.Hero("fio")) && s.lights == 0 && Growth.Stats(s.Member("fio")).atk > a0, "輝石で覚醒する");
             s.lights = s.scales = 9999; while (Growth.AwakenUp(s, s.Hero("fio"))) { } while (Growth.DragonUp(s, s.DragonOf("vulka"))) { } Check(s.Hero("fio").awaken == Growth.MaxAwaken && s.DragonOf("vulka").awaken == Growth.MaxAwaken && s.lights > 0, "上限で止まり、素材も減らない");
-            Check(Tower.Next(s).floor == 1, "塔は1階から"); r = Rewards.Apply(s, Tower.Next(s), false, b); Check(s.tower == 1 && Tower.Next(s).floor == 2 && r.gem == Tower.Floors[0].gem, "勝つと次の階へ"); s.tower = Tower.Top; Check(Tower.Next(s) == null, "30階で終わり");
+            Check(Tower.Next(s).floor == 1, "塔は1階から"); r = Rewards.Apply(s, Tower.Next(s), false, b); Check(s.tower == 1 && Tower.Next(s).floor == 2 && r.gem == Tower.Floors[0].gem, "勝つと次の階へ"); s.tower = Tower.Top; Check(Tower.Next(s).floor == 31 && Tower.Floor(77).rooms[1].waves[0][0] == Tower.Floor(77).rooms[1].waves[0][0] && Enumerable.Range(31, 120).All(f => Tower.Floor(f).rooms.All(x => x.waves.All(w => w.All(id => Db.Enemy(id) != null)))), "30階の先も続き、同じ階は同じ敵"); int qn = s.quests.Count; Rewards.Apply(s, Tower.Next(s), false, b); Check(s.tower == 31 && s.quests.Count == qn, "塔の階は、セーブをふくらませない"); s.Repair(); Check(s.tower == 31, "読みこんでも階が残る");
             var win = Missions.All.First(m => m.id == "d_win"); int g = s.gems; Check(Missions.Claim(s, win) == 50 && s.gems == g + 50 && Missions.Claim(s, win) == 0, "ごほうびは1度だけ"); var lng = Missions.All.First(m => m.id == "heroes"); Check(Missions.Claim(s, lng) == 100 && Missions.Step(s, lng) == 1, "実績は次の段へ進む"); s.NewDay(6); Check(s.dayWin == 0 && s.boost == 0 && !Missions.Ready(s, win) && Missions.Step(s, win) == 0 && Missions.Step(s, lng) == 1, "日が変わると、毎日の分だけ元に戻る");
             var old = new SaveData { claimed = null }; old.heroes.Add(new HeroSave { id = "allen" }); old.Repair(); Check(Missions.ReadyCount(old) == 0, "前の版のセーブでも動く");
         }
@@ -111,10 +111,29 @@ static class Program
         {
             Check(Db.Heroes.All(h => Stories.Of(h.id).Length == 3 && Stories.Of(h.id).All(t => t.lines.All(l => Db.Heroes.Any(x => x.id == l.who) || Db.Dragon(l.who) != null))), "12人とも3話あり、話し手がいる");
             var s = SaveData.NewGame(); s.Join("mirei"); var b = Run(Db.Quests[0], false, Party(12, 6), 1); var rng = new Random(3); Rewards.Apply(s, Db.Quests[0], false, b, rng); Check(s.Hero("allen").bond == 15 && s.Hero("mirei").bond == 10 && s.charms.Count == 0, "勝つと親密度が上がる。護符は2章から"); var r = Rewards.Apply(s, Db.Quests[0], false, b, rng); var a = s.Hero("allen"); Check(r.bondUps.Count == 1 && Bond.Fresh(a) && !Bond.CanRead(a, 1), "親密度2で1話が開く"); int g = s.gems; Check(Bond.Read(s, a, 0) == 50 && Bond.Read(s, a, 0) == 0 && s.gems == g + 50 && !Bond.Fresh(a), "読むと1度だけ石をもらう"); a.bond = 9999; Check(Bond.Level(a.bond) == 6 && Bond.Ratio(a.bond) == 1, "親密度は6で止まる");
-            s.Quest("q2").stars = 1; int[] n = new int[6]; for (int i = 0; i < 4000; i++) { var c = Charms.Drop(s, Side.All[0].tiers[3], false, rng); if (c == null) n[0]++; else { n[c.rarity]++; if (c.kind.Length != c.rarity - 2 || c.kind.Distinct().Count() != c.kind.Length || Charms.Quality(c) < 0 || Charms.Quality(c) > 1) n[1]++; } } Check(Math.Abs(n[0] / 4000.0 - .5) < .03 && Math.Abs(n[5] / 2000.0 - .16) < .03 && n[1] == 0, "護符は半分の確率で落ち、★5は約16%");
+            s.Quest("q2").stars = 1; int[] n = new int[6]; for (int i = 0; i < 4000; i++) { var c = Charms.Drop(s, Side.All[0].tiers[3], false, rng); if (c == null) n[0]++; else { n[c.rarity]++; if (c.kind.Length != c.rarity - 2 || c.kind.Distinct().Count() != c.kind.Length || Charms.Quality(c) < 0 || Charms.Quality(c) > 1) n[1]++; } } Check(Math.Abs(n[0] / 4000.0 - .35) < .03 && Math.Abs(n[5] / 2600.0 - .16) < .03 && n[1] == 0, "装備は65%で落ち、★5は約16%");
             var x1 = Charms.Make(s, 5, rng); x1.kind = new[] { 0, 1, 2 }; x1.value = new[] { 20, 10, 10 }; s.charms.Add(x1); var x2 = Charms.Make(s, 3, rng); s.charms.Add(x2); float k0 = Growth.Stats(s.Member("allen")).atk; Charms.Equip(s, a, x1); Check(Growth.Stats(s.Member("allen")).atk > k0 * 1.15f, "護符で攻撃が上がる"); Charms.Equip(s, s.Hero("mirei"), x1); Check(a.charm == 0 && s.Hero("mirei").charm == x1.uid, "1つを1人だけがつける"); int cn = s.coins; Check(Charms.Sell(s, s.charms.ToList()) == 300 && s.charms.Count == 1 && s.coins == cn + 300, "つけている護符は売れない");
+            {
+                var t = SaveData.NewGame(); t.coins = 1000000; t.Quest("q2").stars = 1; var al = t.Hero("allen"); var w = Charms.Make(t, 5, rng, 1, 2); w.kind = new[] { 0, 1, 2 }; w.value = new[] { 20, 10, 10 }; var m = Charms.Make(t, 4, rng, 2, 2); m.kind = new[] { 1, 0 }; m.value = new[] { 10, 5 }; t.charms.Add(w); t.charms.Add(m);
+                Check(Charms.Best(t, al) && al.arms == w.uid && al.mail == m.uid && al.charm == 0 && !Charms.Best(t, al), "おすすめ装備で、武具と防具がつく"); var g3 = Charms.GearOf(t, al); Check(g3.land == 2 && g3.same == 2 && Math.Abs(g3.Sum(CharmKind.Attack) - .31f) < .001f, "同じ地方を2つそろえると効果がつく");
+                while (Charms.PlusUp(t, w)) { } Check(w.plus == 10 && Charms.Value(w, 0) == 40 && t.coins == 1000000 - 400 * 3 * 55, "強化は+10まで。効果は2倍になる"); t.Repair(); Check(al.arms == w.uid && t.charms.Count == 2, "読みこんでも装備が残る"); al.charm = w.uid; t.Repair(); Check(al.charm == 0, "場所ちがいの装備は外れる");
+                t.NewDay(700); var hq = Hunt.Make(Hunt.Week(700), 1); var r1 = Rewards.Apply(t, hq, false, b, rng); var r2 = Rewards.Apply(t, hq, false, b, rng); Check(r1.gem == hq.gem && r2.gem == 0 && r1.charm != null && r2.charm != null && Hunt.Done(t, 1) && !Hunt.Done(t, 2), "強敵の石は週に1度、装備は毎回"); t.NewDay(706); Check(Hunt.Done(t, 1), "日曜までは同じ週"); t.NewDay(707); Check(!Hunt.Done(t, 1), "月曜に入れかわる");
+                Check(new DateTime(2024, 1, 1).DayOfWeek == DayOfWeek.Monday, "数えはじめは月曜"); var old2 = SaveData.NewGame(); old2.Quest("q3").stars = 1; Check(old2.Unlocked(Array.FindIndex(Db.Quests, q => q.id == "q2e"), false) && old2.Unlocked(Array.FindIndex(Db.Quests, q => q.id == "q3b"), false) && !old2.Unlocked(Array.FindIndex(Db.Quests, q => q.id == "q3c"), false), "前の版で進んだ所までは、足した話も開いている"); Check(Db.Quests.Length == 30 && Db.Quests.Last().id == "q6", "全30話で、竜王が最後");
+            }
             while (s.charms.Count < Charms.Max) s.charms.Add(Charms.Make(s, 3, rng)); do r = Rewards.Apply(s, Side.All[0].tiers[0], false, b, rng); while (r.charm == null); Check(s.charms.Count == Charms.Max && r.charmSold > 0, "いっぱいなら、コインに変わる"); s.Repair(); Check(s.charms.Count == Charms.Max && s.Hero("mirei").charm == x1.uid, "読みこんでも護符が残る");
-            s.NewDay(10); Check(Login.Ready(s) && Login.Index(s) == 0, "その日の初めに受けとれる"); int g0 = s.gems; Login.Take(s); Check(!Login.Ready(s) && Login.Take(s) == null && s.gems == g0 && s.presents.Count == 1, "1日1回、プレゼント箱へ届く"); Presents.News(s); Presents.News(s); Check(s.presents.Count == 2, "全員へのおくりものは1回だけ"); Check(Presents.OpenAll(s) == 2 && s.gems == g0 + 400 && s.presents.Count == 0, "まとめて受けとれる"); s.NewDay(14); Check(Login.Ready(s) && Login.Index(s) == 1, "休んでも続きから"); for (int i = 0; i < 6; i++) { Login.Take(s); s.NewDay(20 + i); } Check(Login.Index(s) == 0, "7日で1周する");
+            s.NewDay(10); Check(Login.Ready(s) && Login.Index(s) == 0, "その日の初めに受けとれる"); int g0 = s.gems; Login.Take(s); Check(!Login.Ready(s) && Login.Take(s) == null && s.gems == g0 && s.presents.Count == 1, "1日1回、プレゼント箱へ届く"); Presents.News(s); Presents.News(s); Check(s.presents.Count == 3, "全員へのおくりものは1回だけ"); Check(Presents.OpenAll(s) == 3 && s.gems == g0 + 900 && s.presents.Count == 0, "まとめて受けとれる"); s.NewDay(14); Check(Login.Ready(s) && Login.Index(s) == 1, "休んでも続きから"); for (int i = 0; i < 6; i++) { Login.Take(s); s.NewDay(20 + i); } Check(Login.Index(s) == 0, "7日で1周する");
+        }
+
+        // はじめから順に1回ずつ遊び、もらったマナとコインを均等に使うと、推奨レベルに追いつくか
+        Console.WriteLine("[歩み]  1話ずつ順に遊んだときのレベル");
+        {
+            var s = SaveData.NewGame(); var line = ""; int low = 0;
+            foreach (var q in Db.Quests)
+            {
+                s.Join(q.joinBefore); while (true) { var h = s.party.Select(s.Hero).OrderBy(x => x.level).First(); if (!Growth.LevelUp(s, h)) break; } while (true) { var h = s.party.Select(s.Hero).OrderBy(x => x.weaponLevel).First(); if (!Growth.WeaponUp(s, h)) break; }
+                double lv = s.party.Average(x => s.Hero(x).level); line += q.id + ":" + lv.ToString("0") + "/" + q.recommended + " "; if (lv < q.recommended - 4) low++; var b = Run(q, false, s.PartyMembers().ToArray(), 7); int tries = 1; while (b.result != BattleResult.Victory && tries < 6) b = Run(q, false, s.PartyMembers().ToArray(), 7 + tries++); if (tries > 1) line += "(" + tries + "回目) "; Rewards.Apply(s, q, false, b);
+            }
+            Console.WriteLine("  " + line); Check(low == 0, "足ぶみせずに、推奨レベルの近くで進める");
         }
 
         // 強いパーティは敵をすぐ倒すので、部屋のどこにいても次へ進めるかを見る
@@ -141,6 +160,18 @@ static class Program
                 Console.WriteLine(line); if (okRate < .6) { failed++; Console.WriteLine("  NG  推奨レベルでのクリア率が低い"); }
             }
         // サブクエストは覚醒なし、塔の上のほうは育てた隊（覚醒・竜の強化）が前提
+        Console.WriteLine("[難易度]  週替わりの強敵（段・ボスごと、そだてた隊で12戦ずつ） と 終わりのない塔");
+        {
+            Func<int, int, PartyMember[]> strong = (rank, plus) => { var g = new Gear(rank == 1 ? new CharmSave[0] : Enumerable.Range(0, 3).Select(k => new CharmSave { slot = k, rarity = rank == 2 ? 4 : 5, plus = plus, land = 2, kind = k == 2 ? new[] { 1, 6 } : new[] { 0, 1 }, value = rank == 2 ? new[] { k == 2 ? 13 : 10, 4 } : new[] { k == 2 ? 20 : 16, 6 } })); var p = Party(rank == 1 ? 28 : 50, rank == 1 ? 12 : 20); foreach (var m in p) { m.awaken = m.dragonAwaken = rank == 1 ? 0 : rank == 2 ? 3 : 5; m.gear = g; } return p; };
+            Console.WriteLine("  覚醒だけの隊 " + Party(50, 20).Select(m => { m.awaken = m.dragonAwaken = 5; return Growth.Power(m); }).Sum()); Console.WriteLine("  隊の戦力 " + string.Join(" / ", new[] { 1, 2, 3 }.Select(k => strong(k, k == 3 ? 8 : 3).Sum(m => Growth.Power(m)).ToString())));
+            var rows = new string[11]; var bad = 0; Parallel.For(0, 11, w => { rows[w] = "  "; for (int rank = 1; rank <= 3; rank++) { var q = Hunt.Make(w, rank); var rs = Enumerable.Range(1, 12).Select(i => Run(q, false, strong(rank, rank == 3 ? 8 : 3), i)).ToArray(); double win = rs.Count(b => b.result == BattleResult.Victory) / 12.0; if (win < .3) System.Threading.Interlocked.Increment(ref bad); rows[w] += string.Format("{0}{1} {2,3:0}% {3,3:0}秒 {4:0.0} | ", q.rooms[0].waves[0][0], rank == 1 ? "(" + q.trait.name + ")" : "", win * 100, rs.Average(b => b.time), rs.Average(b => b.totalDowns)); } });
+            foreach (var t in rows) Console.WriteLine(t); Check(bad == 0, "強敵は、そだてた隊なら勝てる");
+            Func<PartyMember[]> plain = () => Party(50, 20), woke = () => { var p = Party(50, 20); foreach (var m in p) m.awaken = m.dragonAwaken = 5; return p; };
+            foreach (var pt in new[] { plain, woke, () => strong(2, 3), () => strong(3, 8) })
+            {
+                int pw = pt().Sum(m => Growth.Power(m)); var fl = Enumerable.Range(0, 18).Select(i => 31 + i * 4 + (i % 2)).ToArray(); var outp = new string[fl.Length]; Parallel.For(0, fl.Length, i => { var rs = Enumerable.Range(1, 12).Select(k => Run(Tower.Floor(fl[i]), false, pt(), k)).ToArray(); outp[i] = fl[i] + ":" + (rs.Count(b => b.result == BattleResult.Victory) * 100 / 12) + "%" + rs.Average(b => b.time).ToString("0") + "s"; }); Console.WriteLine("  塔 戦力" + pw + "（目安が並ぶ階 " + Enumerable.Range(31, 300).First(f => Tower.Power(f) >= pw) + "） " + string.Join(" ", outp));
+            }
+        }
         Func<QuestDef, PartyMember[]> party = q => { int lv = q.recommended, up = q.floor == 0 ? 0 : Math.Clamp((lv - 25) / 5, 0, 5); var p = Party(lv, Math.Clamp(lv * 2 / 5 + 1, 1, 20)); foreach (var m in p) m.awaken = m.dragonAwaken = up; return p; };
         Console.WriteLine("[難易度]  サブクエストと塔・推奨レベルで20戦ずつ（クリア率 / 平均時間 / ダウン）");
         var extra = Side.All.SelectMany(d => d.tiers).Concat(Tower.Floors).ToArray(); var lines = new string[extra.Length]; var rates = new double[extra.Length];

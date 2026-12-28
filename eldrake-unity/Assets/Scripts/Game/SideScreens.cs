@@ -10,16 +10,16 @@ namespace Eldrake.Game
     /// <summary>物語のほかの遊び: サブクエスト・竜王の塔・ミッションの画面。</summary>
     public partial class Screens
     {
-        int cat; // クエスト画面で見ている種類。0 = 物語、1 = サブクエスト、2 = 塔
+        int cat; // クエスト画面で見ている種類。0 = 物語、1 = サブクエスト、2 = 塔、3 = 週替わりの強敵
 
         /// <summary>物語・サブ・塔の切りかえ。2章をクリアするまでは出さない。</summary>
         void Cats(RectTransform p)
         {
-            string[] n = { "物語", "サブ", "竜王の塔" }, ic = { "quest", Side.Featured(S.day).icon, "tower" };
-            for (int i = 0; i < 3; i++)
+            string[] n = { "物語", "サブ", "塔", "強敵" }, ic = { "quest", Side.Featured(S.day).icon, "tower", "hunt" };
+            for (int i = 0; i < 4; i++)
             {
-                int k = i; bool on = cat == i, shut = i == 2 && !Tower.Open(S); var b = Ui.Btn(p, null, on ? Ui.Orange : shut ? C(0x2c3260) : C(0x46509a), () => { if (shut) { Ui.Toast(Tower.GateName + "をクリアすると、竜王の塔に入れます"); return; } cat = k; Quests(); }).At(0, 1, 28 + i * 342, -Ui.TopInset - 236, 334, 108);
-                Ui.Img(b.transform, shut ? "lock" : ic[i], Color.white).At(0, .5f, 24, 2, 68, 68); Ui.Ttl(b.transform, n[i], 42, shut ? C(0x8a92c4) : Color.white).Fill(80, 14, 10, 4);
+                int k = i; bool on = cat == i, shut = i == 2 && !Tower.Open(S) || i == 3 && !Hunt.Open(S); var b = Ui.Btn(p, null, on ? Ui.Orange : shut ? C(0x2c3260) : C(0x46509a), () => { if (shut) { Ui.Toast(k == 2 ? Tower.GateName + "をクリアすると、竜王の塔に入れます" : Hunt.GateName + "をクリアすると、週替わりの強敵に挑めます"); return; } cat = k; Quests(); }).At(0, 1, 22 + i * 260, -Ui.TopInset - 236, 254, 108);
+                Ui.Img(b.transform, shut ? "lock" : ic[i], Color.white).At(0, .5f, 20, 2, 66, 66); if (i == 3 && !shut && !on && Enumerable.Range(1, 3).All(r => !Hunt.Done(S, r))) Dot(b, 2, 4); Ui.Ttl(b.transform, n[i], 42, shut ? C(0x8a92c4) : Color.white).Fill(76, 14, 10, 4);
             }
         }
 
@@ -60,6 +60,18 @@ namespace Eldrake.Game
             {
                 int f = from + i; bool done = S.tower >= f, now = f == S.tower + 1; var b = Ui.Img(p, "btn", done ? C(0xc08a28) : now ? C(0xe0405a) : C(0x2c3260)).At(0, 0, 18 + i * 210, NavTop + 892, 206, 124); Ui.Img(b.transform, "btnrim", Color.white).Fill(); Ui.Ttl(b.transform, f + "階", 44, done || now ? Color.white : C(0x9aa2d4)).At(.5f, 1, 0, -12, 200, 56);
                 Ui.Txt(b.transform, done ? "クリア" : i == 4 ? "BOSS" : now ? "挑戦" : "・・・", 28, i == 4 && !done ? Ui.Red : Ui.Cream, TextAnchor.MiddleCenter, true).At(.5f, 0, 0, 22, 200, 36); if (now) Ui.Img(b.transform, "pick", Color.white).Fill(-4, 0, -4, -4);
+            }
+        }
+
+        // ---------- 週替わりの強敵 ----------
+        /// <summary>いまの隊に合う段。覚醒と装備がそろってきたら、上の段をすすめる。</summary>
+        QuestDef BestHunt() { int pw = S.PartyPower(); return Hunt.Make(Hunt.Week(S.day), pw >= 19000 ? 3 : pw >= 12500 ? 2 : 1); }
+        void Ranks(RectTransform p, QuestDef q)
+        {
+            uint[] col = { 0x3a86e0, 0xe08a20, 0xd83a5a }; for (int i = 0; i < 3; i++)
+            {
+                int k = i + 1; bool on = q.hunt == k, got = Hunt.Done(S, k); var b = Ui.Btn(p, null, on ? C(col[i]) : Color.Lerp(C(col[i]), C(0x1c2250), .6f), () => QuestDetail(Hunt.Make(Hunt.Week(S.day), k), false)).At(0, 0, 18 + i * 350, NavTop + 892, 344, 124);
+                Ui.Ttl(b.transform, Hunt.RankName[i], 44, Color.white).At(.5f, 1, 0, -12, 300, 54); Ui.Img(b.transform, "gem", got ? C(0x707890) : Color.white).At(.5f, 0, -52, 18, 42, 42); Ui.Txt(b.transform, got ? "済" : Hunt.Make(0, k).gem.ToString(), 30, got ? C(0xb8c0e0) : C(0x9fe0ff), TextAnchor.MiddleLeft, true).At(.5f, 0, 36, 20, 110, 38); if (on) Ui.Img(b.transform, "pick", Color.white).Fill(-4, 0, -4, -4);
             }
         }
 

@@ -13,7 +13,7 @@ namespace Eldrake.Game
         /// <summary>表情の面: 目を閉じる・笑う・にらむ・叫ぶ・食いしばる。無いものは null。</summary>
         public Transform[] faces; public readonly List<Spring> springs = new List<Spring>(); public float lastTime = -1;
         /// <summary>人物モデルの名前。立ち姿を人ごとに変えるために使う。</summary>
-        public string id = ""; public bool humanoid, floating, slime, enemy; public float height = 1.6f, scale = 1, restY = -1; public WeaponType weaponType;
+        public string id = ""; public bool humanoid, floating, slime, roll, enemy; public float height = 1.6f, scale = 1, restY = -1; public WeaponType weaponType;
         public readonly List<Renderer> renderers = new List<Renderer>();
         static MaterialPropertyBlock block;
         Color lastFlash = new Color(0, 0, 0, 0);
@@ -58,6 +58,11 @@ namespace Eldrake.Game
                 case EnemyLook.Mage: r = Mob("mage", (int)el, new Rig { height = 1.9f, floating = true, humanoid = true, weaponType = WeaponType.Staff }, parent); break;
                 case EnemyLook.Golem: r = Mob("golem", -1, new Rig { height = 2.9f, humanoid = true, weaponType = WeaponType.Axe }, parent); break;
                 case EnemyLook.Treant: r = Mob("treant", -1, new Rig { height = 3.2f, humanoid = true, weaponType = WeaponType.Axe }, parent); break;
+                case EnemyLook.Mushroom: r = Mob("mushroom", (int)el, new Rig { height = 1.3f, slime = true }, parent); break;
+                case EnemyLook.Wisp: r = Mob("wisp", (int)el, new Rig { height = 1.9f, floating = true }, parent); break;
+                case EnemyLook.Roller: r = Mob("roller", (int)el, new Rig { height = 1.2f, slime = true, roll = true }, parent); break;
+                case EnemyLook.Beetle: r = Mob("beetle", (int)el, new Rig { height = 1.2f, slime = true }, parent); break;
+                case EnemyLook.Mimic: r = Mob("mimic", (int)el, new Rig { height = 1.1f, slime = true }, parent); break;
                 case EnemyLook.Knight: r = Knight(d.id, parent); break;
                 default: r = Dragon(d.id, parent); break;
             }

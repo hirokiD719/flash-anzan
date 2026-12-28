@@ -98,7 +98,7 @@ namespace Eldrake.Game
         {
             Greet(); var p = Open(); app.Day(); Sound.Music(greeted ? "home" : "title"); greeted = true; Set("home:" + string.Join(",", S.party.Select(x => x + S.Hero(x).dragon).ToArray()), 0, new Vector3(0, 2.7f, -13.2f), new Vector3(0, 1.25f, 0), () => { });
             StandParty(p, NavTop + 440 + Spare * .22f, 690 + Spare * .28f, true);
-            Money(p); In(Ui.Img(p, "logo", Color.white).At(0, 1, 20, -Ui.TopInset - 110, 400, 264), -420, 0); int next = NextQuest(); var q0 = Db.Quests[next];
+            Money(p); In(Ui.Img(p, "logo", Color.white).At(0, 1, 16, -Ui.TopInset - 28, 580, 383), -420, 0); int next = NextQuest(); var q0 = Db.Quests[next];
             In(Ui.IconBtn(p, S.muted ? "sound0" : "sound1", () => { app.ToggleMute(); Home(); }, 104).At(1, 1, -156, -Ui.TopInset - 124, 104, 104), 300, 0); In(Ui.IconBtn(p, "gear", Settings, 104).At(1, 1, -32, -Ui.TopInset - 124, 104, 104), 300, 0, .05f);
             if (S.Quest("q1").clears > 0) { int ready = Missions.ReadyCount(S); var mb = In(Ui.IconBtn(p, "mission", MissionList, 104).At(1, 1, -32, -Ui.TopInset - 244, 104, 104), 300, 0, .1f); if (ready > 0) { var dot = Ui.Img(mb.transform, "circle", C(0xe8303f)).At(1, 1, 10, 10, 50, 50); Ui.Txt(dot.transform, ready.ToString(), 30, Color.white, TextAnchor.MiddleCenter, true).Fill(); } }
             if (S.Quest("q1").clears > 0) { int had = S.claimed.Count; Presents.News(S); if (S.claimed.Count > had) app.Save(); var gb = In(Ui.IconBtn(p, "gift", PresentBox, 104).At(1, 1, -156, -Ui.TopInset - 244, 104, 104), 300, 0, .1f); if (S.presents.Count > 0) Dot(gb, 10, 10, S.presents.Count.ToString()); }

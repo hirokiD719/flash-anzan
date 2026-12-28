@@ -41,6 +41,7 @@ shion_face.webp
 solaris.webp
 solaris_cut.webp
 solaris_face.webp
+title.webp
 toto.webp
 toto_cut.webp
 toto_face.webp

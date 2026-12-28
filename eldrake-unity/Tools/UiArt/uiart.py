@@ -203,4 +203,4 @@ def logo():
     for i, g in enumerate(gs): u = (i - (n - 1) / 2) / 2; q = f.getPath(g); m = skia.Matrix.Translate(530 + u * 200 - 28, y + 14 + u * u * 13 - 14); m.preRotate(u * 4); q.transform(m); a.stroke(q, 9, 0x3a0a20); a.grad(q, [(0, 0xffffff), (1, 0xffe09a)])
     for x, y, r in ((150, 330, 26), (905, 292, 30), (246, 512, 15), (820, 498, 16), (640, 316, 13)): a.fill(a.poly(x, y, r, 4, 0, .14), 0xffffff); a.fill(a.circ(x, y, r * .3), 0xffffff, .9, 4)
     a.save('logo')
-if __name__ == '__main__': os.makedirs(OUT, exist_ok=True); frames(); icons(); magic(); chapters(); crest(); logo()
+if __name__ == '__main__': os.makedirs(OUT, exist_ok=True); frames(); icons(); magic(); chapters(); crest()  # 題字（logo.png）はイラストに替えたので、作り直さない

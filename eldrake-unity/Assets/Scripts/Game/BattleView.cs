@@ -16,7 +16,7 @@ namespace Eldrake.Game
         public BattleView(App app, QuestDef quest, bool hard, int seed)
         {
             this.app = app; battle = new Battle(quest, hard, app.save.PartyMembers(), seed, app.save.WillAwaken(quest)) { auto = app.save.auto }; if (quest.lessons && !hard && !app.save.lessonsDone) battle.StartLessons(); root = new GameObject("Battle").transform; stage = new Stage(quest.theme); stage.Build(battle); stage.Atmosphere(app.cam, app.sun, 27, 52); fx = new Fx(app.cam);
-            foreach (var h in battle.heroes) { var a = new Actor { rig = Models.Hero(h.def, root) }; if (h.dragon != null) { a.dragon = Models.Dragon(h.dragon, root); a.dragon.root.gameObject.SetActive(false); } Shadow(a, .55f); actors[h.id] = a; }
+            foreach (var h in battle.heroes) { var a = new Actor { rig = Models.Hero(h.def, root, h.gear.relic, h.def.weapon == WeaponType.Dagger ? 1.5f : 1.28f) }; if (h.dragon != null) { a.dragon = Models.Dragon(h.dragon, root); a.dragon.root.gameObject.SetActive(false); } Shadow(a, .55f); actors[h.id] = a; }
             arrow = Mats.Attach(root, "Arrow", Fx.Get("arrow"), Mats.Alpha, false).transform; leaderRing = Mats.Attach(root, "LeaderRing", Fx.Get("ring"), Mats.Alpha, false).transform; Tint(leaderRing.GetComponent<MeshRenderer>(), Ui.C(0x7fd4ff, .85f)); leaderRing.localScale = new Vector3(.62f, 1, .62f);
             hud = new Hud(app, battle, this); focus = P(battle.Leader.pos); Camera(1); Sound.Music(quest.theme == 1 || quest.theme >= 4 ? "battle2" : "battle");
         }
@@ -57,6 +57,7 @@ namespace Eldrake.Game
                     case UnitState.ChargeAttack: p /= .45f; break; case UnitState.Dodge: p /= Battle.DodgeTime; break; case UnitState.Skill: p /= h.casting != null ? h.casting.castTime : 1; break;
                 }
                 RigAnim.Pose(r, h.state, Mathf.Clamp01(p), time + h.slot * 1.3f, h.combo, 1, Mathf.Min(1, dt * 16)); float s = d ? 2.1f : .55f; a.shadow.localPosition = P(h.pos, .022f); a.shadow.localScale = new Vector3(s, 1, s); Flash(a, r, h, dt);
+                if (h.gear.relic > 0 && !d && h.Alive && UnityEngine.Random.value < dt * 13) { var hand = h.def.weapon == WeaponType.Bow || h.def.weapon == WeaponType.Dagger && UnityEngine.Random.value < .5f ? r.weaponL : r.weapon; bool bow = h.def.weapon == WeaponType.Bow; float at = UnityEngine.Random.Range(bow ? -.6f : .25f, h.def.weapon == WeaponType.Dagger ? .9f : 1.4f); fx.Glow(hand.TransformPoint(bow ? new Vector3(0, at, 0) : new Vector3(0, 0, at)), Models.RelicColor(h.gear.relic), .6f, .08f, .5f); }
                 foreach (var s2 in h.ailments) if (UnityEngine.Random.value < dt * 5) fx.Rise(P(h.pos), StatusColor(s2.kind), 1, .4f);
             }
             foreach (var e in battle.enemies)
@@ -70,7 +71,7 @@ namespace Eldrake.Game
             gone.Clear(); foreach (var kv in actors) { bool alive = false; foreach (var h in battle.heroes) if (h.id == kv.Key) alive = true; foreach (var e in battle.enemies) if (e.id == kv.Key) alive = true; if (!alive) gone.Add(kv.Key); }
             foreach (int id in gone) { actors[id].rig.Destroy(); UnityEngine.Object.Destroy(actors[id].shadow.gameObject); actors.Remove(id); }
 
-            Match(shots, battle.shots, s => s.id, s => { var r = Mats.Attach(root, "Shot", Fx.Get("bolt"), Mats.Add, false); Tint(r, s.fromHero ? Models.ElementColor(s.owner.element) : new Color(1, .35f, .3f, 1)); float k = (s.fromHero ? 1.5f : 2f) * Mathf.Max(.55f, s.radius * 2); r.transform.localScale = new Vector3(k, k, k); return r.transform; }, (s, t) => { t.localPosition = P(s.pos, .85f); t.localRotation = Quaternion.Euler(0, s.dir.Angle * Mathf.Rad2Deg, 0); });
+            Match(shots, battle.shots, s => s.id, s => { var r = Mats.Attach(root, "Shot", Fx.Get("bolt"), Mats.Add, false); Tint(r, s.relic ? Models.RelicColor(((HeroUnit)s.owner).gear.relic) : s.fromHero ? Models.ElementColor(s.owner.element) : new Color(1, .35f, .3f, 1)); float k = (s.fromHero ? 1.5f : 2f) * Mathf.Max(.55f, s.radius * 2); r.transform.localScale = new Vector3(k, k, k); return r.transform; }, (s, t) => { t.localPosition = P(s.pos, .85f); t.localRotation = Quaternion.Euler(0, s.dir.Angle * Mathf.Rad2Deg, 0); });
             Match(orbs, battle.orbs, o => o.id, o => { var r = Mats.Attach(root, "Orb", Fx.Get("orb"), Mats.Alpha, false); Tint(r, o.kind == 0 ? Ui.C(0xffb23a) : Ui.C(0x6dff9a)); return r.transform; }, (o, t) => { float k = .42f + Mathf.Sin(time * 6 + o.id) * .05f; t.localPosition = P(o.pos, .5f + Mathf.Sin(time * 3 + o.id) * .1f); t.localScale = new Vector3(k, k, k); });
             gone.Clear(); foreach (var id in teles.Keys) gone.Add(id); foreach (var t in battle.telegraphs) { TelegraphView v; if (!teles.TryGetValue(t.id, out v)) { v = new TelegraphView(t, root); teles[t.id] = v; } v.Tick(t); gone.Remove(t.id); } foreach (int id in gone) { teles[id].Destroy(); teles.Remove(id); }
 
@@ -117,6 +118,15 @@ namespace Eldrake.Game
                     var hu = battle.heroes.Find(h => h.id == e.unit); if (hu == null) break; bool strong = e.value >= 9; Shout(hu, strong);
                     if (e.area.shape == Shape.Cone || e.area.shape == Shape.Circle) fx.Slash(at, e.angle, e.area.range * (hu.IsDragon ? 1 : .92f), Color.Lerp(el, Color.white, .35f), (int)e.value, e.area.shape == Shape.Circle); else if (e.area.shape == Shape.Line) fx.Beam(at, e.angle, e.area.range, e.area.width * (strong ? 1.2f : .55f), Color.Lerp(el, Color.white, .3f), .2f, .8f);
                     if (strong) { fx.Burst(at, e.angle, e.area.shape == Shape.Bolt || e.area.shape == Shape.Rain ? new Area(Shape.Circle, 1.3f, 0) : e.area, el, true); Sound.Play("swingBig", .9f); if (IsLeader(e.unit)) Shake(.4f); } else Sound.Play("swing", IsLeader(e.unit) ? .55f : .2f, hu.weapon.type == WeaponType.Axe ? .75f : 1); break;
+                case Ev.Relic:
+                    int rn = (int)e.value; var rc = Models.RelicColor(rn); bool mine = IsLeader(e.unit);
+                    if (rn == 1) { fx.Slash(at, e.angle, 3.4f, rc, 9, true); fx.Beam(at, e.angle, 8, 2.2f, rc, .35f, .8f); fx.Sparks(at + Vector3.up, Ui.Gold, 14, 8, .22f); Sound.Play("swingBig", mine ? .9f : .4f, .8f); }
+                    else if (rn == 2) { fx.Ring(at, rc, .6f, 4.6f, .5f); fx.Pillar(at, rc, 1.2f, 3, .6f); fx.Sparks(at + Vector3.up * .2f, rc, 18, 8, .3f); if (mine) Shake(.6f); }
+                    else if (rn == 3) { fx.Slash(at, UnityEngine.Random.Range(0, 6.28f), 1.6f, rc, 1, false); fx.Glow(at + Vector3.up * .8f, rc, .3f, 1.5f, .2f); }
+                    else if (rn == 4) { fx.Ring(at, rc, .5f, 4.5f, .6f); fx.Rise(at, rc, 14, 1.2f); Sound.Play("buff", .5f, 1.2f); }
+                    else if (rn == 5) { fx.Beam(at, e.angle, 6, 1.6f, rc, .22f, .9f); fx.Rise(at, rc, 6, .6f); Sound.Play("shoot", .5f, .8f); }
+                    else { fx.Pillar(at, rc, 1, 5, .6f); fx.Rise(at, rc, 14, 1); Sound.Play("buff", .5f, 1.35f); }
+                    if (rn != 3 && mine) hud.Word(at + Vector3.up * 2f, Relics.Of(rn).skill, rc); break;
                 case Ev.Shoot: Sound.Play("shoot", .35f); break;
                 case Ev.Charge: if (IsLeader(e.unit)) Sound.Play("charge", .5f); break;
                 case Ev.ChargeReady: fx.Ring(at, Color.white, .3f, 1.5f, .3f); fx.Glow(at + Vector3.up, el, .4f, 1.8f, .3f); if (IsLeader(e.unit)) Sound.Play("ready", .7f); break;

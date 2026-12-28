@@ -67,7 +67,7 @@ namespace Eldrake.Core
                 if (h.charge >= h.weapon.chargeTime)
                 {
                     h.Set(UnitState.ChargeAttack); h.ticksDone = 0; h.invincible = .25f;
-                    Emit(new BattleEvent { type = Ev.Swing, unit = h.id, pos = h.pos, angle = h.angle, value = 9, area = h.weapon.chargeArea, element = h.element });
+                    Emit(new BattleEvent { type = Ev.Swing, unit = h.id, pos = h.pos, angle = h.angle, value = 9, area = h.weapon.chargeArea, element = h.element }); if (h.gear.relic == 1 || h.gear.relic == 2) RelicSkill(h);
                 }
                 else h.Set(UnitState.Idle);
                 h.charge = 0; return;
@@ -130,7 +130,7 @@ namespace Eldrake.Core
                 var t = Nearest(h.pos, 7); float gap = t == null ? 9 : V2.Dist(t.pos, h.pos) - t.radius - h.radius;
                 if (gap > .35f) Move(h, V2.FromAngle(h.angle) * (Math.Min(step.lunge + (t == null ? 0 : Math.Min(1.4f, Math.Max(0, gap - 1))), gap) / step.hitAt * Dt));
             }
-            if (!h.hitDone && h.stateTime >= step.hitAt) { h.hitDone = true; Strike(h, step.area, step.power, step.hits, false, h.IsDragon ? 1.5f : 1); }
+            if (!h.hitDone && h.stateTime >= step.hitAt) { h.hitDone = true; if (h.gear.relic == 5 && !h.IsDragon && ++h.relicCount % 3 == 0) RelicSkill(h); Strike(h, step.area, step.power, step.hits, false, h.IsDragon ? 1.5f : 1); }
             if (h.stateTime >= step.duration || (h.hitDone && h.queued && h.stateTime >= step.duration * .82f))
             {
                 h.combo = (h.combo + 1) % c.Length; h.comboWindow = .55f; h.Set(UnitState.Idle);
@@ -183,6 +183,7 @@ namespace Eldrake.Core
         void StartSkill(HeroUnit h, SkillDef s)
         {
             var t = Nearest(h.pos, 12); if (t != null && s.area != null) h.angle = (t.pos - h.pos).Angle;
+            if (!h.IsDragon && (h.gear.relic == 4 || h.gear.relic == 6)) RelicSkill(h);
             h.casting = s; h.ticksDone = 0; h.charge = 0; h.queued = false; h.Set(UnitState.Skill); h.invincible = s.castTime + .15f;
             Emit(new BattleEvent { type = Ev.SkillCast, unit = h.id, pos = h.pos, angle = h.angle, area = s.area, text = s.name, element = h.IsDragon ? h.dragon.element : h.element, value = h.IsDragon ? 1 : 0 });
         }
@@ -211,13 +212,27 @@ namespace Eldrake.Core
                     foreach (var m in heroes)
                     {
                         if (!m.Alive) continue;
-                        m.buffs.RemoveAll(b => b.kind == s.buff && b.value <= s.buffValue);
+                        m.buffs.RemoveAll(b => !b.relic && b.kind == s.buff && b.value <= s.buffValue);
                         m.buffs.Add(new Buff { kind = s.buff, value = s.buffValue, time = s.buffTime });
                         if (s.buff == BuffKind.Shield) m.shield = m.maxHp * s.buffValue;
                         Emit(new BattleEvent { type = Ev.Buff, target = m.id, pos = m.pos, value = (int)s.buff });
                     }
             }
             if (h.stateTime >= s.castTime) { h.casting = null; h.Set(UnitState.Idle); }
+        }
+
+        // ---------- 竜装の専用の技 ----------
+        void RelicSkill(HeroUnit h)
+        {
+            float k = h.gear.relicPower; var dir = V2.FromAngle(h.angle); Emit(new BattleEvent { type = Ev.Relic, unit = h.id, pos = h.pos, angle = h.angle, value = h.gear.relic, element = h.element });
+            switch (h.gear.relic)
+            {
+                case 1: shots.Add(new Projectile { id = nextId++, owner = h, fromHero = true, relic = true, pos = h.pos + dir * .8f, dir = dir, speed = 13, life = .65f, radius = 1.2f, damageMul = k, breakMul = 1.5f, status = Status.Burn, statusChance = .5f, statusTime = 4, pierce = true }); break;
+                case 2: delayed.Add(new DelayedHit { owner = h, area = new Area(Shape.Circle, 4.4f, 4.4f), pos = h.pos + dir * 1.2f, delay = .32f, power = k, breakMul = 5, relic = true }); break;
+                case 4: foreach (var m in heroes) if (m.Alive) { m.buffs.RemoveAll(b => b.relic && b.kind == BuffKind.Shield); m.buffs.Add(new Buff { kind = BuffKind.Shield, value = k, time = 8, relic = true }); m.shield = Math.Max(m.shield, m.maxHp * k); Emit(new BattleEvent { type = Ev.Buff, target = m.id, pos = m.pos, value = (int)BuffKind.Shield }); } break;
+                case 5: for (int i = -1; i <= 1; i++) { var d = V2.FromAngle(h.angle + i * .16f); shots.Add(new Projectile { id = nextId++, owner = h, fromHero = true, relic = true, pos = h.pos + d * .6f, dir = d, speed = 20, life = .6f, radius = .5f, damageMul = k, breakMul = 1, pierce = true }); } break;
+                case 6: foreach (var m in heroes) if (m.Alive) { m.buffs.RemoveAll(b => b.relic && b.kind == BuffKind.Attack); m.buffs.Add(new Buff { kind = BuffKind.Attack, value = k, time = 8, relic = true }); Emit(new BattleEvent { type = Ev.Buff, target = m.id, pos = m.pos, value = (int)BuffKind.Attack }); } break;
+            }
         }
 
         // ---------- 仲間のAI ----------
@@ -303,9 +318,9 @@ namespace Eldrake.Core
             if (dist > reach) { cmd.move = (t.pos - h.pos).Normalized; return cmd; }
             bool ranged = reach > 5;
             if (ranged && dist < 2.2f && h.state != UnitState.Attack && Rnd() < .02f && h.dodgeCooldown <= 0) { cmd.dodge = true; cmd.dodgeDir = h.pos - t.pos; return cmd; }
-            // ボスのブレイクゲージが残っていれば、ときどきため攻撃をまぜる
+            // ボスのブレイクゲージが残っていれば、ときどきため攻撃をまぜる。ため攻撃の竜装を持つ人は、いつもまぜる
             if (h.state == UnitState.Charging) { cmd.chargeHeld = h.charge < h.weapon.chargeTime + .05f; return cmd; }
-            if (t.def.boss && t.state != UnitState.Broken && h.state == UnitState.Idle && h.combo == 0 && Rnd() < .3f) { cmd.chargeHeld = true; return cmd; }
+            if ((t.def.boss && t.state != UnitState.Broken || h.gear.relic == 1 || h.gear.relic == 2) && h.state == UnitState.Idle && h.combo == 0 && Rnd() < (t.def.boss ? .3f : .15f)) { cmd.chargeHeld = true; return cmd; }
             cmd.attack = true; return cmd;
         }
 

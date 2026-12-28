@@ -226,7 +226,7 @@ namespace Eldrake.Core
                     float before = b.time + Dt;
                     if (Math.Floor(before) != Math.Floor(b.time)) Heal(u, u.maxHp * b.value);
                 }
-                if (b.time <= 0) { if (b.kind == BuffKind.Shield) u.shield = 0; u.buffs.RemoveAt(i); }
+                if (b.time <= 0) { u.buffs.RemoveAt(i); if (b.kind == BuffKind.Shield && !u.buffs.Exists(x => x.kind == BuffKind.Shield)) u.shield = 0; }
             }
             for (int i = u.ailments.Count - 1; i >= 0; i--)
             {
@@ -262,7 +262,7 @@ namespace Eldrake.Core
         }
 
         // ---------- ダメージ ----------
-        void HitEnemy(HeroUnit h, EnemyUnit e, float powerMul, bool skill, float breakMul, Status st = Status.None, float chance = 0, float stTime = 0, V2? from = null)
+        void HitEnemy(HeroUnit h, EnemyUnit e, float powerMul, bool skill, float breakMul, Status st = Status.None, float chance = 0, float stTime = 0, V2? from = null, bool relic = false)
         {
             if (!e.Alive) return;
             var el = h.IsDragon && h.dragon != null ? h.dragon.element : h.element;
@@ -275,13 +275,14 @@ namespace Eldrake.Core
             e.hp -= dmg; h.damageDealt += dmg; e.flinch = .12f;
             comboCount++; comboTimer = 2.5f; maxCombo = Math.Max(maxCombo, comboCount);
             dragonGauge = Math.Min(100, dragonGauge + (skill ? .3f : .22f));
-            if (!skill && !h.IsDragon)
+            if (!skill && !h.IsDragon && !relic)
             {
                 float gain = (.95f * powerMul + .25f) * (1 + h.BuffSum(BuffKind.SkillGain) + h.gear.Sum(CharmKind.Gain));
                 h.sp1 = Math.Min(h.def.s1.cost, h.sp1 + gain); h.sp2 = Math.Min(h.def.s2.cost, h.sp2 + gain);
             }
             Emit(new BattleEvent { type = skill ? Ev.SkillHit : Ev.Hit, unit = h.id, target = e.id, pos = e.pos, value = dmg, crit = crit, advantage = mul > 1 ? 1 : mul < 1 ? -1 : 0, element = el, angle = ((from ?? h.pos) - e.pos).Angle });
             CheckAwaken(e); if (e.hp <= 0) { Kill(e); return; }
+            if (crit && !relic && !h.IsDragon && h.gear.relic == 3) { delayed.Add(new DelayedHit { owner = h, target = e, pos = e.pos, delay = .12f, power = h.gear.relicPower, breakMul = 1, relic = true }); }
             Inflict(e, st, chance, stTime, h.atk);
             if (e.def.boss)
             {
@@ -358,7 +359,7 @@ namespace Eldrake.Core
                     {
                         var e = enemies[k];
                         if (!e.Alive || s.hit.Contains(e.id) || V2.Dist(e.pos, s.pos) > e.radius + s.radius) continue;
-                        s.hit.Add(e.id); HitEnemy((HeroUnit)s.owner, e, s.damageMul, s.skill, s.breakMul, s.status, s.statusChance, s.statusTime, s.pos - s.dir);
+                        s.hit.Add(e.id); HitEnemy((HeroUnit)s.owner, e, s.damageMul, s.skill, s.breakMul, s.status, s.statusChance, s.statusTime, s.pos - s.dir, s.relic);
                         if (!s.pierce) gone = true;
                     }
                 }
@@ -381,12 +382,13 @@ namespace Eldrake.Core
             {
                 var d = delayed[i]; if ((d.delay -= Dt) > 0) continue;
                 delayed.RemoveAt(i);
+                if (d.target != null) { if (d.target.Alive) { Emit(new BattleEvent { type = Ev.Relic, unit = d.owner.id, pos = d.target.pos, value = 3, element = d.owner.element }); HitEnemy(d.owner, d.target, d.power, false, d.breakMul, relic: true); } continue; }
                 Emit(new BattleEvent { type = Ev.EnemyStrike, unit = d.owner.id, pos = d.pos, area = new Area(Shape.Circle, d.area.width, 0), element = d.dragon ? d.owner.dragon.element : d.owner.element });
                 for (int k = 0; k < enemies.Count; k++)
                 {
                     var e = enemies[k];
                     if (e.Alive && V2.Dist(e.pos, d.pos) <= d.area.width + e.radius)
-                        HitEnemy(d.owner, e, d.power, d.skill != null, d.breakMul, d.skill != null ? d.skill.status : Status.None, d.skill != null ? d.skill.statusChance : 0, d.skill != null ? d.skill.statusTime : 0, d.pos);
+                        HitEnemy(d.owner, e, d.power, d.skill != null, d.breakMul, d.skill != null ? d.skill.status : Status.None, d.skill != null ? d.skill.statusChance : 0, d.skill != null ? d.skill.statusTime : 0, d.pos, d.relic);
                 }
             }
         }

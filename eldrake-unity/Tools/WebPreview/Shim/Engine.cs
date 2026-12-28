@@ -45,7 +45,7 @@ namespace UnityEngine
         public void SetAsLastSibling() { var l = par is null ? GameObject.roots : par.kids; l.Remove(this); l.Add(this); }
         public Vector3 position { get => par is null ? localPosition : par.TransformPoint(localPosition); set => localPosition = par is null ? value : par.InvPoint(value); }
         public Quaternion rotation { get => par is null ? localRotation : par.rotation * localRotation; set => localRotation = par is null ? value : par.rotation.Inv() * value; }
-        Vector3 TransformPoint(Vector3 p) { p = localRotation * new Vector3(p.x * localScale.x, p.y * localScale.y, p.z * localScale.z) + localPosition; return par is null ? p : par.TransformPoint(p); }
+        public Vector3 TransformPoint(Vector3 p) { p = localRotation * new Vector3(p.x * localScale.x, p.y * localScale.y, p.z * localScale.z) + localPosition; return par is null ? p : par.TransformPoint(p); }
         Vector3 InvPoint(Vector3 p) { if (!(par is null)) p = par.InvPoint(p); p = localRotation.Inv() * (p - localPosition); return new(p.x / localScale.x, p.y / localScale.y, p.z / localScale.z); }
         public void Rotate(float x, float y, float z) => localRotation *= Quaternion.Euler(x, y, z);
     }

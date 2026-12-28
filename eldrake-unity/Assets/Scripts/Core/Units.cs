@@ -4,7 +4,7 @@ namespace Eldrake.Core
 {
     public enum UnitState { Idle, Move, Attack, Charging, ChargeAttack, Dodge, Skill, Transform, Windup, Strike, Recover, Stagger, Broken, Dead }
 
-    public class Buff { public BuffKind kind; public float value, time; }
+    public class Buff { public BuffKind kind; public float value, time; public bool relic; }
     public class Ailment { public Status kind; public float time, tick, damage; }
 
     public abstract class Unit
@@ -41,7 +41,7 @@ namespace Eldrake.Core
         public float sp1, sp2; public SkillDef casting; public int ticksDone;
         public float dragonTime; public bool breathUsed;
         public float aiThink, aiReact; public V2 aiMove;
-        public float damageDealt; public int downs; public Gear gear = Gear.None;
+        public float damageDealt; public int downs; public Gear gear = Gear.None; public int relicCount;
         public bool IsDragon { get { return dragonTime > 0; } }
         /// <summary>行動を変えられるか（移動・攻撃の開始）。</summary>
         public bool Free { get { return (state == UnitState.Idle || state == UnitState.Move || state == UnitState.Charging) && !Disabled; } }
@@ -59,7 +59,7 @@ namespace Eldrake.Core
     {
         public int id; public V2 pos, dir; public float speed, life, radius, damageMul; public Unit owner; public int hits;
         public bool fromHero; public Status status; public float statusChance, statusTime; public float breakMul = 1; public bool skill;
-        public readonly HashSet<int> hit = new HashSet<int>(); public bool pierce;
+        public readonly HashSet<int> hit = new HashSet<int>(); public bool pierce, relic;
     }
 
     /// <summary>敵の攻撃の予告（赤い範囲）。時間がきたら当たり判定が出る。</summary>
@@ -74,7 +74,7 @@ namespace Eldrake.Core
 
     public class DelayedHit
     {
-        public HeroUnit owner; public Area area; public V2 pos; public float angle, delay, power; public SkillDef skill; public float breakMul; public bool dragon;
+        public HeroUnit owner; public EnemyUnit target; public Area area; public V2 pos; public float angle, delay, power; public SkillDef skill; public float breakMul; public bool dragon, relic;
     }
 
     public class Orb { public int id; public V2 pos; public int kind; public float life; }  // 0=竜力 1=回復
@@ -83,7 +83,7 @@ namespace Eldrake.Core
     public enum Ev
     {
         Swing, Charge, ChargeReady, Hit, HeroHit, Heal, Buff, Dodge, SkillCast, SkillHit, Shoot, Transform, TransformEnd, EnemyStrike, EnemyWindup,
-        EnemyDead, EnemySpawn, HeroDown, Break, BreakEnd, Enrage, RoomClear, BossAppear, Orb, Chest, Ailment, Blocked, Victory, Defeat, LessonDone, Awaken
+        EnemyDead, EnemySpawn, HeroDown, Break, BreakEnd, Enrage, RoomClear, BossAppear, Orb, Chest, Ailment, Blocked, Victory, Defeat, LessonDone, Awaken, Relic
     }
 
     public struct BattleEvent

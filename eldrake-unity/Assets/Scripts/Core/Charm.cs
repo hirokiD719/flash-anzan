@@ -7,8 +7,8 @@ namespace Eldrake.Core
     /// <summary>護符の効果。並びはセーブに残るので、足すときは後ろへ。</summary>
     public enum CharmKind { Attack, Hp, Skill, Crit, Gain, Break, Defense }
 
-    /// <summary>手に入れた装備。kind と value の先頭が主な効果、残りがおまけの効果（%）。slot は 0=護符 1=武具 2=防具、plus は強化の段、land は見つけた地方（1〜6、0 は昔の護符）。</summary>
-    [Serializable] public class CharmSave { public int uid, rarity, slot, plus, land; public int[] kind, value; }
+    /// <summary>手に入れた装備。kind と value の先頭が主な効果、残りがおまけの効果（%）。slot は 0=護符 1=武具 2=防具、plus は強化の段、land は見つけた地方（1〜6、0 は昔の護符と竜装）、relic は竜装の番号（0 はふつうの装備）、rank は重なりの段。</summary>
+    [Serializable] public class CharmSave { public int uid, rarity, slot, plus, land, relic, rank; public int[] kind, value; }
 
     /// <summary>1人がつけている装備を合わせた効果。</summary>
     public class Gear
@@ -16,9 +16,12 @@ namespace Eldrake.Core
         public static readonly Gear None = new Gear(new CharmSave[0]); readonly float[] v = new float[7];
         /// <summary>そろえた地方と個数（2個以上のときだけ）。</summary>
         public readonly int land, same;
+        /// <summary>つけている竜装の番号（なければ 0）と、専用の技の強さ。</summary>
+        public readonly int relic; public readonly float relicPower;
         public Gear(IEnumerable<CharmSave> list)
         {
             var on = list.Where(c => c != null).ToArray(); foreach (var c in on) for (int i = 0; i < c.kind.Length; i++) v[c.kind[i]] += Charms.Value(c, i) * .01f;
+            foreach (var c in on) if (Relics.Of(c) != null) { relic = c.relic; relicPower = Relics.Of(c).power * Relics.Rate(c.rank); }
             var g = on.Where(c => c.land > 0).GroupBy(c => c.land).OrderByDescending(x => x.Count()).FirstOrDefault(); if (g != null && g.Count() > 1) { land = g.Key; same = g.Count(); v[(int)Charms.SetKind[land]] += Charms.SetValue(land, same) * .01f; }
         }
         public float Sum(CharmKind k) { return v[(int)k]; }
@@ -41,7 +44,7 @@ namespace Eldrake.Core
         // 主な効果に出る種類。武具は攻め、防具は守り
         static readonly int[][] mains = { new[] { 0, 1, 2, 3, 4, 5, 6 }, new[] { 0, 0, 2, 3, 5 }, new[] { 1, 1, 4, 6 } };
 
-        public static string Name(CharmSave c) { return (c.slot == 0 ? names[c.kind[0]] : prefix[c.land] + "の" + SlotName[c.slot]) + (c.plus > 0 ? " +" + c.plus : ""); }
+        public static string Name(CharmSave c) { return (c.relic > 0 ? Relics.Of(c).name : c.slot == 0 ? names[c.kind[0]] : prefix[c.land] + "の" + SlotName[c.slot]) + (c.plus > 0 ? " +" + c.plus : ""); }
         /// <summary>強化をふくめた、いまの効果（%）。1段ごとに、もとの1割ずつ増える。</summary>
         public static int Value(CharmSave c, int i) { return (int)Math.Round(c.value[i] * (1 + c.plus * .1)); }
         public static string Effect(CharmSave c, int i) { return effects[c.kind[i]] + (c.kind[i] == (int)CharmKind.Defense ? " -" : " +") + Value(c, i) + "%"; }
@@ -52,10 +55,10 @@ namespace Eldrake.Core
         /// <summary>売り値。強化に使ったコインも、半分もどる。</summary>
         public static int Price(CharmSave c) { return new[] { 300, 900, 2500 }[c.rarity - 3] + c.plus * (c.plus + 1) * 100 * (c.rarity - 2); }
         /// <summary>上限いっぱいなら最大値の何割か。並べかえと「良品」の目安に使う。</summary>
-        public static float Quality(CharmSave c) { int r = (c.rarity - 3) * 2; var g = range[c.kind[0]]; return (c.value[0] - g[r]) / (float)(g[r + 1] - g[r]); }
+        public static float Quality(CharmSave c) { if (c.relic > 0) return 1; int r = (c.rarity - 3) * 2; var g = range[c.kind[0]]; return (c.value[0] - g[r]) / (float)(g[r + 1] - g[r]); }
         // その人に合うかの目安。剣や斧などの前に立つ人は守りも、杖の人はスキルを重く見る
         static readonly float[] worth = { 1.25f, .9f, .75f, 1.5f, .55f, .3f, 1.5f };
-        public static float Score(CharmSave c, HeroDef d) { float v = 0; for (int i = 0; i < c.kind.Length; i++) v += Value(c, i) * worth[c.kind[i]] * (d.weapon == WeaponType.Staff ? (c.kind[i] == 2 || c.kind[i] == 4 ? 1.5f : 1) : 1); return v; }
+        public static float Score(CharmSave c, HeroDef d) { if (!Fits(c, d)) return -1; float v = c.relic > 0 ? 24 + c.rank * 6 : 0; for (int i = 0; i < c.kind.Length; i++) v += Value(c, i) * worth[c.kind[i]] * (d.weapon == WeaponType.Staff ? (c.kind[i] == 2 || c.kind[i] == 4 ? 1.5f : 1) : 1); return v; }
 
         public static CharmSave Make(SaveData s, int rarity, Random rng, int slot = 0, int land = 0)
         {
@@ -72,6 +75,8 @@ namespace Eldrake.Core
             float r5 = lv >= 44 ? .16f : lv >= 30 ? .08f : lv >= 15 ? .03f : 0, r4 = lv >= 30 ? .42f : lv >= 15 ? .28f : .12f; if (q.floor > 0 && q.floor % 5 == 0) { r5 += .2f; r4 += .3f; } if (q.floor > Tower.Top) r5 += Math.Min(.3f, (q.floor - Tower.Top) * .005f); if (q.hunt > 0) { r5 = new[] { .15f, .35f, .65f }[q.hunt - 1]; r4 = 1 - r5; }
             double x = rng.NextDouble(); return Make(s, x < r5 ? 5 : x < r5 + r4 ? 4 : 3, rng, rng.Next(3), q.theme + 1);
         }
+        /// <summary>つけられる人か。竜装は、その武器を使う人だけ。</summary>
+        public static bool Fits(CharmSave c, HeroDef d) { return c.relic == 0 || Relics.Of(c).type == d.weapon; }
         public static CharmSave Of(SaveData s, int uid) { return uid == 0 ? null : s.charms.FirstOrDefault(c => c.uid == uid); }
         /// <summary>その場所につけている装備の番号。</summary>
         public static int On(HeroSave h, int slot) { return slot == 0 ? h.charm : slot == 1 ? h.arms : h.mail; }
@@ -79,11 +84,11 @@ namespace Eldrake.Core
         public static Gear GearOf(SaveData s, HeroSave h) { return new Gear(new[] { Of(s, h.charm), Of(s, h.arms), Of(s, h.mail) }); }
         public static HeroSave Owner(SaveData s, CharmSave c) { return s.heroes.FirstOrDefault(h => On(h, c.slot) == c.uid); }
         /// <summary>つける。ほかの人がつけていたら入れかえる。同じものなら外す。</summary>
-        public static void Equip(SaveData s, HeroSave h, CharmSave c) { int now = On(h, c.slot); if (now == c.uid) { Put(h, c.slot, 0); return; } var o = Owner(s, c); if (o != null) Put(o, c.slot, now); Put(h, c.slot, c.uid); }
+        public static void Equip(SaveData s, HeroSave h, CharmSave c) { if (!Fits(c, Db.Hero(h.id))) return; int now = On(h, c.slot); if (now == c.uid) { Put(h, c.slot, 0); return; } var o = Owner(s, c); var back = Of(s, now); if (o != null) Put(o, c.slot, back != null && Fits(back, Db.Hero(o.id)) ? now : 0); Put(h, c.slot, c.uid); }
         /// <summary>だれもつけていない物と今の物から、いちばん合う組をつける。同じ地方でそろえた効果も数える。変わったら true。</summary>
         public static bool Best(SaveData s, HeroSave h)
         {
-            var d = Db.Hero(h.id); var pick = Enumerable.Range(0, 3).Select(k => s.charms.Where(c => c.slot == k && (Owner(s, c) ?? h) == h).OrderByDescending(c => Score(c, d)).ToArray()).ToArray(); CharmSave[] best = null; float top = -1;
+            var d = Db.Hero(h.id); var pick = Enumerable.Range(0, 3).Select(k => s.charms.Where(c => c.slot == k && Fits(c, d) && (Owner(s, c) ?? h) == h).OrderByDescending(c => Score(c, d)).ToArray()).ToArray(); CharmSave[] best = null; float top = -1;
             for (int land = 0; land <= 6; land++)
             {
                 var set = pick.Select(l => (land > 0 ? l.FirstOrDefault(c => c.land == land) : null) ?? l.FirstOrDefault()).ToArray(); int n = set.Where(c => c != null && c.land > 0).GroupBy(c => c.land).Select(g => g.Count()).DefaultIfEmpty(0).Max(), at = n < 2 ? 0 : set.Where(c => c != null && c.land > 0).GroupBy(c => c.land).OrderByDescending(g => g.Count()).First().Key;
@@ -91,8 +96,8 @@ namespace Eldrake.Core
             }
             bool change = false; for (int k = 0; k < 3; k++) { int uid = best[k] == null ? 0 : best[k].uid; if (On(h, k) != uid) { Put(h, k, uid); change = true; } } return change;
         }
-        /// <summary>売る。つけている装備は売れない。</summary>
-        public static int Sell(SaveData s, IEnumerable<CharmSave> list) { int sum = 0; foreach (var c in list.Where(c => Owner(s, c) == null).ToList()) { sum += Price(c); s.charms.Remove(c); } s.coins += sum; return sum; }
+        /// <summary>売る。つけている装備と竜装は売れない。</summary>
+        public static int Sell(SaveData s, IEnumerable<CharmSave> list) { int sum = 0; foreach (var c in list.Where(c => Owner(s, c) == null && c.relic == 0).ToList()) { sum += Price(c); s.charms.Remove(c); } s.coins += sum; return sum; }
     }
 
     /// <summary>親密度。いっしょに勝つと上がり、キャラストーリーが開く。1段ごとに少し強くなる。</summary>
@@ -119,7 +124,7 @@ namespace Eldrake.Core
     public static class Presents
     {
         // 全員へのおくりもの（1人1回）。更新のときに、ここへ足す
-        static readonly string[][] news = { new[] { "gift-charm", "護符とキャラストーリーの追加記念", "gem", "300" }, new[] { "gift-story30", "物語30話と装備の追加記念", "gem", "500" } };
+        static readonly string[][] news = { new[] { "gift-charm", "護符とキャラストーリーの追加記念", "gem", "300" }, new[] { "gift-story30", "物語30話と装備の追加記念", "gem", "500" }, new[] { "gift-relic", "武器の召喚の追加記念", "gem", "1500" } };
         public static void Send(SaveData s, string title, string icon, int n) { s.presents.Add(new PresentSave { title = title, icon = icon, n = n }); }
         public static void News(SaveData s) { if (s.Quest("q1").clears == 0) return; foreach (var g in news) if (!s.claimed.Contains(g[0])) { s.claimed.Add(g[0]); Send(s, g[1], g[2], int.Parse(g[3])); } }
         public static void Open(SaveData s, PresentSave p)

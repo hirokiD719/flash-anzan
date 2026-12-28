@@ -35,10 +35,13 @@ namespace Eldrake.Game
         public static Color ElementColor(Element e) { return MeshKit.Hex(ElementHex[(int)e]); }
 
         // ================= 冒険者 =================
-        public static Rig Hero(HeroDef d, Transform parent = null)
+        /// <param name="relic">つけている竜装の番号。手の武器を、その武器の形に持ちかえる。</param>
+        public static Rig Hero(HeroDef d, Transform parent = null, int relic = 0, float size = 1)
         {
-            var rig = new Rig { humanoid = true, weaponType = d.weapon, height = 1.7f }; CharModel.Load(d.id).Build(rig, parent, "Hero " + d.name); return rig;
+            var rig = new Rig { humanoid = true, weaponType = d.weapon, height = 1.7f }; CharModel.Load(d.id).Build(rig, parent, "Hero " + d.name); if (relic > 0) { var m = CharModel.Load(RelicFile(relic)); if (m != null) m.Hold(rig, size); } return rig;
         }
+        public static string RelicFile(int relic) { return relic > 0 ? "relic" + relic : ""; }
+        public static Color RelicColor(int relic) { return MeshKit.Hex(new uint[] { 0xffffff, 0xff8a2a, 0xffa52a, 0xb45aff, 0xffe08a, 0x5affb0, 0x7ab8ff }[relic]); }
 
         // ================= 竜 =================
         public static Rig Dragon(DragonDef d, Transform parent = null) { return Dragon(d.id, parent); }

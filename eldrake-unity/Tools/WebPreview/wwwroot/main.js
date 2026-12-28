@@ -172,7 +172,7 @@ async function list(dir, pre) {
     a.job = job('i:' + name, async () => { const q = await fetch(dir + f); if (!q.ok) throw Error(f + ' ' + q.status); a.im = await createImageBitmap(await q.blob()); for (const id of a.ids) texs.set(id, a.im); });
   }
 }
-for (const h of [...SETS, ...HEROES, ...MOBS]) job('c:' + h, () => fetchChar(h));
+for (const h of [...SETS, ...HEROES, ...MOBS, ...[1, 2, 3, 4, 5, 6].map(i => 'relic' + i)]) job('c:' + h, () => fetchChar(h));
 let party = [], opened = false; try { const v = JSON.parse(localStorage.getItem('eldrake.save')); opened = v.sawOpening; party = v.party.flatMap(h => [h, (v.heroes.find(x => x.id === h) || {}).dragon]).filter(x => x); } catch { }
 const fonts = Promise.all([document.fonts.load('40px MPlus', 'あ'), document.fonts.load('40px Kaisei', 'あ')]);
 const core = Promise.all([list('illust/', ''), list('ui/', 'ui/')]).then(() => {

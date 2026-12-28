@@ -50,7 +50,7 @@ namespace Eldrake.Game
         public static void Need(string models, Action then) { if (Loader == null || Loader(models, then)) then(); }
         public const string Stages = "set0 sky0 set1 sky1 set2 sky2 set3 sky3 set4 sky4 set5 sky5";
         public static string Foes(QuestDef q) { return string.Join(" ", q.rooms.SelectMany(r => r.waves).SelectMany(w => w).Distinct().Select(id => Models.File(Db.Enemy(id))).ToArray()); }
-        string Fighters(QuestDef q) { return Foes(q) + " " + string.Join(" ", save.party.SelectMany(id => new[] { id, save.Hero(id).dragon }).Concat(new[] { q.awakenDragon ?? "" }).ToArray()); }
+        string Fighters(QuestDef q) { return Foes(q) + " " + string.Join(" ", save.party.SelectMany(id => new[] { id, save.Hero(id).dragon, Models.RelicFile(Charms.GearOf(save, save.Hero(id)).relic) }).Concat(new[] { q.awakenDragon ?? "" }).ToArray()); }
 
         public void StartQuest(QuestDef q, bool isHard)
         {

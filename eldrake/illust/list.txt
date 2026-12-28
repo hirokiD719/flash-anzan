@@ -33,6 +33,12 @@ nidra_face.webp 320 320
 nox.webp 919 1529
 nox_cut.webp 504 280
 nox_face.webp 320 320
+relic1.webp 342 961
+relic2.webp 546 972
+relic3.webp 397 862
+relic4.webp 319 980
+relic5.webp 285 978
+relic6.webp 379 974
 riese.webp 865 1516
 riese_cut.webp 504 280
 riese_face.webp 320 320

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using UnityEngine;
 
@@ -68,6 +69,12 @@ namespace Eldrake.Game
                 }
             var go = new GameObject("mesh"); go.transform.SetParent(rig.root, false); var r = go.AddComponent<SkinnedMeshRenderer>(); r.sharedMesh = mesh; r.bones = b; r.rootBone = rig.root; r.sharedMaterial = mat; r.localBounds = new Bounds(new Vector3(0, 1, 0), new Vector3(4, 4, 4));
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; r.receiveShadows = true; rig.renderers.Add(r);
+        }
+        /// <summary>竜装を持たせる。もとの武器は、手の中で見えない大きさに縮める。</summary>
+        public void Hold(Rig rig, float size)
+        {
+            var old = rig.renderers[0] as SkinnedMeshRenderer; var b = old.bones; for (int i = 0; i < b.Length; i++) if (b[i] == rig.weapon || b[i] == rig.weaponL) { var none = Joint(b[i], "none", Vector3.zero); none.localScale = Vector3.one * .001f; b[i] = none; } old.bones = b;
+            var go = new GameObject("relic"); go.transform.SetParent(rig.root, false); var r = go.AddComponent<SkinnedMeshRenderer>(); r.sharedMesh = mesh; r.bones = names.Select(n => { var j = Joint(n == "weapon" ? rig.weapon : rig.weaponL, "relic", Vector3.zero); j.localScale = Vector3.one * size; return j; }).ToArray(); r.rootBone = rig.root; r.sharedMaterial = mat; r.localBounds = old.localBounds; r.shadowCastingMode = old.shadowCastingMode; r.receiveShadows = true; rig.renderers.Add(r);
         }
         static Transform Joint(Transform parent, string name, Vector3 at) { var t = new GameObject(name).transform; t.SetParent(parent, false); t.localPosition = at; return t; }
     }

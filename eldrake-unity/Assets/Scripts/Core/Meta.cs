@@ -12,7 +12,8 @@ namespace Eldrake.Core
     [Serializable]
     public class SaveData
     {
-        public int version = 1, gems, coins, mana, pity, summons; public string playerName = "契約者";
+        public int version = 1, gems, coins, mana, pity, summons; public bool fesSure; // つぎの★5は、イベント限定の仲間
+        public string playerName = "契約者";
         public List<HeroSave> heroes = new List<HeroSave>();
         public List<DragonSave> dragons = new List<DragonSave>();
         public List<QuestSave> quests = new List<QuestSave>();
@@ -142,7 +143,7 @@ namespace Eldrake.Core
         /// <summary>★5が出るまで、10回ごとに確率が0.5%ずつ上がる。</summary>
         public static float CurrentRate5(SaveData s) { return Rate5 + s.pity / 10 * PityStep; }
 
-        public static List<SummonResult> Draw(SaveData s, int count, Random rng)
+        public static List<SummonResult> Draw(SaveData s, int count, Random rng, Func<int, HeroDef> pick = null)
         {
             int cost = count >= 10 ? TenCost : SingleCost * count; if (s.gems < cost) return null;
             s.gems -= cost; var list = new List<SummonResult>();
@@ -152,15 +153,15 @@ namespace Eldrake.Core
                 int rarity = r < r5 ? 5 : r < r5 + Rate4 ? 4 : 3;
                 if (count >= 10 && i == count - 1 && rarity == 3 && list.All(x => x.rarity == 3)) rarity = 4;
                 if (rarity == 5) s.pity = 0; else s.pity++;
-                list.Add(Give(s, rarity, rng));
+                list.Add(Give(s, rarity, rng, pick == null ? null : pick(rarity)));
             }
             return list;
         }
 
-        static SummonResult Give(SaveData s, int rarity, Random rng)
+        static SummonResult Give(SaveData s, int rarity, Random rng, HeroDef sure)
         {
-            var hs = Db.Heroes.Where(h => h.rarity == rarity).ToArray(); var ds = Db.Dragons.Where(d => d.rarity == rarity).ToArray();
-            int k = rng.Next(hs.Length + ds.Length); var res = new SummonResult { rarity = rarity };
+            var hs = (sure != null ? new[] { sure } : Db.Heroes.Where(h => h.rarity == rarity && h.fes == null)).ToArray(); var ds = Db.Dragons.Where(d => d.rarity == rarity).ToArray();
+            int k = sure != null ? 0 : rng.Next(hs.Length + ds.Length); var res = new SummonResult { rarity = rarity };
             if (k < hs.Length)
             {
                 res.hero = hs[k]; var o = s.Hero(res.hero.id);

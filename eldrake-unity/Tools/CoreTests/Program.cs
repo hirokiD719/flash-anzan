@@ -107,6 +107,17 @@ static class Program
             var old = new SaveData { claimed = null }; old.heroes.Add(new HeroSave { id = "allen" }); old.Repair(); Check(Missions.ReadyCount(old) == 0, "前の版のセーブでも動く");
         }
 
+        Console.WriteLine("[イベント召喚]");
+        {
+            var keep = Festival.All; var f = new FestivalDef { id = "test", name = "試験", from = 1000, heroes = new[] { "iris", "ordo", "kai" } }; Festival.All = new[] { f };
+            var rng = new Random(3); var s = SaveData.NewGame(); s.gems = 1500; s.NewDay(999); Check(Festival.Draw(s, 10, rng) == null && s.gems == 1500, "始まる前は引けない"); s.NewDay(1014); Check(Festival.Draw(s, 10, rng) == null, "終わったら引けない"); s.NewDay(1013); Check(f.DaysLeft(s.day) == 1, "最後の日は、のこり1日");
+            int n5 = 0, hit = 0, miss = 0, worst = 0, all = 0; for (int i = 0; i < 4000; i++) { s.gems = 1500; foreach (var x in Festival.Draw(s, 10, rng)) { all++; if (x.rarity != 5) continue; n5++; if (x.hero != null && (x.hero.id == "iris" || x.hero.id == "ordo")) { hit++; miss = 0; } else worst = Math.Max(worst, ++miss); } }
+            Console.WriteLine("  ★5は " + (n5 * 100.0 / all).ToString("0.0") + "%、そのうち限定は " + (hit * 100.0 / n5).ToString("0") + "%"); Check(worst <= 1, "限定でない★5が、2回つづかない"); Check(hit * 1.0 / n5 > .62, "★5の3回に2回は限定");
+            int two = 0; for (int k = 0; k < 200; k++) { var t = SaveData.NewGame(); t.NewDay(1000); t.fesSure = true; t.heroes.Add(new HeroSave { id = "iris" }); for (int g = 0; g < 400; g++) { t.gems = 150; var x = Festival.Draw(t, 1, rng)[0]; if (x.rarity == 5) { if (x.hero != null && x.hero.id == "ordo") two++; break; } } } Check(two == 200, "まだいない人が先に出る");
+            Festival.All = keep; Check(keep.All(a => a.heroes.All(id => Db.Hero(id) != null && Db.Hero(id).fes == a.id) && keep.All(b => a == b || a.from + a.days <= b.from || b.from + b.days <= a.from)), "イベントの期間は重ならず、限定の仲間がそろっている");
+            var u = SaveData.NewGame(); bool leak = false; for (int i = 0; i < 1000; i++) { u.gems = 1500; leak |= Summon.Draw(u, 10, rng).Any(x => x.hero != null && x.hero.fes != null); } Check(!leak, "限定の仲間は、ふつうの召喚に出ない");
+        }
+
         Console.WriteLine("[武器の召喚]");
         {
             Check(Relics.All.Length == 6 && Enumerable.Range(0, 6).All(i => Relics.All[i].no == i + 1) && Relics.All.Select(d => d.type).Distinct().Count() == 6 && Relics.All.All(d => Db.Heroes.Any(h => h.weapon == d.type)), "武器6種に1本ずつ、使える仲間がいる");

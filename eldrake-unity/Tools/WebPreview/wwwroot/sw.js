@@ -15,9 +15,14 @@ async function save(cache, f) {
   await cache.put(key(f), new Response(body, { headers: { 'content-type': res.headers.get('content-type') || 'application/octet-stream' } }));
 }
 
+// 1つ取りこぼすと全部がやり直しになるので、少し待って3回まで取り直す
+async function keep(cache, f) {
+  for (let i = 0; ; i++) try { return await save(cache, f); } catch (e) { if (i === 3) throw e; await new Promise(r => setTimeout(r, 2000 * (i + 1))); }
+}
+
 self.addEventListener('install', e => e.waitUntil((async () => {
   const cache = await caches.open(CACHE), list = Object.keys(FILES);
-  await Promise.all([0, 1, 2, 3].map(async () => { while (list.length) await save(cache, list.pop()); }));
+  await Promise.all([0, 1, 2, 3].map(async () => { while (list.length) await keep(cache, list.pop()); }));
 })()));
 
 self.addEventListener('activate', e => e.waitUntil((async () => {

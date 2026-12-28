@@ -93,6 +93,8 @@ namespace Eldrake.Core
     public class HeroDef
     {
         public string id, name, title, profile, quote; public Element element; public WeaponType weapon;
+        /// <summary>イベント限定なら、そのイベントの id。ふつうの召喚には出ない。</summary>
+        public string fes;
         public int rarity; public float hp, atk; public SkillDef s1, s2; public Look look;
     }
 

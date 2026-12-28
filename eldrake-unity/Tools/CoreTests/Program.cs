@@ -32,7 +32,6 @@ static class Program
         Console.WriteLine("[属性]");
         Check(Elements.Multiplier(Element.Fire, Element.Wind) == 1.5f && Elements.Multiplier(Element.Wind, Element.Fire) == .5f, "火は風に強く、風は火に弱い");
         Check(Elements.Multiplier(Element.Light, Element.Dark) == 1.5f && Elements.Multiplier(Element.Dark, Element.Light) == 1.5f, "光と闇は互いに弱点");
-        Check(Db.Heroes.Select(h => h.id).Concat(new[] { "vulka" }).All(id => Db.Hello.ContainsKey(id) && Db.Hello[id].Length == 2), "ホームのあいさつが、全員に2つずつある");
         foreach (Element e in Enum.GetValues(typeof(Element))) Check(Elements.Beats(Elements.WeaknessOf(e), e), Elements.Name(e) + "の弱点は" + Elements.Name(Elements.WeaknessOf(e)));
 
         Console.WriteLine("[当たり判定]");

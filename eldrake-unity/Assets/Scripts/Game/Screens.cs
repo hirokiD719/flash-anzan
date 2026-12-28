@@ -88,7 +88,7 @@ namespace Eldrake.Game
 
         // ---------- ホーム ----------
         float greetAt = -1; int greetNo, helloNo; string helloWho = "";
-        /// <summary>ホームに来たときのあいさつ。声と同じ文を画面にも出す。続けて出入りしても、くり返さない。竜ヴルカを連れていれば、ときどきヴルカが話す。</summary>
+        /// <summary>ホームに来たときのあいさつ。声だけで、文字は出さない。続けて出入りしても、くり返さない。竜ヴルカを連れていれば、ときどきヴルカが話す。</summary>
         void Greet()
         {
             string lead = S.party[0]; bool pet = S.Hero(lead).dragon == "vulka"; if (Time.unscaledTime < greetAt && (helloWho == lead || helloWho == "vulka" && pet)) return;
@@ -98,12 +98,14 @@ namespace Eldrake.Game
         public void Home()
         {
             Greet(); var p = Open(); app.Day(); Sound.Music(greeted ? "home" : "title"); greeted = true; Set("home:" + string.Join(",", S.party.Select(x => x + S.Hero(x).dragon).ToArray()), 0, new Vector3(0, 2.7f, -13.2f), new Vector3(0, 1.25f, 0), () => { });
-            float foot = NavTop + 440 + Spare * .22f; StandParty(p, foot, Mathf.Min(690 + Spare * .28f, (Ui.Height - Ui.TopInset - 262 - foot) / 1.58f), true); // 竜の角が、左上の題字にかからない高さまで
+            // 下の枠は、つぎにすることの案内があるときだけ。あいさつは声だけで、文字は出さない
+            string hint = Guide == 1 ? "よくやった。つぎの戦いにそなえて、「仲間」で強化しよう" : Guide == 2 ? "竜門がひらいた。「召喚」で、新しい仲間をさがそう" : Side.Open(S) && !Side.All.Any(d => d.tiers.Any(q => S.quests.Any(x => x.id == q.id && x.clears > 0))) ? "「クエスト」に「サブ」が増えた。素材や経験値を集めよう" : null;
+            float foot = NavTop + (hint != null ? 440 : 310) + Spare * .3f; StandParty(p, foot, Mathf.Min(Mathf.Min(735, (hint != null ? 690 : 735) + Spare * .28f), (Ui.Height - Ui.TopInset - 262 - foot) / 1.58f), true); // 竜の角が、左上の題字にかからない高さまで
             Money(p); In(Ui.Img(p, "logo", Color.white).At(0, 1, 14, -Ui.TopInset - 30, 470, 310), -420, 0); int next = NextQuest(); var q0 = Db.Quests[next];
             In(Ui.IconBtn(p, S.muted ? "sound0" : "sound1", () => { app.ToggleMute(); Home(); }, 104).At(1, 1, -156, -Ui.TopInset - 124, 104, 104), 300, 0); In(Ui.IconBtn(p, "gear", Settings, 104).At(1, 1, -32, -Ui.TopInset - 124, 104, 104), 300, 0, .05f);
             if (S.Quest("q1").clears > 0) { int ready = Missions.ReadyCount(S); var mb = In(Ui.IconBtn(p, "mission", MissionList, 104).At(1, 1, -32, -Ui.TopInset - 244, 104, 104), 300, 0, .1f); if (ready > 0) { var dot = Ui.Img(mb.transform, "circle", C(0xe8303f)).At(1, 1, 10, 10, 50, 50); Ui.Txt(dot.transform, ready.ToString(), 30, Color.white, TextAnchor.MiddleCenter, true).Fill(); } }
             if (S.Quest("q1").clears > 0) { int had = S.claimed.Count; Presents.News(S); if (S.claimed.Count > had) app.Save(); var gb = In(Ui.IconBtn(p, "gift", PresentBox, 104).At(1, 1, -156, -Ui.TopInset - 244, 104, 104), 300, 0, .1f); if (S.presents.Count > 0) Dot(gb, 10, 10, S.presents.Count.ToString()); }
-            var lead = Db.Hero(S.party[0]); var say = In(Ui.PanelBox(p, .95f).At(.5f, 0, 0, NavTop + 268, 1020, 158), 0, -300, .05f); string hint = Guide == 1 ? "よくやった。つぎの戦いにそなえて、「仲間」で強化しよう" : Guide == 2 ? "竜門がひらいた。「召喚」で、新しい仲間をさがそう" : Side.Open(S) && !Side.All.Any(d => d.tiers.Any(q => S.quests.Any(x => x.id == q.id && x.clears > 0))) ? "「クエスト」に「サブ」が増えた。素材や経験値を集めよう" : null; Ui.Txt(say.transform, hint ?? "「" + Db.Hello[helloWho][helloNo] + "」", hint != null ? 35 : 40, hint != null ? Ui.Gold : Ui.Cream).Fill(40, 0, 40, 18); In(Ui.Tag(p, hint != null || helloWho == "vulka" ? "ヴルカ" : lead.name, 34, hint != null || helloWho == "vulka" ? C(0xe0502a) : Models.ElementColor(lead.element), 0, 0, 50, NavTop + 388, 300, 78).transform.parent, 0, -300, .05f);
+            if (hint != null) { var say = In(Ui.PanelBox(p, .95f).At(.5f, 0, 0, NavTop + 268, 1020, 158), 0, -300, .05f); Ui.Txt(say.transform, hint, 33, Ui.Gold).Fill(40, 0, 40, 18); In(Ui.Tag(p, "ヴルカ", 34, C(0xe0502a), 0, 0, 50, NavTop + 388, 300, 78).transform.parent, 0, -300, .05f); }
             var go = In(Ui.Btn(p, null, Color.white, () => { hardTab = false; QuestDetail(q0, false); }, 40, "chap" + q0.theme).At(.5f, 0, 0, NavTop + 20, 1040, 226), 0, -300, .1f); var rim = Ui.Img(go.transform, "pick", Color.white).Fill(-6, -6, -6, -6); Ui.Img(go.transform, "quest", Color.white).At(0, .5f, 40, 4, 150, 150); Ui.Ttl(go.transform, "冒険へ", 88, Color.white, TextAnchor.MiddleLeft).At(0, .5f, 214, 26, 400, 110); Ui.Ttl(go.transform, q0.chapter + "　" + q0.name, 42, Ui.Gold, TextAnchor.MiddleLeft).At(0, .5f, 218, -56, 800, 60);
             Nav(p, 0); if (Guide == 1) Point(navs[2]); else if (Guide == 2) Point(navs[3]); tick = dt => rim.color = new Color(1, 1, 1, .45f + .45f * Mathf.Sin(time * 3.2f)); if (Guide == 0 && Login.Ready(S)) LoginBonus();
         }

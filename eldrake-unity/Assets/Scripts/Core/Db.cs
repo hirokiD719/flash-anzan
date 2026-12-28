@@ -122,6 +122,21 @@ namespace Eldrake.Core
                 s1 = Atk("月輪乱舞", "敵のふところへ飛びこみ、連続で切る", 23, Circle(3.6f), .82f, 10, Status.Poison, .7f, 10, 3.5f),
                 s2 = Atk("朧月", "闇の刃を扇状に放つ", 31, Bolt(9, .7f, 7), 2.0f, 1),
                 look = new Look { hair = HairStyle.Short, hairColor = 0x2b2740, main = 0x23203a, sub = 0x8a4fc0, accent = 0xd9d3f5, eye = 0xc060e0, cape = true } },
+            new HeroDef { id = "kai", name = "カイ", title = "潮風の船長", element = Element.Water, weapon = WeaponType.Bow, rarity = 4, hp = 580, atk = 98,
+                profile = "港町でいちばん若い船長。どんな嵐でも笑っているが、馬車に乗ると五分で酔う。", quote = "いい風だ！ 船出びよりだな！",
+                s1 = Atk("潮流の矢", "大波をまとった矢で、一直線に押し流す", 24, Band(10f, 2.6f), 1.6f, 5),
+                s2 = Buff("大漁の歌", "HPを回復し、味方全体のスキルゲージが早くたまる", 36, BuffKind.SkillGain, .25f, 14, .16f),
+                look = new Look { hair = HairStyle.Spiky, hairColor = 0x2caab4, main = 0x2b4186, sub = 0xf8f8f6, accent = 0xf0b840, eye = 0x1f86e6, cape = true } },
+            new HeroDef { id = "ordo", name = "オルド", title = "星霜の大賢者", element = Element.Light, weapon = WeaponType.Staff, rarity = 5, hp = 640, atk = 114,
+                profile = "魔法で若い姿を保つ、数百歳の大賢者。物知りだが、眼鏡をよくなくす。たいてい、かけている。", quote = "わしの眼鏡を、見なかったかの？",
+                s1 = Atk("光の書", "敵の頭上に光の雨をふらせ、気絶させる", 27, Rain(10, 2.8f, 5), 1.9f, 1, Status.Stun, .25f, 2.5f),
+                s2 = Buff("古き護り", "HPを回復し、味方全体にダメージを防ぐ盾を張る", 38, BuffKind.Shield, .26f, 15, .12f),
+                look = new Look { hair = HairStyle.Long, hairColor = 0xe6dccb, main = 0xfdf9ee, sub = 0x2c3672, accent = 0xe8b850, eye = 0xd8941c, cape = true } },
+            new HeroDef { id = "iris", name = "イリス", title = "黒百合の騎士", element = Element.Dark, weapon = WeaponType.Lance, rarity = 5, hp = 740, atk = 117,
+                profile = "黒騎士ヴァルドに仕えていた女騎士。竜を傷つけた過去をつぐなうため、各地を旅している。", quote = "闇は、わたしが引き受ける。",
+                s1 = Atk("黒百合の槍", "闇をまとって踏みこみ、敵をつらぬく", 25, Band(8f, 2.8f), 1.85f, 5, Status.None, 0, 0, 3f),
+                s2 = Buff("夜明けの誓い", "HPを回復し、味方全体の攻撃力を上げる", 39, BuffKind.Attack, .28f, 14, .14f),
+                look = new Look { hair = HairStyle.Long, hairColor = 0x40303e, main = 0x33262f, sub = 0xb02444, accent = 0xd8a24c, eye = 0xc22a7c, cape = true, skirt = true } },
         };
 
         // ================= 竜 =================

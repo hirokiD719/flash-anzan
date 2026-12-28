@@ -79,6 +79,15 @@ namespace Eldrake.Game
                     case "luxia": // 槍を立て、左の手のひらをさし出す
                         hips = E(0, 8 + sway * 2, 5); chest = E(-5 + b, -6, -7 - sway * .5f); head = E(4 + b, -8 - sway * 3, 9); legR = E(2, 4, -2); legL = E(-10, -8, -5); shinL = 18;
                         armL = Arm(-1, -30 + b * 2, 44, -10); foreL = 62; armR = Arm(1, -28, 30, 0); foreR = 30; weapon = Hold(chest * armR, hold); break;
+                    case "kai": // 弓をさげ、右手は腰。胸をはって笑う
+                        hips = E(0, -12 + sway * 2, -6); chest = E(-7 + b, 8, 8 + sway * .5f); head = E(2 + b, 6 - sway * 3, -7); legL = E(2, -8, 3); legR = E(-13, 20, 14); shinR = 15;
+                        armL = Arm(-1, -18 + b, 34, 0); foreL = 30; weaponL = Hold(chest * armL, E(6, 14, 0)); armR = Arm(1, 24 + b, 50, 74); foreR = 98; break;
+                    case "ordo": // 杖を立て、左の手のひらを上へ向ける
+                        hips = E(0, 9 + sway * 2, 4); chest = E(-4 + b, -7, -6 - sway * .5f); head = E(5 + b, -8 - sway * 3, 7); legR = E(2, 5, -2); legL = E(-8, -8, -4); shinL = 12;
+                        armL = Arm(-1, -30 + b * 2, 32, 4); foreL = 78; armR = Arm(1, -30, 30, 0); foreR = 34; weapon = Hold(chest * armR, hold); break;
+                    case "iris": // 槍を立て、左手を胸に当てる
+                        hips = E(0, 9 + sway * 2, 5); chest = E(-5 + b, -6, -7 - sway * .5f); head = E(6 + b, -9 - sway * 3, 6); legR = E(2, 6, -2); legL = E(-9, -14, -8); shinL = 14;
+                        armL = Arm(-1, -32 + b, 18, 44); foreL = 104; armR = Arm(1, -28, 32, 0); foreR = 30; weapon = Hold(chest * armR, hold); break;
                     default: // シオン: 片手を顔の前に、もう片方は低く
                         hips = E(4, -12 + sway * 2, -5); chest = E(5 + b, 10, 8 + sway * .5f); head = E(2 + b, 10 - sway * 3, -7); legL = E(-6, -8, -6); legR = E(-10, 20, 14); shinL = 10; shinR = 18; bob = -.015f + b * .01f;
                         armR = Arm(1, -26 + b, 26, 44); foreR = 92; weapon = Hold(chest * armR, E(-8, -74, 0)); armL = Arm(-1, 10 + b, 34, 0); foreL = 34; weaponL = Hold(chest * armL, E(28, -26, 0)); break;

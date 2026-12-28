@@ -61,6 +61,12 @@ home.webp 1024 1536
 igna.webp 904 1509
 igna_cut.webp 504 280
 igna_face.webp 320 320
+iris.webp 983 1509
+iris_cut.webp 504 280
+iris_face.webp 320 320
+kai.webp 986 1501
+kai_cut.webp 504 280
+kai_face.webp 320 320
 luxia.webp 952 1514
 luxia_cut.webp 504 280
 luxia_face.webp 320 320
@@ -83,6 +89,9 @@ nidra_face.webp 320 320
 nox.webp 919 1529
 nox_cut.webp 504 280
 nox_face.webp 320 320
+ordo.webp 970 1509
+ordo_cut.webp 504 280
+ordo_face.webp 320 320
 relic1.webp 342 961
 relic2.webp 546 972
 relic3.webp 397 862

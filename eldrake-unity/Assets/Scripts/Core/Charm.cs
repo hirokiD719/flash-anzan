@@ -126,7 +126,7 @@ namespace Eldrake.Core
     public static class Presents
     {
         // 全員へのおくりもの（1人1回）。更新のときに、ここへ足す
-        static readonly string[][] news = { new[] { "gift-charm", "護符とキャラストーリーの追加記念", "gem", "300" }, new[] { "gift-story30", "物語30話と装備の追加記念", "gem", "500" }, new[] { "gift-relic", "武器の召喚の追加記念", "gem", "1500" } };
+        static readonly string[][] news = { new[] { "gift-charm", "護符とキャラストーリーの追加記念", "gem", "300" }, new[] { "gift-story30", "物語30話と装備の追加記念", "gem", "500" }, new[] { "gift-relic", "武器の召喚の追加記念", "gem", "1500" }, new[] { "gift-heroes3", "新しい仲間3人の追加記念", "gem", "1500" } };
         public static void Send(SaveData s, string title, string icon, int n) { s.presents.Add(new PresentSave { title = title, icon = icon, n = n }); }
         public static void News(SaveData s) { if (s.Quest("q1").clears == 0) return; foreach (var g in news) if (!s.claimed.Contains(g[0])) { s.claimed.Add(g[0]); Send(s, g[1], g[2], int.Parse(g[3])); } }
         public static void Open(SaveData s, PresentSave p)

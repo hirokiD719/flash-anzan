@@ -153,7 +153,7 @@ namespace Eldrake.Core
             Long("hunt", "週替わりの強敵に{0}回勝つ", new[] { 1, 5, 15, 40 }, s => s.huntWins),
             Long("gear", "装備の強化を、合わせて{0}にする", new[] { 3, 15, 50, 120 }, s => s.charms.Sum(c => c.plus)),
             Long("stars", "★を{0}個集める", new[] { 9, 40, 100, 200 }, s => s.quests.Where(q => !q.id.StartsWith("t")).Sum(q => q.stars + q.hardStars)),
-            Long("heroes", "仲間を{0}人集める", new[] { 4, 6, 9, 12 }, s => s.heroes.Count),
+            new MissionDef { id = "heroes", text = "仲間を{0}人集める", steps = new[] { 4, 6, 9, 12, 15 }, gems = new[] { 100, 200, 300, 500, 500 }, count = s => s.heroes.Count },
             Long("level", "だれかをレベル{0}にする", new[] { 15, 25, 40, 50 }, s => s.heroes.Max(h => h.level)),
             Long("awaken", "仲間の覚醒を、合わせて{0}にする", new[] { 1, 5, 15, 30 }, s => s.heroes.Sum(h => h.awaken)),
             Long("dragon", "竜の強化を、合わせて{0}にする", new[] { 1, 5, 12, 25 }, s => s.dragons.Sum(d => d.awaken)),

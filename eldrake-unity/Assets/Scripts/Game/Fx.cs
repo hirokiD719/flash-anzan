@@ -84,7 +84,32 @@ namespace Eldrake.Game
 
         // ---- 部品 ----
         static Vector3 One(float s) { return new Vector3(s, s, s); }
-        public void Glow(Vector3 at, Color c, float from, float to, float life) { var p = Spawn("glow", at, One(from), One(to), c, life, true); if (p != null) p.billboard = true; }
+        public void Glow(Vector3 at, Color c, float from, float to, float life)
+        {
+            // 大きな光は、下の半分が地面にもぐって切れる。見た目の大きさを変えずに、カメラの方へ寄せる
+            var f = cam.transform.rotation * Vector3.forward; float push = f.y < -.2f ? (to * Mathf.Sqrt(1 - f.y * f.y) - at.y) / -f.y : 0; if (push > 0) { float d = (at - cam.transform.position).magnitude; push = Mathf.Min(push, d * .5f); at -= f * push; float k = (d - push) / d; from *= k; to *= k; c.a *= .75f; }
+            var p = Spawn("glow", at, One(from), One(to), c, life, true); if (p != null) p.billboard = true;
+        }
+        /// <summary>地割れ。まわりへ走るひびと、はね上がる岩。</summary>
+        public void Crack(Vector3 at, Color c, float len, float life)
+        {
+            float turn = Random.Range(0, 60f); for (int i = 0; i < 8; i++)
+            {
+                float l = len * Random.Range(.75f, 1), w = Random.Range(.5f, .8f); var q = Quaternion.Euler(0, turn + i * 45 + Random.Range(-10, 10f), 0); var a = new Vector3(at.x, .05f, at.z);
+                var p = Spawn("shard", a + q * new Vector3(0, 0, l * .5f), new Vector3(w, l * .2f, 1), new Vector3(w, l * .72f, 1), MeshKit.Hex(0x4a2208), life, false); if (p != null) p.t.localRotation = q * Quaternion.Euler(90, 0, 0);
+                p = Spawn("shard", a + q * new Vector3(0, .02f, l * .5f), new Vector3(w * .5f, l * .15f, 1), new Vector3(w * .45f, l * .62f, 1), c, life * .85f, true); if (p != null) p.t.localRotation = q * Quaternion.Euler(90, 0, 0);
+                p = Spawn("shard", a + q * new Vector3(0, .3f, l * .45f), One(.5f), One(.3f), MeshKit.Hex(0x6b4326), life * .9f, false); if (p != null) { p.billboard = true; p.roll = Random.Range(0, 360f); p.spin = Random.Range(-300, 300f); p.vel = q * new Vector3(0, Random.Range(4, 6.5f), 1.2f); p.gravity = 14; }
+            }
+        }
+        /// <summary>影の斬撃。明るい草の上でも、濃い色のまま見える。</summary>
+        public void Shade(Vector3 at, Color c, float range, float life)
+        {
+            at -= cam.transform.rotation * Vector3.forward * 2.6f; float a = Random.Range(0, 360f); for (int i = 0; i < 2; i++) // 敵の体にもぐらないよう、手前に出す
+            {
+                var q = cam.transform.rotation * Quaternion.Euler(0, 0, a + i * 90); var p = Spawn("spark", at, new Vector3(range * .3f, range * 1.4f, 1), new Vector3(range, range * .9f, 1), MeshKit.Hex(0x3a0a78), life, false); if (p != null) p.t.localRotation = q;
+                p = Spawn("spark", at, new Vector3(range * .2f, range * .9f, 1), new Vector3(range * .7f, range * .5f, 1), c, life * .8f, true); if (p != null) p.t.localRotation = q;
+            }
+        }
         public void Ring(Vector3 at, Color c, float from, float to, float life) { Spawn("ring", new Vector3(at.x, .06f, at.z), new Vector3(from, 1, from), new Vector3(to, 1, to), c, life, true); }
         public void Pillar(Vector3 at, Color c, float r, float h, float life) { Spawn("pillar", new Vector3(at.x, 0, at.z), new Vector3(r, h * .3f, r), new Vector3(r * .75f, h, r * .75f), c, life, true); }
         public void Sparks(Vector3 at, Color c, int n, float speed, float size, string mesh = "shard")

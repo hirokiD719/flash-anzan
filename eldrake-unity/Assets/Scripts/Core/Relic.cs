@@ -25,7 +25,7 @@ namespace Eldrake.Core
             new RelicDef { no = 2, type = WeaponType.Axe, name = "地鳴りの斧グランドル", skill = "大地の怒り", power = 4.8f, text = "ため攻撃のとき、まわりに地割れが起きる。\n攻撃の{0}%のダメージで、ブレイクさせやすい。", lore = "ひとふりで山が目をさますという。", kind = new[] { 0, 5, 1 }, value = new[] { 30, 16, 12 } },
             new RelicDef { no = 3, type = WeaponType.Dagger, name = "宵闇の双牙", skill = "影の追撃", power = .6f, text = "会心が出ると、影がもう一度切りつける。\n追撃は、攻撃の{0}%のダメージ。", lore = "二本は、同じ影から生まれた。", kind = new[] { 0, 3, 5 }, value = new[] { 22, 10, 14 } },
             new RelicDef { no = 4, type = WeaponType.Lance, name = "白翼槍ルミエラ", skill = "光の守り", power = .08f, text = "スキルを使うと、味方みんなを光の盾が包む。\n盾は、それぞれのHPの{0}%まで防ぐ。", lore = "守ると決めた者の手で、羽が開く。", kind = new[] { 0, 2, 1 }, value = new[] { 28, 14, 14 } },
-            new RelicDef { no = 5, type = WeaponType.Bow, name = "翠嵐の弓ハヤテ", skill = "嵐の三矢", power = .5f, text = "ふつうの攻撃3回ごとに、風の矢を3本放つ。\n1本につき攻撃の{0}%のダメージで、敵をつらぬく。", lore = "弦を引くと、森じゅうの風が集まる。", kind = new[] { 0, 3, 4 }, value = new[] { 24, 6, 12 } },
+            new RelicDef { no = 5, type = WeaponType.Bow, name = "翠嵐の弓ハヤテ", skill = "嵐の三矢", power = .2f, text = "ふつうの攻撃3回ごとに、風の矢を3本放つ。\n1本につき攻撃の{0}%のダメージで、敵をつらぬく。", lore = "弦を引くと、森じゅうの風が集まる。", kind = new[] { 0, 3, 4 }, value = new[] { 24, 6, 12 } },
             new RelicDef { no = 6, type = WeaponType.Staff, name = "星詠みの杖ステラ", skill = "星の導き", power = .1f, text = "スキルを使うと、8秒のあいだ、\n味方みんなの攻撃が{0}%上がる。", lore = "先の星は、持ち主の願いを覚えている。", kind = new[] { 2, 0, 4 }, value = new[] { 28, 14, 14 } },
         };
         public static RelicDef Of(int no) { return no < 1 || no > All.Length ? null : All[no - 1]; }

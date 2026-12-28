@@ -121,8 +121,8 @@ namespace Eldrake.Game
                 case Ev.Relic:
                     int rn = (int)e.value; var rc = Models.RelicColor(rn); bool mine = IsLeader(e.unit);
                     if (rn == 1) { fx.Slash(at, e.angle, 3.4f, rc, 9, true); fx.Beam(at, e.angle, 8, 2.2f, rc, .35f, .8f); fx.Sparks(at + Vector3.up, Ui.Gold, 14, 8, .22f); Sound.Play("swingBig", mine ? .9f : .4f, .8f); }
-                    else if (rn == 2) { fx.Ring(at, rc, .6f, 4.6f, .5f); fx.Pillar(at, rc, 1.2f, 3, .6f); fx.Sparks(at + Vector3.up * .2f, rc, 18, 8, .3f); if (mine) Shake(.6f); }
-                    else if (rn == 3) { fx.Slash(at, UnityEngine.Random.Range(0, 6.28f), 1.6f, rc, 1, false); fx.Glow(at + Vector3.up * .8f, rc, .3f, 1.5f, .2f); }
+                    else if (rn == 2) { var rq = at + new Vector3(Mathf.Sin(e.angle), 0, Mathf.Cos(e.angle)) * 1.2f; fx.Crack(rq, MeshKit.Hex(0xff6a14), 4.4f, .9f); fx.Ring(rq, MeshKit.Hex(0xff6a14), .6f, 4.6f, .5f); fx.Sparks(rq + Vector3.up * .2f, rc, 12, 7, .26f); Sound.Play("swingBig", mine ? .8f : .3f, .6f); if (mine) Shake(.6f); }
+                    else if (rn == 3) fx.Shade(at + Vector3.up * .9f, rc, 1.4f, .34f);
                     else if (rn == 4) { fx.Ring(at, rc, .5f, 4.5f, .6f); fx.Rise(at, rc, 14, 1.2f); Sound.Play("buff", .5f, 1.2f); }
                     else if (rn == 5) { fx.Beam(at, e.angle, 6, 1.6f, rc, .22f, .9f); fx.Rise(at, rc, 6, .6f); Sound.Play("shoot", .5f, .8f); }
                     else { fx.Pillar(at, rc, 1, 5, .6f); fx.Rise(at, rc, 14, 1); Sound.Play("buff", .5f, 1.35f); }

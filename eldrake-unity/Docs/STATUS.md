@@ -37,7 +37,7 @@
 
 | 範囲 | 担当 | 始めた日 |
 |---|---|---|
-| なし | | |
+| 1月15日からのイベント「雪灯りの祭典」（仲間3人・ゆきだるま大王・クエスト・交換所）。`Core/Festival.cs` `Db.cs` `Stories.cs` `Game/FestivalScreens.cs` `Models.cs` `RigAnim.cs` `Tools/Characters` | パソコン側 | 2026-12-29 |
 
 主な担当はパソコン側のセッション。クラウド側は、パソコンが使えないときの修正や追加を受けもつ。
 

@@ -63,6 +63,11 @@ static class Program
             Check(Summon.Draw(new SaveData { gems = 100 }, 1, rng) == null, "石が足りなければ引けない");
         }
 
+        Console.WriteLine("[贈り物コード]");
+        {
+            var s = SaveData.NewGame(); int g = s.gems, n = s.presents.Count; Check(Presents.Code(s, "test", 50000) && s.presents.Count == n + 1 && s.gems == g, "プレゼント箱にとどく"); Check(!Presents.Code(s, "test", 50000) && s.presents.Count == n + 1, "同じコードは1回だけ"); Presents.Open(s, s.presents.Last()); Check(s.gems == g + 50000, "受けとると、竜晶石がふえる"); Check(!Presents.Code(s, "", 10) && !Presents.Code(s, "x", 0), "空のコードは使えない");
+        }
+
         Console.WriteLine("[召喚の一覧]");
         {
             Check(Summon.Newest.Length == 3 && Summon.Newest.All(id => Db.Hero(id) != null && Db.Hero(id).fes == null), "目玉の3人は、ふつうの召喚で出る");

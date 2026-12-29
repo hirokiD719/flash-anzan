@@ -129,6 +129,8 @@ namespace Eldrake.Core
         static readonly string[][] news = { new[] { "gift-charm", "護符とキャラストーリーの追加記念", "gem", "300" }, new[] { "gift-story30", "物語30話と装備の追加記念", "gem", "500" }, new[] { "gift-relic", "武器の召喚の追加記念", "gem", "1500" }, new[] { "gift-heroes3", "新しい仲間3人の追加記念", "gem", "1500" } };
         public static void Send(SaveData s, string title, string icon, int n) { s.presents.Add(new PresentSave { title = title, icon = icon, n = n }); }
         public static void News(SaveData s) { if (s.Quest("q1").clears == 0) return; foreach (var g in news) if (!s.claimed.Contains(g[0])) { s.claimed.Add(g[0]); Send(s, g[1], g[2], int.Parse(g[3])); } }
+        /// <summary>贈り物コード。本物かどうかは、呼ぶ前に確かめておく（ブラウザ版の main.js の askGift）。同じコードは1つのセーブで1回だけ。</summary>
+        public static bool Code(SaveData s, string id, int gems) { if (string.IsNullOrEmpty(id) || gems <= 0 || s.claimed.Contains("code-" + id)) return false; s.claimed.Add("code-" + id); Send(s, "特別なおくりもの", "gem", gems); return true; }
         public static void Open(SaveData s, PresentSave p)
         {
             if (!s.presents.Remove(p)) return;

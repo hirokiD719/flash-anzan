@@ -132,15 +132,17 @@ namespace Eldrake.Game
         }
         void Settings()
         {
-            var back = Ui.Img(root, "flat", C(0x080b1c, .8f), true); back.Fill(-1200, 0, -1200, 0); var b = Ui.PanelBox(back.transform).At(.5f, .5f, 0, 0, 860, 1270); Ui.Ttl(b.transform, "設定", 64, Ui.Gold).At(.5f, 1, 0, -54, 700, 84); Ui.Img(b.transform, "line", Color.white).At(.5f, 1, 0, -146, 640, 43); Action close = () => UnityEngine.Object.Destroy(back.gameObject);
+            var back = Ui.Img(root, "flat", C(0x080b1c, .8f), true); back.Fill(-1200, 0, -1200, 0); float more = App.AskGift != null ? 148 : 0; var b = Ui.PanelBox(back.transform).At(.5f, .5f, 0, 0, 860, 1270 + more); Ui.Ttl(b.transform, "設定", 64, Ui.Gold).At(.5f, 1, 0, -54, 700, 84); Ui.Img(b.transform, "line", Color.white).At(.5f, 1, 0, -146, 640, 43); Action close = () => UnityEngine.Object.Destroy(back.gameObject);
             Ui.Btn(b.transform, S.muted ? "音を出す" : "音を消す", Ui.Panel, () => { app.ToggleMute(); Home(); Settings(); }, 44).At(.5f, 1, 0, -216, 640, 128);
             // 声: オン・オフと、5段階の大きさ。変えるとその大きさで話す
             Action<bool, int> voice = (off, down) => { app.SetVoice(off, down); if (!off) Sound.Voice(S.party[0], "home1"); close(); Settings(); };
             Ui.Btn(b.transform, S.voiceOff ? "声を出す" : "声を消す", Ui.Panel, () => voice(!S.voiceOff, S.voiceDown), 44).At(.5f, 1, 0, -364, 640, 128); var row = Ui.Rect(b.transform, "Voice").At(.5f, 1, 0, -508, 700, 120); float dim = S.voiceOff ? .35f : 1;
             Ui.Txt(row, "声の大きさ", 38, new Color(1, 1, 1, dim), TextAnchor.MiddleLeft, true).At(0, .5f, 30, 0, 210, 60); var less = Ui.Btn(row, null, Ui.Panel, () => { if (!S.voiceOff && S.voiceDown < 4) voice(false, S.voiceDown + 1); }, 52, "btn").At(0, .5f, 246, 0, 104, 104); Ui.Img(less.transform, "flat", Color.white).At(.5f, .5f, 0, 4, 34, 7); Ui.Btn(row, "＋", Ui.Panel, () => { if (!S.voiceOff && S.voiceDown > 0) voice(false, S.voiceDown - 1); }, 52).At(1, .5f, -30, 0, 104, 104);
             for (int i = 0; i < 5; i++) { bool on = i < 5 - S.voiceDown; Ui.Img(row, "round", on ? new Color(1, .82f, .35f, dim) : new Color(1, 1, 1, .18f)).At(0, .5f, 366 + i * 39, 0, 30, 36 + i * 10); }
-            Ui.Btn(b.transform, "オープニングを見る", Ui.Panel, () => Play(0), 44).At(.5f, 1, 0, -652, 640, 128); Ui.Btn(b.transform, "データを消して最初から", C(0x8f3042), () => { close(); ConfirmReset(); }, 40).At(.5f, 1, 0, -800, 640, 128); Ui.Txt(b.transform, "音声はAI生成（Google Gemini）", 30, Ui.Sub).At(.5f, 1, 0, -950, 760, 44); Ui.Btn(b.transform, "とじる", Ui.Orange, close, 46).At(.5f, 0, 0, 64, 500, 132);
+            Ui.Btn(b.transform, "オープニングを見る", Ui.Panel, () => Play(0), 44).At(.5f, 1, 0, -652, 640, 128); if (more > 0) Ui.Btn(b.transform, "おくりものコード", Ui.Panel, () => App.AskGift(), 44).At(.5f, 1, 0, -800, 640, 128); Ui.Btn(b.transform, "データを消して最初から", C(0x8f3042), () => { close(); ConfirmReset(); }, 40).At(.5f, 1, 0, -800 - more, 640, 128); Ui.Txt(b.transform, "音声はAI生成（Google Gemini）", 30, Ui.Sub).At(.5f, 1, 0, -950 - more, 760, 44); Ui.Btn(b.transform, "とじる", Ui.Orange, close, 46).At(.5f, 0, 0, 64, 500, 132);
         }
+        /// <summary>コードの贈り物がとどいた。設定を閉じて、プレゼント箱に印のついたホームへ。</summary>
+        public void Gifted() { Home(); }
         int NextQuest() { for (int i = 0; i < Db.Quests.Length; i++) if (S.Quest(Db.Quests[i].id).stars == 0) return i; return Db.Quests.Length - 1; }
         void ConfirmReset() { Dialog("データを消して最初から始めますか？", "消した仲間や竜は、元に戻せません。", "消す", () => { app.ResetSave(); setName = ""; Title(); }); }
         void Dialog(string title, string body, string ok, Action yes)

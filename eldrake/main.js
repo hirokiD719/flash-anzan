@@ -188,9 +188,21 @@ function wall(js, then) {
   js.forEach(first); pump(); Promise.all(js.map(j => j.p.then(() => { b.style.width = ++n / js.length * 100 + '%'; }))).then(() => { d.remove(); then(); });
 }
 function need(models) { const js = [...new Set(models.split(' '))].map(n => jobs.get('c:' + n)).filter(j => j && !j.done); if (!js.length) return true; wall(js, () => X.Loaded()); return false; }
+// 贈り物コード「名前.竜晶石の数.署名」。ここにあるのは確かめるための公開の鍵だけで、コードは作れない
+const giftKey = { kty: 'EC', crv: 'P-256', x: 'JLIOup0D7o0J4b54CBZfgPHNi7CWuRt4ZuZsUQvH5Fw', y: '4WhI7OAlsWyl1_HmX3tyfk3GgcIP6pgeP5xEHjKYKEo' };
+const readGift = async code => {
+  const m = /^([a-z0-9]+)\.(\d{1,7})\.([\w-]{86})$/.exec(code.replace(/\s/g, '')); if (!m) return null;
+  const A = { name: 'ECDSA', namedCurve: 'P-256', hash: 'SHA-256' }, key = await crypto.subtle.importKey('jwk', giftKey, A, false, ['verify']), sig = Uint8Array.from(atob(m[3].replace(/-/g, '+').replace(/_/g, '/') + '=='), c => c.charCodeAt(0));
+  return await crypto.subtle.verify(A, key, sig, new TextEncoder().encode('eldrake:' + m[1] + ':' + m[2])) ? { id: m[1], n: +m[2] } : null;
+};
+const askGift = () => {
+  if (document.getElementById('gift')) return; const d = document.createElement('form'); d.id = 'gift'; d.innerHTML = '<div><h2>おくりものコード</h2><input type="text" aria-label="おくりものコード" placeholder="ここに貼りつけ" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><p role="status"></p><span><button type="button">とじる</button><button>受けとる</button></span></div>'; document.body.append(d);
+  const note = d.querySelector('p'), inp = d.querySelector('input'); for (const t of ['keydown', 'keyup']) d.addEventListener(t, e => e.stopPropagation()); d.querySelector('button').onclick = () => d.remove(); let busy = false; inp.focus();
+  d.onsubmit = async e => { e.preventDefault(); if (busy) return; busy = true; let g = null; try { g = await readGift(inp.value); } catch { } busy = false; if (!d.isConnected) return; if (!g) { note.textContent = 'このコードは使えません。全部コピーできているか、確かめてください'; return; } inp.blur(); d.remove(); X.Gift(g.id, g.n); };
+};
 const { setModuleImports, getAssemblyExports, getConfig, runMain } = await dotnet.withModuleConfig({ onDownloadResourceProgress: (a, b) => { part[0] = a / b; show(); } }).create();
 const free = id => { const m = meshes.get(id); if (!m) return; meshes.delete(id); for (const b of m.bufs || []) gl.deleteBuffer(b); gl.deleteVertexArray(m.vao); };
-setModuleImports('main.js', { illust, need, want, free, mesh, tex, draw, ui, load, save, clip, music, play, stop, volume, skin, asset, bones }); await core; const X = (await getAssemblyExports(getConfig().mainAssemblyName)).UnityEngine.Runtime; await runMain(getConfig().mainAssemblyName, []);
+setModuleImports('main.js', { illust, need, want, free, mesh, tex, draw, ui, load, save, clip, music, play, stop, volume, askGift, skin, asset, bones }); await core; const X = (await getAssemblyExports(getConfig().mainAssemblyName)).UnityEngine.Runtime; await runMain(getConfig().mainAssemblyName, []);
 await fonts;
 const box = document.getElementById('box'); let k = 1;
 function fit() { const r = box.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2), css = getComputedStyle(document.documentElement); k = dpr; const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr); if (cv.width === w && cv.height === h) return null; cv.width = uc.width = w; cv.height = uc.height = h; return [w, h, (parseFloat(css.getPropertyValue('--t')) || 0) * dpr, (parseFloat(css.getPropertyValue('--b')) || 0) * dpr]; }

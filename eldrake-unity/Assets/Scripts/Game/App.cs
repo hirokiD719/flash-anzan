@@ -47,6 +47,10 @@ namespace Eldrake.Game
 
         /// <summary>ブラウザ版だけが使う。人物や舞台のデータがまだ届いていなければ、届いてから続きをする。Unity では、いつもすぐに続ける。</summary>
         public static Func<string, Action, bool> Loader;
+        /// <summary>贈り物コードの入力をひらく。入れられない端末では null で、設定にボタンも出ない。</summary>
+        public static Action AskGift;
+        /// <summary>本物と確かめられたコードの贈り物を、プレゼント箱に入れる。</summary>
+        public void Gift(string id, int gems) { bool ok = Presents.Code(save, id, gems); if (ok) { Save(); screens.Gifted(); } Ui.Toast(ok ? "プレゼント箱に、竜晶石" + gems.ToString("#,0") + "個がとどきました" : "このコードは、もう使っています"); }
         public static void Need(string models, Action then) { if (Loader == null || Loader(models, then)) then(); }
         public const string Stages = "set0 sky0 set1 sky1 set2 sky2 set3 sky3 set4 sky4 set5 sky5";
         public static string Foes(QuestDef q) { return string.Join(" ", q.rooms.SelectMany(r => r.waves).SelectMany(w => w).Distinct().Select(id => Models.File(Db.Enemy(id))).ToArray()); }

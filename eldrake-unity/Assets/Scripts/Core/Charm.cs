@@ -7,8 +7,8 @@ namespace Eldrake.Core
     /// <summary>護符の効果。並びはセーブに残るので、足すときは後ろへ。</summary>
     public enum CharmKind { Attack, Hp, Skill, Crit, Gain, Break, Defense }
 
-    /// <summary>手に入れた装備。kind と value の先頭が主な効果、残りがおまけの効果（%）。slot は 0=護符 1=武具 2=防具、plus は強化の段、land は見つけた地方（1〜6、0 は昔の護符と竜装）、relic は竜装の番号（0 はふつうの装備）、rank は重なりの段。</summary>
-    [Serializable] public class CharmSave { public int uid, rarity, slot, plus, land, relic, rank; public int[] kind, value; }
+    /// <summary>手に入れた装備。kind と value の先頭が主な効果、残りがおまけの効果（%）。slot は 0=護符 1=武具 2=防具、plus は強化の段、land は見つけた地方（1〜6、0 は昔の護符と竜装）、relic は竜装の番号（0 はふつうの装備）、rank は重なりの段、weapon は武器の種類（WeaponType + 1。0 は決まっていない昔の物で、読みこむときに決める）。</summary>
+    [Serializable] public class CharmSave { public int uid, rarity, slot, plus, land, relic, rank, weapon; public int[] kind, value; }
 
     /// <summary>1人がつけている装備を合わせた効果。</summary>
     public class Gear
@@ -31,7 +31,7 @@ namespace Eldrake.Core
     public static class Charms
     {
         public const int Max = 200, MaxPlus = 10;
-        public static readonly string[] SlotName = { "護符", "武具", "防具" }, SlotIcon = { "charm", "weapon0", "shield" };
+        public static readonly string[] SlotName = { "護符", "武器", "防具" }, SlotIcon = { "charm", "weapon0", "shield" };
         static readonly string[] names = { "獅子の護符", "大樹の護符", "星読みの護符", "鷹の目の護符", "泉の護符", "砕岩の護符", "守人の護符" }, effects = { "攻撃", "HP", "スキル威力", "会心率", "スキルゲージ", "ブレイク力", "被ダメージ" };
         static readonly string[] prefix = { "", "森守り", "炎鉱", "霜夜", "白亜", "黒城", "天翼" };
         public static readonly string[] LandName = { "", "ささやきの森", "ドルガ坑道", "ネーヴェ", "セラフィン", "廃城グラウ", "天空" };
@@ -44,9 +44,18 @@ namespace Eldrake.Core
         // 主な効果に出る種類。武具は攻め、防具は守り
         static readonly int[][] mains = { new[] { 0, 1, 2, 3, 4, 5, 6 }, new[] { 0, 0, 2, 3, 5 }, new[] { 1, 1, 4, 6 } };
 
+        /// <summary>武器の種類。武器でなければ null。</summary>
+        public static WeaponType? TypeOf(CharmSave c) { return c.relic > 0 ? Relics.Of(c).type : c.slot == 1 && c.weapon > 0 ? (WeaponType)(c.weapon - 1) : (WeaponType?)null; }
+        /// <summary>種類の決まっていない昔の武器に、種類をつける。つけている人がいればその人の武器、いなければ仲間のだれかが使える武器。</summary>
+        public static void Sort(SaveData s) { foreach (var c in s.charms) if (c.slot == 1 && c.relic == 0 && (c.weapon < 1 || c.weapon > 6)) { var o = Owner(s, c) ?? s.heroes[c.uid % s.heroes.Count]; c.weapon = (int)Db.Hero(o.id).weapon + 1; } }
+        /// <summary>同じ地方の装備を2つ・3つつけたときの効果を、1行で。</summary>
+        public static string SetLine(int land) { string m = SetKind[land] == CharmKind.Defense ? " -" : " +"; return "2つで " + effects[(int)SetKind[land]] + m + SetValue(land, 2) + "%、3つで" + m + SetValue(land, 3) + "%"; }
+        /// <summary>護符の名前と、上がるもの。</summary>
+        public static string KindName(int k) { return names[k]; }
+        public static string KindText(int k) { return effects[k]; }
         /// <summary>絵の名前。武具は地方と使う人の武器、防具は地方、護符は効果で変わる。</summary>
-        public static string Art(CharmSave c, WeaponType w) { return c.slot == 0 ? "amu" + c.kind[0] : c.slot == 1 ? "arm" + Math.Max(1, c.land) + "_" + (int)w : "mail" + Math.Max(1, c.land); }
-        public static string Name(CharmSave c) { return (c.relic > 0 ? Relics.Of(c).name : c.slot == 0 ? names[c.kind[0]] : prefix[c.land] + "の" + SlotName[c.slot]) + (c.plus > 0 ? " +" + c.plus : ""); }
+        public static string Art(CharmSave c, WeaponType w) { return c.slot == 0 ? "amu" + c.kind[0] : c.slot == 1 ? "arm" + Math.Max(1, c.land) + "_" + (int)(TypeOf(c) ?? w) : "mail" + Math.Max(1, c.land); }
+        public static string Name(CharmSave c) { return (c.relic > 0 ? Relics.Of(c).name : c.slot == 0 ? names[c.kind[0]] : prefix[c.land] + "の" + (TypeOf(c) != null ? Db.Weapons[TypeOf(c).Value].name : SlotName[c.slot])) + (c.plus > 0 ? " +" + c.plus : ""); }
         /// <summary>強化をふくめた、いまの効果（%）。1段ごとに、もとの1割ずつ増える。</summary>
         public static int Value(CharmSave c, int i) { return (int)Math.Round(c.value[i] * (1 + c.plus * .1)); }
         public static string Effect(CharmSave c, int i) { return effects[c.kind[i]] + (c.kind[i] == (int)CharmKind.Defense ? " -" : " +") + Value(c, i) + "%"; }
@@ -65,7 +74,8 @@ namespace Eldrake.Core
         public static CharmSave Make(SaveData s, int rarity, Random rng, int slot = 0, int land = 0)
         {
             int r = (rarity - 3) * 2, first = mains[slot][rng.Next(mains[slot].Length)]; var kinds = new[] { first }.Concat(Enumerable.Range(0, 7).Where(k => k != first).OrderBy(x => rng.Next())).Take(rarity - 2).ToArray();
-            return new CharmSave { uid = ++s.charmNo, rarity = rarity, slot = slot, land = land, kind = kinds, value = kinds.Select((k, i) => i == 0 ? rng.Next(range[k][r], range[k][r + 1] + 1) : Math.Max(2, rng.Next(range[k][r], range[k][r + 1] + 1) / 2)).ToArray() };
+            int weapon = slot == 1 ? (int)Db.Hero(s.heroes[rng.Next(s.heroes.Count)].id).weapon + 1 : 0; // 武器は、いる仲間のだれかが使える種類で出る
+            return new CharmSave { uid = ++s.charmNo, rarity = rarity, weapon = weapon, slot = slot, land = land, kind = kinds, value = kinds.Select((k, i) => i == 0 ? rng.Next(range[k][r], range[k][r + 1] + 1) : Math.Max(2, rng.Next(range[k][r], range[k][r + 1] + 1) / 2)).ToArray() };
         }
         /// <summary>宝箱の魔物が出るクエストでは、必ず落ちる。</summary>
         public static bool Sure(QuestDef q) { return q.hunt > 0 || q.floor > 0 && q.floor % 5 == 0 || q.rooms.Any(r => r.waves.Any(w => w.Any(e => e.EndsWith("mimic")))); }
@@ -77,8 +87,8 @@ namespace Eldrake.Core
             float r5 = lv >= 44 ? .16f : lv >= 30 ? .08f : lv >= 15 ? .03f : 0, r4 = lv >= 30 ? .42f : lv >= 15 ? .28f : .12f; if (q.floor > 0 && q.floor % 5 == 0) { r5 += .2f; r4 += .3f; } if (q.floor > Tower.Top) r5 += Math.Min(.3f, (q.floor - Tower.Top) * .005f); if (q.hunt > 0) { r5 = new[] { .15f, .35f, .65f }[q.hunt - 1]; r4 = 1 - r5; }
             double x = rng.NextDouble(); return Make(s, x < r5 ? 5 : x < r5 + r4 ? 4 : 3, rng, rng.Next(3), q.theme + 1);
         }
-        /// <summary>つけられる人か。竜装は、その武器を使う人だけ。</summary>
-        public static bool Fits(CharmSave c, HeroDef d) { return c.relic == 0 || Relics.Of(c).type == d.weapon; }
+        /// <summary>つけられる人か。武器は、その種類を使う人だけ。</summary>
+        public static bool Fits(CharmSave c, HeroDef d) { var t = TypeOf(c); return t == null || t == d.weapon; }
         public static CharmSave Of(SaveData s, int uid) { return uid == 0 ? null : s.charms.FirstOrDefault(c => c.uid == uid); }
         /// <summary>その場所につけている装備の番号。</summary>
         public static int On(HeroSave h, int slot) { return slot == 0 ? h.charm : slot == 1 ? h.arms : h.mail; }

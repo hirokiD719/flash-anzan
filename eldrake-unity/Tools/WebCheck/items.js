@@ -1,0 +1,13 @@
+// 持ち物の画面: node items.js [n|t|s] [仲間のid]
+(async()=>{const [vpn='n',who='riese']=process.argv.slice(2);const hv=(id,o={})=>({id,level:50,exp:0,weaponLevel:20,awaken:3,dragon:'',...o});
+const c=(uid,slot,land,rarity,plus,kind,value)=>({uid,slot,land,rarity,plus,kind,value});const charms=[c(1,1,5,4,0,[0,1],[12,7]),c(2,1,3,4,3,[0,3],[12,3]),c(3,1,1,4,0,[2,0],[15,4]),c(4,1,6,5,10,[2,0,3],[22,6,4]),c(5,1,4,3,0,[3],[5]),c(6,1,2,5,5,[0,1,2],[18,8,7]),c(7,1,5,4,0,[0,5],[11,8]),c(8,1,1,3,0,[0],[7])];
+for(let l=1;l<7;l++)charms.push(c(10+l,2,l,3+l%3,l*2-2,[1,6,4].slice(0,1+l%3),[14,4,6].slice(0,1+l%3)));for(let k=0;k<7;k++)charms.push(c(20+k,0,0,3+k%3,k==2?4:0,[k,(k+1)%7,(k+2)%7].slice(0,1+k%3),[9,5,4].slice(0,1+k%3)));charms.push({uid:41,relic:1,rank:0,plus:0,slot:1,rarity:5,land:0,kind:[0,2,3],value:[28,12,6]},{uid:40,relic:4,rank:1,plus:2,slot:1,rarity:5,land:0,kind:[2,0,4],value:[28,14,14]});
+const save={version:3,gems:6000,coins:480000,mana:20000,pity:0,summons:0,forges:5,forgePity:0,playerName:'契約者',heroes:[hv(who,{arms:2,mail:14,charm:22}),hv('allen',{arms:6}),hv('igna',{arms:1}),hv('mirei')],dragons:[{id:'vulka',awaken:3}],quests:Array.from({length:6},(_,i)=>({id:'q'+(i+1),stars:3,hardStars:0,clears:1})),party:[who,'allen','igna','mirei'],auto:true,sawOpening:true,summonOpen:true,lessonsDone:true,guide:2,lastLogin:0,tower:12,lights:34,scales:128,charms,charmNo:60};
+const vp={n:undefined,t:{width:393,height:852},s:{width:375,height:667}}[vpn];const g=await require('./lib.js').start({save,vp});const S=x=>g.shot('i_'+vpn+x);const H=vp?vp.height*1080/vp.width:1920;const T=async(x,y,k=40)=>{await g.tap(x,y>950?y+(H-1920):y);await g.step(k)};
+// 1つめの引数のあとに gear と書くと、防具・護符・種類でしぼる・つけかえ・強化・売る。書かないと、素材・武器・説明
+const part=process.argv[4],mid=(H-1920)/2,C=(x,y,k=40)=>g.tap(x,y+mid).then(()=>g.step(k)),own=()=>g.p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('eldrake.save'));return s.heroes.map(h=>h.id+':'+h.arms).join(' ')+' 装備'+s.charms.length+' コイン'+s.coins});
+await g.step(6);await T(540,1000,150);if(!part)await S('h');await T(748,300,60);
+if(!part){await S('a');await T(410,290,50);await S('b');await T(160,850,40);await S('c')}
+else{await T(670,290,50);await S('d');await T(930,290,50);await S('e');await T(410,290,30);await T(690,420,50);await S('f');console.log(await own());
+await T(660,800,40);await S('g');await C(533,1135);console.log('外す',await own());await S('k');await C(862,1302);await S('l');await C(800,1240,20);console.log('強化',await own());await C(300,1240);await S('m');await C(533,1302);await S('o');await C(770,1140);console.log('売る',await own());await S('p')}
+await g.end()})()

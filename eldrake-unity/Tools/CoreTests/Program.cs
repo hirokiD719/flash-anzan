@@ -63,6 +63,16 @@ static class Program
             Check(Summon.Draw(new SaveData { gems = 100 }, 1, rng) == null, "石が足りなければ引けない");
         }
 
+        Console.WriteLine("[武器の種類]");
+        {
+            var rng = new Random(9); var s = SaveData.NewGame(); foreach (var id in new[] { "mirei", "fio", "gald" }) s.Join(id); var types = s.heroes.Select(h => Db.Hero(h.id).weapon).ToArray(); var made = Enumerable.Range(0, 400).Select(i => Charms.Make(s, 4, rng, 1, 1 + i % 6)).ToArray();
+            Check(made.All(c => types.Contains(Charms.TypeOf(c).Value)) && types.All(t => made.Any(c => Charms.TypeOf(c) == t)), "武器は、いる仲間が使える種類で出る"); Check(Charms.TypeOf(Charms.Make(s, 4, rng, 2, 1)) == null && made.All(c => Charms.Name(c).EndsWith("の" + Db.Weapons[Charms.TypeOf(c).Value].name)), "名前に種類が入る。防具に種類はない");
+            var bow = made.First(c => Charms.TypeOf(c) == WeaponType.Bow); s.charms.Add(bow); Charms.Equip(s, s.Hero("allen"), bow); Check(s.Hero("allen").arms == 0, "剣の人は、弓をつけられない"); Charms.Equip(s, s.Hero("fio"), bow); Check(s.Hero("fio").arms == bow.uid, "弓の人は、つけられる");
+            // 種類のない昔のセーブ
+            var old = made.Skip(200).Take(100).ToArray(); foreach (var c in old) { c.weapon = 0; s.charms.Add(c); } s.Hero("mirei").arms = old[0].uid; s.Hero("allen").arms = old[1].uid; float atk = Growth.Stats(s.Member("mirei")).atk; int n = s.charms.Count; s.Repair();
+            Check(s.charms.Count == n && s.Hero("mirei").arms == old[0].uid && s.Hero("allen").arms == old[1].uid && Charms.TypeOf(old[0]) == WeaponType.Staff && Charms.TypeOf(old[1]) == WeaponType.Sword && Growth.Stats(s.Member("mirei")).atk == atk, "昔の武器は、つけている人の種類になり、外れない"); Check(old.All(c => types.Contains(Charms.TypeOf(c).Value)) && types.All(t => old.Count(c => Charms.TypeOf(c) == t) > 15), "つけていない物も、いる仲間が使える種類に分かれる"); var was = old.Select(c => c.weapon).ToArray(); s.Repair(); Check(was.SequenceEqual(old.Select(c => c.weapon)), "2回目からは変わらない");
+        }
+
         Console.WriteLine("[贈り物コード]");
         {
             var s = SaveData.NewGame(); int g = s.gems, n = s.presents.Count; Check(Presents.Code(s, "test", 50000) && s.presents.Count == n + 1 && s.gems == g, "プレゼント箱にとどく"); Check(!Presents.Code(s, "test", 50000) && s.presents.Count == n + 1, "同じコードは1回だけ"); Presents.Open(s, s.presents.Last()); Check(s.gems == g + 50000, "受けとると、竜晶石がふえる"); Check(!Presents.Code(s, "", 10) && !Presents.Code(s, "x", 0), "空のコードは使えない");

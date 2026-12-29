@@ -1,4 +1,5 @@
 back.webp 128 128
+bag.webp 128 128
 bar.webp 160 48
 book.webp 128 128
 btn.webp 200 132

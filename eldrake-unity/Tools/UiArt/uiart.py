@@ -150,7 +150,11 @@ def icons():
             elif k == 4: a.stroke(a.path([(28, 14), (118, 26, 112, 112)], False), 17, 0x1a1030); a.stroke(a.path([(28, 14), (118, 26, 112, 112)], False), 10, 0xe0a044); a.stroke(a.path([(28, 14), (112, 112)], False), 3, 0xf4f0ff); sword(a, 24, 108, 104, 28, 4)
             else: a.metal(a.path([(20, 112), (76, 44), (86, 52), (30, 120)]), BRONZE, w=6); a.stroke(a.circ(88, 38, 26), 14, 0x1a1030); a.rim(a.circ(88, 38, 26), 8); a.gem(88, 38, 13, 0x5ab8ff)
         return f
-    for n, f in dict(shield=shield, hunt=hunt, gift=gift, tama=tama, snowlamp=snowlamp, charm=charm, heart=heart, scale=scale, light=lamp, tower=tower, mission=mission, coin=coin, gem=gemi, mana=mana, home=home, quest=quest, party=party, summon=summon, sound1=snd(1), sound0=snd(0), book=book, gear=gear, lock=lock, pause=pause, back=back, film=film, star1=star(1), star0=star(0), **{f'weapon{k}': weapon(k) for k in range(6)}).items(): a = A(128, 128); f(a); a.save(n)
+    def bag(a):  # 持ち物の袋
+        a.stroke(a.path([(46, 34), (44, 8, 64, 8), (84, 8, 82, 34)], False), 13, 0x1a1030); a.stroke(a.path([(46, 34), (44, 8, 64, 8), (84, 8, 82, 34)], False), 7, 0xd8a04a)
+        a.metal(X(a, (30, 44), (40, 26, 64, 26), (88, 26, 98, 44), (118, 84, 104, 108), (92, 120, 64, 120), (36, 120, 24, 108), (10, 84, 30, 44)), [(0, 0xd89058), (.5, 0xa85a34), (1, 0x6a3020)], w=9)
+        a.metal(X(a, (28, 46), (38, 24, 64, 24), (90, 24, 100, 46), (100, 78, 64, 84), (28, 78, 28, 46)), [(0, 0xf0b070), (1, 0xb0683c)], w=7); a.gem(64, 76, 11, 0x5ab8ff); a.fill(X(a, (38, 48), (44, 34, 62, 32), (48, 38, 46, 52)), W, .4)
+    for n, f in dict(bag=bag, shield=shield, hunt=hunt, gift=gift, tama=tama, snowlamp=snowlamp, charm=charm, heart=heart, scale=scale, light=lamp, tower=tower, mission=mission, coin=coin, gem=gemi, mana=mana, home=home, quest=quest, party=party, summon=summon, sound1=snd(1), sound0=snd(0), book=book, gear=gear, lock=lock, pause=pause, back=back, film=film, star1=star(1), star0=star(0), **{f'weapon{k}': weapon(k) for k in range(6)}).items(): a = A(128, 128); f(a); a.save(n)
 
 # ---------- 魔法陣・光・羽 ----------
 def magic():

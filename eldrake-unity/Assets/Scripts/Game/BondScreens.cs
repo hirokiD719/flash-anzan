@@ -36,7 +36,7 @@ namespace Eldrake.Game
 
         // ---------- 装備 ----------
         /// <summary>装備の札。</summary>
-        /// <summary>ふつうの装備の絵。武具は、つけている人（いなければ見ている人）の武器の形で見せる。</summary>
+        /// <summary>ふつうの装備の絵。武器は、剣・斧などの種類の形で見せる。</summary>
         RawImage GearArt(Transform t, CharmSave c, string id, float size) { var o = Charms.Owner(S, c); return Ui.Pic(t, Ui.Illust(Charms.Art(c, Db.Hero(o != null ? o.id : id ?? S.party[0]).weapon))).At(.5f, .5f, 0, 0, size, size); }
         /// <summary>強化の段の札。絵の左上に重ねる。</summary>
         static void PlusTag(Transform f, CharmSave c, float size) { if (c.plus > 0) Ui.Tag(f, "+" + c.plus, Mathf.RoundToInt(size * .26f), c.plus >= Charms.MaxPlus ? C(0xe8404f) : C(0xe07a10), 0, 1, -size * .1f, size * .08f, size * (c.plus > 9 ? .66f : .54f), size * .37f); }
@@ -45,7 +45,7 @@ namespace Eldrake.Game
         /// <summary>仲間1人の装備。上で場所（武具・防具・護符）をえらび、下の一覧からつける。</summary>
         void GearList(string id, int slot)
         {
-            var h = S.Hero(id); var on = Charms.Of(S, Charms.On(h, slot)); var gear = Charms.GearOf(S, h); var p = Open(); Set("party", 2, new Vector3(0, 5, -15), new Vector3(0, 1, 4), () => { }); Dim(p); Money(p); Head(p, Db.Hero(id).name + "の装備"); Ui.Txt(p, "戦力 " + Growth.Power(S.Member(id)).ToString("#,0"), 38, Ui.Gold, TextAnchor.MiddleRight, true).At(1, 1, -36, -Ui.TopInset - 124, 330, 50); Ui.Txt(p, "所持 " + S.charms.Count + " / " + Charms.Max, 28, Ui.Cream, TextAnchor.MiddleRight, true).At(1, 1, -36, -Ui.TopInset - 176, 330, 40);
+            var h = S.Hero(id); var on = Charms.Of(S, Charms.On(h, slot)); var gear = Charms.GearOf(S, h); var p = Open(); Set("party", 2, new Vector3(0, 5, -15), new Vector3(0, 1, 4), () => { }); Dim(p); Money(p); Head(p, Db.Hero(id).name + "の装備"); Ui.Txt(p, "戦力 " + Growth.Power(S.Member(id)).ToString("#,0"), 38, Ui.Gold, TextAnchor.MiddleRight, true).At(1, 1, -36, -Ui.TopInset - 124, 330, 50); Ui.Txt(p, slot == 1 ? "使える武器：" + Db.Weapons[Db.Hero(id).weapon].name : "所持 " + S.charms.Count + " / " + Charms.Max, 28, Ui.Cream, TextAnchor.MiddleRight, true).At(1, 1, -36, -Ui.TopInset - 176, 330, 40);
             int[] order = { 1, 2, 0 }; for (int k = 0; k < 3; k++)
             {
                 int sl = order[k]; var c = Charms.Of(S, Charms.On(h, sl)); var b = Ui.Btn(p, null, sl == slot ? Ui.Orange : C(0x46509a), () => GearList(id, sl)).At(0, 1, 20 + k * 348, -Ui.TopInset - 236, 342, 172); Ui.Txt(b.transform, Charms.SlotName[sl], 32, Color.white, TextAnchor.MiddleLeft, true).At(0, 1, 158, -22, 170, 44);
@@ -55,7 +55,7 @@ namespace Eldrake.Game
             var junk = S.charms.Where(c => c.rarity == 3 && c.plus == 0 && Charms.Owner(S, c) == null).ToList(); Ui.Btn(p, "もどる", C(0x46509a), () => Detail(id), 38).At(0, 1, 20, -Ui.TopInset - 484, 230, 104); Ui.Btn(p, "★3をまとめて売る（" + junk.Count + "）", junk.Count > 0 ? C(0xc07a28) : C(0x59628c), () => { if (junk.Count == 0) { Ui.Toast("売れる★3の装備はありません"); return; } Dialog("★3の装備を " + junk.Count + "個 売りますか？", "コイン " + junk.Sum(c => Charms.Price(c)).ToString("#,0") + " になります。元には戻せません。", "売る", () => { Sold(id, slot, junk); }); }, 31).At(0, 1, 258, -Ui.TopInset - 484, 440, 104);
             Ui.Btn(p, "おすすめ装備", S.charms.Count > 0 ? Ui.Orange : C(0x59628c), () => { bool did = Charms.Best(S, h); app.Save(); Sound.Play("ok"); GearList(id, slot); Ui.Toast(did ? "いちばん合う組にしました" : "いまの組が、いちばん合っています"); }, 38).At(1, 1, -20, -Ui.TopInset - 484, 352, 104);
             var all = S.charms.Where(c => c.slot == slot && Charms.Fits(c, Db.Hero(id))).OrderBy(c => c == on ? 0 : 1).ThenByDescending(c => c.relic > 0).ThenByDescending(c => c.plus > 0).ThenByDescending(c => c.rarity).ThenByDescending(c => Charms.Score(c, Db.Hero(id))).ToList();
-            if (all.Count == 0) { var e = Ui.PanelBox(p).At(.5f, 1, 0, -Ui.TopInset - 640, 960, 500); Ui.Img(e.transform, Charms.SlotIcon[slot], Color.white).At(.5f, 1, 0, -50, 150, 150); Ui.Txt(e.transform, Charms.SlotName[slot] + "は、まだありません。\nクエストに勝つと、ときどき手に入ります。\n宝箱の魔物・塔のボス・週替わりの強敵は、\n必ず装備を落とします。", 38, Ui.Cream).Wrap(1.25f).At(.5f, 1, 0, -220, 880, 230); Nav(p, 2); return; }
+            if (all.Count == 0) { var e = Ui.PanelBox(p).At(.5f, 1, 0, -Ui.TopInset - 640, 960, 500); Ui.Img(e.transform, Charms.SlotIcon[slot], Color.white).At(.5f, 1, 0, -50, 150, 150); Ui.Txt(e.transform, (slot == 1 ? "この人が使える" + Db.Weapons[Db.Hero(id).weapon].name : Charms.SlotName[slot]) + "は、まだありません。\nクエストに勝つと、ときどき手に入ります。\n宝箱の魔物・塔のボス・週替わりの強敵は、\n必ず装備を落とします。", 38, Ui.Cream).Wrap(1.25f).At(.5f, 1, 0, -220, 880, 230); Nav(p, 2); return; }
             var list = Ui.Scroll(Ui.Rect(p, "List").Fill(0, NavTop, 0, Ui.TopInset + 600), all.Count * 190 + 20);
             for (int i = 0; i < all.Count; i++)
             {
@@ -68,14 +68,14 @@ namespace Eldrake.Game
             }
             Nav(p, 2);
         }
-        void Sold(string id, int slot, List<CharmSave> list) { int g = Charms.Sell(S, list); app.Save(); Sound.Play("item"); GearList(id, slot); Ui.Toast("コイン " + g.ToString("#,0") + " になりました"); }
+        void Sold(string id, int slot, List<CharmSave> list) { int g = Charms.Sell(S, list); app.Save(); Sound.Play("item"); if (id == null) Items(tab); else GearList(id, slot); Ui.Toast("コイン " + g.ToString("#,0") + " になりました"); }
         /// <summary>装備の強化。コインで+10まで上がる。</summary>
         void Forge(string id, int slot, CharmSave c)
         {
             var back = Ui.Img(root, "flat", C(0x080b1c, .8f), true); back.Fill(-1200, 0, -1200, 0); int cost = Charms.PlusCost(c); bool can = cost > 0 && S.coins >= cost; var rd = Relics.Of(c); var b = Ui.PanelBox(back.transform).At(.5f, .5f, 0, 0, 980, rd != null ? 1080 : 860); var t = b.transform; var f = Ui.Rect(t, "Face").At(.5f, 1, -13, -52, 250, 200); CharmFace(f, c, 200, id); Ui.Ttl(t, Charms.Name(c), 52, Ui.Gold).At(.5f, 1, 0, -264, 900, 66); if (rd != null) { Ui.Txt(t, rd.skill + (c.rank > 0 ? "（重なり +" + c.rank + "）" : ""), 38, C(0xffb870), TextAnchor.MiddleCenter, true).At(.5f, 1, 0, -594, 900, 50); Ui.Txt(t, rd.Text(c.rank), 32, Color.white).Wrap(1.12f).At(.5f, 1, 0, -650, 920, 130); } Ui.Img(t, "line", Color.white).At(.5f, 1, 0, -336, 640, 43);
             for (int i = 0; i < c.kind.Length; i++) { var up = new CharmSave { kind = c.kind, value = c.value, plus = c.plus + 1 }; string now = Charms.Effect(c, i), next = Charms.Effect(up, i); Ui.Txt(t, now + (cost > 0 ? "　→　" + next.Substring(next.LastIndexOf(' ') + 1) : ""), i == 0 ? 42 : 36, i == 0 ? Color.white : Ui.Cream, TextAnchor.MiddleCenter, true).At(.5f, 1, 0, -396 - i * 62, 900, 56); }
             if (cost > 0) { Ui.Img(t, "coin", Color.white).At(.5f, 0, -190, 226, 60, 60); Ui.Txt(t, cost.ToString("#,0") + "　（所持 " + S.coins.ToString("#,0") + "）", 36, can ? Color.white : C(0xffb0b0), TextAnchor.MiddleLeft, true).At(.5f, 0, 100, 230, 500, 52); } else Ui.Txt(t, "強化は最大です", 38, Ui.Gold, TextAnchor.MiddleCenter, true).At(.5f, 0, 0, 230, 700, 52);
-            Ui.Btn(t, "とじる", C(0x46509a), () => { UnityEngine.Object.Destroy(back.gameObject); GearList(id, slot); }, 44).At(0, 0, 60, 60, 390, 136); Ui.Btn(t, cost == 0 ? "最大" : "+" + (c.plus + 1) + " にする", can ? Ui.Orange : C(0x59628c), () => { if (!Charms.PlusUp(S, c)) { Ui.Toast(cost == 0 ? "強化は最大です" : "コインが足りません。「黄金の宝物庫」などで集まります"); return; } app.Save(); Sound.Play("buff"); UnityEngine.Object.Destroy(back.gameObject); Forge(id, slot, c); }, 46).At(1, 0, -60, 60, 440, 136);
+            Ui.Btn(t, "とじる", C(0x46509a), () => { UnityEngine.Object.Destroy(back.gameObject); if (id == null) { Items(tab); ItemInfo(c); } else GearList(id, slot); }, 44).At(0, 0, 60, 60, 390, 136); Ui.Btn(t, cost == 0 ? "最大" : "+" + (c.plus + 1) + " にする", can ? Ui.Orange : C(0x59628c), () => { if (!Charms.PlusUp(S, c)) { Ui.Toast(cost == 0 ? "強化は最大です" : "コインが足りません。「黄金の宝物庫」などで集まります"); return; } app.Save(); Sound.Play("buff"); UnityEngine.Object.Destroy(back.gameObject); Forge(id, slot, c); }, 46).At(1, 0, -60, 60, 440, 136);
         }
 
         // ---------- プレゼント箱 ----------

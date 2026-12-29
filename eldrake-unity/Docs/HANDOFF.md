@@ -45,6 +45,7 @@
 | `voice.js p`（ほか v b k o c d e、`r 竜のid`） | 仲間の札、声の設定、戦闘で鳴った声の一覧、技の帯 |
 | `fes.js`（`home` `gift` `hub` `shop` `gate` `quest` `fight` `end`、そのあとに `n` `t` `s` と日付の番号） | 期間限定イベント。`lib.js` の `opt.day` で、画面の中の日付を動かしている（ふだんは2026年12月21日） |
 | `lineup.js`（`n` `t` `s` と、日付の番号） | 召喚の「出る仲間と確率」と、1人ずつの紹介 |
+| `items.js`（`n` `t` `s`、仲間のid、`gear`） | 持ち物の画面。`gear` をつけると、外す・強化・売るまで押す |
 | `summon.js` `timezone.js` | 召喚（運しだいで新しい人が出ない回もある。その時は回し直す）、日付の切りかわり |
 
 - 並べて見る: `python montage.py まとめ 4 b_l0 b_l1 b_l2 b_l3`

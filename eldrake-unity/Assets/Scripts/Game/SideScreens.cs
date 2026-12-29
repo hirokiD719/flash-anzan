@@ -48,7 +48,7 @@ namespace Eldrake.Game
             for (int i = 0; i < 4; i++)
             {
                 int k = i; bool open = Side.Open(S, i), on = q.tier == i; var b = Ui.Btn(p, null, !open ? C(0x2c3260) : on ? C(col[i]) : Color.Lerp(C(col[i]), C(0x1c2250), .6f), () => { if (!open) Ui.Toast(Side.GateName(k) + "をクリアすると挑戦できます"); else QuestDetail(d.tiers[k], false); }).At(0, 0, 18 + i * 262, NavTop + 892, 258, 124);
-                Ui.Ttl(b.transform, Side.TierName[i], 42, open ? Color.white : C(0x8a92c4)).At(.5f, 1, open ? 0 : 20, -12, 240, 54); if (!open) Ui.Img(b.transform, "lock", Color.white).At(0, .5f, 20, 4, 60, 60); Ui.Txt(b.transform, "Lv." + d.tiers[i].recommended, 28, open ? Ui.Cream : C(0x8a92c4), TextAnchor.MiddleCenter, true).At(.5f, 0, open ? 0 : 20, 22, 240, 36); if (on) Ui.Img(b.transform, "pick", Color.white).Fill(-4, 0, -4, -4);
+                Ui.Ttl(b.transform, Side.TierName[i], 42, open ? Color.white : C(0x8a92c4)).At(.5f, 1, open ? 0 : 20, -12, 240, 54); if (!open) Ui.Img(b.transform, "lock", Color.white).At(0, .5f, 20, 4, 60, 60); Ui.Txt(b.transform, "Lv." + d.tiers[i].recommended, 28, open ? Ui.Cream : C(0x8a92c4), TextAnchor.MiddleCenter, true).At(.5f, 0, open ? -58 : 20, 22, open ? 100 : 240, 36); if (open) Ui.StarRow(b.transform, S.Quest(d.tiers[i].id).stars, 3, 42).At(.5f, 0, 48, 20, 111, 42); if (on) Ui.Img(b.transform, "pick", Color.white).Fill(-4, 0, -4, -4);
             }
         }
 

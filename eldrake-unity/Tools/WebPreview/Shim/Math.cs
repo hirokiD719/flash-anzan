@@ -60,5 +60,5 @@ namespace UnityEngine
         public static float Clamp(float v, float a, float b) => v < a ? a : v > b ? b : v; public static int Clamp(int v, int a, int b) => v < a ? a : v > b ? b : v; public static float Clamp01(float v) => Clamp(v, 0, 1); public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t); public static float MoveTowards(float a, float b, float d) => Abs(b - a) <= d ? b : a + Sign(b - a) * d;
         public static int RoundToInt(float v) => (int)MathF.Round(v); public static int FloorToInt(float v) => (int)MathF.Floor(v); public static int CeilToInt(float v) => (int)MathF.Ceiling(v);
     }
-    public static class Random { static readonly System.Random r = new(1); public static float value => (float)r.NextDouble(); public static float Range(float a, float b) => a + (b - a) * value; }
+    public static class Random { static readonly System.Random r = new(1); public static float value => (float)r.NextDouble(); public static int Range(int a, int b) => b <= a ? a : a + (int)Mathf.Min(b - a - 1, value * (b - a)); public static float Range(float a, float b) => a + (b - a) * value; }
 }

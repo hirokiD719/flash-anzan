@@ -42,7 +42,7 @@ namespace Eldrake.Game
         /// <summary>声を1つ鳴らす。いつも1人分だけで、新しい声が前の声に代わる。rank: 1=かけ声 2=仲間の技など 3=大事なセリフ。大事なセリフの途中では、それより低い声は鳴らさない。</summary>
         public static bool Voice(string who, string line, int rank = 3)
         {
-            if (me == null || Muted || voiceOff || !System.Array.Exists(Core.Db.Heroes, h => h.id == who) && who != "vulka" && who != "vald" || rank < me.sayRank && Time.unscaledTime < me.sayEnd) return false;
+            if (me == null || Muted || voiceOff || !System.Array.Exists(Core.Db.Heroes, h => h.id == who) && !System.Array.Exists(Core.Db.Dragons, d => d.id == who) && who != "vald" && who != "valganos" || rank < me.sayRank && Time.unscaledTime < me.sayEnd) return false;
             string key = who + "_" + line; AudioClip c; if (!me.lines.TryGetValue(key, out c)) me.lines[key] = c = Resources.Load<AudioClip>("Voice/" + key); if (c == null) return false;
             me.sayRank = rank; me.sayEnd = Time.unscaledTime + (rank == 1 ? .7f : rank == 2 ? 1.5f : 2.4f); me.say.Stop(); me.say.clip = c; me.say.loop = false; me.say.mute = false; me.say.volume = voiceVol; me.say.Play(); return true;
         }
@@ -70,6 +70,13 @@ namespace Eldrake.Game
             for (int k = 0; k < notes.Length; k++) { int s = (int)(k * step * Rate), n = (int)(len * Rate); for (int i = 0; i < n && s + i < d.Length; i++) { float t = i / (float)Rate, e = Mathf.Exp(-t * 6 / len) * Mathf.Min(1, i / 80f) * Mathf.Min(1, (n - i) / 200f); d[s + i] += (Mathf.Sin(t * notes[k] * 6.2832f) + .35f * Mathf.Sin(t * notes[k] * 12.566f) + .15f * Mathf.Sin(t * notes[k] * 18.85f)) * e * vol; } }
             for (int i = 0; i < d.Length; i++) d[i] = Mathf.Clamp(d[i], -1, 1); return d;
         }
+        /// <summary>属性ごとの技の音の名前。</summary>
+        public static string Of(Style s) { return s == Style.Flame ? "flame" : s == Style.Water ? "wave" : s == Style.Ice ? "ice" : s == Style.Holy ? "holy" : s == Style.Violet ? "thunder" : "gale"; }
+        /// <summary>バリバリと細かく割れる放電の音のあとに、低い余韻。</summary>
+        static float[] Thunder()
+        {
+            int n = (int)(.75f * Rate); var d = new float[n]; uint s = 777; float low = 0, gate = 1, ph = 0; for (int i = 0; i < n; i++) { float t = i / (float)n; if (i % 170 == 0) gate = Noise(ref s) > t * 1.5f - .55f ? 1 : .08f; float w = Noise(ref s); low += (w - low) * .05f; ph += (1500 - 1200 * t) / Rate; float buzz = ph % 1 < .5f ? .5f : -.5f; d[i] = Mathf.Clamp(((w * .6f + buzz * .5f) * gate * Mathf.Exp(-t * 7) + low * 3.2f * Mathf.Exp(-t * 3.5f)) * .95f, -1, 1) * Mathf.Min(1, (n - i) / 400f); } return d;
+        }
         static float[] Make(string n)
         {
             switch (n)
@@ -90,6 +97,12 @@ namespace Eldrake.Game
                 case "break": return Tone(.8f, t => 1200 - 1100 * Mathf.Sqrt(t), t => (1 - t) * .95f, .55f, .5f, .8f);
                 case "roar": return Tone(1.1f, t => 95 + 40 * Mathf.Sin(t * 9) - 40 * t, t => Mathf.Sin(Mathf.Sqrt(t) * 3.14f), .45f, .9f, .16f);
                 case "dragon": return Tone(1.0f, t => 160 + 700 * t, t => Mathf.Sin(t * 3.14f) * .9f, .4f, .5f, .3f);
+                case "thunder": return Thunder();
+                case "flame": return Tone(.65f, t => 90 - 40 * t, t => Mathf.Min(1, t * 10) * (1 - t) * (1 - t) * 1.5f, .93f, 0, .16f);
+                case "wave": return Tone(.8f, t => 180 - 90 * t, t => Mathf.Sin(Mathf.Sqrt(t) * 3.14f) * 1.1f, .94f, 0, .28f);
+                case "gale": return Tone(.6f, t => 500 + 500 * Mathf.Sin(t * 3.14f), t => Mathf.Sin(t * 3.14f) * .85f, .9f, 0, .5f);
+                case "ice": return Chime(new[] { 2093f, 2637f, 1760f, 3136f, 2349f }, .035f, .4f, .26f);
+                case "holy": return Chime(new[] { 1047f, 1319f, 1568f, 2093f, 2637f }, .04f, .65f, .26f);
                 case "tap": return Chime(new[] { 988f }, .01f, .1f, .35f);
                 case "ok": return Chime(new[] { 784f, 1175f }, .06f, .22f, .35f);
                 case "gate": return Tone(.7f, t => 90 + 20 * Mathf.Sin(t * 60), t => Mathf.Sin(t * 3.14f) * .7f, .6f, .4f, .1f);

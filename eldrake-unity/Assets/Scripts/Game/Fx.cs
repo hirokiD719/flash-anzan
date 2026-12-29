@@ -5,15 +5,15 @@ using UnityEngine;
 namespace Eldrake.Game
 {
     /// <summary>使い回しのエフェクト。形は最初に1度だけ作り、色と大きさを変えて出す。</summary>
-    public class Fx
+    public partial class Fx
     {
         class P
         {
-            public GameObject go; public Transform t; public MeshFilter mf; public MeshRenderer mr; public bool used, billboard; public float life, max, gravity, spin, fadeIn; public Vector3 vel, from, to; public Color color; public float roll;
+            public GameObject go; public Transform t; public MeshFilter mf; public MeshRenderer mr; public bool used, billboard; public float life, max, gravity, spin, fadeIn, wait; public int zap; public bool snap; public Vector3 vel, from, to; public Color color; public float roll;
         }
         readonly List<P> pool = new List<P>(); readonly Transform root; readonly Camera cam; MaterialPropertyBlock block = new MaterialPropertyBlock();
         static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
-        const int Max = 260;
+        const int Max = 340;
 
         public Fx(Camera cam) { this.cam = cam; root = new GameObject("Fx").transform; }
         static Color32 W(byte a) { return new Color32(255, 255, 255, a); }
@@ -22,7 +22,7 @@ namespace Eldrake.Game
         {
             Mesh m; if (meshes.TryGetValue(name, out m) && m != null) return m;
             var k = new MeshKit(); var up = Vector3.up;
-            switch (name)
+            if (!Shaped(k, name)) switch (name)
             {
                 case "glow": Disc(k, 0, .3f, 255, 120); Disc(k, .3f, 1, 120, 0); break;
                 case "spark": k.Quad(new Vector3(-.16f, 0, 0), new Vector3(0, 1, 0), new Vector3(.16f, 0, 0), new Vector3(0, -1, 0), W(255), W(0), W(255), W(0)).Quad(new Vector3(-1, 0, 0), new Vector3(0, .16f, 0), new Vector3(1, 0, 0), new Vector3(0, -.16f, 0), W(0), W(255), W(0), W(255)); break;
@@ -62,11 +62,11 @@ namespace Eldrake.Game
                 if (pool.Count >= Max) return null;
                 p = new P { go = new GameObject("fx") }; p.t = p.go.transform; p.t.SetParent(root, false); p.mf = p.go.AddComponent<MeshFilter>(); p.mr = p.go.AddComponent<MeshRenderer>(); p.mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; p.mr.receiveShadows = false; pool.Add(p);
             }
-            p.used = true; p.go.SetActive(true); p.mf.sharedMesh = Get(mesh); p.mr.sharedMaterial = add ? Mats.Add : Mats.Alpha; p.t.localPosition = pos; p.t.localRotation = Quaternion.identity; p.from = from; p.to = to; p.color = color; p.life = p.max = life; p.vel = Vector3.zero; p.gravity = 0; p.spin = 0; p.billboard = false; p.fadeIn = 0; p.roll = 0; Apply(p); return p;
+            p.used = true; p.go.SetActive(true); p.mf.sharedMesh = Get(mesh); p.mr.sharedMaterial = add ? Mats.Add : Mats.Alpha; p.t.localPosition = pos; p.t.localRotation = Quaternion.identity; p.from = from; p.to = to; p.color = color; p.life = p.max = life; p.vel = Vector3.zero; p.gravity = 0; p.spin = 0; p.billboard = false; p.fadeIn = 0; p.roll = 0; p.wait = 0; p.zap = -1; p.snap = false; Apply(p); return p;
         }
         void Apply(P p)
         {
-            float t = 1 - p.life / p.max; float e = 1 - (1 - t) * (1 - t); p.t.localScale = Vector3.LerpUnclamped(p.from, p.to, e);
+            float t = 1 - p.life / p.max; if (p.snap) t = Mathf.Min(1, t * 5); float e = 1 - (1 - t) * (1 - t); if (p.snap) t = 1 - p.life / p.max; p.t.localScale = Vector3.LerpUnclamped(p.from, p.to, e);
             if (p.billboard) p.t.rotation = cam.transform.rotation * Quaternion.Euler(0, 0, p.roll);
             var c = p.color; c.a *= t < p.fadeIn ? t / p.fadeIn : 1 - Mathf.Clamp01((t - .45f) / .55f); block.SetColor("_Color", c); p.mr.SetPropertyBlock(block);
         }
@@ -75,8 +75,8 @@ namespace Eldrake.Game
             foreach (var p in pool)
             {
                 if (!p.used) continue;
-                p.life -= dt; if (p.life <= 0) { p.used = false; p.go.SetActive(false); continue; }
-                p.vel.y -= p.gravity * dt; p.t.localPosition += p.vel * dt; p.roll += p.spin * dt; if (!p.billboard && p.spin != 0) p.t.Rotate(0, p.spin * dt, 0); Apply(p);
+                if (p.wait > 0) { if ((p.wait -= dt) > 0) continue; p.go.SetActive(true); } p.life -= dt; if (p.life <= 0) { p.used = false; p.go.SetActive(false); continue; }
+                if (p.zap >= 0 && Random.value < dt * 16) { p.mf.sharedMesh = Get("zap" + Random.Range(0, 4) + ":" + p.zap); p.from.x = -p.from.x; p.to.x = -p.to.x; } p.vel.y -= p.gravity * dt; p.t.localPosition += p.vel * dt; p.roll += p.spin * dt; if (!p.billboard && p.spin != 0) p.t.Rotate(0, p.spin * dt, 0); Apply(p);
             }
         }
         public void Clear() { foreach (var p in pool) { p.used = false; p.go.SetActive(false); } }

@@ -64,7 +64,7 @@ namespace Eldrake.Core
         public static readonly HeroDef[] Heroes =
         {
             new HeroDef { id = "allen", name = "アレン", title = "竜契の少年", element = Element.Fire, weapon = WeaponType.Sword, rarity = 4, hp = 640, atk = 100,
-                profile = "辺境の村で育った剣士。森の奥から届いた竜の声にこたえ、竜と契約する力に目覚めた。", quote = "だいじょうぶ。みんなで帰ろう！",
+                profile = "帰らない母を待ち、毎晩、村の門に灯りをつけてきた剣士。森の奥から届いた泣き声が、旅の始まりになった。", quote = "だいじょうぶ。みんなで帰ろう！",
                 s1 = Atk("紅蓮斬", "前方をなぎ払い、火傷を与える", 24, Cone(4.4f, 170), 1.7f, 4, Status.Burn, .7f, 8, 1.5f),
                 s2 = Buff("竜の鼓動", "味方全体の攻撃力を上げる", 38, BuffKind.Attack, .25f, 14),
                 look = new Look { hair = HairStyle.Spiky, hairColor = 0x8c3b22, main = 0xd9402f, sub = 0xf5ead8, accent = 0xf2b13a, eye = 0xb8461f, cape = true } },
@@ -283,38 +283,35 @@ namespace Eldrake.Core
         {
             return new RoomDef { dx = dx, dy = dy, w = w, h = h, chest = chest, waves = waves.Select(x => x.Split(' ')).ToArray() };
         }
-        static Line L(string who, string text) { return new Line(who, text); }
-        /// <summary>真剣な顔で話す。</summary>
-        static Line S(string who, string text) { return new Line(who, text, "serious"); }
 
         static readonly QuestDef[] chapters =
         {
             new QuestDef { id = "q1", chapter = "第1章", name = "はじまりの森", place = "ささやきの森", enemyElement = Element.Wind, theme = 0, power = 1f, hardPower = 2.3f, recommended = 1, hardRecommended = 16, coin = 800, mana = 700, gem = 300, exp = 120,
                 rooms = new[] { Room(0, 0, 15, 15, false, "slime slime slime"), Room(0, 24, 16, 15, true, "goblin slime slime", "goblin goblin bat"), Room(23, 0, 16, 16, false, "goblin goblin bat bat"), Room(0, 27, 21, 21, false, "treant") },
-                before = new[] { L("allen", "森の奥から、竜の声が聞こえたんだ。"), L("mirei", "あの……あなたにも聞こえましたか？"), L("allen", "きみは？"), S("mirei", "雫の巫女、ミレイです。……とても、苦しそうな声でした。"), L("allen", "ぼくはアレン。いっしょに、声の主をさがそう！") }, joinBefore = "mirei", joinAfter = "fio", lessons = true,
-                awakenDragon = "vulka", awakenHero = "allen", awakening = new[] { S("allen", "くっ……強い！ このままじゃ……！"), L("vulka", "……聞こえるか、少年。わたしの声が。"), L("allen", "この声……！ ずっと呼んでいたのは、きみだったのか！"), L("vulka", "わが名はヴルカ。黒い鱗に、森ごと縛られていた。"), S("vulka", "契約だ、少年。わが炎を、おまえの翼に！") },
-                after = new[] { L("fio", "待って！ トレントを助けてくれたの？"), L("allen", "幹に、黒い鱗が刺さってたんだ。竜の鱗……だれかが、わざとやったのか？"), L("vulka", "わたしを縛っていたのも、その鱗だ。"), L("fio", "りゅ、竜がしゃべった！？ 森のみんなが暴れてたのも、鱗のせいなんだ……。"), L("mirei", "鱗から、熱い山のにおいがします。東の坑道でしょうか。"), L("fio", "わたしも行く！ 森の狩人フィオ、弓ならまかせて！") } },
+                before = Scenario.Of("q1", "before"), joinBefore = "mirei", joinAfter = "fio", lessons = true,
+                awakenDragon = "vulka", awakenHero = "allen", awakening = Scenario.Of("q1", "awakening"),
+                after = Scenario.Of("q1", "after") },
             new QuestDef { id = "q2", chapter = "第2章", name = "炎の坑道", place = "ドルガ坑道", enemyElement = Element.Fire, theme = 1, power = 1.35f, hardPower = 3.2f, recommended = 6, hardRecommended = 24, coin = 1100, mana = 1000, gem = 300, exp = 180,
                 rooms = new[] { Room(0, 0, 15, 15, false, "goblin goblin goblin"), Room(-23, 0, 16, 15, true, "bat bat bat", "mage goblin goblin"), Room(0, 24, 16, 16, false, "mage mage slime slime"), Room(0, 27, 21, 21, false, "golem") },
                 joinAfter = "gald", opensSummon = true,
-                before = new[] { S("gald", "止まれ。この坑道は、二十年前に閉じたはずだ。"), L("allen", "なのに、つるはしの音がする。"), L("fio", "黒い鱗のにおいも、この奥からだよ。"), L("gald", "……止めても行く顔だな。おれは入口を守る。無事に戻ってこい。"), L("mirei", "火の気が強すぎます。水の力で、すこし冷ましますね。") },
-                after = new[] { L("gald", "ゴーレムの胸に、黒い鱗……。おまえたちが、止めたのか。"), S("allen", "鱗で心をしばって、あやつっているんだ。"), S("gald", "見すごせんな。城門の重戦士ガルド、この斧を貸そう。"), L("fio", "次の鱗は……北。うう、寒いところはにがて。") } },
+                before = Scenario.Of("q2", "before"),
+                after = Scenario.Of("q2", "after") },
             new QuestDef { id = "q3", chapter = "第3章", name = "凍てつく神殿", place = "ネーヴェ神殿", enemyElement = Element.Water, theme = 2, power = 1.9f, hardPower = 4.2f, recommended = 12, hardRecommended = 32, coin = 1500, mana = 1400, gem = 300, exp = 260,
                 rooms = new[] { Room(0, 0, 15, 15, false, "slime slime bat bat"), Room(0, 24, 16, 15, false, "mage goblin goblin", "bat bat bat mage"), Room(23, 0, 16, 16, true, "goblin goblin mage mage"), Room(0, 28, 23, 23, false, "icedragon") },
-                before = new[] { L("mirei", "ここは、わたしが修行した神殿です。"), S("mirei", "守り神のグラシエさまは、とてもやさしい竜だったのに……。"), L("allen", "助けよう。まだ、間にあう。") },
-                after = new[] { L("mirei", "グラシエさまが、目をさましました！"), L("fio", "「白い塔に、竜を縛る鎖がある」……だって。"), S("allen", "行こう。これ以上、竜を苦しませない。") } },
+                before = Scenario.Of("q3", "before"),
+                after = Scenario.Of("q3", "after") },
             new QuestDef { id = "q4", chapter = "第4章", name = "白亜の塔", place = "セラフィン塔", enemyElement = Element.Light, theme = 3, power = 2.5f, hardPower = 5.1f, recommended = 18, hardRecommended = 38, coin = 2000, mana = 1900, gem = 300, exp = 360,
                 rooms = new[] { Room(0, 0, 15, 15, false, "goblin goblin mage"), Room(23, 0, 16, 15, false, "bat bat mage mage"), Room(0, 24, 16, 16, true, "goblin goblin goblin mage", "slime slime slime bat bat"), Room(-23, 0, 15, 15, false, "mage mage goblin goblin"), Room(0, 28, 23, 23, false, "guardian") },
-                before = new[] { L("gald", "王都が建てた塔だ。竜を「守る」ためと、聞いていた。"), S("allen", "この鎖の、どこが守るためなんだ。"), L("???", "それ以上、進むな。竜は災いだ。"), S("fio", "だれ！？ ……消えた。黒い鎧の、騎士？") },
-                after = new[] { S("gald", "いまの声、まちがいない。ヴァルドだ。"), L("gald", "昔、竜に村を焼かれた男だ。おれの、部下だった。"), L("allen", "……会って、話をしよう。") } },
+                before = Scenario.Of("q4", "before"),
+                after = Scenario.Of("q4", "after") },
             new QuestDef { id = "q5", chapter = "第5章", name = "黒騎士の城", place = "廃城グラウ", enemyElement = Element.Dark, theme = 4, power = 3.0f, hardPower = 5.4f, recommended = 25, hardRecommended = 44, coin = 2600, mana = 2500, gem = 300, exp = 480,
                 rooms = new[] { Room(0, 0, 16, 15, false, "goblin goblin mage bat"), Room(0, 24, 16, 16, true, "mage mage bat bat bat"), Room(-23, 0, 16, 16, false, "goblin goblin goblin mage mage", "slime slime slime slime mage"), Room(0, 28, 23, 23, false, "vald") },
-                before = new[] { L("ヴァルド", "来たか、竜と契った子よ。"), S("gald", "ヴァルド！ お前の憎しみに、こいつらを巻きこむな。"), L("ヴァルド", "巻きこむ？ 救うのだ。竜王の力で、すべての竜を滅ぼしてな。"), S("allen", "竜の中にも、泣いてるやつがいる。だから、止める！") },
-                after = new[] { L("ヴァルド", "なぜ、とどめを刺さない……。"), L("allen", "ヴルカが言ってる。「この人も、泣いてる」って。"), L("ヴァルド", "……もう遅い。竜王は、目をさました。"), S("mirei", "空が……！") } },
+                before = Scenario.Of("q5", "before"),
+                after = Scenario.Of("q5", "after") },
             new QuestDef { id = "q6", chapter = "最終章", name = "竜王の座", place = "天空の祭壇", enemyElement = Element.Dark, theme = 5, power = 3.7f, hardPower = 6.0f, recommended = 32, hardRecommended = 50, coin = 4000, mana = 3600, gem = 600, exp = 700,
                 rooms = new[] { Room(0, 0, 16, 16, true, "mage mage goblin goblin", "bat bat bat mage mage"), Room(0, 30, 25, 25, false, "valganos") },
-                before = new[] { L("mirei", "雲の上に、祭壇が……。"), L("gald", "ここから先は、帰り道の保証はないぞ。"), L("fio", "じゃあ、みんなで帰り道をつくろう！"), L("allen", "行こう。ヴルカ、力を貸して！") },
-                after = new[] { L("allen", "竜王の声が、聞こえた。「ありがとう」って。"), L("mirei", "千年ずっと、ひとりだったのですね。"), L("ヴァルド", "……おれも、やり直せるだろうか。"), L("gald", "焼き菓子の作り方なら、教えてやる。"), L("fio", "あはは！ それじゃ、帰ろう！"), L("allen", "うん。みんなで！") } },
+                before = Scenario.Of("q6", "before"),
+                after = Scenario.Of("q6", "after") },
         };
 
         /// <summary>物語の全話（1〜5章は1話目、最終章は5話目が、上のもとの話）。</summary>

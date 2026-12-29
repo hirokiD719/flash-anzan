@@ -99,7 +99,9 @@ static class Program
             Check(Rewards.Apply(s, Db.Quests[0], false, b).joined == null, "2回目は加わらない"); int g = s.gems; r = Rewards.Apply(s, Db.Quest("q2"), false, b); Check(r.joined == "gald" && s.party.Count == 4 && r.summonOpened && s.summonOpen && s.gems == g + r.gem + 1500, "2章クリアでガルドが加わり、召喚が開いて石をもらう");
             var v2 = SaveData.NewGame(); v2.version = 2; v2.Contract("vulka", "allen"); v2.Repair(); Check(v2.dragons.Count == 0 && v2.Hero("allen").dragon == "" && !v2.lessonsDone, "竜を持って始まる版で1章の前なら、契約の場面から");
             var o = new SaveData(); o.heroes.Add(new HeroSave { id = "allen" }); o.Repair(); Check(o.summonOpen, "前の版のセーブは召喚が使えるまま");
-            Check(Db.Quests.All(q => q.before.Concat(q.after).All(l => l.who != "")), "会話の話し手がある");
+            var said = Db.Quests.SelectMany(q => q.before.Concat(q.after).Concat(q.awakening ?? new Line[0])).ToList(); var others = new[] { Scenario.Narrator, Scenario.View, "ヴァルド", "???" };
+            Check(Db.Quests.All(q => q.before.Length > 2 && q.after.Length > 2), "30話すべてに、前と後の会話がある（" + said.Count + "行）"); Check(said.All(l => others.Contains(l.who) || Db.Heroes.Any(h => h.id == l.who) || Db.Dragons.Any(d => d.id == l.who) || Db.Enemies.Any(e => e.id == l.who)), "会話の話し手が、みんな登録されている"); said.RemoveAll(l => l.who == Scenario.View); Check(said.All(l => l.text.Length <= 54 && Scenario.Lines(l.text).Split('\n').Length <= 3), "会話の1文が、枠の3行に収まる" + string.Concat(said.Where(l => Scenario.Lines(l.text).Split('\n').Length > 3).Select(l => " " + l.text)));
+            Check(Db.Quests.Where(q => q.part == 4 && q.episode > 1).Take(3).All(q => q.before.Concat(q.after).All(l => l.who != "vulka")), "ヴルカが口をきかない3話では、ヴルカの言葉がない");
         }
 
         Console.WriteLine("[操作の練習と竜の目ざめ]");

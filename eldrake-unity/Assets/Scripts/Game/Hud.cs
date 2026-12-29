@@ -93,7 +93,7 @@ namespace Eldrake.Game
         // ---------- 戦闘中の会話 ----------
         public bool Talking { get; private set; }
         /// <summary>竜の目ざめの会話。終わると、竜化ボタンが光って待つ。</summary>
-        public void Awaken(Line[] lines, Color col)
+        public void Awaken(Line[] lines, Color col, System.Action after)
         {
             shownLeader = -1; Talking = true; if (lines == null || lines.Length == 0) { Talking = false; return; }
             System.Action next = null; var hit = Ui.Btn(root, null, new Color(0, 0, 0, 0), () => next(), 30, "flat"); hit.Fill(-1200, 0, -1200, 0); var face = Ui.Rect(hit.transform, "Face").At(.5f, 0, -330, Ui.BottomInset + 452, 340, 396); var plate = Ui.Img(face, "card4", Color.white); plate.Fill(); var pic = Ui.Pic(face, null).At(.5f, 1, 0, -8, 326, 326); var rim = Ui.Img(face, "cardf4", Color.white); rim.Fill();
@@ -101,7 +101,7 @@ namespace Eldrake.Game
             var box = Ui.PanelBox(hit.transform, .97f, false).At(.5f, 0, 0, Ui.BottomInset + 90, 1050, 400); var name = Ui.Tag(hit.transform, "", 42, col, .5f, 0, 80, Ui.BottomInset + 448, 420, 92); var text = Ui.Txt(box.transform, "", 48, Ui.Cream, TextAnchor.UpperLeft).Wrap(1.2f); text.Fill(74, 50, 74, 78); int at = -1;
             next = () =>
             {
-                if (++at >= lines.Length) { Talking = false; Object.Destroy(hit.gameObject); return; }
+                if (++at >= lines.Length) { Talking = false; Object.Destroy(hit.gameObject); after(); return; }
                 var l = lines[at]; var d = Db.Dragon(l.who); name.text = d != null ? d.name : Db.Hero(l.who).name; var t = Ui.Illust(l.who, l.face); face.gameObject.SetActive(t == null); Ui.Show(art, t, 0, true); if (t == null) pic.texture = app.portraits.Get(l.who); text.text = Ui.Lines(l.text); Sound.Play(d != null ? "roar" : "tap", d != null ? .25f : .5f, d != null ? 1.5f : 1);
             };
             next();

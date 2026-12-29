@@ -115,18 +115,7 @@ namespace Eldrake.Game
         public static Texture Face(string id) { var t = Illust(id + "_face"); return t != null ? t : App.I.portraits.Get(id); }
         /// <summary>縦横の比を保って、枠におさまる大きさにする。</summary>
         /// <summary>会話文の改行。入りきらない行は、句読点の後ろで折り返す（無ければ「！」や「、」が行の頭に来ない所で）。</summary>
-        public static string Lines(string s, float width = 18.4f)
-        {
-            const string noHead = "、。，．！？…」』）ーっゃゅょッャュョ ", stop = "、。！？…」 "; string o = ""; int start = 0;
-            for (int i = 0; i < s.Length; i++)
-            {
-                float w = 0; for (int j = start; j <= i; j++) w += s[j] < 128 ? .35f : 1; if (w <= width) continue;
-                int at = i; while (at > start + 6 && !(stop.IndexOf(s[at - 1]) >= 0 && noHead.IndexOf(s[at]) < 0)) at--;
-                if (at <= start + 6) { at = i; while (at > start + 1 && (noHead.IndexOf(s[at]) >= 0 || s[at - 1] == '「')) at--; }
-                o += s.Substring(start, at - start).TrimEnd() + "\n"; start = at; i = at;
-            }
-            return o + s.Substring(start);
-        }
+        public static string Lines(string s, float width = 18.4f) { return Scenario.Lines(s, width); }
         /// <summary>画面の高さ（1080×1920 を基準にした大きさ）。縦長の端末では 1920 より大きい。</summary>
         public static float Height = 1920;
         /// <summary>大きな立ち絵の置き場所。floor より下は会話などの枠に隠れる。縦長の端末ほど大きく見せる。</summary>

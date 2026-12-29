@@ -13,6 +13,8 @@ namespace Eldrake.Game
         readonly Dictionary<int, Actor> actors = new Dictionary<int, Actor>(); readonly Dictionary<int, Transform> shots = new Dictionary<int, Transform>(), orbs = new Dictionary<int, Transform>(); readonly Dictionary<int, TelegraphView> teles = new Dictionary<int, TelegraphView>(); readonly List<int> gone = new List<int>();
         Vector3 focus; float shake, acc, stop, slow, time, zoom = 1, buffer; int tapped; public bool paused; bool finished, called; float shoutAt, painAt, bossAt; string bossId; Transform arrow, leaderRing; HeroInput pending; static MaterialPropertyBlock block;
 
+        /// <summary>第5章の2話から5話、はじめて遊ぶときは、ヴルカが口をきかない（声も鳴らさない）。</summary>
+        bool Hush(string dragon) { var q = battle.quest; return dragon == "vulka" && q.side == null && q.fes == null && q.id.Length == 3 && q.id.StartsWith("q5") && app.save.Quest(q.id).clears == 0; }
         public BattleView(App app, QuestDef quest, bool hard, int seed)
         {
             this.app = app; battle = new Battle(quest, hard, app.save.PartyMembers(), seed, app.save.WillAwaken(quest)) { auto = app.save.auto }; if (quest.lessons && !hard && !app.save.lessonsDone) battle.StartLessons(); root = new GameObject("Battle").transform; stage = new Stage(quest.theme); stage.Build(battle); stage.Atmosphere(app.cam, app.sun, 27, 52); fx = new Fx(app.cam);
@@ -142,9 +144,9 @@ namespace Eldrake.Game
                 case Ev.Dodge: fx.Glow(at + Vector3.up * .3f, new Color(1, 1, 1, .5f), .4f, 1.3f, .25f); if (IsLeader(e.unit)) Sound.Play("dodge", .5f); break;
                 case Ev.Blocked: if (IsLeader(e.target)) { hud.Word(at + Vector3.up * 1.7f, "回避！", Ui.C(0x9fe8ff)); slow = Mathf.Max(slow, .22f); } break;
                 case Ev.SkillCast:
-                    var caster = battle.heroes.Find(h => h.id == e.unit); if (caster == null) break; int rank = IsLeader(e.unit) ? 3 : 2; if (e.value > 0) { if (caster.dragon != null) Sound.Voice(caster.dragon.id, "breath", rank); } else Sound.Voice(caster.def.id, e.text == caster.def.s2.name ? "skill2" : "skill1", rank); fx.Ring(at, el, .4f, 2.6f, .5f); fx.Pillar(at, el, .8f, 4, .5f); Sound.Play("skill", IsLeader(e.unit) ? .8f : .4f); hud.CutIn(e.value > 0 && caster.dragon != null ? caster.dragon.id : caster.def.id, e.text, el, IsLeader(e.unit));
+                    var caster = battle.heroes.Find(h => h.id == e.unit); if (caster == null) break; int rank = IsLeader(e.unit) ? 3 : 2; if (e.value > 0) { if (caster.dragon != null && !Hush(caster.dragon.id)) Sound.Voice(caster.dragon.id, "breath", rank); } else Sound.Voice(caster.def.id, e.text == caster.def.s2.name ? "skill2" : "skill1", rank); fx.Ring(at, el, .4f, 2.6f, .5f); fx.Pillar(at, el, .8f, 4, .5f); Sound.Play("skill", IsLeader(e.unit) ? .8f : .4f); hud.CutIn(e.value > 0 && caster.dragon != null ? caster.dragon.id : caster.def.id, e.text, el, IsLeader(e.unit));
                     if (e.area != null && e.area.shape != Shape.Bolt && e.area.shape != Shape.Rain) later.Add(new Later { t = .3f, act = () => { fx.Burst(P(caster.pos), caster.angle, e.area, el, true); Shake(.5f); Sound.Play("boom", .6f); } }); if (IsLeader(e.unit)) stop = Mathf.Max(stop, .12f); break;
-                case Ev.Transform: Sound.Voice(battle.Leader.dragon.id, "transform"); fx.Transform(at, el); Sound.Play("dragon"); Shake(1); stop = .2f; hud.CutIn(battle.Leader.dragon.id, e.text + "、竜化！", el, true); break;
+                case Ev.Transform: if (!Hush(battle.Leader.dragon.id)) Sound.Voice(battle.Leader.dragon.id, "transform"); fx.Transform(at, el); Sound.Play("dragon"); Shake(1); stop = .2f; hud.CutIn(battle.Leader.dragon.id, e.text + "、竜化！", el, true); break;
                 case Ev.TransformEnd: fx.Glow(at + Vector3.up, Color.white, 3, .5f, .4f); fx.Ring(at, Color.white, 2, .3f, .4f); break;
                 case Ev.EnemyStrike: if (bossId == "vald" && e.value > 0 && time > bossAt) { if (Sound.Voice("vald", UnityEngine.Random.value < .5f ? "attack1" : "attack2", 2)) bossAt = time + 7; } fx.Burst(at, e.angle, e.area, e.element == Element.Dark ? Ui.C(0xb06aff) : el, e.value > 0); Sound.Play(e.area.range > 3 ? "boom" : "swingBig", e.value > 0 ? .8f : .35f); if (e.value > 0) Shake(.55f); break;
                 case Ev.EnemyWindup: var w = battle.enemies.Find(x => x.id == e.unit); if (w != null && w.def.boss) hud.BossAction(e.text, e.value); break;
@@ -157,7 +159,7 @@ namespace Eldrake.Game
                 case Ev.Awaken:
                     // 森の声の主が目ざめる: 会話のあと、竜化ボタンが押されるまで待つ
                     app.save.lessonsDone = true; var chosen = battle.heroes.Find(h => h.id == e.unit); var ca = Of(e.unit); if (ca.dragon == null) { ca.dragon = Models.Dragon(chosen.dragon, root); ca.dragon.root.gameObject.SetActive(false); }
-                    Sound.Play("roar", .9f, 1.2f); Sound.Voice(chosen.dragon.id, "awaken"); Shake(1); fx.Pillar(at, el, 1.4f, 9, 1.4f); fx.Ring(at, el, .5f, 6, .9f); fx.Rise(at, Ui.Gold, 24, 1.4f); hud.Awaken(battle.quest.awakening, el); break;
+                    Sound.Play("roar", .9f, 1.2f); Shake(1); fx.Pillar(at, el, 1.4f, 9, 1.4f); fx.Ring(at, el, .5f, 6, .9f); fx.Rise(at, Ui.Gold, 24, 1.4f); var partner = chosen.dragon.id; hud.Awaken(battle.quest.awakening, el, () => Sound.Voice(partner, "awaken")); break;
                 case Ev.Enrage: if (bossId == "vald") Sound.Voice("vald", "enrage"); fx.Ring(at, Ui.Red, .5f, 7, .8f); fx.Pillar(at, Ui.Red, 2, 6, .8f); Sound.Play("roar", 1, 1.15f); Shake(1); hud.Big("激昂", "攻撃がはげしくなった！", Ui.Red); break;
                 case Ev.RoomClear: Sound.Play("gate"); hud.Big("CLEAR", "矢印の方へ進もう", Ui.C(0x9fe8ff)); break;
                 case Ev.Orb: fx.Glow(at + Vector3.up * .5f, e.value == 0 ? Ui.Orange : Ui.Green, .3f, 1.3f, .25f); Sound.Play("item", .4f); break;

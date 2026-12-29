@@ -25,22 +25,22 @@
 
 ## 中身
 
-- 冒険者21人（剣・斧・双剣・槍・弓・杖）、竜5体、ふつうの敵10種、ボス15体、全6章30話（通常・上級）
+- 冒険者24人（剣・斧・双剣・槍・弓・杖）、竜5体、ふつうの敵11種、ボス17体、全6章30話（通常・上級）
 - 火→風→水→火、光⇔闇の属性。火傷・毒・凍結・気絶
 - 1章は操作の練習つき（`Core/Tutorial.cs`）。ボス戦の途中で竜ヴルカが目ざめ、竜化を覚え、勝つと契約する（`QuestDef.awakenDragon`・`awakening`）。そのあとの強化と召喚は、ホームで光る印が案内する（`Screens.Guide`）
 - アレン1人で始まり、1章でミレイとフィオ、2章でガルドが加わる（`QuestDef.joinBefore/joinAfter`）。4人そろうと召喚が開く（`opensSummon`）
 - 2章をクリアするとサブクエストが開く。経験値・コイン・マナ・竜鱗（竜の強化）・輝石（仲間の覚醒）の5種類に、難度が4つずつ。日替わりで1種類が、1日3回まで報酬2倍
 - 3章をクリアすると竜王の塔が開く。30階までは決まった階、その先は「終わりのない塔」がつづく。5階ごとにボス。報酬は階ごとに1度だけ
-- 4章1話をクリアすると週替わりの強敵が開く。ボス15体と特性5種が月曜に入れかわり、3つの段がある（`Core/Side.cs` の `Hunt`）
+- 4章1話をクリアすると週替わりの強敵が開く。ボス17体と特性5種が月曜に入れかわり、3つの段がある（`Core/Side.cs` の `Hunt`）
 - 毎日のミッション3つと、段階のある実績8つ。達成すると竜晶石がもらえる（データはどれも `Core/Side.cs`、画面は `Game/SideScreens.cs`）
-- 親密度は、いっしょに勝つと上がる（最大6、1段ごとにHPと攻撃+1%）。2・4・6でキャラストーリーが1話ずつ開く。21人×3話（`Core/Stories.cs`）
+- 親密度は、いっしょに勝つと上がる（最大6、1段ごとにHPと攻撃+1%）。2・4・6でキャラストーリーが1話ずつ開く。24人×3話（`Core/Stories.cs`）
 - 装備（武具・防具・護符）は2章1話をクリアすると落ちはじめる。1人3つまで、コインで+10まで強化、同じ地方を2つ・3つそろえると追加の効果。効果7種、★3〜5、効果の強さは毎回変わる（`Core/Charm.cs`）
 - ログインボーナスは7日で1周。休んでも続きから。プレゼント箱に届き、期限はない。全員へのおくりものは `Presents.news` に足す（画面は `Game/BondScreens.cs`）
 - レベル・武器・覚醒・竜の装備。召喚はゲーム内の石だけを使う（課金の仕組みはない）
 
 ## キャラクターのモデル
 
-冒険者21人・竜7体・敵・背景は `Tools/Characters`（Python）で形と絵を作り、`Assets/Resources/Characters` に骨入りモデルとして書き出してあります。Unity で遊ぶだけなら作り直しは不要です。
+冒険者24人・竜7体・敵・背景は `Tools/Characters`（Python）で形と絵を作り、`Assets/Resources/Characters` に骨入りモデルとして書き出してあります。Unity で遊ぶだけなら作り直しは不要です。
 
 - 準備: `pip install numpy scipy skia-python trimesh embreex`
 - 作り直し: `cd Tools/Characters && python heroes.py ../../Assets/Resources/Characters && for f in foes foes2 mobs scene; do python $f.py ../../Assets/Resources/Characters; done`（名前を付けると1体だけ。例: `python heroes.py 出力先 allen`）
@@ -66,7 +66,7 @@
   - `Models.cs` モデル、`RigAnim.cs` 動き、`Stage.cs` 地形、`SetKit.cs` 小物を1つの形にまとめる道具、`Fx.cs` エフェクト、`Sound.cs` 効果音とBGM、`Gestures.cs` 指の操作
 - `Assets/Resources/Shaders` アニメ調シェーダー（Built-in レンダーパイプライン用。URP では動かない）
   - 人物は、肌・髪・布・金属を頂点カラーの b で見分けて塗り分ける（`EldToon`）。種類は `Tools/Characters/kit.py` の `kind()` が絵の名前から決める。同じ式が `Tools/WebPreview/wwwroot/main.js` の `toon` にもあるので、直すときは両方そろえる
-- `Assets/Scripts/Game/RigAnim.cs` 動きと、21人それぞれの立ち姿（`switch (r.id)`）
+- `Assets/Scripts/Game/RigAnim.cs` 動きと、24人それぞれの立ち姿（`switch (r.id)`）
 
 ## Unity なしの確認（.NET 8）
 

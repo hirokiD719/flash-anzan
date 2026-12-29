@@ -58,6 +58,20 @@ namespace Eldrake.Core
                     new FestivalItem { icon = "scale", name = "竜鱗", n = 10, cost = 60, limit = 10 }, new FestivalItem { icon = "light", name = "輝石", n = 10, cost = 60, limit = 10 },
                     new FestivalItem { icon = "coin", name = "コイン", n = 5000, cost = 40, limit = 10 }, new FestivalItem { icon = "mana", name = "マナ", n = 5000, cost = 40, limit = 10 }
                 }
+            },
+            new FestivalDef
+            {
+                id = "oni27", name = "鬼灯りの節分祭", tab = "節分祭", token = "福豆", icon = "fukumame", art = "onifest", gift = "福の贈り物", hello = "鬼灯りの節分祭へようこそ！", tint = 0xb8381c, from = 1124, heroes = new[] { "kureha", "momoha", "komame" },
+                quests = Make("oni27", "鬼灯りの社", "鬼火のゆれる境内", "akaoni", "kurooni", "kooni", 5, new[] { Element.Water, Element.Fire, Element.Wind, Element.Light, Element.Dark }, new[] { 1.05f, 3.3f, 9.2f, 13f, 17f },
+                    new[] { L("komame", "たいへんだーっ！ 赤鬼の大将が、福豆を、升ごと持ってっちゃった！"), L("allen", "豆を！？ 鬼って、豆がきらいなんじゃないの？"), L("kureha", "……すまぬ。あれは、わらわの里の大将じゃ。毎年「鬼は外」と言われて、とうとう、すねてしもうた。"), L("allen", "すねちゃったんだ……。"), S("momoha", "福豆がなければ、この山の厄をはらえません。力をお貸しください。"), L("kureha", "遠慮はいらぬ。頭を冷やしてやるのも、姫のつとめよ。ついてまいれ！") },
+                    new[] { L("komame", "やったー！ 福豆、ざっくざく出てきたよ！"), L("kureha", "これ、大将。泣くでない。おぬしの分の席も、ちゃんとあるわ。"), L("momoha", "……また立ちあがりました。まだ、あばれ足りないようですね。"), L("komame", "集めた福豆は、うちの店で、いいものと交換するよ！") },
+                    new[] { L("komame", "ひゃあ！ こ、こんどは、まっ黒な鬼！"), S("kureha", "……あれは、里の者ではない。長い年月の「鬼は外」が、つもって形になったものじゃ。"), L("momoha", "さっきの大将とは、くらべものにならない気配です。"), L("allen", "それなら、いちばん強い隊で行こう。……あの鬼にも、「内」って言ってあげたいな。") }),
+                shop = new[]
+                {
+                    new FestivalItem { icon = "party", name = "コマメ", hero = "komame", n = 1, cost = 200, limit = 6 }, new FestivalItem { icon = "gem", name = "竜晶石", n = 300, cost = 100, limit = 10 },
+                    new FestivalItem { icon = "scale", name = "竜鱗", n = 10, cost = 60, limit = 10 }, new FestivalItem { icon = "light", name = "輝石", n = 10, cost = 60, limit = 10 },
+                    new FestivalItem { icon = "coin", name = "コイン", n = 5000, cost = 40, limit = 10 }, new FestivalItem { icon = "mana", name = "マナ", n = 5000, cost = 40, limit = 10 }
+                }
             }
         };
 

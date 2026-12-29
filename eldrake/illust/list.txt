@@ -73,6 +73,12 @@ iris_face.webp 320 320
 kai.webp 986 1501
 kai_cut.webp 504 280
 kai_face.webp 320 320
+komame.webp 981 1522
+komame_cut.webp 504 280
+komame_face.webp 320 320
+kureha.webp 993 1507
+kureha_cut.webp 504 280
+kureha_face.webp 320 320
 lumie.webp 978 1519
 lumie_cut.webp 504 280
 lumie_face.webp 320 320
@@ -95,6 +101,9 @@ mirei.webp 764 1522
 mirei_cut.webp 504 280
 mirei_face.webp 320 320
 mirei_serious.webp 765 1522
+momoha.webp 1007 1467
+momoha_cut.webp 504 280
+momoha_face.webp 320 320
 newyear.webp 1024 1536
 nidra.webp 1510 1016
 nidra_cut.webp 504 280
@@ -102,6 +111,7 @@ nidra_face.webp 320 320
 nox.webp 919 1529
 nox_cut.webp 504 280
 nox_face.webp 320 320
+onifest.webp 1024 1536
 ordo.webp 970 1509
 ordo_cut.webp 504 280
 ordo_face.webp 320 320

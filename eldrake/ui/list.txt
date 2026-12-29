@@ -26,6 +26,7 @@ el3.webp 128 128
 el4.webp 128 128
 fill.webp 96 40
 film.webp 128 128
+fukumame.webp 128 128
 gear.webp 128 128
 gem.webp 128 128
 gift.webp 128 128

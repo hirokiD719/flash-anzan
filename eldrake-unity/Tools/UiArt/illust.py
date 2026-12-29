@@ -33,7 +33,7 @@ for arg in sys.argv[1:]:
     who, src = arg.split('=', 1)
     src, _, low = src.partition('@')
     clean(src.rstrip('+'), int(low or 14), src.endswith('+')).save(PNG / f'{who}.png', optimize=True)
-for p in sorted(PNG.glob('*.png')):
+for p in [PNG / (a.split('=')[0] + '.png') for a in sys.argv[1:]] or sorted(PNG.glob('*.png')):
     out = WEB / f'{p.stem}.webp'
     Image.open(p).save(out, quality=88, alpha_quality=95, method=6)
     print(p.stem, Image.open(p).size, f'{p.stat().st_size >> 10}KB -> {out.stat().st_size >> 10}KB')

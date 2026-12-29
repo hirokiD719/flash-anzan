@@ -1,4 +1,4 @@
-"""イベントの敵。mochi＝鏡餅の怪物（お正月）、yuki＝ゆきだるま（雪灯りの祭典）。mobs.py から呼ばれる。小さいのも大きいのも、同じ形を使う。"""
+"""イベントの敵。mochi＝鏡餅の怪物（お正月）、yuki＝ゆきだるま（雪灯りの祭典）、oni＝鬼（鬼灯りの節分祭）。mobs.py から呼ばれる。小さいのも大きいのも、同じ形を使う。"""
 from mobs2 import *
 from foes2 import shade2
 
@@ -85,3 +85,52 @@ def yuki(dark=False):
     # 頭のつららと、背中の氷の山
     [M.tube([V(x, yy, z), V(x * 1.25, yy + L * .55, z - L * .42), V(x * 1.4, yy + L, z - L * .75)], [w, w * .95, .002], 'ice', 'hips', m=5, n=5, hard=True, glow=dark) for x, yy, z, L, w in ((0, .60, -.48, .46, .12), (-.27, .50, -.46, .34, .10), (.27, .50, -.46, .34, .10), (-.14, .30, -.56, .24, .08), (.14, .30, -.56, .24, .08))]
     return M
+
+
+def oni(kind=0):
+    """節分の鬼。kind 0=赤鬼の大将、1=黒鬼の大将（超級・絶級）、2=小さな青鬼（手下。飾りが少ない）。"""
+    from physique import physique, PLANS
+    A = (dict(skin=0xd8483c, mark=0x8a1a20, hair=0xf2c04a, tip=0xfff0b0, eye=0xe8a010, eye2=0xfff6a0, fire=0xff7a2a, cloth=0xf0b43a, stripe=0x3a2420, rope=0xf6ecd8, iron=0x5a5566, arm=0x2e4a8a),
+         dict(skin=0x4e4668, mark=0xb060ff, hair=0xeeeaf8, tip=0xc890ff, eye=0xff2a4a, eye2=0xffc0b0, fire=0xa050ff, cloth=0x8a2a4a, stripe=0x1c1424, rope=0xd8b0ff, iron=0x3a3448, arm=0x9a1c34),
+         dict(skin=0x5a92d8, mark=0x2a4a9a, hair=0xf4f0e8, tip=0xffffff, eye=0xd87a10, eye2=0xffe890, fire=0xff9a3a, cloth=0xf0b43a, stripe=0x3a2420, rope=0xf6ecd8, iron=0x6a6a7a, arm=0xc83a3a))[kind]
+    big = kind < 2; gold = 0xecb648; skin = A['skin']; M = skeleton(('oni', 'oni2', 'kooni')[kind], 1.42 if big else 1.05, EXPR, skirt_bones() + (cape_bones(1.05) if big else [])); M.res = 1; M.warp = physique(**PLANS['G']); basics(M, False); r = np.random.RandomState(3)
+    face2(M, skin, A['eye'], A['eye2'], 0x2a1418, blush=.0 if big else .5, tilt=.40 if big else .2, ew=1.05, eh=.98 if big else 1.1, shape='sharp', iris='slit', mouth='fang', brow_=(-.014, .020, 2.6, 1.15, .0), jaw=1.18 if big else 1.02, ears='none', bangs=False, ink=0x1c1014, extra=lambda p: ([p.poly([E(s * .165, y), E(s * .105, y - .006), E(s * .165, y - .016)], A['mark'], .9) for s in (-1, 1) for y in ((.085, .060) if big else (.07,))], p.poly([E(0, .33), E(.018, .275), E(0, .215), E(-.018, .275)], A['mark'], .9)))
+    plain(M, 'tusk', 0xfff6dc); metal(M, 'iron', A['iron'], 64, 64, None); metal(M, 'gold', gold); M.tex('horn', 32, 96, lambda p: (p.grad([(0, 0x5a3a30 if kind != 1 else 0x2a1c34), (.45, 0xe8d0a0 if kind != 1 else 0x8a50c0), (1, 0xfff6e0 if kind != 1 else 0xf0c0ff)]), [p.rect(0, y, 1, y + .03, 0x3a2420, .45) for y in (.1, .22, .34, .46)])); M.gloss.update(iron=.9, gold=1., horn=.5)
+    plain(M, 'mane', A['hair'], 5, 48, 64, bot=A['tip']); plain(M, 'mane2', dark(A['hair'], .82), 4, 48, 64, bot=A['hair'])
+    # ひたいの大きな角、きば、とがった耳
+    for s in (-1, 1):
+        o = S(s * 34, 44, 1.02); K = 1.35 if big else .8; M.tube([o, o + V(s * .035, .07, .05) * K, o + V(s * .055, .16, .065) * K, o + V(s * .035, .26, .035) * K], [.062 * K ** .5, .052 * K ** .5, .034, .001], 'horn', 'head', m=10, n=16); M.tube([o - V(0, .004, .004), o + V(s * .008, .018, .012) * K], .068 * K ** .5, 'gold', 'head', m=10, n=2) if big else 0
+        M.tube([(s * .040, CHIN + .040, .168), (s * .047, CHIN + .068, .180), (s * .050, CHIN + .108, .172)], [.017, .014, .001], 'tusk', 'head', m=6, n=6); e = V(s * .175, CHIN + .165, -.01); M.tube([e, e + V(s * .07, .03, -.02), e + V(s * .16, .09, -.06)], [.045, .048, .002], 'skin', 'head', m=8, n=8, flat=.35, side=(0, 1, 0))
+    M.tube([(0, CHIN + .150, .172), (0, CHIN + .120, .205), (0, CHIN + .098, .185)], [.02, .034, .014], 'skin', 'head', m=9, n=8)
+    # 逆立つたてがみ
+    n_ = 0
+    for j, (t, n, L, w) in enumerate(((104, 8, .20, .070), (82, 9, .22, .072), (58, 8, .22, .072), (34, 7, .20, .070), (12, 4, .18, .066))):
+        for a in np.linspace(62 if t > 70 else 40, 298 if t > 70 else 320, n) if t > 20 else (0, 90, 180, 270): o = S(a + 4 * r.randn(), t, 1.05); d = norm(o - HC); L_ = L * (1.35 if big else .85) * (.85 + .3 * r.rand()); M.tube([o - d * .03, o + d * L_ * .45 + V(0, .03, -.02), o + d * L_ * .75 + V(0, .06, -.06), o + d * L_ + V(0, .11, -.11)], [w, w * .95, w * .6, .001], 'mane' if n_ % 3 else 'mane2', 'head', m=7, n=9, flat=.6, side=norm(np.cross(d, V(0, 1, .01)))); n_ += 1
+    for a, t in ((-24, 40), (0, 34), (24, 40), (-46, 56), (46, 56)): o = S(a, t, 1.06); d = norm(o - HC); M.tube([o - d * .02, o + d * .07 + V(0, .05, 0), o + d * .08 + V(0, .15, -.05)], [.055, .052, .001], 'mane', 'head', m=7, n=8, flat=.6, side=norm(np.cross(d, V(0, 1, .01))))
+    # 体。もようの入った胸と、太い腕
+    M.tex('body', 192, 128, lambda p: (p.grad([(0, light(skin, .12)), (.6, skin), (1, dark(skin, .75))]), [p.line([(.5 + s * .02, .30), (.5 + s * .07, .36) + (.5 + s * .13, .30)], dark(skin, .6), .014) for s in (-1, 1)], p.line([(.5, .34), (.5, .80)], dark(skin, .65), .008), [p.line([(.455, y), (.545, y)], dark(skin, .68), .010) for y in (.50, .62, .74)], [p.poly([(.5 + s * .24, y), (.5 + s * .13, y + .03), (.5 + s * .24, y + .08)], A['mark'], .9) for s in (-1, 1) for y in (.42, .58)]))
+    torso(M, 'body', False, 1.085, .7, .012 if big else .0); M.tube([(0, 1.02, -.005), (0, 1.09, -.005), (0, 1.17, -.01)], [.085, .066, .070], 'skin', 'chest', m=14, n=5)
+    for s in (-1, 1):
+        sleeve(M, s, [.072, .074, .060, .062, .054] if big else [.05, .052, .046, .044], 'skin', 1.06, .66); hand(M, s, 'skin', 1.45 if big else 1.15); M.tex('wrap', 48, 64, lambda p: (p.fill(A['arm']), p.trim(0, .14, gold), p.trim(.86, .14, gold), [p.line([(-.1, y), (1.1, y + .12)], light(A['arm'], .4), .03) for y in np.linspace(.1, .8, 4)])); sleeve(M, s, [.074, .072, .062] if big else [.052, .052, .047], 'wrap', .80, .69, bone='fore' + LR(s), n=6)
+    # とらのしま模様の腰布
+    M.tex('tora', 224, 96, lambda p: (p.grad([(0, light(A['cloth'], .2)), (1, dark(A['cloth'], .85))]), [p.poly([(x, y), (x + .022, y + .10), (x + .010, y + .24), (x - .012, y + .10)], A['stripe']) for i, x in enumerate(np.linspace(.03, .97, 15)) for y in ((.06, .52) if i % 2 else (.28, .72))])); plain(M, 'kin', 0x2a1c18)
+    skirt(M, 'tora', .80, .50, (.142, .124), (.225, .21), 9, .05, 'kin', hem=lambda d: .045 * np.sin(np.radians(d) * 9), m=44, n=8); plain(M, 'fur', 0xfff0d0, bot=0xc89a58)
+    for a in np.linspace(0, 2 * math.pi, 19)[:-1]: d = V(math.sin(a), 0, math.cos(a)); q = V(d[0] * .150 * M.w, .80, d[2] * .130); M.tube([q, q + d * .035 + V(0, .006, 0), q + d * .055 + V(0, -.055, 0)], [.028, .032, .001], 'fur', 'hips', m=6, n=6, flat=.45, side=np.cross(d, V(0, 1, 0)))
+    legs(M, 'skin', (.094, .094, .086) if big else (.088, .084, .076), .42); [leg(M, s, [.080, .084, .070, .060] if big else [.062, .064, .052, .046], 'skin', .44, .1, n=8) for s in (-1, 1)]; [leg(M, s, [.092, .090, .076, .070] if big else [.070, .068, .060, .056], 'wrap', .30, .10, n=6, bone='shin' + LR(s)) for s in (-1, 1)]; [shoe(M, s, 'skin', 'sole', 0, 1.3 if big else 1.15, 1.05) for s in (-1, 1)]; [M.tube([(s * .092 * M.w + x, .045, .155), (s * .092 * M.w + x, .040, .195)], [.016, .001], 'tusk', 'shin' + LR(s), m=5, n=3) for s in (-1, 1) for x in (-.04, 0, .04)]
+    if big:
+        # しめなわの帯、大きな数珠、とげの肩当て、背中の火の輪
+        t = np.linspace(0, 2 * math.pi, 70)
+        for ph in (0, math.pi): M.tube([V(math.sin(a) * (.158 + .016 * math.cos(a * 11 + ph)) * M.w, .815 + .016 * math.sin(a * 11 + ph), math.cos(a) * (.140 + .016 * math.cos(a * 11 + ph))) for a in t], .023, 'rope', 'hips', m=6, n=80, cap=(False, False))
+        plain(M, 'rope', A['rope'], bot=dark(A['rope'], .75)); plain(M, 'paper', 0xffffff if kind == 0 else 0xe8c8ff); [(lambda x: [M.tube([V(x, .80, .150), V(x + .03, .74, .175), V(x - .012, .70, .185)], .034, 'paper', '~skF', m=4, n=3, flat=.14, side=(1, 0, 0), hard=True), M.tube([V(x + .012, .71, .186), V(x + .036, .64, .195), V(x, .59, .195)], .034, 'paper', '~skF', m=4, n=3, flat=.14, side=(1, 0, 0), hard=True)])(x) for x in (-.09, .09)]
+        gemtex(M, 'gF', A['fire']); C = [V(math.sin(a) * .135 * M.w, 1.055 - .135 * (.5 + .5 * math.cos(a)) ** 1.5, .010 + math.cos(a) * .165) for a in np.linspace(0, 2 * math.pi, 17)[:-1]]; [M.ball(q, .034 if i % 4 else .044, 'gF' if i % 4 == 0 else 'iron', 'chest', m=9, n=7) for i, q in enumerate(C)]
+        metal(M, 'paul', A['iron'], 96, 48, gold, lambda p: p.star(.5, .5, .2, A['fire'], 6, .4))
+        for s in (-1, 1): dome(M, s, 'paul', (.135, .110, .135), (.168, 1.055, 0), 20); [M.tube([(s * X * M.w, y, z), (s * (X + .05) * M.w, y + .07, z * 1.4), (s * (X + .06) * M.w, y + .16, z * 1.7)], [.030, .022, .001], 'iron', 'arm' + LR(s), m=6, n=6) for X, y, z in ((.175, 1.125, 0), (.215, 1.10, .055), (.215, 1.10, -.055))]
+        M.tex('hi', 32, 96, lambda p: p.grad([(0, 0xfff6c0), (.4, light(A['fire'], .3)), (1, A['fire'])]))
+        for i, a in enumerate(np.linspace(-1.9, 1.9, 9)): d = V(math.sin(a), math.cos(a), 0); q = V(0, 1.02, -.24) + d * .30; M.tube([q, q + d * .10 + V(.03, 0, -.02), q + d * .16 + V(-.02, .03, -.03), q + d * .23 + V(.02, .08, -.04)], [.040, .050, .032, .001], 'hi', 'chest', m=7, n=12, flat=.5, side=(0, 0, 1), glow=True)
+        M.tube([V(0, 1.02, -.24) + V(math.sin(a), math.cos(a), 0) * .29 for a in np.linspace(-2.1, 2.1, 25)], .022, 'gold', 'chest', m=6, n=36); M.tube([(0, 1.0, -.12), (0, 1.02, -.24)], .03, 'gold', 'chest', m=6, n=3)
+    else: band(M, .80, .04, 'belt', False, .03); M.tex('belt', 96, 24, lambda p: (p.fill(0xc83a3a), p.trim(0, .2, gold), p.trim(.8, .2, gold)))
+    # 金棒
+    M.glow = A['fire']; gemtex(M, 'gE', A['fire']); K = 1.25 if big else .85; q8 = [.030, .052, .072, .086, .090]; rod(M, 1, -.18 * K, .30, .024, 'wrap'); orb(M, 1, -.20 * K, .036, 'gold', False); rod(M, 1, .26, .98 * K, [x * K for x in q8], 'iron', m=8, n=8); rod(M, 1, .24, .30, .042 * K, 'gold', m=8, n=2); rod(M, 1, .96 * K, 1.0 * K, .094 * K, 'gold', m=8, n=2); C, b = M.pos('weapon'), 'weapon'
+    for j, z in enumerate(np.linspace(.42, .90, 5) * K):
+        for k in range(6): a = (k + .5 * (j % 2)) * math.pi / 3; d = V(math.sin(a), math.cos(a), 0); R_ = np.interp(z, [.26, .98 * K], [.034 * K, .088 * K]); M.tube([C + V(0, 0, z) + d * R_ * .85, C + V(0, 0, z) + d * (R_ + .042 * K)], [.022 * K, .001], 'gold', b, m=5, n=3)
+    M.ball(C + V(0, 0, 1.0 * K), (.05 * K, .05 * K, .03), 'gE', b, m=9, n=6, glow=True); M.scale = .95 if big else .9; return M

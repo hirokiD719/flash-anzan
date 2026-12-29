@@ -88,7 +88,7 @@ namespace Eldrake.Core
             return new CharmSave { uid = ++s.charmNo, rarity = rarity, weapon = weapon, slot = slot, land = land, kind = kinds, value = kinds.Select((k, i) => i == 0 ? rng.Next(range[k][r], range[k][r + 1] + 1) : Math.Max(2, rng.Next(range[k][r], range[k][r + 1] + 1) / 2)).ToArray() };
         }
         /// <summary>宝箱の魔物が出るクエストでは、必ず落ちる。</summary>
-        public static bool Sure(QuestDef q) { return q.hunt > 0 || q.floor > 0 && q.floor % 5 == 0 || q.rooms.Any(r => r.waves.Any(w => w.Any(e => e.EndsWith("mimic")))); }
+        public static bool Sure(QuestDef q) { return q.hunt > 0 || q.rush > 0 || q.floor > 0 && q.floor % 5 == 0 || q.rooms.Any(r => r.waves.Any(w => w.Any(e => e.EndsWith("mimic")))); }
         /// <summary>クリアしたときの落とし物。落ちなければ null。推奨レベルが高いほど良いものが出る。</summary>
         public static CharmSave Drop(SaveData s, QuestDef q, bool hard, Random rng)
         {
@@ -119,7 +119,7 @@ namespace Eldrake.Core
             bool change = false; for (int k = 0; k < 3; k++) { int uid = best[k] == null ? 0 : best[k].uid; if (On(h, k) != uid) { Put(h, k, uid); change = true; } } return change;
         }
         /// <summary>売る。つけている装備と竜装は売れない。</summary>
-        public static int Sell(SaveData s, IEnumerable<CharmSave> list) { int sum = 0; foreach (var c in list.Where(c => Owner(s, c) == null && c.relic == 0 && !c.keep).ToList()) { sum += Price(c); s.charms.Remove(c); } s.coins += sum; return sum; }
+        public static int Sell(SaveData s, IEnumerable<CharmSave> list) { Album.Note(s); int sum = 0; foreach (var c in list.Where(c => Owner(s, c) == null && c.relic == 0 && !c.keep).ToList()) { sum += Price(c); s.charms.Remove(c); } s.coins += sum; return sum; }
     }
 
     /// <summary>親密度。いっしょに勝つと上がり、キャラストーリーが開く。1段ごとに少し強くなる。</summary>

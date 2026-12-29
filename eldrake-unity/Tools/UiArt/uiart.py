@@ -160,7 +160,14 @@ def icons():
         a.stroke(a.path([(46, 34), (44, 8, 64, 8), (84, 8, 82, 34)], False), 13, 0x1a1030); a.stroke(a.path([(46, 34), (44, 8, 64, 8), (84, 8, 82, 34)], False), 7, 0xd8a04a)
         a.metal(X(a, (30, 44), (40, 26, 64, 26), (88, 26, 98, 44), (118, 84, 104, 108), (92, 120, 64, 120), (36, 120, 24, 108), (10, 84, 30, 44)), [(0, 0xd89058), (.5, 0xa85a34), (1, 0x6a3020)], w=9)
         a.metal(X(a, (28, 46), (38, 24, 64, 24), (90, 24, 100, 46), (100, 78, 64, 84), (28, 78, 28, 46)), [(0, 0xf0b070), (1, 0xb0683c)], w=7); a.gem(64, 76, 11, 0x5ab8ff); a.fill(X(a, (38, 48), (44, 34, 62, 32), (48, 38, 46, 52)), W, .4)
-    for n, f in dict(bag=bag, shield=shield, hunt=hunt, gift=gift, tama=tama, snowlamp=snowlamp, fukumame=fukumame, charm=charm, heart=heart, scale=scale, light=lamp, tower=tower, mission=mission, coin=coin, gem=gemi, mana=mana, home=home, quest=quest, party=party, summon=summon, sound1=snd(1), sound0=snd(0), book=book, gear=gear, lock=lock, pause=pause, back=back, film=film, star1=star(1), star0=star(0), **{f'weapon{k}': weapon(k) for k in range(6)}).items(): a = A(128, 128); f(a); a.save(n)
+    def trip(a):  # 探索隊の羅針盤
+        a.metal(rr(55, 4, 73, 22, 6), w=7); a.metal(a.circ(64, 68, 52), w=9); q = a.circ(64, 68, 40); a.grad(q, [(0, 0xfffaf0), (1, 0xd8c49a)]); a.stroke(q, 3, 0x7a4c1c, .8)
+        for k in range(8): t = k * math.pi / 4; a.stroke(a.path([(64 + math.sin(t) * 31, 68 - math.cos(t) * 31), (64 + math.sin(t) * 36, 68 - math.cos(t) * 36)], False), 5 if k % 2 == 0 else 3, 0x8a5a34)
+        a.metal(X(a, (86, 42), (72, 75), (57, 61)), [(0, 0xff7a6a), (1, 0xb81830)], w=6); a.metal(X(a, (42, 94), (56, 61), (71, 75)), [(0, 0x7ab8ff), (1, 0x2450b0)], w=6); a.gem(64, 68, 6, 0xffd45a)
+    def rush(a):  # ボス連戦。燃える三つの山形
+        a.metal(X(a, (64, 4), (92, 34, 82, 52), (98, 46, 98, 36), (122, 74, 106, 100), (92, 122, 64, 122), (36, 122, 22, 100), (6, 74, 30, 36), (30, 48, 46, 52), (36, 30, 64, 4)), [(0, 0xffc04a), (.5, 0xf0602a), (1, 0xa01838)], w=9)
+        for k, y in enumerate((52, 72, 92)): a.metal(X(a, (64, y - 14), (92, y + 6), (92, y + 18), (64, y - 1), (36, y + 18), (36, y + 6)), w=6)
+    for n, f in dict(trip=trip, rush=rush, bag=bag, shield=shield, hunt=hunt, gift=gift, tama=tama, snowlamp=snowlamp, fukumame=fukumame, charm=charm, heart=heart, scale=scale, light=lamp, tower=tower, mission=mission, coin=coin, gem=gemi, mana=mana, home=home, quest=quest, party=party, summon=summon, sound1=snd(1), sound0=snd(0), book=book, gear=gear, lock=lock, pause=pause, back=back, film=film, star1=star(1), star0=star(0), **{f'weapon{k}': weapon(k) for k in range(6)}).items(): a = A(128, 128); f(a); a.save(n)
 
 # ---------- 魔法陣・光・羽 ----------
 def magic():

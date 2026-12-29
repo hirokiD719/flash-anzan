@@ -51,6 +51,7 @@ plate.webp 160 96
 quest.webp 128 128
 rays.webp 640 640
 ribbon.webp 760 120
+rush.webp 128 128
 scale.webp 128 128
 shield.webp 128 128
 slot.webp 240 280
@@ -64,6 +65,7 @@ tag.webp 320 96
 tagrim.webp 320 96
 tama.webp 128 128
 tower.webp 128 128
+trip.webp 128 128
 twinkle.webp 64 64
 vignette.webp 64 64
 weapon0.webp 128 128

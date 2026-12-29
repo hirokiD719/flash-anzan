@@ -8,10 +8,10 @@ await g.step(6);await T(540,1000);await T(400,1840);
 if(w=='story'){await S(0);await T(20+0*174+85,418);await S(1);await T(540,490+8+232*4+111);await S(2);await T(195,1640);await T(1000,170);await S(3)}
 if(w=='foes'){for(let i=0;i<5;i++){await T(20+(i%5)*174+85,418);await T(540,490+8+232*(arg?+arg-1:4)+111,30);await S(i);await T(195,1640)}}
 if(w=='gear'){await T(660,1840);await T(160,780);await S(0);await T(177,581);await S(1);await T(952,890);await S(2);await T(740,1225-0,10);await S(3)}
-if(w=='hunt'){await T(22+3*260+127,290);await S(0);await T(18+350*2+172,874);await S(1)}
-if(w=='deep'){await T(22+2*260+127,290);await S(0)}
+if(w=='hunt'){await T(750,290);await S(0);await T(18+350*2+172,874);await S(1)}
+if(w=='deep'){await T(540,290);await S(0)}
 // fight 画面 章.話: 会話をとばして、オートで最後まで戦う
 if(w=='fight'){const [c,e]=(arg||'1.1').split('.').map(Number);const blind=async(n,dt=.05)=>{await g.p.evaluate('window.__blind=true');await g.step(n,dt);await g.p.evaluate('window.__blind=false')};await T(20+(c-1)*174+85,418);await g.tap(540,490+8+232*(e-1)+111);await g.step(24);await g.tap(720,low(1640));await g.step(14);await S('a');await g.tap(960,90);await g.step(6);
 for(let i=0;i<5;i++){await blind([50,130,130,110,110][i]);await g.step(2);await S('b'+i)}for(let i=0;i<40;i++){await blind(100);if(await g.p.evaluate(q=>JSON.parse(localStorage.getItem('eldrake.save')).quests.length>q,n))break}await blind(60);await S('c');await g.tap(960,90);await g.step(60);await S('d')}
-if(w=='win'){await T(22+3*260+127,290);await T(18+172,874);await g.tap(720,low(1640));await g.step(30);await S('a');for(let i=0;i<34;i++){await g.p.evaluate('window.__blind=true');await g.step(100,.05);await g.p.evaluate('window.__blind=false');if(await g.p.evaluate(()=>JSON.parse(localStorage.getItem('eldrake.save')).huntWins>0))break}await g.step(110);await S('b');await g.tap(780,1800);await g.step(30);await S('c');console.log(await g.p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('eldrake.save'));return JSON.stringify([s.huntWins,s.huntDone,s.huntWeek,s.charms.length,s.gems])}))}
+if(w=='win'){await T(750,290);await T(18+172,874);await g.tap(720,low(1640));await g.step(30);await S('a');for(let i=0;i<34;i++){await g.p.evaluate('window.__blind=true');await g.step(100,.05);await g.p.evaluate('window.__blind=false');if(await g.p.evaluate(()=>JSON.parse(localStorage.getItem('eldrake.save')).huntWins>0))break}await g.step(110);await S('b');await g.tap(780,1800);await g.step(30);await S('c');console.log(await g.p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('eldrake.save'));return JSON.stringify([s.huntWins,s.huntDone,s.huntWeek,s.charms.length,s.gems])}))}
 await g.end()})()

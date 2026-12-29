@@ -125,7 +125,7 @@ namespace Eldrake.Core
             roomsOpen = room + 1; Emit(new BattleEvent { type = Ev.RoomClear, pos = r.Center });
             foreach (var h in heroes)
             {
-                if (!h.Alive) { h.hp = h.maxHp * .3f; h.Set(UnitState.Idle); h.pos = Leader.Alive ? Leader.pos : r.Center; h.invincible = 2; }
+                if (h.Alive && quest.rest > 0) h.hp = Math.Min(h.maxHp, h.hp + h.maxHp * quest.rest); if (!h.Alive) { h.hp = h.maxHp * .3f; h.Set(UnitState.Idle); h.pos = Leader.Alive ? Leader.pos : r.Center; h.invincible = 2; }
             }
         }
 

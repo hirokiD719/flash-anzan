@@ -1,0 +1,13 @@
+// 探索隊・図鑑・ボス連戦・ミッション: node extra.js home|trip|album|rush|fight|mission [n|t|s]
+(async()=>{const [w='trip',vpn='n']=process.argv.slice(2);const ids=['iris','mirei','nox','celes','allen','riese','fio','gald','igna','kai','ordo','luxia'];const hv=(id,i)=>({id,level:50-i*2,exp:0,weaponLevel:20,awaken:3,dragon:i?'':'nidra',bond:20});
+const D=require('./lib.js');const end=h=>Math.floor((new Date(2024,0,1+1085,12).getTime())/1000)+h*3600;
+const kinds=['slime','goblin','bat','mage','mushroom','wisp','roller','beetle','mimic','kingmushroom','kingbeetle','kingwisp','kingroller','kingmimic','treant','golem','icedragon','guardian','vald','valganos','mochi','yuki','kooni','akaoni'];
+const save={version:3,gems:6000,coins:48000,mana:9000,heroes:ids.map(hv),dragons:[{id:'nidra',awaken:1},{id:'vulka',awaken:1}],quests:[1,2,3,4,5,6].map(i=>({id:'q'+i,stars:3,hardStars:0,clears:3})).concat([{id:'rush1',stars:2,clears:1,best:141}]),party:ids.slice(0,4),charms:[1,2,3,4,5,6].map(i=>({uid:i,slot:i%3,land:i,rarity:4,weapon:i,kind:[i%5,(i+1)%5],value:[10,5]})).concat([{uid:9,slot:1,relic:1,rarity:5,kind:[0,2,5],value:[28,12,6]}]),charmNo:40,tripCount:3,seen:kinds.map(k=>'e_'+k).concat(['arm1_0','arm2_0','arm3_4','mail2']),
+trips:w=='home'||w=='trip'?[{place:1,time:2,end:end(-1),who:['allen','riese','fio']},{place:3,time:1,end:end(2.4),who:['gald']}]:[],auto:true,fast:true,muted:true,sawOpening:true,summonOpen:true,lessonsDone:true,guide:2};
+const vp={n:undefined,t:{width:393,height:852},s:{width:375,height:667}}[vpn];const g=await D.start({save,vp});const H=vp?vp.height*1080/vp.width:1920,mid=(H-1920)/2;const S=x=>g.shot('ex_'+w+vpn+x);const T=async(x,y,k=36)=>{await g.tap(x,y);await g.step(k)};await g.step(40);await T(540,1000);
+if(w=='home'){await S('')}
+if(w=='trip'){await T(748,176);await S(0);await T(870,356+8+238+113);await S(1);await T(540,960+410-118+mid);await S(2);await T(880,356+113);await T(490,236+430-85);await S(3);await T(870,236+430-85);await S(4)}
+if(w=='album'){await T(624,296);await S(0);await T(410,290);await S(1);await T(670,290);await S(2);await T(930,290,60);await g.p.mouse.move(200,560);await g.p.mouse.down();for(let i=0;i<8;i++){await g.p.mouse.move(200,560-i*60);await g.step(2)}await g.p.mouse.up();await g.step(60);await S(3)}
+if(w=='mission'){await T(996,296);await S(0);await T(800,290);await S(1)}
+if(w=='rush'||w=='fight'){await T(400,H-80);await T(960,290);await S(0);if(w=='rush'){await T(890,H-172-892-62);await S(1)}else{await T(190,H-172-892-62);await T(700,H-300);await g.step(60);await S(1);await g.p.evaluate('window.__blind=true');for(let i=0;i<9;i++)await g.step(100,.1);await g.p.evaluate('window.__blind=false');await g.step(20);await S(2)}}
+await g.end()})()

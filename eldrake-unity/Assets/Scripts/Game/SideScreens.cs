@@ -15,11 +15,11 @@ namespace Eldrake.Game
         /// <summary>物語・サブ・塔の切りかえ。2章をクリアするまでは出さない。</summary>
         void Cats(RectTransform p)
         {
-            string[] n = { "物語", "サブ", "塔", "強敵" }, ic = { "quest", Side.Featured(S.day).icon, "tower", "hunt" };
-            for (int i = 0; i < 4; i++)
+            string[] n = { "物語", "サブ", "塔", "強敵", "連戦" }, ic = { "quest", Side.Featured(S.day).icon, "tower", "hunt", "rush" };
+            for (int i = 0; i < 5; i++)
             {
-                int k = i; bool on = cat == i, shut = i == 2 && !Tower.Open(S) || i == 3 && !Hunt.Open(S); var b = Ui.Btn(p, null, on ? Ui.Orange : shut ? C(0x2c3260) : C(0x46509a), () => { if (shut) { Ui.Toast(k == 2 ? Tower.GateName + "をクリアすると、竜王の塔に入れます" : Hunt.GateName + "をクリアすると、週替わりの強敵に挑めます"); return; } cat = k; Quests(); }).At(0, 1, 22 + i * 260, -Ui.TopInset - 236, 254, 108);
-                Ui.Img(b.transform, shut ? "lock" : ic[i], Color.white).At(0, .5f, 20, 2, 66, 66); if (i == 3 && !shut && !on && Enumerable.Range(1, 3).All(r => !Hunt.Done(S, r))) Dot(b, 2, 4); Ui.Ttl(b.transform, n[i], 42, shut ? C(0x8a92c4) : Color.white).Fill(76, 14, 10, 4);
+                int k = i; bool on = cat == i, shut = i == 2 && !Tower.Open(S) || i == 3 && !Hunt.Open(S) || i == 4 && !Rush.Open(S); var b = Ui.Btn(p, null, on ? Ui.Orange : shut ? C(0x2c3260) : C(0x46509a), () => { if (shut) { Ui.Toast(k == 4 ? Rush.GateName(1) + "をクリアすると、ボス連戦に挑めます" : k == 2 ? Tower.GateName + "をクリアすると、竜王の塔に入れます" : Hunt.GateName + "をクリアすると、週替わりの強敵に挑めます"); return; } cat = k; Quests(); }).At(0, 1, 18 + i * 210, -Ui.TopInset - 236, 204, 108);
+                Ui.Img(b.transform, shut ? "lock" : ic[i], Color.white).At(0, .5f, 14, 2, 58, 58); if (i == 3 && !shut && !on && Enumerable.Range(1, 3).All(r => !Hunt.Done(S, r))) Dot(b, 2, 4); Ui.Ttl(b.transform, n[i], 38, shut ? C(0x8a92c4) : Color.white).Fill(68, 14, 6, 4);
             }
         }
 
@@ -76,14 +76,16 @@ namespace Eldrake.Game
         }
 
         // ---------- ミッション ----------
+        bool feats; // 実績のほうを見ているか
         void MissionList()
         {
             var p = Open(); Set("party", 2, new Vector3(0, 5, -15), new Vector3(0, 1, 4), () => { }); Dim(p); Money(p); Head(p, "ミッション"); int ready = Missions.ReadyCount(S);
             Ui.Btn(p, "まとめて受けとる", ready > 0 ? Ui.Orange : C(0x59628c), () => { int g = 0; while (Missions.ReadyCount(S) > 0) foreach (var m in Missions.All) g += Missions.Claim(S, m); if (g > 0) Got(g); else Ui.Toast("受けとれるごほうびは、まだありません"); }, 36).At(1, 1, -24, -Ui.TopInset - 114, 340, 108);
-            var area = Ui.Rect(p, "List").Fill(0, NavTop, 0, Ui.TopInset + 238); var list = Ui.Scroll(area, Missions.All.Length * 166 + 2 * 78 + 30); float y = -8; bool? last = null; int n = 0;
-            foreach (var m in Missions.All)
+            for (int k = 0; k < 2; k++) { bool feat = k == 1; int wait = Missions.All.Count(m => m.daily != feat && Missions.Ready(S, m)); var b = Ui.Btn(p, feat ? "実績" : "今日", feats == feat ? Ui.Orange : C(0x46509a), () => { feats = feat; MissionList(); }, 42).At(0, 1, 24 + k * 518, -Ui.TopInset - 236, 508, 108); if (feats == feat) Ui.Img(b.transform, "pick", Color.white).Fill(-4, -4, -4, -4); if (wait > 0) Dot(b, 2, 4, wait.ToString()); }
+            // 受けとれるもの、進みの近いもの、済んだものの順
+            var show = Missions.All.Where(m => m.daily != feats).OrderBy(m => Missions.Ready(S, m) ? 0 : Missions.Step(S, m) < 0 ? 2 : 1).ToArray(); var area = Ui.Rect(p, "List").Fill(0, NavTop, 0, Ui.TopInset + 356); var list = Ui.Scroll(area, show.Length * 166 + 78 + 30); float y = -8; int n = 0; if (!feats) { Ui.Txt(list, "日付が変わると、新しくなります", 30, Ui.Cream, TextAnchor.MiddleCenter, true).At(.5f, 1, 0, y, 900, 56); y -= 70; }
+            foreach (var m in show)
             {
-                if (last != m.daily) { last = m.daily; Ui.Ttl(list, m.daily ? "今日のミッション" : "実績", 42, Ui.Gold, TextAnchor.MiddleLeft).At(0, 1, 44, y, 500, 66); if (m.daily) Ui.Txt(list, "日付が変わると、新しくなります", 28, Ui.Cream, TextAnchor.MiddleRight, true).At(1, 1, -44, y - 6, 560, 56); y -= 78; }
                 var md = m; int st = Missions.Step(S, m), have = m.count(S), k = st < 0 ? m.steps.Length - 1 : st, goal = m.steps[k]; bool ok = Missions.Ready(S, m); var c = In(Ui.PanelBox(list, 1, false).At(.5f, 1, 0, y, 1040, 158), 1100, 0, Mathf.Min(n++, 8) * .03f); y -= 166; var t = c.transform;
                 Ui.Txt(t, string.Format(m.text, goal), 36, st < 0 ? Ui.Sub : Color.white, TextAnchor.MiddleLeft, true).At(0, 1, 44, -26, 760, 48); var bg = Ui.Img(t, "bar", Color.white).At(0, 0, 40, 28, 440, 44); var f = Ui.Rect(bg.transform, "In").Fill(7, 8, 7, 8); if (have > 0) Ui.Bar(Ui.Img(f, "fill", ok || st < 0 ? Ui.Gold : C(0x4fb4ff)), Mathf.Max(.06f, have / (float)goal)); Ui.Txt(bg.transform, Mathf.Min(have, goal) + " / " + goal, 26, Color.white, TextAnchor.MiddleCenter, true).Fill(0, 2, 0, 0);
                 Ui.Img(t, "gem", Color.white).At(0, 0, 510, 24, 52, 52); Ui.Txt(t, m.gems[k].ToString(), 34, C(0x9fe0ff), TextAnchor.MiddleLeft, true).At(0, 0, 570, 26, 120, 48); if (st < 0) Ui.Txt(t, m.daily ? "受けとり済み" : "すべて達成", 34, Ui.Sub, TextAnchor.MiddleCenter, true).At(1, .5f, -36, 0, 260, 60);

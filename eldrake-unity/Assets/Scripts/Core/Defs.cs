@@ -140,6 +140,8 @@ namespace Eldrake.Core
         /// <summary>まだ契約していなければ、ボス戦の途中でこの竜が目ざめる。</summary>
         public string awakenDragon, awakenHero; public Line[] awakening; public bool lessons;
         public int recommended, hardRecommended, coin, mana, gem, exp; public float timeLimit = 300;
+        /// <summary>ボス連戦の段（1〜3）。★の時間の条件（0なら2分30秒）と、部屋をこえるときに回復する割合。</summary>
+        public int rush; public float fastTime, rest; public float Fast { get { return fastTime > 0 ? fastTime : Rewards.FastTime; } }
         /// <summary>サブクエストの種類と難度・塔の階（物語なら null と 0）。集まる素材。</summary>
         public string side; public int tier, floor, scale, light;
         /// <summary>期間限定イベントのクエストなら、そのイベントの id と、集まるものの数。</summary>

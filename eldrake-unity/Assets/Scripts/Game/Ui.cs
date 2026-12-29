@@ -181,13 +181,16 @@ namespace Eldrake.Game
         /// <summary>写真は1コマに1枚ずつ撮る（まとめて撮ると、画面が止まって見えるため）。</summary>
         public void Tick() { if (queue.Count == 0) return; var id = queue[0]; queue.RemoveAt(0); Shoot(id, cache[id]); }
         readonly List<string> queue = new List<string>();
+        // 敵の写真の高さと距離。EnemyLook の順
+        static readonly float[] FoeY = { .5f, .8f, .9f, .9f, 1.4f, 1.6f, 1.4f, 1.4f, .7f, .8f, .6f, .6f, .6f, .7f, .8f, .9f }, FoeDist = { 4, 5, 5, 5, 8, 9, 4, 8, 5, 5, 5, 5, 5, 5, 5, 5 };
+        static readonly Element[] FoeColor = { Element.Water, Element.Wind, Element.Dark, Element.Dark, Element.Fire, Element.Wind, Element.Dark, Element.Dark, Element.Wind, Element.Fire, Element.Light, Element.Water, Element.Fire, Element.Light, Element.Water, Element.Fire };
         void Shoot(string id, RenderTexture rt)
         {
             Rig rig; float y, dist, turn = 16;
             var hero = Array.Find(Db.Heroes, h => h.id == id); var dragon = Db.Dragon(id);
             if (hero != null) { rig = Models.Hero(hero, root); y = 1.27f; dist = 2.55f; }
             else if (dragon != null) { rig = Models.Dragon(dragon, root); y = 1.75f; dist = 8.2f; turn = 32; }
-            else { var e = Db.Enemy(id); rig = Models.Enemy(e, Element.Dark, root); rig.root.localScale = Vector3.one; y = e.look == EnemyLook.Knight ? 1.45f : 1.4f; dist = e.look == EnemyLook.Knight ? 3.6f : 8; }
+            else { var e = Db.Enemy(id); rig = Models.Enemy(e, e.id == "guardian" ? Element.Light : e.id == "icedragon" ? Element.Water : FoeColor[(int)e.look], root); rig.root.localScale = Vector3.one; y = e.look == EnemyLook.Knight ? 1.45f : e.look == EnemyLook.Dragon ? 1.4f : FoeY[(int)e.look]; dist = e.look == EnemyLook.Knight ? 3.6f : e.look == EnemyLook.Dragon ? 8 : FoeDist[(int)e.look]; }
             rig.root.localRotation = Quaternion.Euler(0, 180 + turn, 0); for (int i = 0; i < 3; i++) RigAnim.Pose(rig, UnitState.Idle, 0, .4f, 0, 0, 1); if (hero != null) y = rig.head.position.y - root.position.y + .19f; cam.transform.localPosition = new Vector3(0, y + dist * .05f, -dist); cam.transform.localRotation = Quaternion.Euler(3, 0, 0);
             var shade = Shader.GetGlobalColor("_EldrakeShade"); var fog = Shader.GetGlobalVector("_EldrakeFog"); Shader.SetGlobalColor("_EldrakeShade", new Color(.72f, .7f, .9f)); Shader.SetGlobalVector("_EldrakeFog", new Vector4(900, 1000, 0, 0));
             cam.targetTexture = rt; cam.Render(); cam.targetTexture = null; Shader.SetGlobalColor("_EldrakeShade", shade); Shader.SetGlobalVector("_EldrakeFog", fog); rig.root.gameObject.SetActive(false); rig.Destroy();

@@ -176,6 +176,17 @@ static class Program
             foreach (var x in o) Console.WriteLine(x); Check(gain.All(g => g > .97 && g < 1.35), "竜装は、よい武具より少し強いくらい");
         }
 
+        Console.WriteLine("[リーダースキル・★5の優遇]");
+        {
+            Check(Db.Heroes.All(h => Leaders.Of(h) != null && Leaders.Of(h).Fits(h)) && Db.Heroes.Select(h => Leaders.Of(h).name).Distinct().Count() == Db.Heroes.Length, "全員にちがう名前のリーダースキルがあり、本人にも効く"); foreach (var h in Db.Heroes) Console.WriteLine("  ★" + h.rarity + " " + h.name + "　" + Leaders.Of(h).name + "　" + Leaders.Of(h).Text);
+            Check(Db.Heroes.Where(h => h.rarity == 5).All(h => Leaders.Of(h).kind.Length == 2) && Db.Heroes.Where(h => h.rarity < 5).All(h => Leaders.Of(h).kind.Length == 1) && Db.Heroes.Max(h => Leaders.Of(h).Text.Length) <= 29, "★5だけ効果が2つ。説明は1行に入る");
+            Func<string, string, Battle> two = (x, y) => new Battle(Db.Quests[0], false, new[] { P(x, 10, 1), P(y, 10, 1) }, 1); float w = Growth.Stats(P("cocotte", 10, 1)).atk; var on = two("valerie", "cocotte"); Check(Math.Abs(on.heroes[1].atk - w * 1.3f) <= 1 && Math.Abs(two("cocotte", "valerie").heroes[0].atk - w) <= 1, "先頭のときだけ効く"); Check(two("valerie", "mirei").heroes[1].atk == Growth.Stats(P("mirei", 10, 1)).atk, "ちがう属性の味方には効かない"); on.SwitchLeader(1); Check(on.lead.name == "赤獅子の軍旗" && two("luxia", "allen").heroes[1].Extra(CharmKind.Defense) > .099f, "操作を替えても続き、装備の効果と合わさる");
+            var s = SaveData.NewGame(); s.Join("mirei"); int one = s.PartyPower(); s.Join("valerie"); s.party = new List<string> { "valerie", "allen" }; Check(s.PartyPower() > Growth.Power(s.Member("valerie")) + Growth.Power(s.Member("allen")), "戦力にも入る");
+            double a4 = Db.Heroes.Where(h => h.rarity == 4).Average(h => h.atk), a5 = Db.Heroes.Where(h => h.rarity == 5).Average(h => h.atk); Check(a5 / a4 > 1.3 && a5 / a4 < 1.45, "★5の攻撃は★4の " + (a5 / a4).ToString("0.00") + "倍"); Check(Db.Heroes.Where(h => h.rarity == 5).Min(h => h.atk) > Db.Heroes.Where(h => h.rarity < 5).Max(h => h.atk) * 1.2f, "どの★5も、★4より攻撃が高い");
+            // ★5だけの隊で、イベントの上の2つの段（ふつうの隊と同じ育て方）
+            foreach (var ev in Festival.All) for (int i = 3; i < 5; i++) { var g5 = new Gear(Enumerable.Range(0, 3).Select(k => new CharmSave { slot = k, rarity = i == 3 ? 4 : 5, plus = i == 3 ? 3 : 8, land = 2, kind = k == 2 ? new[] { 1, 6 } : new[] { 0, 1 }, value = i == 3 ? new[] { k == 2 ? 13 : 10, 4 } : new[] { k == 2 ? 20 : 16, 6 } })); foreach (int aw in new[] { 0, i == 3 ? 3 : 5 }) { var rs = new Battle[24]; Parallel.For(0, 24, k => { var p = new[] { P("celes", 50, 20, "melvie"), P("valerie", 50, 20), P("luxia", 50, 20, "solaris"), P("ordo", 50, 20) }; foreach (var m in p) { m.awaken = m.dragonAwaken = aw; m.gear = g5; } rs[k] = Run(ev.quests[i], false, p, k + 1); }); Console.WriteLine("  ★5の隊 " + ev.name + " " + ev.quests[i].name + " 覚醒" + aw + " 勝" + (rs.Count(z => z.result == BattleResult.Victory) / .24).ToString("0") + "% " + rs.Average(z => z.time).ToString("0") + "秒"); } }
+        }
+
         Console.WriteLine("[仲間の強さ]");
         {
             // 同じ育て方で隊に1人ずつ入れ、塔の28〜37階をくらべる
@@ -250,9 +261,9 @@ static class Program
             }
         }
         Func<QuestDef, PartyMember[]> party = q => { int lv = q.recommended, up = q.floor == 0 ? 0 : Math.Clamp((lv - 25) / 5, 0, 5); var p = Party(lv, Math.Clamp(lv * 2 / 5 + 1, 1, 20)); foreach (var m in p) m.awaken = m.dragonAwaken = up; return p; };
-        Console.WriteLine("[難易度]  サブクエストと塔・推奨レベルで20戦ずつ（クリア率 / 平均時間 / ダウン）");
+        Console.WriteLine("[難易度]  サブクエストと塔・推奨レベルで60戦ずつ（クリア率 / 平均時間 / ダウン）");
         var extra = Side.All.SelectMany(d => d.tiers).Concat(Tower.Floors).ToArray(); var lines = new string[extra.Length]; var rates = new double[extra.Length];
-        Parallel.For(0, extra.Length, k => { var q = extra[k]; var rs = Enumerable.Range(1, 20).Select(i => Run(q, false, party(q), i)).ToArray(); rates[k] = rs.Count(b => b.result == BattleResult.Victory) / 20.0; lines[k] = string.Format("  {0,-7} Lv{1,2} {2,4:0}% {3,4:0}秒 {4:0.0}", q.id, q.recommended, rates[k] * 100, rs.Average(b => b.time), rs.Average(b => b.totalDowns)); });
+        Parallel.For(0, extra.Length, k => { var q = extra[k]; var rs = Enumerable.Range(1, 60).Select(i => Run(q, false, party(q), i)).ToArray(); rates[k] = rs.Count(b => b.result == BattleResult.Victory) / 60.0; lines[k] = string.Format("  {0,-7} Lv{1,2} {2,4:0}% {3,4:0}秒 {4:0.0}", q.id, q.recommended, rates[k] * 100, rs.Average(b => b.time), rs.Average(b => b.totalDowns)); });
         for (int k = 0; k < extra.Length; k++) { Console.WriteLine(lines[k]); if (rates[k] < .6) { failed++; Console.WriteLine("  NG  推奨レベルでのクリア率が低い"); } }
         Console.WriteLine(failed == 0 ? "すべて合格" : failed + "件の失敗"); return failed == 0 ? 0 : 1;
     }

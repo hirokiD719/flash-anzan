@@ -41,7 +41,9 @@ namespace Eldrake.Core
         public float sp1, sp2; public SkillDef casting; public int ticksDone;
         public float dragonTime; public bool breathUsed;
         public float aiThink, aiReact; public V2 aiMove;
-        public float damageDealt; public int downs; public Gear gear = Gear.None; public int relicCount;
+        public float damageDealt; public int downs; public Gear gear = Gear.None; public int relicCount; public LeaderSkill lead;
+        /// <summary>装備とリーダースキルを合わせた効果。</summary>
+        public float Extra(CharmKind k) { return gear.Sum(k) + (lead != null ? lead.Of(def, k) : 0); }
         public bool IsDragon { get { return dragonTime > 0; } }
         /// <summary>行動を変えられるか（移動・攻撃の開始）。</summary>
         public bool Free { get { return (state == UnitState.Idle || state == UnitState.Move || state == UnitState.Charging) && !Disabled; } }

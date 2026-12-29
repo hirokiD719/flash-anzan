@@ -37,6 +37,7 @@ namespace Eldrake.Core
         public static readonly string[] LandName = { "", "ささやきの森", "ドルガ坑道", "ネーヴェ", "セラフィン", "廃城グラウ", "天空" };
         // 同じ地方の装備を2つ・3つそろえたときの効果
         public static readonly CharmKind[] SetKind = { CharmKind.Attack, CharmKind.Hp, CharmKind.Attack, CharmKind.Defense, CharmKind.Skill, CharmKind.Crit, CharmKind.Break }; static readonly int[][] setValue = { null, new[] { 8, 20 }, new[] { 6, 15 }, new[] { 4, 10 }, new[] { 8, 20 }, new[] { 5, 12 }, new[] { 12, 30 } };
+        public static string EffectName(CharmKind k) { return effects[(int)k]; }
         public static int SetValue(int land, int same) { return same < 2 ? 0 : setValue[land][Math.Min(same, 3) - 2]; }
         public static string SetText(int land, int same) { return prefix[land] + "そろえ（" + same + "）　" + effects[(int)SetKind[land]] + (SetKind[land] == CharmKind.Defense ? " -" : " +") + SetValue(land, same) + "%"; }
         // ★3・★4・★5 の、主な効果の下限と上限

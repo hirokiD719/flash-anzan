@@ -78,7 +78,7 @@ namespace Eldrake.Core
             return new PartyMember { bond = Bond.Level(h.bond), gear = Charms.GearOf(this, h), def = Db.Hero(id), level = h.level, weaponLevel = h.weaponLevel, awaken = h.awaken, dragon = string.IsNullOrEmpty(h.dragon) ? null : Db.Dragon(h.dragon), dragonAwaken = DragonOf(h.dragon) != null ? DragonOf(h.dragon).awaken : 0 };
         }
         public List<PartyMember> PartyMembers() { return party.Select(Member).ToList(); }
-        public int PartyPower() { return PartyMembers().Sum(m => Growth.Power(m)); }
+        public int PartyPower() { return PartyMembers().Sum(m => Growth.Power(m, Leaders.Of(Db.Hero(party[0])))); }
         public bool Unlocked(int questIndex, bool hard)
         {
             if (hard) return Quest(Db.Quests[questIndex].id).stars > 0;
@@ -92,11 +92,12 @@ namespace Eldrake.Core
     public static class Growth
     {
         public const int MaxLevel = 50, MaxWeapon = 20, MaxAwaken = 5;
-        public static Stat Stats(PartyMember m)
+        public static Stat Stats(PartyMember m, LeaderSkill lead = null)
         {
             float lv = 1 + (m.level - 1) * .055f, wp = 1 + (m.weaponLevel - 1) * .045f, aw = (1 + m.awaken * .06f) * (1 + (m.bond - 1) * .01f), a = 1 + m.gear.Sum(CharmKind.Attack), h = 1 + m.gear.Sum(CharmKind.Hp);
             if (m.dragon != null) { float k = AuraRate(m); a += m.dragon.atkAura * k; h += m.dragon.hpAura * k; }
-            return new Stat { hp = (float)Math.Round(m.def.hp * lv * aw * h * (1 + (wp - 1) * .4f)), atk = (float)Math.Round(m.def.atk * lv * wp * aw * a) };
+            float lh = 1, la = 1; if (lead != null) { lh += lead.Of(m.def, CharmKind.Hp); la += lead.Of(m.def, CharmKind.Attack); }
+            return new Stat { hp = (float)Math.Round(m.def.hp * lv * aw * h * lh * (1 + (wp - 1) * .4f)), atk = (float)Math.Round(m.def.atk * lv * wp * aw * a * la) };
         }
         /// <summary>竜の加護の効き。属性が合うと大きく、竜を強化すると1段で15%ずつ増える。</summary>
         public static float AuraRate(PartyMember m) { return (m.dragon.element == m.def.element ? 1 : .4f) * (1 + m.dragonAwaken * .15f); }
@@ -106,7 +107,7 @@ namespace Eldrake.Core
         public static int DragonCost(DragonSave d) { return d.awaken >= MaxAwaken ? 0 : dragonCost[d.awaken]; }
         public static bool AwakenUp(SaveData s, HeroSave h) { int c = AwakenCost(h); if (c == 0 || s.lights < c) return false; s.lights -= c; h.awaken++; s.dayGrow++; return true; }
         public static bool DragonUp(SaveData s, DragonSave d) { int c = DragonCost(d); if (c == 0 || s.scales < c) return false; s.scales -= c; d.awaken++; s.dayGrow++; return true; }
-        public static int Power(PartyMember m) { var s = Stats(m); return (int)(s.hp * .35f + s.atk * 2.2f); }
+        public static int Power(PartyMember m, LeaderSkill lead = null) { var s = Stats(m, lead); return (int)(s.hp * .35f + s.atk * 2.2f); }
         public static int ExpToNext(int level) { return 40 + level * 14; }
         public static int LevelManaCost(int level) { return 60 + level * 28; }
         public static int WeaponCost(int level) { return 150 + level * level * 22 + level * 90; }

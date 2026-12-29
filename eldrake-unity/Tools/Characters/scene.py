@@ -1,5 +1,5 @@
-"""舞台の小物・床（set0〜5）と遠景（sky0〜5）。 python scene.py 出力先 [set0 sky0 ...]
-0森 1坑道 2氷 3塔 4城 5天空。小物は1つずつ別の骨に入れ、ゲーム側（SetModel）が名前で取り出して並べる。
+"""舞台の小物・床（set0〜7）と遠景（sky0〜7）。 python scene.py 出力先 [set0 sky0 ...]
+0森 1坑道 2氷 3塔 4城 5天空 6港町 7船の墓場。小物は1つずつ別の骨に入れ、ゲーム側（SetModel）が名前で取り出して並べる。
 a*=背の高い物 b*=低い物 c*=床に散らす物 g=目じるし floor0〜3=1×1の床 wall=床の側面 deep=はるか下の景色"""
 import sys; sys.path.insert(0, __import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), '../UiArt'))
 from finish import *
@@ -176,6 +176,58 @@ def set5():
     common(M, 0xc8a8f0, 0, 0xff7ac8, 0xffffff)
     return M
 
+def lantern(M, o, k=1.): o = V(*o); M.tube([o + V(0, .16 * k, 0), o + V(0, .30 * k, 0)], [.11 * k, .02 * k], 'iron', '', m=6, n=2, hard=True); M.ball(o, (.10 * k, .15 * k, .10 * k), 'lamp', '', m=8, n=6, glow=True); M.tube([o - V(0, .20 * k, 0), o - V(0, .13 * k, 0)], .10 * k, 'iron', '', m=6, n=2)
+def crate(M, c, s, ry=0.): M.box(c, (s, s, s), 'plank', '', bev=.05); [M.box((c[0], c[1] + d * s * .42, c[2]), (s * 1.06, s * .12, s * 1.06), 'wood', '', bev=.05) for d in (-1, 1)]
+def barrel(M, c, r, h): c = V(*c); M.tube([c, c + V(0, h * .5, 0), c + V(0, h, 0)], [r * .82, r, r * .82], 'plank', '', m=12, n=7); [M.tube([c + V(0, h * y, 0), c + V(0, h * (y + .07), 0)], r * (.93 if abs(y - .5) > .2 else 1.02), 'iron', '', m=12, n=2) for y in (.14, .78)]
+def planktex(M, c): M.tex('plank', 96, 96, lambda p: (p.grad([(0, light(c, .15)), (1, dark(c, .7))]), [p.rect(x, 0, x + .02, 1, dark(c, .45), .8) for x in (0, .25, .5, .75)], [p.line([(x, y), (x + .01, y + .2)], light(c, .4), .008, .5) for x, y in p.r.rand(14, 2) * [1, .8]]))
+def wheel(M, o, R, keys=('wood', 'gd')):
+    """船の舵輪。"""
+    o = V(*o); D = lambda a: V(math.sin(a), math.cos(a), 0); [M.tube([o + D(a) * q for a in np.linspace(0, 6.283, 33)], r, k, '', m=7, n=44, cap=(False, False)) for q, r, k in ((R, R * .07, keys[0]), (R * .62, R * .035, keys[1]))]; [M.tube([o, o + D(a) * R * 1.02, o + D(a) * R * 1.14, o + D(a) * R * 1.32], [R * .04, R * .04, R * .065, R * .03], keys[0], '', m=6, n=5) for a in np.arange(8) * .785]; M.ball(o, (R * .16, R * .16, R * .12), keys[1], '', m=10, n=7)
+def set6():
+    """港町ポルカ。白い石、赤い屋根、樽と網と花。"""
+    M = Set('set6'); woodtex(M, 0x9a6a40); planktex(M, 0xc08a54); plain(M, 'white', 0xfffaf0, bot=0xd8cce0); metal(M, 'iron', 0x5a6478); M.gloss.update(iron=.6); shade2(M, 'lamp', 0xffb040, 0xfff8c8); plain(M, 'redc', 0xe85a48, bot=0xa8343c); plain(M, 'rope', 0xf0dcae, bot=0xb08a58); plain(M, 'pt', 0xff8ab0, bot=0xe04880); plain(M, 'pc', 0xffe07a); plain(M, 'fish', 0x9ad8f0, bot=0x3a78b8); shade2(M, 'gr', 0x4a9a58, 0xb4e47c); rocktex(M, 0xb8a894, 0xffe0a0, 0x7ab070); plain(M, 'shell', 0xfff0e4, bot=0xf0a89a)
+    M.tex('awn', 128, 48, lambda p: [p.rect(i / 8, 0, (i + 1) / 8, 1, 0xf0645a if i % 2 else 0xffffff) for i in range(8)]); M.tex('strp', 48, 128, lambda p: (p.fill(0xffffff), [p.rect(0, y, 1, y + .16, 0xe0503f) for y in (.04, .38, .72)]))
+    def ground(p, i):
+        slabs(p, 0xecdcbc, i, 2, .014, .8)
+        if i == 1: p.oval(.5, .5, .20, .20, 0x4aa8cc, .8, 0, .02); p.star(.5, .5, .17, 0xf0b850, 8, .4, .9)
+        [p.oval(u, v, .02 + .02 * w, .012, 0xfff8e8, .6) for u, v, w in p.r.rand(6, 3)]
+    tile(M, 'floor', (lambda p: p.fill(0xb49c78), ground)); wall(M, lambda p: (p.grad([(0, 0xe4d0a8), (.25, 0xa88e70), (.7, 0x5a7a80), (1, 0x2a6a88)]), [p.rect(u, .06 + .11 * j, u + .20, .14 + .11 * j, light(0xb89c78, .3 * w) if j < 5 else mix(0x5a8a90, 0x3a6a78, w), .55) for j in range(8) for u, w in p.r.rand(4, 2)], p.trim(0, .05, 0xfff4dc)))
+    deep(M, (lambda p: p.fill(0x2f9cc0), lambda p, i: ([p.oval(u, v, .10, .05, 0x48bcd4 if w > .4 else 0x2484b0, .5, .02) for u, v, w in p.r.rand(24, 3)], [p.line([(u, v), (u + .04, v - .012) + (u + .08, v)], 0xe8feff, .008, .8) for u, v in p.r.rand(18, 2)])))
+    # 街灯・荷車つきの屋台・帆柱
+    M.at('a0'); M.box((0, .1, 0), (.62, .3, .62), 'white', '', bev=.1); M.tube([(0, .2, 0), (0, 2.5, 0)], [.10, .065], 'iron', '', m=8, n=3); [(M.tube([(0, 2.45, 0), (s * .25, 2.62, 0), (s * .46, 2.46, 0)], [.05, .045, .03], 'iron', '', m=6, n=9), lantern(M, (s * .46, 2.14, 0), 1.25)) for s in (-1, 1)]; M.ball((0, 2.62, 0), .09, 'lamp', '', m=8, n=6, glow=True); [flower(M, (x, .34, z), .12, 'pt', 'pc', '', (x, .7, z), 5) for x, z in ((.2, .25), (-.22, .24), (.05, .34))]
+    M.at('a1'); [M.tube([(x, 0, z), (x, 1.75 if z < 0 else 1.5, z)], .05, 'wood', '', m=6, n=2) for x in (-.72, .72) for z in (-.4, .42)]; M.box((0, .42, .1), (1.6, .76, .7), 'plank', '', bev=.04); M.sheet([[(x, 1.95 - .45 * t - .05 * math.cos(x * 9) * t, -.55 + 1.35 * t) for x in np.linspace(-.92, .92, 17)] for t in (0, .5, 1)], 'awn', '', thick=.03); [M.tube([(x, .86, .30), (x + .12, .92, .32), (x + .25, .86, .3), (x + .34, .88, .3)], [.03, .085, .03, .07], 'fish', '', m=7, n=9, flat=.5) for x in (-.6, -.2, .22)]; [M.ball((x, .88, .0), .09, 'redc', '', m=8, n=6) for x in (-.5, -.32, .3, .48)]
+    M.at('a2'); M.tube([(0, 0, 0), (0, 2.9, 0)], [.13, .08], 'strp', '', m=10, n=3); wheel(M, (0, 1.55, .16), .42, ('wood', 'gd')); metal(M, 'gd', 0xf0bc48); M.ball((0, 2.98, 0), .13, 'gd', '', m=9, n=7); M.sheet([[(.06 + .9 * u, 2.78 - .46 * v * (1 - u * .55) - .10 * u, .10 * math.sin(u * 5)) for u in np.linspace(0, 1, 9)] for v in (0, .5, 1)], 'redc', '', thick=.015); [M.tube([(0, 2.6, 0), (s * .75, .05, .1)], .02, 'rope', '', m=5, n=2) for s in (-1, 1)]
+    M.at('b0'); crate(M, (0, .30, 0), .6); crate(M, (.52, .22, .16), .42); crate(M, (.05, .80, -.02), .40); M.at('b1'); barrel(M, (0, 0, 0), .34, .78); barrel(M, (.58, 0, .14), .28, .62); M.tube([(.0 + math.sin(a) * .26, .80 + a * .008, math.cos(a) * .26) for a in np.linspace(0, 18, 60)], .035, 'rope', '', m=5, n=90)
+    M.at('b2'); M.box((0, .16, 0), (1.2, .34, .5), 'white', '', bev=.08); grass(M, 'gr', 14, .34, .05, 3, .3); [flower(M, (x, .46, z), .13, 'pt', 'pc', '', (x, .8, .5), 6) for x, z in ((-.38, .14), (-.1, .2), (.2, .12), (.44, .18))]
+    M.at('c0'); [M.tube([(math.sin(a) * .16, .02, math.cos(a) * .16), (0, .05, 0)], [.02, .07], 'shell', '', m=6, n=3) for a in np.linspace(-1.1, 1.1, 6)]; M.at('c1'); [M.tube([V(0, .04, 0), V(math.sin(a) * .20, .02, math.cos(a) * .20)], [.07, .012], 'pc', '', m=6, n=4, flat=.5, side=(math.cos(a), 0, -math.sin(a))) for a in np.arange(5) * 1.257]; M.at('c2'); M.tube([(math.sin(a) * (.08 + a * .008), .03, math.cos(a) * (.08 + a * .008)) for a in np.linspace(0, 14, 44)], .028, 'rope', '', m=5, n=60)
+    # 目じるし: 錨を飾った港の門
+    M.at('g'); [(M.box((s * 1.5, .25, 0), (.95, .5, .9), 'white', '', bev=.08), M.tube([(s * 1.5, .4, 0), (s * 1.5, 3.2, 0)], [.34, .29], 'strp', '', m=16, n=3), M.tube([(s * 1.5, 3.15, 0), (s * 1.5, 3.3, 0)], .40, 'white', '', m=14, n=2), M.tube([(s * 1.5, 3.3, 0), (s * 1.5, 3.95, 0)], [.42, .01], 'redc', '', m=12, n=2), lantern(M, (s * 1.5, 2.35, .46), 1.3)) for s in (-1, 1)]; M.tube([(-1.4, 3.05, 0), (0, 3.45, 0), (1.4, 3.05, 0)], .15, 'wood', '', m=8, n=14); O = V(0, 2.75, .1); M.tube([O + V(0, .62, 0), O - V(0, .62, 0)], .085, 'gd', '', m=8, n=2); M.tube([O + V(math.sin(a) * .15, .75 + math.cos(a) * .15, 0) for a in np.linspace(0, 6.283, 15)], .045, 'gd', '', m=6, n=18, cap=(False, False)); M.tube([O + V(-.34, .38, 0), O + V(.34, .38, 0)], .065, 'gd', '', m=7, n=2); M.tube([O + V(math.sin(a) * .62, -.02 - math.cos(a) * .62, 0) for a in np.linspace(-1.25, 1.25, 13)], [.02, .08, .10, .08, .02], 'gd', '', m=8, n=22); [M.tube([O + V(s * .52, -.10, 0), O + V(s * .66, .24, 0)], [.17, .004], 'gd', '', m=5, n=2, flat=.4) for s in (-1, 1)]; [M.ball((x, 3.0 - .35 * (1 - (x / 1.3) ** 2) + .1, -.12), .09, 'lamp', '', m=7, n=5, glow=True) for x in (-1.0, -.6, .6, 1.0)]
+    common(M, 0x7a5a48, 0, 0x4ac8f0, 0xffffff); return M
+
+def set7():
+    """船の墓場。沈みかけた甲板、折れた帆柱、青緑の灯。"""
+    M = Set('set7'); woodtex(M, 0x6a5c50); planktex(M, 0x7a6a5a); metal(M, 'iron', 0x4c5866); metal(M, 'gd', 0xb89a50); M.gloss.update(iron=.5, gd=.7); shade2(M, 'lamp', 0x28d8b8, 0xe8fff6); plain(M, 'rope', 0xb8b094, bot=0x6a6454); plain(M, 'bone', 0xf0ecd8, bot=0xb0a890); shade2(M, 'weed', 0x1f5a50, 0x6ac89a); shade2(M, 'coral', 0xb84a7a, 0xffb0c0); shade2(M, 'coral2', 0x4a5ac0, 0xa8d8ff); rocktex(M, 0x5e6a74, 0x7affe0, 0x3f7a68)
+    M.tex('sail', 96, 96, lambda p: (p.grad([(0, 0xd8dcd0), (1, 0x7a8c8c)]), [p.line([(0, y), (1, y + .02)], 0x6a7a7a, .010, .6) for y in (.25, .5, .75)], [p.oval(u, v, .05 + .05 * w, .04, 0x5a6c6c, .4) for u, v, w in p.r.rand(8, 3)]))
+    def ground(p, i):                                                                       # 甲板の板。釘と海藻と水たまり
+        for a in range(4):
+            q = p.r.rand(); y = a / 4; f = mix(0x86796a, 0xa09280 if q > .5 else 0x6a6054, abs(q - .5)); p.rect(.0, y + .008, 1., y + .242, f); p.line([(0, y + .02), (1, y + .02)], light(f, .35), .006, .6); [p.line([(u, y + .05 + .16 * v), (u + .22, y + .05 + .16 * v)], dark(f, .65), .005, .6) for u, v in p.r.rand(5, 2)]; x = (.3, .8, .15, .6)[a]; p.rect(x, y + .008, x + .012, y + .242, 0x2c2a2c); [p.oval(x + d, y + h, .008, .008, 0x2c3038) for d in (-.03, .042) for h in (.06, .19)]
+        if i in (1, 3): p.oval(.5, .55, .22, .12, 0x3a7a84, .5, .02); p.oval(.46, .52, .09, .03, 0xa8f0e4, .5, .01)
+        [p.poly([(u, v), (u + .03, v - .05), (u + .012, v + .02)], 0x3a7a60, .75) for u, v in p.r.rand(5, 2)]
+    tile(M, 'floor', (lambda p: p.fill(0x2c2a2c), ground)); wall(M, lambda p: (p.grad([(0, 0x7a6c5c), (.4, 0x4a4644), (1, 0x1c3a48)]), [p.rect(0, y, 1, y + .012, 0x201e22, .9) for y in np.arange(.08, 1, .13)], [p.oval(u, .1 + v * .9, .03 + .03 * w, .02 + .02 * w, 0x9ab0a4 if w > .5 else 0x2f6a5c, .7) for u, v, w in p.r.rand(24, 3)], p.trim(0, .05, 0xa89878)))
+    deep(M, (lambda p: p.fill(0x1f4454), lambda p, i: ([p.oval(u, v, .14, .06, 0x34707c if w > .5 else 0x163442, .5, .03) for u, v, w in p.r.rand(22, 3)], [p.oval(u, v, .012, .008, 0x9affe4, .7, .004) for u, v in p.r.rand(9, 2)])))
+    def weeds(o, n, h, seed): r = np.random.RandomState(seed); o = V(*o); [M.tube([o + q, o + q + V(.06, h * .35, 0) * k, o + q + V(-.05, h * .7, .02) * k, o + q + V(.05, h, 0) * k], [.03, .055, .045, .002], 'weed', '', m=5, n=10, flat=.3) for q, k in ((V(*(r.rand(3) - .5)) * V(.4, 0, .4), .7 + .5 * r.rand()) for _ in range(n))]
+    def coral(o, k, key): o = V(*o); [M.tube([o, o + V(dx * .5, h * .5, dz) * k, o + V(dx, h, dz * 1.5) * k], [.07 * k, .055 * k, .035 * k], key, '', m=6, n=6) for dx, h, dz in ((0, .8, 0), (.32, .6, .05), (-.3, .66, .04), (.16, .5, .22), (-.18, .42, .2), (.5, .4, 0), (-.46, .38, .05))]
+    # 折れた帆柱・灯のともる竿・船首の肋骨
+    M.at('a0'); M.tube([(0, -.1, 0), (.10, 1.5, 0), (.24, 2.75, 0)], [.17, .14, .10], 'wood', '', m=8, n=5); M.tube([(.22, 2.7, 0), (.34, 3.05, .03)], [.10, .004], 'plank', '', m=5, n=2, hard=True); M.tube([(-.85, 2.02, .1), (.14, 2.22, .1), (1.05, 2.32, .1)], .06, 'wood', '', m=6, n=5); M.sheet([[(-.74 + 1.6 * u, 2.02 + .27 * u - v * (1.05 + .22 * math.sin(u * 17) - .35 * u), .16 + .18 * math.sin(v * 2.4)) for u in np.linspace(0, 1, 15)] for v in np.linspace(0, 1, 6)], 'sail', '', thick=.015); [M.tube([(.2, 2.6, 0), (s * .8, .04, .15)], .018, 'rope', '', m=4, n=2) for s in (-1, 1)]; weeds((0, 0, .22), 5, .5, 2)
+    M.at('a1'); M.tube([(0, 0, 0), (0, 2.3, 0), (.18, 2.62, 0), (.5, 2.56, 0)], [.10, .08, .06, .04], 'wood', '', m=7, n=14); lantern(M, (.5, 2.14, 0), 1.6); barrel(M, (-.36, 0, .16), .27, .6); M.tube([(math.sin(a) * .13, .7 + a * .022, math.cos(a) * .13) for a in np.linspace(0, 20, 60)], .028, 'rope', '', m=5, n=90)
+    M.at('a2'); [M.tube([(s * .12, 0, z), (s * .72, .7, z), (s * .80, 1.6, z), (s * .52, 2.2 + .15 * i, z)], [.11, .10, .08, .03], 'wood', '', m=6, n=12) for i, z in enumerate((-.4, .0, .4)) for s in (-1, 1)]; M.box((0, .08, 0), (.3, .2, 1.2), 'plank', '', bev=.08); M.ball((0, .55, 0), .13, 'lamp', '', m=8, n=6, glow=True); weeds((.5, 0, .4), 4, .6, 5)
+    M.at('b0'); crate(M, (0, .24, 0), .52); barrel(M, (.52, 0, .08), .27, .56); weeds((-.35, 0, .2), 5, .42, 7); M.at('b1'); coral((0, 0, 0), .95, 'coral'); coral((.5, 0, .1), .6, 'coral2'); rock(M, (-.35, .1, .1), (.5, .3, .4), 'rock', '', 8)
+    M.at('b2'); M.box((0, .16, 0), (.95, .22, .34), 'wood', '', bev=.08); [M.tube([(x, .14, -.24), (x, .14, .24)], .15, 'wood', '', m=10, n=2) for x in (-.32, .32)]; M.tube([(-.55, .36, 0), (.2, .44, 0), (.62, .50, 0), (.68, .505, 0)], [.17, .15, .12, .15], 'iron', '', m=12, n=7); [M.ball((x, .09, .42), .10, 'iron', '', m=9, n=7) for x in (-.12, .08)]; M.ball((-.02, .25, .42), .10, 'iron', '', m=9, n=7)
+    M.at('c0'); weeds((0, 0, 0), 5, .26, 9); M.at('c1'); coral((0, 0, 0), .26, 'coral'); M.at('c2'); M.tube([(-.13, .04, 0), (.13, .04, .03)], .022, 'bone', '', m=5, n=3); [M.ball((s * .14, .04, .03 * (s > 0) + d), .03, 'bone', '', m=6, n=5) for s in (-1, 1) for d in (-.02, .025)]
+    # 目じるし: 沈んだ船の大きな舵輪と鐘
+    M.at('g'); [(M.tube([(s * 1.75, -.1, 0), (s * 1.62, 1.7, 0), (s * 1.3, 3.5, 0)], [.26, .22, .16], 'wood', '', m=8, n=7), weeds((s * 1.75, 0, .25), 6, .7, 11 + s), coral((s * 1.2, 0, .25), .7, 'coral' if s > 0 else 'coral2')) for s in (-1, 1)]; M.tube([(-1.6, 3.2, 0), (0, 3.5, 0), (1.6, 3.2, 0)], .15, 'wood', '', m=8, n=12); wheel(M, (0, 1.75, -.12), 1.12, ('wood', 'gd')); M.tube([(0, 3.4, .1), (0, 3.1, .1)], .03, 'iron', '', m=5, n=2); M.tube([(0, 3.14, .1), (0, 3.06, .1), (0, 2.86, .1), (0, 2.62, .1), (0, 2.54, .1)], [.06, .20, .25, .33, .42], 'gd', '', m=16, n=10); M.ball((0, 2.50, .1), .09, 'lamp', '', m=8, n=6, glow=True); [lantern(M, (s * 1.35, 2.55, .2), 1.4) for s in (-1, 1)]
+    common(M, 0x4a5a64, 0, 0x4affd8, 0xffffff); return M
+
 # ---------- 遠景 ----------
 def sky(k):
     import uiart
@@ -186,7 +238,7 @@ def sky(k):
         if k in (0, 2, 3): [[p.oval(x + dx * s, y + dy * s, w * s, h * s, 0xffffff, .85, .006) for dx, dy, w, h in ((-.16, .012, .11, .022), (0, -.008, .15, .045), (.15, .006, .12, .028), (0, .018, .28, .018))] for x, y, s in ((.22, .20, 1.), (.80, .13, 1.2), (.55, .27, .8), (.05, .08, .9))]
         if k == 5: [[p.oval(x + dx * s, y + dy * s, w * s, h * s, q, .5, .012) for dx, dy, w, h in ((-.16, .012, .11, .022), (0, -.008, .15, .045), (.15, .006, .12, .028))] for x, y, s, q in ((.2, .24, 1.3, 0xffa8d8), (.82, .16, 1.4, 0xb878ec), (.5, .10, 1.2, 0x7a4cc0))]
         if k == 1: [p.oval(r.rand(), .30 * r.rand(), .25, .03, 0x7a2418, .35, .03) for _ in range(9)]
-        p.c.save(); p.c.translate(0, top * p.h); p.c.clipRect(skia.Rect(0, 0, p.w, hh * p.h + 2)); q = Pen(p.c, p.w, hh * p.h, 0); q.r = np.random.RandomState(k); uiart.landscape(q, k, q.r); p.c.restore(); e = [0x4fa84e, 0x2a1216, 0xeef8ff, 0xf6faff, 0x120c22, 0xffd8ec][k]; p.rect(0, top + hh - .002, 1, 1, e); p.grad([(0, a, 0), (.5, a, .0), (1, a, 0)])
+        p.c.save(); p.c.translate(0, top * p.h); p.c.clipRect(skia.Rect(0, 0, p.w, hh * p.h + 2)); q = Pen(p.c, p.w, hh * p.h, 0); q.r = np.random.RandomState(k); uiart.landscape(q, k, q.r); p.c.restore(); e = [0x4fa84e, 0x2a1216, 0xeef8ff, 0xf6faff, 0x120c22, 0xffd8ec, 0x48bcd0, 0x24485a][k]; p.rect(0, top + hh - .002, 1, 1, e); p.grad([(0, a, 0), (.5, a, .0), (1, a, 0)])
         p.grad([(0, b, 0), (.55, c, .10), (.72, c, .35), (1, mix(c, e, .5), .9)], box=(0, .5, 1, 1))                       # 下は、かすみに溶ける
     M.tex('sky', 540, 1000, d); M.sx['sky'] = 1.; M.at('sky'); W, H0, H1, R = .235, -8.6, 15.4, 24.
     for j in (-2, -1, 0, 1, 2):                                                         # 横は鏡うつしにつなぐ
@@ -196,5 +248,5 @@ import skia
 def one(a):
     n, out = a; M = globals()[n[:3] + n[3:]]() if n[:3] == 'set' else sky(int(n[3:])); M.paint = (lambda im, key, f=M.paint: im if key[:3] in ('sky',) else f(im, key)); M.relief = (lambda im, key, f=M.relief: im if key[:3] == 'sky' else f(im, key)); M.bake(os.path.join(out, n), ao=n[:3] == 'set')
 if __name__ == '__main__':
-    out = sys.argv[1]; os.makedirs(out, exist_ok=True); ids = sys.argv[2:] or [f'{a}{i}' for a in ('set', 'sky') for i in range(6)]; sys.argv[1:] = ['', '']; from multiprocessing import Pool
+    out = sys.argv[1]; os.makedirs(out, exist_ok=True); ids = sys.argv[2:] or [f'{a}{i}' for a in ('set', 'sky') for i in range(8)]; sys.argv[1:] = ['', '']; from multiprocessing import Pool
     with Pool(4) as p: p.map(one, [(i, out) for i in ids], 1)

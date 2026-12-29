@@ -7,7 +7,7 @@ namespace Eldrake.Game
 {
     public class Theme
     {
-        public uint floorA, floorB, edge, void_, light, shade, propA, propB, glow, sky; public int kind; // 0森 1坑道 2氷 3塔 4城 5天空
+        public uint floorA, floorB, edge, void_, light, shade, propA, propB, glow, sky; public int kind; // 0森 1坑道 2氷 3塔 4城 5天空 6港町 7船の墓場
         public static readonly Theme[] All =
         {
             new Theme { kind = 0, sky = 0x4c9dba, floorA = 0x8fcf6a, floorB = 0x84c462, edge = 0x7a5b40, void_ = 0x3f8f74, light = 0xfff4d8, shade = 0x7f8fc0, propA = 0x4fa24a, propB = 0x8a5e3c, glow = 0xfff08a },
@@ -16,6 +16,8 @@ namespace Eldrake.Game
             new Theme { kind = 3, sky = 0x3b7bba, floorA = 0xf3ead6, floorB = 0xe6dac0, edge = 0xb79a68, void_ = 0x86b8e6, light = 0xfff8e6, shade = 0xa8a0c8, propA = 0xfaf6ea, propB = 0xd8b45a, glow = 0xffe88a },
             new Theme { kind = 4, sky = 0x100a26, floorA = 0x716a86, floorB = 0x665f7b, edge = 0x35304a, void_ = 0x1c1730, light = 0xe4dcff, shade = 0x66588f, propA = 0x4a4462, propB = 0x35304a, glow = 0xc06aff },
             new Theme { kind = 5, sky = 0x221253, floorA = 0xb7a6d8, floorB = 0xab99cf, edge = 0x584a86, void_ = 0x3b2a6e, light = 0xffe9f4, shade = 0x7f6cb4, propA = 0xe8def8, propB = 0xf0bd4a, glow = 0xff9ad0 },
+            new Theme { kind = 6, sky = 0x3a94d8, floorA = 0xe8d8b8, floorB = 0xdcc8a4, edge = 0x8a6a4c, void_ = 0x3a9cc0, light = 0xfff4dc, shade = 0x8a9ccc, propA = 0xd86a4a, propB = 0x8a5e3c, glow = 0xffe08a },
+            new Theme { kind = 7, sky = 0x1a3040, floorA = 0x7a7468, floorB = 0x6c665c, edge = 0x3a3a40, void_ = 0x24485a, light = 0xd8f0f0, shade = 0x5a7a94, propA = 0x4a4440, propB = 0x35404a, glow = 0x7affe0 },
         };
     }
 

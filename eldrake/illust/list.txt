@@ -63,6 +63,8 @@ gald_cut.webp 504 280
 gald_face.webp 320 320
 gald_serious.webp 1018 1491
 gate.webp 1024 1536
+ghost.webp 762 1494
+ghostcaptain.webp 932 1498
 home.webp 1024 1536
 igna.webp 904 1509
 igna_cut.webp 504 280
@@ -104,6 +106,7 @@ mirei_serious.webp 765 1522
 momoha.webp 1007 1467
 momoha_cut.webp 504 280
 momoha_face.webp 320 320
+nerine.webp 1007 1497
 newyear.webp 1024 1536
 nidra.webp 1510 1016
 nidra_cut.webp 504 280

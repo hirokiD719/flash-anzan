@@ -49,7 +49,7 @@ namespace Eldrake.Game
 
         // ================= 敵 =================
         /// <summary>敵が使うモデルのファイル名。</summary>
-        public static string File(EnemyDef d) { return d.look == EnemyLook.Knight || d.look == EnemyLook.Dragon ? d.id : d.look.ToString().ToLower(); }
+        public static string File(EnemyDef d) { return d.look == EnemyLook.Knight || d.look == EnemyLook.Dragon || d.look == EnemyLook.Archer || d.id == "kingcrab" ? d.id : d.id == "ghostcaptain" ? "captain" : d.look.ToString().ToLower(); }
         public static Rig Enemy(EnemyDef d, Element el, Transform parent = null)
         {
             Rig r;
@@ -69,6 +69,10 @@ namespace Eldrake.Game
                 case EnemyLook.Mochi: r = Mob(d.id == "benimochi" ? "mochi2" : "mochi", -1, new Rig { height = 1.35f, slime = true }, parent); break;
                 case EnemyLook.Yuki: r = Mob(d.id == "kuroyuki" ? "yuki2" : "yuki", -1, new Rig { height = 1.75f, slime = true }, parent); break;
                 case EnemyLook.Oni: r = Mob(d.id == "kurooni" ? "oni2" : d.id == "akaoni" ? "oni" : "kooni", -1, new Rig { height = d.boss ? 1.9f : 1.6f, humanoid = true, weaponType = WeaponType.Axe }, parent); break;
+                case EnemyLook.Crab: r = Mob(File(d), -1, new Rig { height = 1.1f, slime = true }, parent); break;
+                case EnemyLook.Jelly: r = Mob("jelly", -1, new Rig { height = 1.8f, floating = true }, parent); break;
+                case EnemyLook.Ghost: r = Mob(File(d), -1, new Rig { height = 1.85f, floating = !d.boss, humanoid = true, weaponType = WeaponType.Sword }, parent); break;
+                case EnemyLook.Archer: r = new Rig { height = 1.7f, humanoid = true, weaponType = WeaponType.Bow }; CharModel.Load(d.id).Build(r, parent, d.id); break;
                 case EnemyLook.Knight: r = Knight(d.id, parent); break;
                 default: r = Dragon(d.id, parent); break;
             }

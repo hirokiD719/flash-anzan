@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Eldrake.Core
 {
-    /// <summary>章の中の話。もとの6章（Db.Chapters）に4話ずつ足して、全30話にする。敵と部屋はここで、会話は Scenario で決める。</summary>
+    /// <summary>章の中の話。もとの6章（Db.Chapters）に4話ずつ足して、第1部を全30話にする。第2部は sea にまとめて書く。敵と部屋はここで、会話は Scenario で決める。</summary>
     public static class Episodes
     {
         /// <summary>1話ぶんの下書き。waves は部屋ごとに「/」で区切り、1部屋の中の波は「,」で区切る。</summary>
@@ -60,14 +60,51 @@ namespace Eldrake.Core
                 var q0 = chapters[c]; string ch = q0.chapter; bool last = c == chapters.Length - 1; var made = extra[q0.id].Select((e, i) => Make(e, q0, chapters, c)).ToList(); made.Insert(last ? made.Count : 0, q0);
                 for (int i = 0; i < made.Count; i++) { made[i].chapter = ch + " " + (i + 1) + "話"; made[i].part = c; made[i].episode = i + 1; } list.AddRange(made);
             }
-            return list.ToArray();
+            list.AddRange(Sea(chapters)); return list.ToArray();
         }
+
+        /// <summary>第2部「海の底のメルヴィへ」。章ごとに5話で、5話目がボス。章を足すときは、ここに1つ足す。</summary>
+        class Part2 { public string id, name; public Element element; public int theme; public Ep[] eps; }
+        static readonly Part2[] sea =
+        {
+            new Part2 { id = "w1", name = "第2部 第1章", element = Element.Water, theme = 6, eps = new[] {
+                E("w1a", "潮風の船長", "ポルカへの街道", 33, 50, "crab crab goblin goblin/bat bat mage mage,crab crab crab mage/crab crab goblin goblin mage"),
+                E("w1b", "歌う灯台", "港町ポルカ", 33, 50, "jelly jelly crab/wisp wisp jelly jelly,crab crab jelly jelly/jelly jelly jelly mage mage"),
+                E("w1c", "市場の大ガニ", "ポルカの魚市場", 34, 50, "crab crab crab/crab crab jelly jelly/kingcrab"),
+                E("w1d", "手紙どろぼう", "ポルカの倉庫街", 34, 50, "bat bat goblin goblin/mage mage bat bat,mimic goblin goblin/goblin goblin mage mage bat"),
+                E("w1e", "夜便局のネリネ", "ポルカの灯台", 35, 50, "jelly jelly mage mage/bat bat bat crab crab/nerine"),
+            } },
+            new Part2 { id = "w2", name = "第2部 第2章", element = Element.Dark, theme = 7, eps = new[] {
+                E("w2a", "まっ白な海図", "霧の海", 36, 50, "jelly jelly jelly/ghost ghost jelly jelly,crab crab ghost/ghost ghost jelly jelly crab"),
+                E("w2b", "沈んだ鐘", "鐘の沈む入り江", 36, 50, "ghost ghost crab crab/jelly jelly ghost ghost,wisp wisp jelly/ghost ghost ghost wisp wisp"),
+                E("w2c", "幽霊船の食堂", "沈まない船", 37, 50, "ghost ghost ghost/mimic ghost ghost,ghost ghost wisp wisp/mimic mimic ghost ghost"),
+                E("w2d", "船乗りの手紙", "沈まない船・甲板", 38, 50, "ghost ghost mage mage/ghost ghost ghost jelly jelly,mage mage wisp wisp/ghost ghost ghost mage mage"),
+                E("w2e", "幽霊船長", "しおさい号", 39, 50, "ghost ghost jelly jelly/ghost ghost ghost mage/ghostcaptain"),
+            } },
+        };
+        static IEnumerable<QuestDef> Sea(QuestDef[] first)
+        {
+            var last = first[first.Length - 1];
+            for (int c = 0; c < sea.Length; c++) for (int i = 0; i < sea[c].eps.Length; i++)
+                {
+                    var s = sea[c]; var e = s.eps[i]; bool end = i == s.eps.Length - 1; var rooms = Rooms(e, i); bool big = Boss(e); float t = (c * 5 + i) / 9f, up = big ? 1.12f : 1.3f, pay = end ? 1.05f : .5f;
+                    yield return new QuestDef
+                    {
+                        id = e.id, chapter = s.name + " " + (i + 1) + "話", name = e.name, place = e.place, enemyElement = e.id == "w1e" ? Element.Dark : s.element, theme = s.theme, rooms = rooms, before = Scenario.Of(e.id, "before"), after = Scenario.Of(e.id, "after"), recommended = e.lv, hardRecommended = e.hard, part = 6 + c, episode = i + 1,
+                        power = (last.power + .1f + t * .9f) * up, hardPower = (last.hardPower + .3f + t * .5f) * up, gem = end ? 300 : 150, coin = (int)(last.coin * pay * (1 + t * .2f)), mana = (int)(last.mana * pay * (1 + t * .2f)), exp = (int)(last.exp * pay * (1 + t * .2f)),
+                        joinAfter = e.id == "w1a" ? "kai" : null, dragonAfter = e.id == "w1e" ? "melvie" : null, dragonHero = e.id == "w1e" ? "mirei" : null
+                    };
+                }
+        }
+        /// <summary>第2部を何章まで公開しているか。</summary>
+        public static int SeaChapters { get { return sea.Length; } }
 
         // 部屋は、右・上・左とまがりながら進む。ならびは章の中の話ごとに変える
         static readonly int[][] turns = { new[] { 0, 1 }, new[] { 1, 0 }, new[] { 0, -1 }, new[] { -1, 0 } };
-        static QuestDef Make(Ep e, QuestDef q0, QuestDef[] ch, int c)
+        static bool Boss(Ep e) { string id = e.waves.Substring(e.waves.LastIndexOf('/') + 1).Split(' ', ',')[0]; return Db.Enemies.Any(x => x.boss && x.id == id); }
+        static RoomDef[] Rooms(Ep e, int k)
         {
-            int k = Array.IndexOf(extra[q0.id], e); var rooms = e.waves.Split('/').Select(r => r.Split(',').Select(w => w.Split(' ')).ToArray()).ToArray(); var list = new List<RoomDef>(); bool big = Db.Enemies.Any(x => x.boss && x.id == rooms[rooms.Length - 1][0][0]);
+            var rooms = e.waves.Split('/').Select(r => r.Split(',').Select(w => w.Split(' ')).ToArray()).ToArray(); var list = new List<RoomDef>(); bool big = Boss(e);
             // ボスのいない話は、手前の敵を混ぜた部屋を1つはさむ
             if (!big) { var mix = rooms[1][0].Concat(rooms[0][0].Take(2)).Take(5).ToArray(); var l = rooms.ToList(); l.Insert(2, new[] { rooms[0][0].Reverse().ToArray(), mix }); rooms = l.ToArray(); }
             for (int i = 0; i < rooms.Length; i++)
@@ -75,11 +112,16 @@ namespace Eldrake.Core
                 bool end = i == rooms.Length - 1, boss = end && big; var t = turns[(k + i) % 2 == 0 ? 0 : k % 4 < 2 ? 1 : 3];
                 float size = boss ? 22 : end ? 18 : 16; list.Add(new RoomDef { dx = i == 0 ? 0 : t[0] * 25, dy = i == 0 ? 0 : t[1] * 27, w = size, h = size, chest = i == 1, waves = rooms[i] });
             }
+            return list.ToArray();
+        }
+        static QuestDef Make(Ep e, QuestDef q0, QuestDef[] ch, int c)
+        {
+            int k = Array.IndexOf(extra[q0.id], e); var list = Rooms(e, k); bool big = Boss(e);
             // 強さと報酬は、推奨レベルから決める。報酬は、もとの話の4割くらい
             float up = big ? 1.12f : 1.4f;
             return new QuestDef
             {
-                id = e.id, chapter = q0.chapter, name = e.name, place = e.place, enemyElement = q0.enemyElement, theme = q0.theme, rooms = list.ToArray(), before = Scenario.Of(e.id, "before"), after = Scenario.Of(e.id, "after"), recommended = e.lv, hardRecommended = e.hard,
+                id = e.id, chapter = q0.chapter, name = e.name, place = e.place, enemyElement = q0.enemyElement, theme = q0.theme, rooms = list, before = Scenario.Of(e.id, "before"), after = Scenario.Of(e.id, "after"), recommended = e.lv, hardRecommended = e.hard,
                 power = At(ch, e.lv, x => x.recommended, x => x.power) * up, hardPower = At(ch, e.hard, x => x.hardRecommended, x => x.hardPower) * up, gem = 150,
                 coin = (int)(At(ch, e.lv, x => x.recommended, x => x.coin) * .04f) * 10, mana = (int)(At(ch, e.lv, x => x.recommended, x => x.mana) * .04f) * 10, exp = (int)(At(ch, e.lv, x => x.recommended, x => x.exp) * .035f) * 10
             };

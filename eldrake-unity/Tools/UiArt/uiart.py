@@ -185,7 +185,7 @@ def magic():
     a = A(64, 64); a.fill(a.poly(32, 32, 30, 4, 0, .16), 0xffffff); a.fill(a.circ(32, 32, 9), 0xffffff, .8, 5); a.save('twinkle')
 
 # ---------- 章の風景 ----------
-SKY = [((0x5fc4e8, 0xc8f2e0, 0xfff4c8), 0x3f9a58), ((0x2a0c18, 0x8a2a1c, 0xff9a3a), 0x3a1c20), ((0x2c5cb8, 0x8cc8f4, 0xf0fbff), 0xd8ecfc), ((0x4a9ae8, 0xa8dcff, 0xfff0d0), 0xf4ead4), ((0x140c30, 0x4a2a78, 0xb05aa8), 0x2a2044), ((0x2a1668, 0x9a5ac8, 0xffb0c8), 0xc8b0ec)]
+SKY = [((0x5fc4e8, 0xc8f2e0, 0xfff4c8), 0x3f9a58), ((0x2a0c18, 0x8a2a1c, 0xff9a3a), 0x3a1c20), ((0x2c5cb8, 0x8cc8f4, 0xf0fbff), 0xd8ecfc), ((0x4a9ae8, 0xa8dcff, 0xfff0d0), 0xf4ead4), ((0x140c30, 0x4a2a78, 0xb05aa8), 0x2a2044), ((0x2a1668, 0x9a5ac8, 0xffb0c8), 0xc8b0ec), ((0x2f8fdc, 0x9adcf6, 0xfff2d4), 0xe8d8b8), ((0x122a3c, 0x2f6472, 0x9ad8c8), 0x24485a)]
 def landscape(p, k, r, horizon=.72):
     """章ごとの遠景。p=Pen。sky→遠い山→建物→手前。"""
     asp = p.h / p.w; (a, b, c), g = SKY[k]; p.grad([(0, a), (.55, b), (horizon + .06, c), (1, c)]); cy = lambda x, y, s, col_, al: [p.oval(x + dx * s * asp, y + dy * s, w * s * asp, h * s, col_, al, .012) for dx, dy, w, h in ((-.5, .03, .34, .10), (0, -.05, .42, .20), (.45, .02, .36, .12), (0, .06, .9, .08))]
@@ -213,12 +213,26 @@ def landscape(p, k, r, horizon=.72):
         p.oval(.72, .30, .19 * asp, .19, 0xffe8f4); p.oval(.72, .30, .3 * asp, .3, 0xe8a0e8, .4, .06); p.oval(.70, .27, .03 * asp, .03, 0xe0b8d8, .7); ridge(.72, .26, 0x3a2460, 14, 1, 1)
         for x, w, h in ((.42, .16, .56), (.34, .10, .40), (.50, .11, .44), (.27, .09, .28), (.57, .09, .30), (.63, .07, .18)): tower(x, .92, w, h, 0x2c2048, 0x1a1230, 0xff8ad8)
         p.poly([(.2, 1), (.22, .72), (.66, .72), (.68, 1)], 0x241a3e); [p.rect(.225 + i * .04, .67, .245 + i * .04, .73, 0x241a3e) for i in range(11)]; [p.poly([(x - .012, y), (x - .004, y - .035), (x, y - .01), (x + .004, y - .035), (x + .012, y), (x, y + .02)], 0x140c24) for x, y in ((.60, .2), (.64, .28), (.56, .33), (.80, .16), (.84, .36))]; ridge(.95, .12, 0x120c22, 22, 1, 5)
+    elif k == 6:                                                                            # 港町ポルカ: 海、白い家なみ、灯台、帆船
+        [cy(x, y, s, 0xffffff, .85) for x, y, s in ((.16, .20, .6), (.70, .14, .5), (.94, .34, .5))]; p.poly([(-.1, .60), (1.1, .60), (1.1, 1.1), (-.1, 1.1)], 0x2f9cc8); p.poly([(-.1, .78), (1.1, .78), (1.1, 1.1), (-.1, 1.1)], 0x38b8c8); [p.line([(x, y), (x + .05, y)], 0xe0fbff, .006, .7) for x, y in zip(r.rand(34), .62 + .34 * r.rand(34))]
+        for x, y, s in ((.36, .70, 1.), (.62, .64, .55), (.50, .62, .4)): w = .13 * s * asp; p.line([(x, y), (x, y - .30 * s)], 0x6a4630, .010 * s); [p.poly([(x + .004, y - .30 * s * a), (x + w * e, y - .30 * s * b_ - .02 * s), (x + .004, y - .30 * s * b_)], 0xfffaf0) for a, b_, e in ((1., .56, .8), (.52, .12, 1.))]; p.poly([(x - w, y - .02 * s), (x + w, y - .02 * s), (x + w * .7, y + .06 * s), (x - w * .7, y + .06 * s)], 0x9a5a38)
+        p.poly([(.70, 1.1), (.72, .66), (.80, .58), (.90, .60), (1.1, .52), (1.1, 1.1)], 0x8a7a68); tower(.86, .62, .085, .40, 0xffffff, 0xd84a3a); [p.poly([(.86 - .0425 * asp * q0, .62 - y0), (.86 + .0425 * asp * q0, .62 - y0), (.86 + .0425 * asp * q0, .56 - y0), (.86 - .0425 * asp * q0, .56 - y0)], 0xd84a3a) for y0, q0 in ((.06, 1.9), (.20, 1.8))]; p.oval(.86, .20, .035 * asp, .035, 0xfff0a0); p.poly([(.86, .19), (.30, .02), (.30, .16)], 0xfff6c0, .35, .02)
+        for i, (x, w, h, c2) in enumerate(((.02, .20, .40, 0xf0645a), (.12, .15, .30, 0xf0a040), (.20, .13, .22, 0xe8584a), (.76, .11, .16, 0xf0a040), (.94, .16, .26, 0xe8584a), (.27, .10, .14, 0x4a90c8))): q = w * asp / 2; p.rect(x - q, 1 - h, x + q, 1.1, 0xfffaf0); p.rect(x + q * .5, 1 - h, x + q, 1.1, 0xd8d0dc, .8); p.poly([(x - q * 1.2, 1 - h), (x - q * .7, 1 - h - .10), (x + q * .7, 1 - h - .10), (x + q * 1.2, 1 - h)], c2); [p.rect(x + q * dx - q * .16, 1 - h + dy, x + q * dx + q * .16, 1 - h + dy + .07, 0x3a6a9a) for dx in (-.45, .15) for dy in (.05, .18)]
+        [p.line([(x, y), (x + .012, y - .02), (x + .02, y), (x + .028, y - .02), (x + .04, y)], 0xffffff, .008) for x, y in ((.44, .28), (.52, .36), (.60, .22), (.40, .42))]
+    elif k == 7:                                                                            # 船の墓場: 霧、かたむいた船の影、青い灯
+        p.oval(.30, .26, .13 * asp, .13, 0xd8fff0, .9, .01); p.oval(.30, .26, .19 * asp, .19, 0xa8f0dc, .35, .05); [p.oval(x, y, w, .035, 0xb8e0dc, .30, .04) for x, y, w in ((.2, .36, .4), (.75, .22, .4), (.5, .50, .5))]
+        def ship(x, y, s, a, c2):
+            q = lambda u, v: (x + (u * math.cos(a) - v * math.sin(a)) * s * asp, y + (u * math.sin(a) + v * math.cos(a)) * s); p.poly([q(-.34, -.02), q(-.38, -.12), (q(-.2, -.02))] + [q(.22, -.02), q(.42, -.14), q(.30, .16), q(-.26, .16)], c2)
+            for u, h in ((-.14, .50), (.10, .60), (.26, .36)): p.line([q(u, 0), q(u, -h)], c2, .012 * s); p.line([q(u - .12, -h * .72), q(u + .12, -h * .76)], c2, .010 * s); p.poly([q(u - .11, -h * .71), q(u + .11, -h * .75), q(u + .07, -h * .42), q(u + .02, -h * .56), q(u - .03, -h * .36), q(u - .08, -h * .50)], light(c2, .25), .75)
+            [p.oval(*q(u, .06), .010 * s * asp, .014 * s, 0x8affe4) for u in (-.18, -.04, .10, .22)]
+        ship(.14, .66, .55, .16, 0x3a6874); ship(.80, .60, .50, -.22, 0x3a6874); p.poly([(-.1, .72), (1.1, .72), (1.1, 1.1), (-.1, 1.1)], 0x2f5a68, .8, .02); ship(.54, .78, 1.05, -.13, 0x163040); [p.oval(x, y, w, .03, 0xa8dcd4, .32, .035) for x, y, w in ((.15, .80, .4), (.70, .86, .45), (.40, .94, .5))]
+        [p.poly([(x - w, 1.1), (x - w * .3, 1 - h), (x, 1 - h * .8), (x + w * .4, 1 - h * 1.05), (x + w, 1.1)], 0x0e2230) for x, w, h in ((.04, .07, .34), (.93, .09, .42), (.30, .05, .14))]; [p.oval(r.rand(), .3 + .65 * r.rand(), .003, .009, 0x9affea, .85) for _ in range(26)]
     else:
         [p.star(r.rand(), .5 * r.rand(), .012 + .03 * r.rand(), 0xffffff, 4, .3, .9) for _ in range(46)]; [p.poly([(x, 0), (x + .05, 0), (.52, .5), (.49, .5)], 0xffd8f0, .16, .02) for x in (.2, .38, .6, .78)]
         for x, y, s in ((.5, .72, 1.25), (.17, .5, .5), (.84, .42, .55), (.31, .84, .4), (.71, .86, .4)): w = .34 * s * asp; p.poly([(x - w, y), (x - w * .5, y + .24 * s), (x, y + .42 * s), (x + w * .55, y + .2 * s), (x + w, y)], 0x6a4a9a); p.poly([(x, y), (x + w * .1, y + .4 * s), (x + w * .55, y + .2 * s), (x + w, y)], 0x432c74); p.oval(x, y, w, .045 * s, 0xd8c4f4)
         [tower(x, .73, w, h, 0xeadcfa, 0xe8b04a) for x, w, h in ((.44, .06, .26), (.56, .06, .26), (.47, .05, .40), (.53, .05, .40))]; p.oval(.5, .30, .13 * asp, .13, 0xffe0a0, 1, 0, .014); p.star(.5, .30, .10, 0xfff4d0, 8, .35); [cy(x, y, s, 0xffd8ec, .8) for x, y, s in ((.06, .92, .9), (.94, .95, 1.), (.5, 1.02, 1.1))]
 def chapters():
-    for k in range(6):
+    for k in range(len(SKY)):
         a = A(1020, 210); a.c.save(); a.c.clipPath(rr(8, 8, 1012, 202, 22), True); a.pen.r = np.random.RandomState(k); landscape(a.pen, k, a.pen.r); a.c.drawRect(skia.Rect(0, 0, 1020, 210), skia.Paint(Shader=shader([(0, 0x0c0c2c, .88), (.38, 0x0c0c2c, .62), (.7, 0x0c0c2c, .05), (1, 0x0c0c2c, .35)], 0, 0, 1020, 0))); a.c.restore(); p = rr(8, 8, 1012, 202, 22); a.rim(p, 5); a.stroke(rr(16, 16, 1004, 194, 15), 1.6, 0xfff0c0, .5); a.save(f'chap{k}')
 
 # ---------- ロゴ ----------

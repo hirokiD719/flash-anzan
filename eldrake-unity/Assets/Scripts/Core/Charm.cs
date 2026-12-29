@@ -95,7 +95,7 @@ namespace Eldrake.Core
             if (rng == null || !Side.Open(s)) return null; int lv = hard ? q.hardRecommended : q.recommended;
             float chance = Sure(q) ? 1 : q.floor > 0 ? .5f : q.side != null ? .65f : hard ? .75f : .5f; if (rng.NextDouble() >= chance) return null;
             float r5 = lv >= 44 ? .16f : lv >= 30 ? .08f : lv >= 15 ? .03f : 0, r4 = lv >= 30 ? .42f : lv >= 15 ? .28f : .12f; if (q.floor > 0 && q.floor % 5 == 0) { r5 += .2f; r4 += .3f; } if (q.floor > Tower.Top) r5 += Math.Min(.3f, (q.floor - Tower.Top) * .005f); if (q.hunt > 0) { r5 = new[] { .15f, .35f, .65f }[q.hunt - 1]; r4 = 1 - r5; }
-            double x = rng.NextDouble(); return Make(s, x < r5 ? 5 : x < r5 + r4 ? 4 : 3, rng, rng.Next(3), q.theme + 1);
+            double x = rng.NextDouble(); return Make(s, x < r5 ? 5 : x < r5 + r4 ? 4 : 3, rng, rng.Next(3), (q.theme == 6 ? 2 : q.theme == 7 ? 4 : q.theme) + 1);
         }
         /// <summary>つけられる人か。武器は、その種類を使う人だけ。</summary>
         public static bool Fits(CharmSave c, HeroDef d) { var t = TypeOf(c); return t == null || t == d.weapon; }

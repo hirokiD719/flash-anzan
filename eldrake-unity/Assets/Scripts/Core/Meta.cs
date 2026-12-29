@@ -238,7 +238,7 @@ namespace Eldrake.Core
             foreach (var id in s.party) { int up = Growth.AddExp(s.Hero(id), r.exp); if (up > 0) r.levelUps.Add(Db.Hero(id).name + "  Lv." + s.Hero(id).level); }
             foreach (var id in s.party) { var h = s.Hero(id); int lv = Bond.Level(h.bond); h.bond += Bond.Win + (id == s.party[0] ? Bond.Leader : 0); if (Bond.Level(h.bond) > lv) r.bondUps.Add(Db.Hero(id).name + " " + Bond.Level(h.bond)); }
             r.charm = Charms.Drop(s, q, hard, rng); if (r.charm != null) { if (s.charms.Count < Charms.Max) s.charms.Add(r.charm); else s.coins += r.charmSold = Charms.Price(r.charm); } Album.Beat(s, q); Album.Note(s);
-            if (b.awakened && s.Contract(q.awakenDragon, q.awakenHero)) r.contracted = q.awakenDragon;
+            if (b.awakened && s.Contract(q.awakenDragon, q.awakenHero)) r.contracted = q.awakenDragon; if (!hard && s.Contract(q.dragonAfter, q.dragonHero)) r.contracted = q.dragonAfter;
             if (!hard && s.Join(q.joinAfter)) r.joined = q.joinAfter;
             if (!hard && q.opensSummon && !s.summonOpen) { s.summonOpen = r.summonOpened = true; s.gems += SummonGift; }
             return r;

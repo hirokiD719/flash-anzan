@@ -8,7 +8,7 @@ namespace Eldrake.Core
     public enum CharmKind { Attack, Hp, Skill, Crit, Gain, Break, Defense }
 
     /// <summary>手に入れた装備。kind と value の先頭が主な効果、残りがおまけの効果（%）。slot は 0=護符 1=武具 2=防具、plus は強化の段、land は見つけた地方（1〜6、0 は昔の護符と竜装）、relic は竜装の番号（0 はふつうの装備）、rank は重なりの段、weapon は武器の種類（WeaponType + 1。0 は決まっていない昔の物で、読みこむときに決める）。</summary>
-    [Serializable] public class CharmSave { public int uid, rarity, slot, plus, land, relic, rank, weapon; public int[] kind, value; }
+    [Serializable] public class CharmSave { public int uid, rarity, slot, plus, land, relic, rank, weapon; public bool keep; public int[] kind, value; }
 
     /// <summary>1人がつけている装備を合わせた効果。</summary>
     public class Gear
@@ -68,6 +68,15 @@ namespace Eldrake.Core
         public static int Price(CharmSave c) { return new[] { 300, 900, 2500 }[c.rarity - 3] + c.plus * (c.plus + 1) * 100 * (c.rarity - 2); }
         /// <summary>上限いっぱいなら最大値の何割か。並べかえと「良品」の目安に使う。</summary>
         public static float Quality(CharmSave c) { if (c.relic > 0) return 1; int r = (c.rarity - 3) * 2; var g = range[c.kind[0]]; return (c.value[0] - g[r]) / (float)(g[r + 1] - g[r]); }
+        /// <summary>だれがつけるかを考えない、装備そのものの強さ。並べかえに使う。</summary>
+        public static float Power(CharmSave c) { float v = c.relic > 0 ? 24 + c.rank * 6 : 0; for (int i = 0; i < c.kind.Length; i++) v += Value(c, i) * worth[c.kind[i]]; return v; }
+        public static readonly string[] SortName = { "種類ごと", "強い順", "レア度順", "強化した順", "新しい順" };
+        /// <summary>装備を並べかえる。0は、特別な武器・レア度・強化の段の順。</summary>
+        public static List<CharmSave> Sort(IEnumerable<CharmSave> list, int by)
+        {
+            var q = by == 1 ? list.OrderByDescending(Power) : by == 2 ? list.OrderByDescending(c => c.rarity).ThenByDescending(c => c.relic > 0) : by == 3 ? list.OrderByDescending(c => c.plus) : by == 4 ? list.OrderByDescending(c => c.uid) : list.OrderByDescending(c => c.relic > 0);
+            return q.ThenByDescending(c => c.rarity).ThenByDescending(c => c.plus).ThenByDescending(Power).ToList();
+        }
         // その人に合うかの目安。剣や斧などの前に立つ人は守りも、杖の人はスキルを重く見る
         static readonly float[] worth = { 1.25f, .9f, .75f, 1.5f, .55f, .3f, 1.5f };
         public static float Score(CharmSave c, HeroDef d) { if (!Fits(c, d)) return -1; float v = c.relic > 0 ? 24 + c.rank * 6 : 0; for (int i = 0; i < c.kind.Length; i++) v += Value(c, i) * worth[c.kind[i]] * (d.weapon == WeaponType.Staff ? (c.kind[i] == 2 || c.kind[i] == 4 ? 1.5f : 1) : 1); return v; }
@@ -110,7 +119,7 @@ namespace Eldrake.Core
             bool change = false; for (int k = 0; k < 3; k++) { int uid = best[k] == null ? 0 : best[k].uid; if (On(h, k) != uid) { Put(h, k, uid); change = true; } } return change;
         }
         /// <summary>売る。つけている装備と竜装は売れない。</summary>
-        public static int Sell(SaveData s, IEnumerable<CharmSave> list) { int sum = 0; foreach (var c in list.Where(c => Owner(s, c) == null && c.relic == 0).ToList()) { sum += Price(c); s.charms.Remove(c); } s.coins += sum; return sum; }
+        public static int Sell(SaveData s, IEnumerable<CharmSave> list) { int sum = 0; foreach (var c in list.Where(c => Owner(s, c) == null && c.relic == 0 && !c.keep).ToList()) { sum += Price(c); s.charms.Remove(c); } s.coins += sum; return sum; }
     }
 
     /// <summary>親密度。いっしょに勝つと上がり、キャラストーリーが開く。1段ごとに少し強くなる。</summary>

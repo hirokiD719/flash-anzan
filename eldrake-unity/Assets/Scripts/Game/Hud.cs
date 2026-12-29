@@ -23,6 +23,7 @@ namespace Eldrake.Game
 
             // 上段
             Ui.Img(root, "fade", Ui.C(0x0b0924, .55f)).At(.5f, 1, 0, 0, 2400, 260 + Ui.TopInset); Ui.IconBtn(root, "pause", () => Pause(true), 108).At(1, 1, -22, top - 18, 108, 108); var auto = Ui.Btn(root, "オート", Ui.Panel, () => { b.auto = !b.auto; app.save.auto = b.auto; app.Save(); RefreshAuto(); }, 36).At(1, 1, -142, top - 18, 200, 112); autoImg = auto.GetComponent<Image>(); autoBtn = auto.gameObject;
+            var quick = Ui.Btn(root, "×2", Ui.Panel, () => { app.save.fast = !app.save.fast; app.Save(); RefreshAuto(); Ui.Toast(app.save.fast ? "2倍速にしました" : "ふつうの速さに戻しました"); }, 40).At(1, 1, -350, top - 18, 140, 112); fastImg = quick.GetComponent<Image>(); fastBtn = quick.gameObject;
             var tb = Ui.Plate(root).At(0, 1, 24, top - 24, 230, 96); timer = Ui.Ttl(tb.transform, "", 54, Color.white).Fill(0, 4, 0, 0); roomText = Ui.Txt(root, "", 34, Ui.Cream, TextAnchor.MiddleLeft, true).At(0, 1, 276, top - 24, 380, 96);
             boss = Ui.Rect(root, "Boss").At(.5f, 1, 0, top - 146, 1040, 150); bossName = Ui.Ttl(boss, "", 42, Color.white, TextAnchor.MiddleLeft).At(0, 1, 116, 2, 700, 54); var bb = Ui.Img(boss, "bar", Color.white).At(0, 1, 96, -54, 944, 50); var bi = Ui.Rect(bb.transform, "In").Fill(8, 8, 8, 8); bossLag = Ui.Img(bi, "fill", Ui.C(0xffe0a0)); bossHp = Ui.Img(bi, "fill", Ui.C(0xff4a40));
             var gb = Ui.Img(boss, "bar", Color.white).At(0, 1, 96, -104, 944, 32); bossGauge = Ui.Img(Ui.Rect(gb.transform, "In").Fill(8, 7, 8, 7), "fill", Ui.C(0xffb92e)); bossBreak = Ui.Txt(boss, "", 36, Ui.Gold, TextAnchor.MiddleRight, true).At(1, 1, -12, 0, 400, 54); boss.gameObject.SetActive(false); bossEl = Ui.Rect(boss, "El").At(0, 1, 0, -20, 116, 116);
@@ -50,7 +51,7 @@ namespace Eldrake.Game
         }
         readonly GameObject muteText; readonly RectTransform bossEl; int bossElFor;
         void Pause(bool on) { view.paused = on; pauseMenu.SetActive(on); pauseMenu.transform.SetAsLastSibling(); }
-        public void RefreshAuto() { autoImg.color = b.auto ? Ui.Orange : Ui.Panel; }
+        public void RefreshAuto() { autoImg.color = b.auto ? Ui.Orange : Ui.Panel; fastImg.color = app.save.fast ? Ui.Orange : Ui.Panel; }
 
         static Image Track(RectTransform parent, float y, float h, Color c) { var bg = Ui.Img(parent, "flat", Ui.C(0x0a0e22, .95f)).At(.5f, 0, 0, y, 134, h); var f = Ui.Img(Ui.Rect(bg.transform, "In").Fill(2, 2, 2, 2), "fill", c); Ui.Bar(f, 1); return f; }
         RectTransform Skill(int n, float x, float y, out Image fill, out Text name)
@@ -59,7 +60,7 @@ namespace Eldrake.Game
         }
 
         // ---------- 操作の練習 ----------
-        readonly GameObject autoBtn; RectTransform lessonBox, demo; Text lessonHead, lessonText; Image demoDot, demoRing, mark, markArrow; Lesson lessonShown; float lessonTime, doneTime;
+        readonly GameObject autoBtn, fastBtn; readonly Image fastImg; RectTransform lessonBox, demo; Text lessonHead, lessonText; Image demoDot, demoRing, mark, markArrow; Lesson lessonShown; float lessonTime, doneTime;
         void BuildLesson(float top)
         {
             demo = Ui.Rect(root, "Demo").At(.5f, .5f, 0, -230, 10, 10); demoRing = Ui.Img(demo, "gring", Color.white).At(.5f, .5f, 0, 0, 230, 230); demoDot = Ui.Img(demo, "orb", Color.white).At(.5f, .5f, 0, 0, 110, 110); demo.gameObject.SetActive(false);
@@ -72,7 +73,7 @@ namespace Eldrake.Game
         void Mark(RectTransform target) { mark.gameObject.SetActive(target != null); if (target == null) return; var r = mark.rectTransform; r.anchoredPosition = target.anchoredPosition + new Vector2(26, -26); r.sizeDelta = target.sizeDelta + new Vector2(52, 52); float s = 1 + .07f * Mathf.Sin(Time.unscaledTime * 7); r.localScale = new Vector3(s, s, 1); mark.transform.SetAsLastSibling(); }
         void TickLesson(float dt)
         {
-            bool ready = b.LessonReady && !Talking; autoBtn.SetActive(b.lesson == Lesson.None); doneTime -= dt; lessonTime += dt;
+            bool ready = b.LessonReady && !Talking; autoBtn.SetActive(b.lesson == Lesson.None); fastBtn.SetActive(b.lesson == Lesson.None); doneTime -= dt; lessonTime += dt;
             if (ready && doneTime <= 0 && lessonShown != b.lesson)
             {
                 lessonShown = b.lesson; lessonTime = 0; string[] h = { "", "うごく", "こうげき", "かいひ", "スキル", "ため攻撃" };

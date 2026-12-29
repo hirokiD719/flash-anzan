@@ -160,7 +160,7 @@ namespace Eldrake.Game
         public static void Bar(Image fill, float ratio) { var r = fill.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = new Vector2(Mathf.Clamp01(ratio), 1); r.offsetMin = Vector2.zero; r.offsetMax = Vector2.zero; }
 
         static Text toast; static float toastTime;
-        public static void Toast(string s) { if (toast == null) { var p = Img(Overlay, "plate", Color.white).At(.5f, .5f, 0, 0, 900, 130); toast = Txt(p.transform, "", 38, Cream).Fill(20, 0, 20, 0); } toast.transform.parent.SetAsLastSibling(); toast.text = s; toastTime = 1.8f; toast.transform.parent.gameObject.SetActive(true); }
+        public static void Toast(string s) { if (toast == null) { var p = Img(Overlay, "plate", Color.white).At(.5f, .5f, 0, 330, 900, 130); toast = Txt(p.transform, "", 38, Cream).Fill(20, 0, 20, 0); } toast.transform.parent.SetAsLastSibling(); toast.text = s; toastTime = 1.8f; toast.transform.parent.gameObject.SetActive(true); }
         public static void Tick(float dt) { if (toastTime > 0 && (toastTime -= dt) <= 0) toast.transform.parent.gameObject.SetActive(false); }
     }
 

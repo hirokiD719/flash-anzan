@@ -1,0 +1,10 @@
+// 並べかえ・保護・まとめて強化・2倍速の画面: node sort.js items|gear|fight [n|t|s]
+(async()=>{const [w='items',vpn='n']=process.argv.slice(2);const ids=['allen','riese','iris','mirei','nox','celes','fio','gald','igna','kai','ordo','luxia'];const hv=(id,i)=>({id,level:i==0?22:50-i*2,exp:0,weaponLevel:i==0?5:20,awaken:1,dragon:i?'':'vulka',bond:i*20});
+const charms=[];for(let i=0;i<34;i++)charms.push({uid:i+1,slot:i<18?1:i<27?2:0,land:1+i%6,rarity:3+i%3,plus:i%5==0?i%11:0,weapon:i<18?i%6:0,keep:i==4,kind:[i%5,(i+1)%5,(i+2)%5].slice(0,1+i%3),value:[[7,12,18],[7,12,18],[7,12,18],[4,6,9],[6,11,18]][i%5].slice(i%3,i%3+1).concat([6,5].slice(0,i%3))});
+const save={version:3,gems:6000,coins:48000,mana:9000,heroes:ids.map(hv),dragons:[{id:'vulka',awaken:1}],quests:[1,2,3,4,5,6].map(i=>({id:'q'+i,stars:3,hardStars:0,clears:1})),party:ids.slice(0,4),charms,charmNo:40,auto:true,fast:w=='fight'&&process.argv[4]!='1',muted:true,sawOpening:true,summonOpen:true,lessonsDone:true,guide:2};
+const vp={n:undefined,t:{width:393,height:852},s:{width:375,height:667}}[vpn];const g=await require('./lib.js').start({save,vp});const H=vp?vp.height*1080/vp.width:1920,mid=(H-1920)/2;const S=x=>g.shot('so_'+w+vpn+x);const T=async(x,y,k=36)=>{await g.tap(x,y);await g.step(k)};await g.step(40);await T(540,1000);
+if(w=='items'){await T(742,298);await T(420,290);await T(860,500);await S(0);await T(540,804+mid);await S(1);await T(160,800);await S(2);await T(935,1250+mid,1);await T(860,1230+mid);await S(3);await T(540,1290+mid);await S(4)}
+if(w=='gear'){await T(660,H-80);await T(160,350);await T(160,1010);await S(0);await S(1);await T(200,840+(H-1920));await S(5);await T(200,H-1290+90);await S(2);await T(540,960+365-107+mid);await T(180,580);await S(3);await T(875,640);await S(4)}
+if(w=='fight'){// さいごに 1 をつけると、ふつうの速さ。同じだけ進めて、残り時間をくらべる
+await T(540,1590+(H-1920));await g.step(30);await T(740,1610+(H-1920));await g.step(30);await T(970,90);await g.step(20);await S(process.argv[4]||'');await g.p.evaluate('window.__blind=true');await g.step(300);await g.p.evaluate('window.__blind=false');await S('e'+(process.argv[4]||''))}
+await g.end()})()

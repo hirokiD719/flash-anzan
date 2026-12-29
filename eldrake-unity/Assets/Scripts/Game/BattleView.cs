@@ -25,15 +25,17 @@ namespace Eldrake.Game
         void Shadow(Actor a, float r) { a.shadowR = Mats.Attach(root, "Shadow", Fx.Get("shadow"), Mats.Alpha, false); a.shadow = a.shadowR.transform; a.shadow.localScale = new Vector3(r, 1, r); Tint(a.shadowR, new Color(0, 0, .12f, .6f)); }
 
         public void Press(int what) { tapped = what; }
+        /// <summary>2倍速。はじめての練習と、会話のあいだは、ふつうの速さ。</summary>
+        bool Fast { get { return app.save.fast && battle.lesson == Lesson.None && !hud.Talking; } }
 
         public void Tick(float dt)
         {
             time += dt; if (Input.GetKeyDown(KeyCode.Tab)) for (int i = 1; i < 4; i++) if (battle.SwitchLeader((battle.leader + i) % battle.heroes.Count)) break;
-            var cmd = gestures.Read(dt); if (paused || hud.Talking) { tapped = 0; if (!paused) { Sync(dt); stage.Tick(battle, dt); fx.Tick(dt); Camera(Mathf.Min(1, dt * 5)); } hud.Tick(dt, gestures); return; }
+            var cmd = gestures.Read(dt); float real = dt; if (Fast) dt *= 2; if (paused || hud.Talking) { tapped = 0; if (!paused) { Sync(dt); stage.Tick(battle, dt); fx.Tick(dt); Camera(Mathf.Min(1, dt * 5)); } hud.Tick(real, gestures); return; }
             if (!called && time > .5f) { called = true; Sound.Voice(battle.Leader.def.id, "start", 2); } cmd.skill1 |= tapped == 1; cmd.skill2 |= tapped == 2; cmd.dragon |= tapped == 3; tapped = 0;
             // 指で操作したら、その場でオートを切る
             if (battle.auto && (cmd.attack || cmd.dodge || cmd.chargeHeld || cmd.move.Length > .3f)) { battle.auto = false; hud.RefreshAuto(); }
-            stop -= dt; slow -= dt; float speed = stop > 0 ? .04f : slow > 0 ? .28f : 1; acc = Mathf.Min(acc + dt * speed, .1f); bool stepped = false;
+            stop -= dt; slow -= dt; float speed = stop > 0 ? .04f : slow > 0 ? .28f : 1; acc = Mathf.Min(acc + dt * speed, Fast ? .2f : .1f); bool stepped = false;
             // スキルは、攻撃や回避の途中で押しても、少しの間おぼえておく
             buffer -= dt; if (cmd.skill1 || cmd.skill2 || cmd.dragon) buffer = .7f;
             // 1度きりの入力（攻撃など）は、最初の1コマにだけ渡す
@@ -172,7 +174,7 @@ namespace Eldrake.Game
         }
         void Shake(float v) { shake = Mathf.Max(shake, v); }
         class Later { public float t; public Action act; } readonly List<Later> later = new List<Later>();
-        public void TickLater(float dt) { if (paused) return; for (int i = later.Count - 1; i >= 0; i--) if ((later[i].t -= dt) <= 0) { var a = later[i].act; later.RemoveAt(i); a(); } }
+        public void TickLater(float dt) { if (paused) return; if (Fast) dt *= 2; for (int i = later.Count - 1; i >= 0; i--) if ((later[i].t -= dt) <= 0) { var a = later[i].act; later.RemoveAt(i); a(); } }
 
         public void Destroy()
         {

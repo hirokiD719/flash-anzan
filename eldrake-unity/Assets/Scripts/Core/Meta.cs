@@ -22,6 +22,8 @@ namespace Eldrake.Core
         public List<string> party = new List<string>();
         /// <summary>キャラクターの声。古いセーブでも鳴るよう、「オフにした」「下げた段数（0〜4）」で持つ。</summary>
         public bool voiceOff; public int voiceDown;
+        /// <summary>バトルの2倍速、装備と仲間の並べかた。</summary>
+        public bool fast; public int gearSort, heroSort;
         public bool auto, muted, sawOpening, summonOpen, lessonsDone; public int guide; public long lastLogin;
         /// <summary>素材（竜鱗・輝石）、塔でクリアした階、今日の記録、受けとったミッション。</summary>
         public int scales, lights, tower, day, boost, dayWin, daySide, dayGrow, loginDay, loginCount, charmNo, huntWeek, huntDone, huntWins, forges, forgePity; public List<string> claimed = new List<string>(); public List<CharmSave> charms = new List<CharmSave>(); public List<PresentSave> presents = new List<PresentSave>();
@@ -118,6 +120,16 @@ namespace Eldrake.Core
             while (h.level < MaxLevel && h.exp >= ExpToNext(h.level)) { h.exp -= ExpToNext(h.level); h.level++; up++; }
             if (h.level >= MaxLevel) h.exp = 0;
             return up;
+        }
+        /// <summary>いまのマナ・コインで、何段上げられるか。</summary>
+        public static int LevelsNow(SaveData s, HeroSave h) { int n = 0, m = s.mana; while (h.level + n < MaxLevel && m >= LevelManaCost(h.level + n)) m -= LevelManaCost(h.level + n++); return n; }
+        public static int WeaponsNow(SaveData s, HeroSave h) { int n = 0, m = s.coins; while (h.weaponLevel + n < MaxWeapon && m >= WeaponCost(h.weaponLevel + n)) m -= WeaponCost(h.weaponLevel + n++); return n; }
+        public static readonly string[] SortName = { "レア度順", "戦力順", "レベル順", "属性ごと", "親密度順", "新しい順" };
+        /// <summary>仲間を並べかえる。</summary>
+        public static List<HeroSave> Sort(SaveData s, int by)
+        {
+            var l = s.heroes; var q = by == 1 ? l.OrderByDescending(h => Power(s.Member(h.id))) : by == 2 ? l.OrderByDescending(h => h.level) : by == 3 ? l.OrderBy(h => (int)Db.Hero(h.id).element) : by == 4 ? l.OrderByDescending(h => h.bond) : by == 5 ? l.OrderByDescending(h => l.IndexOf(h)) : l.OrderByDescending(h => Db.Hero(h.id).rarity);
+            return q.ThenByDescending(h => Db.Hero(h.id).rarity).ThenByDescending(h => h.level).ToList();
         }
         public static bool LevelUp(SaveData s, HeroSave h)
         {

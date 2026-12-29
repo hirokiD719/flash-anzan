@@ -10,7 +10,7 @@ namespace Eldrake.Game
     /// <summary>持ち物の画面。素材・武器・防具・護符を札で切りかえる。武器は種類ごと、防具は地方ごと、護符は効果ごとに並ぶ。</summary>
     public partial class Screens
     {
-        int tab, armTab = -1; float itemsAt; // いま見ている札、えらんだ武器の種類（-1 はすべて）、一覧をどこまで送ったか
+        bool idle; int tab, armTab = -1; float itemsAt; // いま見ている札、えらんだ武器の種類（-1 はすべて）、一覧をどこまで送ったか
         static readonly string[] armText = { "ふつうに切るのも、ためて突進するのも得意", "1発が重い。ためると、敵をくずしやすい", "手数が多い。すばやく何度も切る", "すこしはなれた所から、まっすぐ突く", "はなれた所から、何本も射る", "はなれた所から、魔法の玉を放つ" };
 
         void Items(int now, bool top = false)
@@ -44,14 +44,20 @@ namespace Eldrake.Game
         /// <summary>武器・防具・護符。まとまりごとに見出しをつけて並べる。</summary>
         void Gears(RectTransform p, int slot)
         {
-            var all = S.charms.Where(c => c.slot == slot).OrderByDescending(c => c.relic > 0).ThenByDescending(c => c.rarity).ThenByDescending(c => c.plus).ThenByDescending(c => Charms.Quality(c)).ToList(); float roof = 356;
+            var all = Charms.Sort(S.charms.Where(c => c.slot == slot && (!idle || Charms.Owner(S, c) == null)), S.gearSort); float roof = 356;
             if (slot == 1)
             {
                 for (int i = -1; i < 6; i++) { int k = i, m = i < 0 ? all.Count : all.Count(c => (int)Charms.TypeOf(c).Value == k); bool on = armTab == i; var b = Ui.Btn(p, null, on ? Ui.Orange : m == 0 ? C(0x2c3260) : C(0x3a4aa8), () => { armTab = k; Items(1, true); }).At(0, 1, 22 + (i + 1) * 149, -Ui.TopInset - 356, 143, 132); if (i < 0) Ui.Ttl(b.transform, "全部", 40, Color.white).At(.5f, 1, 0, -18, 140, 58); else { Ui.Img(b.transform, "weapon" + i, m == 0 ? C(0x8a92c4) : Color.white).At(0, 1, 12, -16, 62, 62); Ui.Ttl(b.transform, Db.Weapons[(WeaponType)i].name, i == 2 ? 30 : 40, Color.white).At(0, 1, 70, -18, 70, 58); } Ui.Txt(b.transform, m + "本", 28, on ? Color.white : Ui.Gold, TextAnchor.MiddleCenter, true).At(.5f, 0, 0, 14, 140, 38); if (on) Ui.Img(b.transform, "pick", Color.white).Fill(-4, -4, -4, -4); }
                 roof = 500; if (armTab >= 0) all = all.Where(c => (int)Charms.TypeOf(c).Value == armTab).ToList();
             }
+            Ui.Btn(p, "あいている物だけ", idle ? Ui.Orange : C(0x46509a), () => { idle = !idle; Items(tab, true); }, 31).At(0, 1, 22, -Ui.TopInset - roof, 440, 88); SortBtn(p, Charms.SortName, S.gearSort, k => { S.gearSort = k; app.Save(); Items(tab, true); }).At(1, 1, -22, -Ui.TopInset - roof, 352, 88); roof += 98;
             var groups = all.GroupBy(c => slot == 1 ? (int)Charms.TypeOf(c).Value : slot == 2 ? c.land : c.kind[0]).OrderBy(g => g.Key).ToList();
-            if (groups.Count == 0) { var e = Ui.PanelBox(p).At(.5f, 1, 0, -Ui.TopInset - roof - 40, 960, 440); Ui.Img(e.transform, slot == 1 && armTab >= 0 ? "weapon" + armTab : Charms.SlotIcon[slot], Color.white).At(.5f, 1, 0, -50, 150, 150); Ui.Txt(e.transform, (slot == 1 && armTab >= 0 ? Db.Weapons[(WeaponType)armTab].name : Charms.SlotName[slot]) + "は、まだありません。\nクエストに勝つと、ときどき手に入ります。", 38, Ui.Cream).Wrap(1.25f).At(.5f, 1, 0, -230, 880, 130); return; }
+            if (groups.Count == 0) { var e = Ui.PanelBox(p).At(.5f, 1, 0, -Ui.TopInset - roof - 40, 960, 440); Ui.Img(e.transform, slot == 1 && armTab >= 0 ? "weapon" + armTab : Charms.SlotIcon[slot], Color.white).At(.5f, 1, 0, -50, 150, 150); Ui.Txt(e.transform, (slot == 1 && armTab >= 0 ? Db.Weapons[(WeaponType)armTab].name : Charms.SlotName[slot]) + (idle ? "で、あいている物はありません。" : "は、まだありません。") + "\nクエストに勝つと、ときどき手に入ります。", 38, Ui.Cream).Wrap(1.25f).At(.5f, 1, 0, -230, 880, 130); return; }
+            if (S.gearSort > 0) // 種類で分けず、えらんだ順に並べる
+            {
+                var flat = Ui.Scroll(Ui.Rect(p, "List").Fill(0, NavTop, 0, Ui.TopInset + roof), Mathf.CeilToInt(all.Count / 4f) * 344 + 30); for (int k = 0; k < all.Count; k++) { var c = all[k]; GearCard(flat, c, () => { itemsAt = flat.anchoredPosition.y; ItemInfo(c); }).At(0, 1, 40 + k % 4 * 252, -14 - k / 4 * 344, 238, 332); }
+                flat.anchoredPosition = new Vector2(flat.anchoredPosition.x, itemsAt); return;
+            }
             float high = 20; foreach (var g in groups) high += 128 + Mathf.CeilToInt(g.Count() / 4f) * 344; var list = Ui.Scroll(Ui.Rect(p, "List").Fill(0, NavTop, 0, Ui.TopInset + roof), high); float y = -8;
             foreach (var g in groups)
             {
@@ -67,7 +73,7 @@ namespace Eldrake.Game
         {
             var b = Ui.Btn(parent, null, c.relic > 0 ? RelicBack : Color.white, click, 30, c.relic > 0 ? "card4" : "card" + c.rarity); var t = b.transform; if (c.relic > 0) RelicArt(Ui.Rect(t, "Art").At(.5f, 1, 0, -14, 190, 190), c.relic, 180, 240, -32); else GearArt(t, c, null, 196).At(.5f, 1, 0, -12, 196, 196); Ui.Img(t, "flat", C(0x0f0c30, .72f)).At(.5f, 0, 0, 10, 218, 114); Ui.Img(t, "cardf" + c.rarity, Color.white).Fill();
             Ui.StarRow(t, c.rarity, c.rarity, 28).At(.5f, 0, 0, 122, 28 * .88f * c.rarity, 28); string name = c.slot == 0 ? Charms.KindName(c.kind[0]) : c.relic > 0 ? Relics.Of(c).name : Charms.Name(new CharmSave { slot = c.slot, land = c.land, weapon = c.weapon }); Ui.Txt(t, name, name.Length > 7 ? name.Length > 8 ? 21 : 25 : 30, c.relic > 0 ? Ui.Gold : Color.white, TextAnchor.MiddleCenter, true).At(.5f, 0, 0, 72, 218, 42); string v = Charms.Effect(c, 0); Ui.Txt(t, v, v.Length > 9 ? 25 : 30, Ui.Gold, TextAnchor.MiddleCenter, true).At(.5f, 0, 0, 24, 218, 42);
-            if (c.plus > 0) Ui.Tag(t, "+" + c.plus, 32, c.plus >= Charms.MaxPlus ? C(0xe8404f) : C(0xe07a10), 0, 1, -8, 6, c.plus > 9 ? 100 : 84, 54); var o = Charms.Owner(S, c); if (o != null) { var q = Ui.Img(t, "card4", Color.white).At(1, 1, 8, 8, 86, 86); Ui.Pic(q.transform, Ui.Face(o.id)).Fill(4, 4, 4, 4); Ui.Img(q.transform, "cardf4", Color.white).Fill(); } else if (c.relic > 0) Ui.Tag(t, "特別", 24, C(0xd08a1c), 1, 1, 6, 6, 92, 48); return b;
+            if (c.plus > 0) Ui.Tag(t, "+" + c.plus, 32, c.plus >= Charms.MaxPlus ? C(0xe8404f) : C(0xe07a10), 0, 1, -8, 6, c.plus > 9 ? 100 : 84, 54); var o = Charms.Owner(S, c); if (o != null) { var q = Ui.Img(t, "card4", Color.white).At(1, 1, 8, 8, 86, 86); Ui.Pic(q.transform, Ui.Face(o.id)).Fill(4, 4, 4, 4); Ui.Img(q.transform, "cardf4", Color.white).Fill(); } else if (c.relic > 0) Ui.Tag(t, "特別", 24, C(0xd08a1c), 1, 1, 6, 6, 92, 48); if (c.keep) Ui.Img(t, "lock", Color.white).At(1, 0, -10, 134, 52, 52); return b;
         }
 
         /// <summary>1つの装備のくわしい説明。つける人もここでえらべる。</summary>
@@ -86,7 +92,7 @@ namespace Eldrake.Game
                 var h = who[i]; bool on = h == owner; int row = i / 7, wide = Mathf.Min(7, who.Count - row * 7); var d = Db.Hero(h.id); var b = Ui.Btn(t, null, Color.white, () => { Charms.Equip(S, h, c); app.Save(); Sound.Play("ok"); shut(); Items(tab); ItemInfo(c); Ui.Toast(on ? d.name + "から外しました" : d.name + "につけました"); }, 30, "card" + d.rarity).At(.5f, 1, (i % 7 - (wide - 1) / 2f) * 138, y - row * 142, 130, 134);
                 Ui.Pic(b.transform, Ui.Face(h.id)).Fill(5, 5, 5, 5); Ui.Img(b.transform, "cardf" + d.rarity, Color.white).Fill(); if (on) { Ui.Img(b.transform, "pick", Color.white).Fill(-6, -6, -6, -6); Ui.Tag(b.transform, "外す", 24, C(0xe0405a), .5f, 0, 0, -8, 90, 44); }
             }
-            bool sell = owner == null && rd == null; Ui.Btn(t, "とじる", C(0x46509a), shut, 42).At(0, 0, 44, 52, 300, 128); Ui.Btn(t, "売る", sell ? C(0xc07a28) : C(0x59628c), () => { if (!sell) { Ui.Toast(rd != null ? "特別な武器は売れません" : "つけている装備は売れません"); return; } shut(); Dialog("「" + name + "」を売りますか？", "コイン " + Charms.Price(c).ToString("#,0") + " になります。元には戻せません。", "売る", () => Sold(null, 0, new List<CharmSave> { c })); }, 42).At(.5f, 0, 0, 52, 300, 128);
+            bool sell = owner == null && rd == null && !c.keep; if (rd == null) Ui.Btn(t, c.keep ? "保護中" : "保護する", c.keep ? Ui.Orange : C(0x46509a), () => { c.keep = !c.keep; app.Save(); Sound.Play("ok"); shut(); Items(tab); ItemInfo(c); Ui.Toast(c.keep ? "売れないように保護しました" : "保護を外しました"); }, 28).At(1, 1, -36, -122, 190, 84); Ui.Btn(t, "とじる", C(0x46509a), shut, 42).At(0, 0, 44, 52, 300, 128); Ui.Btn(t, "売る", sell ? C(0xc07a28) : C(0x59628c), () => { if (!sell) { Ui.Toast(rd != null ? "特別な武器は売れません" : c.keep ? "保護している装備は売れません" : "つけている装備は売れません"); return; } shut(); Dialog("「" + name + "」を売りますか？", "コイン " + Charms.Price(c).ToString("#,0") + " になります。元には戻せません。", "売る", () => Sold(null, 0, new List<CharmSave> { c })); }, 42).At(.5f, 0, 0, 52, 300, 128);
             Ui.Btn(t, c.plus >= Charms.MaxPlus ? "強化は最大" : "強化する", c.plus >= Charms.MaxPlus ? C(0x59628c) : Ui.Orange, () => { shut(); Forge(null, c.slot, c); }, c.plus >= Charms.MaxPlus ? 34 : 42).At(1, 0, -44, 52, 300, 128);
         }
     }

@@ -76,6 +76,11 @@ static class Program
         Console.WriteLine("[贈り物コード]");
         {
             var s = SaveData.NewGame(); int g = s.gems, n = s.presents.Count; Check(Presents.Code(s, "test", 50000) && s.presents.Count == n + 1 && s.gems == g, "プレゼント箱にとどく"); Check(!Presents.Code(s, "test", 50000) && s.presents.Count == n + 1, "同じコードは1回だけ"); Presents.Open(s, s.presents.Last()); Check(s.gems == g + 50000, "受けとると、竜晶石がふえる"); Check(!Presents.Code(s, "", 10) && !Presents.Code(s, "x", 0), "空のコードは使えない");
+            { var r = new Random(5); var t = SaveData.NewGame(); foreach (var q in new[] { "q1", "q2" }) t.Quest(q).stars = 3; Relics.Have(t, 1); t.charms.Add(Relics.Make(t, Relics.All[0])); int c0 = t.coins, g1 = t.gems; Check(Presents.IsAll("all1") && !Presents.IsAll("early1") && Presents.All(t, "all1", 50000, r) > 60, "全部のコード: 足りない物がとどく");
+              Check(t.heroes.Count == Db.Heroes.Length && t.dragons.Count == Db.Dragons.Length && t.heroes.Select(h => h.id).Distinct().Count() == t.heroes.Count, "全部のコード: 仲間と竜がそろう"); Check(Relics.All.All(d => t.charms.Count(c => c.relic == d.no) == 1 && Relics.Have(t, d.no).rank == Relics.MaxRank) && Album.GearCount(t) == Album.Gear.Length, "全部のコード: 武器と図鑑の装備がそろう");
+              Check(t.charms.Select(c => c.uid).Distinct().Count() == t.charms.Count && t.charms.All(c => c.uid <= t.charmNo), "全部のコード: 装備の番号は重ならない"); Check(t.gems == g1 + 50000 && t.coins == c0 + 3000000, "全部のコード: 石とコイン"); Check(Presents.All(t, "all1", 50000, r) == 0 && t.gems == g1 + 50000, "全部のコード: 2回目は何もふえない");
+              t.heroes.RemoveAll(h => h.id == "coral"); Check(Presents.All(t, "all1", 50000, r) == 1 && t.Hero("coral") != null && t.gems == g1 + 50000, "全部のコード: あとから増えた仲間だけとどく"); int k = t.charms.Count, w = t.heroes.Count; t.Repair(); Check(t.charms.Count == k && t.heroes.Count == w, "全部のコード: 読みなおしても消えない");
+              var u = SaveData.NewGame(); while (u.charms.Count < Charms.Max) u.charms.Add(Charms.Make(u, 3, r)); Presents.All(u, "all1", 10, r); Check(u.charms.Count <= Charms.Max + Relics.All.Length, "全部のコード: 装備の箱があふれない"); }
         }
 
         Console.WriteLine("[召喚の一覧]");

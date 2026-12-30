@@ -87,6 +87,12 @@ namespace Eldrake.Core
             int weapon = slot == 1 ? (int)Db.Hero(s.heroes[rng.Next(s.heroes.Count)].id).weapon + 1 : 0; // 武器は、いる仲間のだれかが使える種類で出る
             return new CharmSave { uid = ++s.charmNo, rarity = rarity, weapon = weapon, slot = slot, land = land, kind = kinds, value = kinds.Select((k, i) => i == 0 ? rng.Next(range[k][r], range[k][r + 1] + 1) : Math.Max(2, rng.Next(range[k][r], range[k][r + 1] + 1) / 2)).ToArray() };
         }
+        /// <summary>図鑑の名前（arm地方_武器、mail地方、amu効果）どおりの、★5の装備。</summary>
+        public static CharmSave Of(SaveData s, string key, Random rng)
+        {
+            int slot = key.StartsWith("arm") ? 1 : key.StartsWith("mail") ? 2 : 0, no = key[slot == 2 ? 4 : 3] - '0'; CharmSave c; do { c = Make(s, 5, rng, slot, slot == 0 ? 1 + rng.Next(6) : no); s.charmNo--; } while (slot == 0 && c.kind[0] != no);
+            s.charmNo++; if (slot == 1) c.weapon = key[5] - '0' + 1; return c;
+        }
         /// <summary>宝箱の魔物が出るクエストでは、必ず落ちる。</summary>
         public static bool Sure(QuestDef q) { return q.hunt > 0 || q.rush > 0 || q.floor > 0 && q.floor % 5 == 0 || q.rooms.Any(r => r.waves.Any(w => w.Any(e => e.EndsWith("mimic")))); }
         /// <summary>クリアしたときの落とし物。落ちなければ null。推奨レベルが高いほど良いものが出る。</summary>
@@ -151,6 +157,17 @@ namespace Eldrake.Core
         public static void News(SaveData s) { if (s.Quest("q1").clears == 0) return; foreach (var g in news) if (!s.claimed.Contains(g[0])) { s.claimed.Add(g[0]); Send(s, g[1], g[2], int.Parse(g[3])); } }
         /// <summary>贈り物コード。本物かどうかは、呼ぶ前に確かめておく（ブラウザ版の main.js の askGift）。同じコードは1つのセーブで1回だけ。</summary>
         public static bool Code(SaveData s, string id, int gems) { if (string.IsNullOrEmpty(id) || gems <= 0 || s.claimed.Contains("code-" + id)) return false; s.claimed.Add("code-" + id); Send(s, "特別なおくりもの", "gem", gems); return true; }
+        /// <summary>名前が all で始まるコードは、全部がそろうコード。</summary>
+        public static bool IsAll(string id) { return id != null && id.StartsWith("all"); }
+        /// <summary>全部がそろうコード。仲間、竜、武器の召喚の★5、図鑑の装備で、まだ無い物を足す。石と素材は1つのコードで1回だけ。もう一度使うと、あとから増えた物だけがとどく。足した数を返す。</summary>
+        public static int All(SaveData s, string id, int gems, Random rng)
+        {
+            int n = 0; foreach (var h in Db.Heroes) if (s.Join(h.id)) n++; foreach (var d in Db.Dragons) if (s.Contract(d.id, null)) n++;
+            foreach (var d in Relics.All) { var c = Relics.Have(s, d.no); if (c == null) { c = Relics.Make(s, d); s.charms.Add(c); n++; } c.rank = Relics.MaxRank; }
+            Album.Note(s); foreach (var key in Album.Gear) if (!Album.Has(s, key) && s.charms.Count < Charms.Max) { s.charms.Add(Charms.Of(s, key, rng)); n++; }
+            Album.Note(s); if (gems <= 0 || s.claimed.Contains("code-" + id + "-all")) return n;
+            s.claimed.Add("code-" + id + "-all"); s.gems += gems; s.coins += 3000000; s.mana += 1500000; s.scales += 1500; s.lights += 6000; return n + 1;
+        }
         public static void Open(SaveData s, PresentSave p)
         {
             if (!s.presents.Remove(p)) return;

@@ -102,13 +102,15 @@ namespace Eldrake.Core
     public class DragonDef
     {
         public string id, name, title, profile; public Element element; public int rarity;
+        /// <summary>イベント限定の竜なら、イベントの id。ふつうの召喚には出ない。</summary>
+        public string fes;
         /// <summary>装備した冒険者の属性が一致したときの加護（攻撃・HP）。</summary>
         public float atkAura, hpAura; public SkillDef breath; /// <summary>リーダーにつけたときの追加スキル。リーダーがスキルを使うと、竜が続けて力を貸す。cost は、次に使えるまでの秒数。</summary>
         public SkillDef ally; public uint main, sub, accent; public int horns;
     }
 
     // ---- 敵 ----
-    public enum EnemyLook { Slime, Goblin, Bat, Mage, Golem, Treant, Knight, Dragon, Mushroom, Wisp, Roller, Beetle, Mimic, Mochi, Yuki, Oni, Crab, Jelly, Ghost, Archer, Moray, Fish, Coral, Angler, Stamp, Sack, Unsaid, Whale }
+    public enum EnemyLook { Slime, Goblin, Bat, Mage, Golem, Treant, Knight, Dragon, Mushroom, Wisp, Roller, Beetle, Mimic, Mochi, Yuki, Oni, Choco, Crab, Jelly, Ghost, Archer, Moray, Fish, Coral, Angler, Stamp, Sack, Unsaid, Whale }
 
     public class EnemyAttack
     {

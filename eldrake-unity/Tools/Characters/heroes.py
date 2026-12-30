@@ -1,4 +1,4 @@
-"""冒険者24人のデザイン。 python heroes.py 出力先 [id ...]"""
+"""冒険者27人のデザイン。 python heroes.py 出力先 [id ...]"""
 import sys, os
 from arms import *
 GOLD, STEEL, LEATHER, INK = 0xe9b44c, 0xc9d3e4, 0x7a4a2c, 0x2a2233
@@ -44,13 +44,13 @@ def flower(M, c, r, tex, ctex, bone, nrm=(0, 0, 1), n=5):
     for i in range(n): a = i * 2 * math.pi / n; d = X * math.sin(a) + Y * math.cos(a); M.tube([c, c + d * r * .55 + N * r * .22, c + d * r + N * r * .05], [r * .12, r * .4, r * .16], tex, bone, m=8, n=7, flat=.3, side=np.cross(N, d))
     M.ball(c + N * r * .2, r * .24, ctex, bone, m=8, n=6)
 
-# 仲間25人の本体は allen.py・party.py・party2.py・party3.py・party4.py・party5.py・party6.py・party7.py
-SCALE = dict(allen=1.07, mirei=1.05, fio=1.03, gald=1.2, riese=1.03, toto=.98, igna=1.02, nox=1.06, valerie=1.1, celes=1.07, luxia=1.03, shion=1.08, kai=1.1, ordo=1.12, iris=1.07, amane=1.07, shishiri=1.08, mei=1.05, sylvie=1.07, lumie=1.09, cocotte=1.05, kureha=1.09, momoha=1.09, komame=1.03, coral=1.05)
+# 仲間27人の本体は allen.py・party.py・party2.py・party3.py・party4.py・party5.py・party6.py・party7.py・party8.py
+SCALE = dict(allen=1.07, mirei=1.05, fio=1.03, gald=1.2, riese=1.03, toto=.98, igna=1.02, nox=1.06, valerie=1.1, celes=1.07, luxia=1.03, shion=1.08, kai=1.1, ordo=1.12, iris=1.07, amane=1.07, shishiri=1.08, mei=1.05, sylvie=1.07, lumie=1.09, cocotte=1.05, kureha=1.09, momoha=1.09, komame=1.03, coral=1.05, rosetta=1.05, gateau=1.10)
 def one(a):
-    from finish import FINISH; from party import HERO2; HEROES.update(HERO2); from party2 import REST; HEROES.update(REST); from party3 import NEW; HEROES.update(NEW); from party4 import FES; HEROES.update(FES); from party5 import SNOW; HEROES.update(SNOW); from party6 import ONI; HEROES.update(ONI); from party7 import SEA2; HEROES.update(SEA2)
+    from finish import FINISH; from party import HERO2; HEROES.update(HERO2); from party2 import REST; HEROES.update(REST); from party3 import NEW; HEROES.update(NEW); from party4 import FES; HEROES.update(FES); from party5 import SNOW; HEROES.update(SNOW); from party6 import ONI; HEROES.update(ONI); from party7 import SEA2; HEROES.update(SEA2); from party8 import CARNIVAL; HEROES.update(CARNIVAL)
     i, out = a; M = HEROES[i](); FINISH[i](M) if i in FINISH else 0; M.bake(os.path.join(out, i), scale=SCALE[i])
 if __name__ == '__main__':
-    from party import HERO2; HEROES.update(HERO2); from party2 import REST; HEROES.update(REST); from party3 import NEW; HEROES.update(NEW); from party4 import FES; HEROES.update(FES); from party5 import SNOW; HEROES.update(SNOW); from party6 import ONI; HEROES.update(ONI); from party7 import SEA2; HEROES.update(SEA2)
+    from party import HERO2; HEROES.update(HERO2); from party2 import REST; HEROES.update(REST); from party3 import NEW; HEROES.update(NEW); from party4 import FES; HEROES.update(FES); from party5 import SNOW; HEROES.update(SNOW); from party6 import ONI; HEROES.update(ONI); from party7 import SEA2; HEROES.update(SEA2); from party8 import CARNIVAL; HEROES.update(CARNIVAL)
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); ids = sys.argv[2:] or list(HEROES)
     from multiprocessing import Pool
     with Pool(min(4, len(ids))) as p: p.map(one, [(i, out) for i in ids])

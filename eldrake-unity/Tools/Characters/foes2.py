@@ -126,6 +126,29 @@ def solaris_(M):
     O = V(0, 2.62, .52); [M.tube([O + V(math.sin(a) * R, math.cos(a) * R, 0) for a in np.linspace(0, 2 * math.pi, 41)], r, 'gold', 'head', m=6, n=60, cap=(False, False), glow=.3) for R, r in ((.62, .028), (.5, .014))]
     for i in range(16): a = i * math.pi / 8; d = V(math.sin(a), math.cos(a), 0); l = .26 if i % 2 == 0 else .15; M.tube([O + d * .62, O + d * (.62 + l * .5), O + d * (.62 + l)], [.035, .032, .001], 'gold', 'head', m=5, n=4, flat=.5, side=(0, 0, 1), glow=.3)
     neckring(M, 3, 'gold', .026, None, .045); rings(M); breast(M, 0xf6e2a8); retex(M, 'wing', lambda p: [p.star((i + .5) / 4, .66, .12, 0xffffff, 8, .4, .8) for i in range(4)], 1.3); nose(M, .2, 'gold')
+def miel_(M):
+    """花とはちみつの竜。つばさは大きな花びら、首と尾に花。"""
+    M.warp = shape(.10, .02, .18, .10, 1.14, .96, 1.06, .04); common(M, 0xff9cc0); grade = lambda k, a, b, c_, ln=None: M.tex(k, 48, 96, lambda p: (p.grad([(0, a), (.45, b), (1, c_)]), [p.line([(.5, 0), (.5 + x, 1)], ln or light(c_, .6), .016, .55) for x in (-.36, -.18, 0, .18, .36)]))
+    grade('pw', 0xfff0a8, 0xffc4d8, 0xff7cae); grade('pr', 0xffffff, 0xffd8e6, 0xff94bc); grade('pwh', 0xfff4c8, 0xffffff, 0xffe4ee, 0xffc4d8); shade2(M, 'lf', 0x5cb244, 0xd0f47a, lambda p: p.line([(.5, 0), (.5, 1)], 0xf0ffc0, .05, .7)); plain(M, 'pt', 0xffffff, bot=0xffb0cc); plain(M, 'pc', 0xffcf4a); gemtex(M, 'gH', 0xffa81e); M.gloss.update(pw=.35, pr=.25, gH=1.)
+    ruff(M, 'pr', 13, .46, .15, 4, 118, .3, 3, .2); ruff(M, 'pwh', 9, .30, .11, 3, 110, .5, 2, .1); neckring(M, 7, 'gold', .026, None, .05)
+    for s in (-1, 1):                                                                     # 花びらを重ねたつばさ
+        n = LR(s); A = curve([V(s * 1.05, 2.28, -.12), V(s * 1.75, 2.64, -.3), V(s * 2.75, 2.46, -.62)], 9)
+        for k, (l, w, dz, key) in enumerate(((1.42, .27, -.03, 'pw'), (.92, .22, .05, 'pr'), (.50, .16, .11, 'pwh'))):
+            for i in range(9 - k): u = (i + .5 * k) / 8; o = lerp(A[min(8, i)], A[min(8, i + 1)], .5 * k); d = norm(V(s * (-.12 + 1.02 * u ** 1.3), -1 + .95 * u ** 1.6, -.30)); L = l * (1.08 - .32 * abs(u - .45)); M.tube([o + V(0, .02, dz), o + d * L * .45 + V(0, 0, dz + .05), o + d * L * .8 + V(0, 0, dz + .03), o + d * L + V(0, 0, dz)], [.05, w, w * .82, .006], key, 'fore' + n, m=7, n=8, flat=.10, side=np.cross(d, V(0, 0, 1)))
+        B = curve([V(s * .35, 1.66, -.04), V(s * .7, 1.86, -.1), V(s * 1.08, 2.28, -.12)], 5)
+        for k, (l, w, dz, key) in enumerate(((.85, .24, 0, 'pw'), (.48, .18, .08, 'pr'))): [M.tube([B[i] + V(0, 0, dz), B[i] + norm(V(s * .1, -1, -.3)) * l * .5 + V(0, 0, dz + .04), B[i] + norm(V(s * .1, -1, -.3)) * l * (.8 + .05 * i)], [.05, w, .006], key, wb_(n), m=7, n=7, flat=.10, side=(1, 0, 0)) for i in range(5)]
+        for T, D in ((V(s * 1.0, 2.24, .02), V(s * .5, .5, .1)), (V(s * .9, 2.12, .02), V(s * .1, .75, .15)), (V(s * .7, 1.92, .04), V(-s * .2, .6, .2)), (V(s * 1.25, 2.42, -.08), V(s * .55, .35, .1))): M.tube([T, T + D * .5, T + D], [.03, .12, .002], 'lf', 'fore' + n if abs(T[0]) > .95 else wb_(n), m=6, n=6, flat=.2, side=(0, .3, 1))
+        flower(M, V(s * 1.12, 2.36, .06), .17, 'pt', 'pc', 'fore' + n, (0, .3, 1), 6); flower(M, M.surf(.86, s * 74, .02), .12, 'pt', 'pc', 'head', (s * .8, .4, .4), 6)
+        for k, (zz, a, r_) in enumerate(((1.0, 26, .10), (.92, 50, .085), (.80, 72, .08))): flower(M, M.surf(zz, s * a, .03), r_, 'pr' if k % 2 else 'pt', 'pc', 'head', (s * a / 90, 1, .5), 5)
+        for y, z in ((.62, -.02), (.80, -.1)): c = V(s * .52, y, z); [M.tube([c, c + V(s * .14, -.02 + .1 * q, .1 * q), c + V(s * .24, -.10 + .12 * q, .16 * q - .05)], [.03, .085, .002], 'pr', 'shin' + n if y < .7 else 'leg' + n, m=6, n=6, flat=.2, side=(0, 1, 1)) for q in (-1, 0, 1)]
+    for i, a in ((15, 30), (20, -34), (27, 22), (34, -26), (40, 18)): c, n, t, b = on(M, i, a, .03); flower(M, c, .12 if i % 2 else .10, 'pt', 'pc', b, n, 5); M.tube([c, c + (t + n * .3) * .13, c + (t + n * .1) * .24], [.02, .06, .002], 'lf', b, m=6, n=5, flat=.2)
+    e = V(0, 1.10, -2.42); N = norm(V(0, .45, -1)); X = V(1, 0, 0); Y = np.cross(N, X)                             # 尾の大きな花
+    for n, R, h, w, o in ((6, .62, .10, .25, 0), (5, .40, .26, .19, .5)): [M.tube([e, e + (X * math.sin(a) + Y * math.cos(a)) * R * .55 + N * h, e + (X * math.sin(a) + Y * math.cos(a)) * R + N * h * .5], [.05, w, .02], 'pw' if n == 6 else 'pr', '~tail4', m=8, n=8, flat=.16, side=np.cross(N, X * math.sin(a) + Y * math.cos(a))) for a in o + np.linspace(0, 2 * math.pi, n + 1)[:-1]]
+    [M.tube([e + N * .05, e + N * .28 + (X * math.sin(a) + Y * math.cos(a)) * .12], [.012, .020], 'pc', '~tail4', m=5, n=4) for a in np.linspace(0, 2 * math.pi, 7)[:-1]]; [M.tube([e - N * .05, e + V(x, .02, .1) * .6, e + V(x * 1.6, -.06, .25)], [.03, .11, .002], 'lf', '~tail4', m=6, n=6, flat=.2, side=(0, 1, 0)) for x in (-.4, .4)]
+    c, n, t, b = on(M, 9, 180, .06)                                                         # 胸の、はちの巣の飾り
+    X = norm(np.cross(V(0, 1, 0), n)); Y = np.cross(n, X); hexa = lambda q, r_, w: M.tube([q + (X * math.sin(a) + Y * math.cos(a)) * r_ for a in np.linspace(0, 2 * math.pi, 7)], w, 'gold', b, m=5, n=18, hard=True, cap=(False, False))
+    for x, y in ((0, 0), (-.105, .06), (.105, .06), (0, -.12), (-.21, .12), (.21, .12)): q = c + X * x + Y * y - n * (abs(x) ** 2 * 1.2); hexa(q, .062, .014); M.ball(q, .045, 'gH', b, m=8, n=6, glow=.5)
+    M.tube([c - Y * .17, c - Y * .22 + n * .01, c - Y * .30, c - Y * .34], [.008, .022, .034, .002], 'gH', b, m=8, n=8, glow=.6); rings(M); nose(M, .16)
 def breast(M, c, g='gE', i0=6, i1=12):
     """胸の装甲板。"""
     metal(M, 'bp', c, 160, 96, 0xe9b44c, lambda p: (p.star(.5, .5, .28, 0xe9b44c, 8, .45), [p.line([(.5 + s * .12, .2), (.5 + s * .3, .5) + (.5 + s * .12, .8)], 0xe9b44c, .03) for s in (-1, 1)])); M.gloss['bp'] = .8; G = []
@@ -191,4 +214,4 @@ def guardian_(M):
     G = []
     for t in np.linspace(0, 1, 9): w = .15 * min(1, .72 + t * 1.1) * (1 - max(0, (t - .45) / .55) ** 2.2) + .002; G.append([(x - .05 * math.cos(u * 1.2) - .01, 1.0 - .46 * t + .03 * math.cos(u * 3), u * w + .01) for u in np.linspace(-1, 1, 11)])
     G = np.array(G); M.sheet(G, 'shd', 'foreL', 'gaunt', thick=.02); L = np.vstack([G[0], G[1:, -1], G[-1][::-1][1:], G[::-1, 0][1:]]); L = L[np.r_[True, np.linalg.norm(np.diff(L, axis=0), axis=1) > 1e-3]]; M.tube(L, .014, 'gold', 'foreL', m=6, n=len(L) * 2); brooch(M, (x - .075, .79, .01), .034, 'gB2', 'foreL', (-1, 0, 0), 8)
-FOEFIN = {k[:-1]: v for k, v in list(globals().items()) if k.endswith('_') and callable(v) and k[:-1] in 'vulka melvie zephyr solaris nidra icedragon valganos vald guardian'.split()}
+FOEFIN = {k[:-1]: v for k, v in list(globals().items()) if k.endswith('_') and callable(v) and k[:-1] in 'vulka melvie zephyr solaris nidra miel icedragon valganos vald guardian'.split()}

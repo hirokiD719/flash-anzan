@@ -115,6 +115,12 @@ namespace Eldrake.Game
                     case "momoha": // 太刀をななめ下に引き、左手を前にかまえる
                         hips = E(0, -16 + sway * 2, -4); chest = E(-3 + b, 12, 6 + sway * .5f); head = E(2 + b, 6 - sway * 3, -4); legL = E(-14, -8, -5); shinL = 14; legR = E(12, 16, 9); shinR = 16;
                         armL = Arm(-1, -52 + b * 2, 22, 0); foreL = 46; armR = Arm(1, 16 + b, 40, 0); foreR = 22; weapon = Hold(chest * armR, E(36, 34, 0)); break;
+                    case "rosetta": // 片足をはね上げ、杖を立てて、左手で花をまく
+                        hips = E(0, -10 + sway * 3, -5); chest = E(-6 + b, 8, 8 + sway); head = E(0 + b, 7 - sway * 4, -9); legL = E(2, -2, 2); legR = E(16, 10, 8); shinR = 58; bob = Mathf.Abs(sway) * .015f;
+                        armL = Arm(-1, -24 + b * 2, 104 + sway * 4, 0); foreL = 22; weaponL = Hold(chest * armL, E(0, 0, 0)); armR = Arm(1, -26, 36, 0); foreR = 34; weapon = Hold(chest * armR, hold); break;
+                    case "gateau": // 泡だて器の杖を立て、左手をお客さんへさし出す
+                        hips = E(0, 8 + sway * 2, 4); chest = E(-5 + b, -6, -5 - sway * .5f); head = E(1 + b, -7 - sway * 4, 7); legR = E(2, 6, -3); legL = E(-8, -8, -5); shinL = 12;
+                        armL = Arm(-1, -34 + b * 2, 50 + sway * 2, 0); foreL = 34; armR = Arm(1, -28, 36, 0); foreR = 38; weapon = Hold(chest * armR, hold); break;
                     case "komame": // 片足をはね上げ、右手の短剣を高くかかげる
                         hips = E(0, 10 + sway * 3, 6); chest = E(-6 + b, -8, -9 - sway); head = E(0 + b, -6 - sway * 4, 8); legR = E(2, 2, -2); legL = E(16, -10, -8); shinL = 62; bob = Mathf.Abs(sway) * .015f;
                         armR = Arm(1, -20 + b * 2, 132 + sway * 3, 0); foreR = 24; weapon = Hold(chest * armR, E(-50, -40, 0)); armL = Arm(-1, -20 + b, 62, 0); foreL = 40; weaponL = Hold(chest * armL, E(-10, -30, 0)); break;

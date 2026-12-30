@@ -144,6 +144,12 @@ def icons():
         a.metal(a.path([(12, 54), (116, 54), (106, 118), (22, 118)]), [(0, 0xf6d8a0), (.5, 0xdca864), (1, 0xa87038)], w=8); a.stroke(a.path([(14, 62), (114, 62)], False), 5, 0x8a5428); a.fill(a.circ(64, 90, 17), 0xd8402e)
         for i in range(5): t = i * math.tau / 5; a.fill(a.circ(64 + math.sin(t) * 8, 90 - math.cos(t) * 8, 5.5), W)
         a.fill(a.circ(64, 90, 4), 0xffc23a)
+    def hchoco(a):  # ハートチョコ（チョコと花のカーニバルで集めるもの）。いちごのチョコがかかって、小さな花がのる
+        a.c.drawCircle(64, 62, 62, skia.Paint(AntiAlias=True, Shader=skia.GradientShader.MakeRadial(skia.Point(64, 62), 62, [col(0xffd0e0, .8), col(0xff80a8, 0.)])))
+        a.metal(X(a, (64, 116), (8, 80, 10, 46), (14, 14, 42, 14), (60, 16, 64, 32), (68, 16, 86, 14), (114, 14, 118, 46), (120, 80, 64, 116)), [(0, 0xc88850), (.5, 0x8a4c2c), (1, 0x502414)], w=8)
+        a.grad(X(a, (18, 60), (10, 24, 42, 22), (60, 24, 64, 42), (68, 24, 86, 22), (118, 24, 110, 60), (104, 74, 98, 62), (90, 52, 84, 70), (76, 86, 68, 70), (60, 56, 52, 68), (42, 78, 36, 64), (26, 54, 18, 60)), [(0, 0xffc4d8), (.6, 0xff7ba4), (1, 0xe04a7c)]); a.fill(X(a, (26, 44), (28, 30, 42, 29), (36, 36, 34, 48)), W, .85)
+        for i in range(5): t = i * math.tau / 5; a.fill(a.circ(84 + math.sin(t) * 10, 50 - math.cos(t) * 10, 7.5), W)
+        a.fill(a.circ(84, 50, 6), 0xffc83a)
     def heart(a): p = X(a, (64, 112), (10, 78, 14, 44), (18, 14, 44, 16), (60, 18, 64, 34), (68, 18, 84, 16), (110, 14, 114, 44), (118, 78, 64, 112)); a.metal(p, w=9); q = X(a, (64, 98), (22, 72, 25, 46), (28, 26, 44, 27), (58, 28, 64, 48), (70, 28, 84, 27), (100, 26, 103, 46), (106, 72, 64, 98)); a.grad(q, [(0, 0xffb0c8), (.5, 0xf04a78), (1, 0xa01a4a)]); a.fill(a.path([(34, 46), (36, 34, 48, 35), (44, 42, 38, 54)]), W, .8)
     def star(on): return lambda a: (a.metal(a.poly(64, 70, 58, 5, 0, .5), GOLD if on else [(0, 0x59648c), (1, 0x343c62)], w=10), a.fill(a.path([(64, 12), (78, 50), (64, 70), (50, 50)]), W, .55 if on else .08), on and a.fill(a.poly(64, 70, 34, 5, 0, .5), 0xffffff, .25))
     def weapon(k):
@@ -167,7 +173,7 @@ def icons():
     def rush(a):  # ボス連戦。燃える三つの山形
         a.metal(X(a, (64, 4), (92, 34, 82, 52), (98, 46, 98, 36), (122, 74, 106, 100), (92, 122, 64, 122), (36, 122, 22, 100), (6, 74, 30, 36), (30, 48, 46, 52), (36, 30, 64, 4)), [(0, 0xffc04a), (.5, 0xf0602a), (1, 0xa01838)], w=9)
         for k, y in enumerate((52, 72, 92)): a.metal(X(a, (64, y - 14), (92, y + 6), (92, y + 18), (64, y - 1), (36, y + 18), (36, y + 6)), w=6)
-    for n, f in dict(trip=trip, rush=rush, bag=bag, shield=shield, hunt=hunt, gift=gift, tama=tama, snowlamp=snowlamp, fukumame=fukumame, charm=charm, heart=heart, scale=scale, light=lamp, tower=tower, mission=mission, coin=coin, gem=gemi, mana=mana, home=home, quest=quest, party=party, summon=summon, sound1=snd(1), sound0=snd(0), book=book, gear=gear, lock=lock, pause=pause, back=back, film=film, star1=star(1), star0=star(0), **{f'weapon{k}': weapon(k) for k in range(6)}).items(): a = A(128, 128); f(a); a.save(n)
+    for n, f in dict(trip=trip, rush=rush, bag=bag, shield=shield, hunt=hunt, gift=gift, tama=tama, snowlamp=snowlamp, fukumame=fukumame, hchoco=hchoco, charm=charm, heart=heart, scale=scale, light=lamp, tower=tower, mission=mission, coin=coin, gem=gemi, mana=mana, home=home, quest=quest, party=party, summon=summon, sound1=snd(1), sound0=snd(0), book=book, gear=gear, lock=lock, pause=pause, back=back, film=film, star1=star(1), star0=star(0), **{f'weapon{k}': weapon(k) for k in range(6)}).items(): a = A(128, 128); f(a); a.save(n)
 
 # ---------- 魔法陣・光・羽 ----------
 def magic():
@@ -185,7 +191,7 @@ def magic():
     a = A(64, 64); a.fill(a.poly(32, 32, 30, 4, 0, .16), 0xffffff); a.fill(a.circ(32, 32, 9), 0xffffff, .8, 5); a.save('twinkle')
 
 # ---------- 章の風景 ----------
-SKY = [((0x5fc4e8, 0xc8f2e0, 0xfff4c8), 0x3f9a58), ((0x2a0c18, 0x8a2a1c, 0xff9a3a), 0x3a1c20), ((0x2c5cb8, 0x8cc8f4, 0xf0fbff), 0xd8ecfc), ((0x4a9ae8, 0xa8dcff, 0xfff0d0), 0xf4ead4), ((0x140c30, 0x4a2a78, 0xb05aa8), 0x2a2044), ((0x2a1668, 0x9a5ac8, 0xffb0c8), 0xc8b0ec), ((0x2f8fdc, 0x9adcf6, 0xfff2d4), 0xe8d8b8), ((0x122a3c, 0x2f6472, 0x9ad8c8), 0x24485a), ((0x0f6cb8, 0x3cc0d8, 0xb8f8e4), 0xe8dcc0), ((0x101c58, 0x34509c, 0xa8c4f4), 0xe8ecf8), ((0x140c2c, 0x4a2c64, 0xd8a0c8), 0x5a3a4c), ((0x060a30, 0x1c3a8c, 0x7ac0f0), 0x7c8ec4)]
+SKY = [((0x5fc4e8, 0xc8f2e0, 0xfff4c8), 0x3f9a58), ((0x2a0c18, 0x8a2a1c, 0xff9a3a), 0x3a1c20), ((0x2c5cb8, 0x8cc8f4, 0xf0fbff), 0xd8ecfc), ((0x4a9ae8, 0xa8dcff, 0xfff0d0), 0xf4ead4), ((0x140c30, 0x4a2a78, 0xb05aa8), 0x2a2044), ((0x2a1668, 0x9a5ac8, 0xffb0c8), 0xc8b0ec), ((0x2f8fdc, 0x9adcf6, 0xfff2d4), 0xe8d8b8), ((0x122a3c, 0x2f6472, 0x9ad8c8), 0x24485a), ((0x0f6cb8, 0x3cc0d8, 0xb8f8e4), 0xe8dcc0), ((0x101c58, 0x34509c, 0xa8c4f4), 0xe8ecf8), ((0x140c2c, 0x4a2c64, 0xd8a0c8), 0x5a3a4c), ((0x060a30, 0x1c3a8c, 0x7ac0f0), 0x7c8ec4), ((0x7cc8f4, 0xf4d8f0, 0xffe4e4), 0xffc4d4)]
 def landscape(p, k, r, horizon=.72):
     """章ごとの遠景。p=Pen。sky→遠い山→建物→手前。"""
     asp = p.h / p.w; (a, b, c), g = SKY[k]; p.grad([(0, a), (.55, b), (horizon + .06, c), (1, c)]); cy = lambda x, y, s, col_, al: [p.oval(x + dx * s * asp, y + dy * s, w * s * asp, h * s, col_, al, .012) for dx, dy, w, h in ((-.5, .03, .34, .10), (0, -.05, .42, .20), (.45, .02, .36, .12), (0, .06, .9, .08))]
@@ -227,6 +233,13 @@ def landscape(p, k, r, horizon=.72):
             [p.oval(*q(u, .06), .010 * s * asp, .014 * s, 0x8affe4) for u in (-.18, -.04, .10, .22)]
         ship(.14, .66, .55, .16, 0x3a6874); ship(.80, .60, .50, -.22, 0x3a6874); p.poly([(-.1, .72), (1.1, .72), (1.1, 1.1), (-.1, 1.1)], 0x2f5a68, .8, .02); ship(.54, .78, 1.05, -.13, 0x163040); [p.oval(x, y, w, .03, 0xa8dcd4, .32, .035) for x, y, w in ((.15, .80, .4), (.70, .86, .45), (.40, .94, .5))]
         [p.poly([(x - w, 1.1), (x - w * .3, 1 - h), (x, 1 - h * .8), (x + w * .4, 1 - h * 1.05), (x + w, 1.1)], 0x0e2230) for x, w, h in ((.04, .07, .34), (.93, .09, .42), (.30, .05, .14))]; [p.oval(r.rand(), .3 + .65 * r.rand(), .003, .009, 0x9affea, .85) for _ in range(26)]
+    elif k == 12:                                                                           # お菓子の町ショコラ: 綿あめの雲、ケーキのお城、うずまきキャンディー
+        [cy(x, y, s, c2, .85) for x, y, s, c2 in ((.14, .30, .7, 0xffd0e4), (.82, .27, .7, 0xffffff), (.94, .46, .5, 0xffe0ee))]; ridge(.66, .16, 0xf8c4dc, seed=1); ridge(.74, .12, 0xc4ecd8, seed=2)
+        for y, w, h, c2 in ((.98, .40, .22, 0xf6d8b0), (.76, .30, .18, 0xffc4d8), (.58, .20, .15, 0xfff4ea)): q = w * asp / 2; p.rect(.5 - q, y - h, .5 + q, y, c2); p.rect(.5 + q * .5, y - h, .5 + q, y, dark(c2, .82), .7); p.poly([(.5 - q * 1.06, y - h - .02), (.5 + q * 1.06, y - h - .02), (.5 + q * 1.06, y - h + .05)] + [(.5 + q * (1.0 - .25 * i), y - h + (.10 if i % 2 else .05)) for i in range(9)] + [(.5 - q * 1.06, y - h + .05)], 0xf4709c)
+        for x, y, h in ((.5, .44, .12), (.5 - .15 * asp, .60, .16), (.5 + .15 * asp, .60, .16), (.5 - .21 * asp, .80, .24), (.5 + .21 * asp, .80, .24)): tower(x, y, .06, h, 0xfff2e6, 0xf0587c, 0xffe07a)
+        for x, w, h, c2 in ((.05, .22, .30, 0xc87a48), (.17, .16, .22, 0xe09a60), (.95, .24, .32, 0xd08850), (.82, .16, .22, 0xc87a48), (.30, .13, .16, 0xe0a068), (.71, .13, .17, 0xe09a60)): q = w * asp / 2; p.rect(x - q, 1 - h, x + q, 1.1, c2); p.rect(x + q * .5, 1 - h, x + q, 1.1, dark(c2, .78), .7); p.poly([(x - q * 1.3, 1 - h + .02), (x, 1 - h - .16), (x + q * 1.3, 1 - h + .02)], 0xfffaf4); p.poly([(x - q * 1.0, 1 - h), (x, 1 - h - .12), (x + q * 1.0, 1 - h)], 0xff9cc0); [p.rect(x + q * d - q * .18, 1 - h + .06, x + q * d + q * .18, 1 - h + .13, 0xfff0a8) for d in (-.45, .35)]
+        for x, y, R, c2 in ((.36, .74, .075, 0xff7aa8), (.64, .76, .070, 0x7ad8bc), (.24, .60, .085, 0xffc94a), (.76, .58, .085, 0xff7aa8)): p.line([(x, y), (x, 1.1)], 0xffffff, .012); p.oval(x, y, R * asp, R, c2); p.line([(x + math.sin(t) * R * .9 * asp * t / 13, y - math.cos(t) * R * .9 * t / 13) for t in np.linspace(.5, 13, 40)], 0xffffff, .010, .95)
+        ridge(.97, .03, 0xffd0dc, seed=3); [p.oval(r.rand(), r.rand(), .004, .010, [0xff9cc0, 0xffffff, 0xffe48a][i % 3], .9) for i in range(46)]
     elif k == 8:                                                                            # 珊瑚の森: 水面の光、珊瑚の影が重なる
         p.oval(.52, -.02, .42 * asp, .16, 0xf4fff8, .75, .05); [p.poly([(x, -.1), (x + .05, -.1), (x + .20 + d, 1), (x + d, 1)], 0xe8fff4, .20, .025) for x, d in ((.18, -.24), (.34, -.12), (.50, .02), (.64, .12), (.80, .22))]
         def tree(x, y, s, a, L, w, c2, n):

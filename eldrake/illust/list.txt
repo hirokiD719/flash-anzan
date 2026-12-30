@@ -48,6 +48,7 @@ arm6_2.webp 192 192
 arm6_3.webp 192 192
 arm6_4.webp 192 192
 arm6_5.webp 192 192
+carnival.webp 1024 1536
 celes.webp 969 1512
 celes_cut.webp 504 280
 celes_face.webp 320 320
@@ -66,6 +67,9 @@ gald_cut.webp 504 280
 gald_face.webp 320 320
 gald_serious.webp 1018 1491
 gate.webp 1024 1536
+gateau.webp 937 1524
+gateau_cut.webp 504 280
+gateau_face.webp 320 320
 ghost.webp 762 1494
 ghostcaptain.webp 932 1498
 home.webp 1024 1536
@@ -102,6 +106,9 @@ mei_face.webp 320 320
 melvie.webp 1510 1016
 melvie_cut.webp 504 280
 melvie_face.webp 320 320
+miel.webp 1527 1006
+miel_cut.webp 504 280
+miel_face.webp 320 320
 mirei.webp 764 1522
 mirei_cut.webp 504 280
 mirei_face.webp 320 320
@@ -134,6 +141,9 @@ riese.webp 865 1516
 riese_cut.webp 504 280
 riese_face.webp 320 320
 rocco.webp 982 1533
+rosetta.webp 1003 1521
+rosetta_cut.webp 504 280
+rosetta_face.webp 320 320
 shion.webp 875 1526
 shion_cut.webp 504 280
 shion_face.webp 320 320

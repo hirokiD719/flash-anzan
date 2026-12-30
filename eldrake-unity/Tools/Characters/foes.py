@@ -161,6 +161,7 @@ def _oo(M): return M.pos('weapon'), 'weapon'
 FOES = dict(
     vulka=lambda: dragon('vulka', 0xd8402f, 0xffd9a0, 0xff9a2e, 2, 'spike', 0xffc22e), melvie=lambda: dragon('melvie', 0x3f8fe0, 0xe2f6ff, 0x4fe0e8, 1, 'fin', 0xffd35a), zephyr=lambda: dragon('zephyr', 0x3aa856, 0xf4f3c0, 0xb7e84a, 2, 'leaf', 0xffc94a),
     solaris=lambda: dragon('solaris', 0xf3ecdc, 0xffe6a0, 0xffc83e, 2, 'gold', 0x39a8ff), nidra=lambda: dragon('nidra', 0x453163, 0xb9a0dc, 0xb14fe8, 3, 'dark', 0xff4f8a),
+    miel=lambda: dragon('miel', 0xffd45c, 0xfff4d8, 0xff8fb8, 2, 'leaf', 0x7ad84a),
     icedragon=lambda: dragon('icedragon', 0x7cc4ea, 0xf2fbff, 0x3f8fe0, 2, 'fin', 0x7ff0ff, 1.35), valganos=lambda: dragon('valganos', 0x3c2f42, 0xa8506a, 0xe04a34, 3, 'dark', 0xffb52a, 1.5),
     vald=lambda: knight('vald', 0x35302f, 0xd09a3e, 0x8a1a2e, 0xff2a30, tabc=0x2c3358), guardian=lambda: knight('guardian', 0xe6e4ee, 0xe0b54a, 0x3f66b8, 0xffd85a, True))
 def one(a):

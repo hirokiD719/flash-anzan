@@ -20,7 +20,7 @@ namespace Eldrake.Game
             this.app = app; battle = new Battle(quest, hard, app.save.PartyMembers(), seed, app.save.WillAwaken(quest)) { auto = app.save.auto }; if (quest.lessons && !hard && !app.save.lessonsDone) battle.StartLessons(); root = new GameObject("Battle").transform; stage = new Stage(quest.theme); stage.Build(battle); stage.Atmosphere(app.cam, app.sun, 27, 52); fx = new Fx(app.cam);
             foreach (var h in battle.heroes) { var a = new Actor { rig = Models.Hero(h.def, root, h.gear.relic, h.def.weapon == WeaponType.Dagger ? 1.5f : 1.28f) }; if (h.dragon != null) { a.dragon = Models.Dragon(h.dragon, root); a.dragon.root.gameObject.SetActive(false); } Shadow(a, .55f); actors[h.id] = a; }
             arrow = Mats.Attach(root, "Arrow", Fx.Get("arrow"), Mats.Alpha, false).transform; leaderRing = Mats.Attach(root, "LeaderRing", Fx.Get("ring"), Mats.Alpha, false).transform; Tint(leaderRing.GetComponent<MeshRenderer>(), Ui.C(0x7fd4ff, .85f)); leaderRing.localScale = new Vector3(.62f, 1, .62f);
-            hud = new Hud(app, battle, this); focus = P(battle.Leader.pos); Camera(1); Sound.Music(quest.theme == 1 || quest.theme >= 4 && quest.theme != 6 && quest.theme != 8 ? "battle2" : "battle");
+            hud = new Hud(app, battle, this); focus = P(battle.Leader.pos); Camera(1); Sound.Music(quest.theme == 1 || quest.theme >= 4 && quest.theme != 6 && quest.theme != 8 && quest.theme != 12 ? "battle2" : "battle");
         }
         public static Vector3 P(V2 v, float y = 0) { return new Vector3(v.x, y, v.y); }
         static void Tint(MeshRenderer r, Color c) { if (block == null) block = new MaterialPropertyBlock(); block.SetColor("_Color", c); r.SetPropertyBlock(block); }

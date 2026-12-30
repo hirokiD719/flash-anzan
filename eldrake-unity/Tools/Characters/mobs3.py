@@ -1,4 +1,4 @@
-"""イベントの敵。mochi＝鏡餅の怪物（お正月）、yuki＝ゆきだるま（雪灯りの祭典）、oni＝鬼（鬼灯りの節分祭）。mobs.py から呼ばれる。小さいのも大きいのも、同じ形を使う。"""
+"""イベントの敵。mochi＝鏡餅の怪物（お正月）、yuki＝ゆきだるま（雪灯りの祭典）、oni＝鬼（鬼灯りの節分祭）、choco＝チョコケーキの王さま（チョコと花のカーニバル）。mobs.py から呼ばれる。小さいのも大きいのも、同じ形を使う。"""
 from mobs2 import *
 from foes2 import shade2
 
@@ -134,3 +134,49 @@ def oni(kind=0):
     for j, z in enumerate(np.linspace(.42, .90, 5) * K):
         for k in range(6): a = (k + .5 * (j % 2)) * math.pi / 3; d = V(math.sin(a), math.cos(a), 0); R_ = np.interp(z, [.26, .98 * K], [.034 * K, .088 * K]); M.tube([C + V(0, 0, z) + d * R_ * .85, C + V(0, 0, z) + d * (R_ + .042 * K)], [.022 * K, .001], 'gold', b, m=5, n=3)
     M.ball(C + V(0, 0, 1.0 * K), (.05 * K, .05 * K, .03), 'gE', b, m=9, n=6, glow=True); M.scale = .95 if big else .9; return M
+
+
+def choco(v=0):
+    """2段のチョコケーキの王さま。金のかんむり、クリームのひげ、いちご。v=1 は超級・絶級の、まっかなルビーのほう。v=2 は手下の「ひとくちチョコ」。"""
+    A = dict(top=0xc0504e, mid=0xa02c44, bot=0x5e1430, glaze=0xffd0dc, glaze2=0xff8fae, ink=0x3a0a1c, eye=0xffd23a, eye2=0xfffbe0, cheek=0xff7a90, gem=0xff4a7a, stick=0xe88aa0, cup=0x8a1a3a) if v == 1 else \
+        dict(top=0xb87848, mid=0x8a5232, bot=0x573020, glaze=0xff9cbc, glaze2=0xf0648c, ink=0x2e1610, eye=0xffb43a, eye2=0xfff6d0, cheek=0xff8a8a, gem=0xff4a6a, stick=0xe0a860, cup=0xf07aa0)
+    gold = 0xecb648; name = ('choco', 'choco2', 'choco3')[v]; M = Model(name); M.w = 1.; bodybone(M, ('hips', '', (0, 0, 0)), ('~tip1', 'hips', (0, .52, 0)), ('~tip2', '~tip1', (0, .92, 0))); M.gloss.update(ck=.75, ckb=.75, gold=1., glz=.8, berry=.7, crm=.3)
+    def cake(p):
+        p.grad([(0, A['top']), (.45, A['mid']), (1, A['bot'])]); p.grad([(0, 0xffffff, 0), (.5, 0xffffff, .30), (1, 0xffffff, 0)], box=(0, .06, 1, .20))
+    def front(p):
+        cake(p)
+        for s in (-1, 1):
+            x = .5 + s * .120; p.oval(x, .43, .052, .108, 0xfff8ee); p.oval(x, .445, .041, .088, A['ink']); p.oval(x, .475, .030, .050, A['eye']); p.oval(x - .012, .40, .015, .030, 0xffffff); p.oval(x + .012, .50, .009, .015, A['eye2'])
+            if v < 2: p.poly([(x - s * .078, .325), (x, .285) + (x + s * .075, .225), (x + s * .082, .265), (x, .335) + (x - s * .078, .372)], A['glaze'])
+            p.oval(.5 + s * .215, .585, .046, .040, A['cheek'], .8, .012)
+        if v == 2: p.poly([(.455, .575), (.5, .60) + (.545, .575), (.535, .68), (.5, .715) + (.465, .68)], 0x6a1424); p.oval(.5, .675, .026, .022, 0xff8a94)
+        else: p.poly([(.43, .70), (.5, .73) + (.57, .70), (.555, .81), (.5, .85) + (.445, .81)], 0x5a0c1c); p.oval(.5, .81, .036, .026, 0xff8a94); [p.poly([(.5 + s * .056, .708), (.5 + s * .028, .72), (.5 + s * .042, .76)], 0xffffff) for s in (-1, 1)]
+    M.tex('ck', 448, 320, front); M.tex('ckb', 128, 128, cake); metal(M, 'gold', gold); gemtex(M, 'gR', A['gem']); plain(M, 'glz', A['glaze'], bot=A['glaze2']); plain(M, 'crm', 0xfffaf2, bot=0xf4dcd0); plain(M, 'berry', 0xf23048, bot=0xb01430); plain(M, 'seed', 0xffe08a); M.tex('leafy', 32, 48, lambda p: p.grad([(0, 0x4a9a3a), (1, 0xa8e868)])); M.tex('stk', 32, 96, lambda p: (p.grad([(0, light(A['stick'], .3)), (1, A['stick'])]), [p.line([(-.1, y), (1.1, y + .06)], dark(A['stick'], .7), .02, .6) for y in np.linspace(0, .95, 9)])); plain(M, 'bon', A['mid'], bot=A['bot'])
+    def heart(c, k, key, bone, nrm=(0, 0, 1), glow=.3):
+        c = V(*c); N = norm(V(*nrm)); X = norm(np.cross(V(0, 1, 0), N)); Y = np.cross(N, X); t = np.linspace(0, 2 * math.pi, 27); o = np.stack([16 * np.sin(t) ** 3, 13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)], 1) / 16.
+        M.grid(np.array([[c + (X * x + Y * y) * k * q + N * k * z for x, y in o] for q, z in ((.02, .40), (.45, .36), (.80, .22), (1., 0), (.80, -.22), (.02, -.34))]), key, bone, flip=None, center=c, glow=glow)
+    def strawberry(c, k, bone, tilt=(0, 1, 0)):
+        c = V(*c); T = norm(V(*tilt)); M.tube([c, c + T * k * .35, c + T * k * 1.1, c + T * k * 1.9], [k * .55, k * .92, k * .68, k * .06], 'berry', bone, m=12, n=10); [M.ball(c + T * k * (.45 + .45 * (i % 3)) + V(math.sin(i * 2.1), 0, math.cos(i * 2.1)) * k * (.90 - .14 * (i % 3)), k * .07, 'seed', bone, m=4, n=3) for i in range(9)]
+    def drips(y, r, L, n, bone, seed=5):
+        """上からたれる、いちごのチョコ。"""
+        q = np.random.RandomState(seed); M.loft([(y - .035, r * 1.035, r * 1.01), (y, r * 1.06, r * 1.035), (y + .035, r * 1.0, r * .975), (y + .058, r * .80, r * .78), (y + .064, r * .06, r * .06)], 'glz', bone, m=34, n=10, center=(0, y, 0))
+        for i in range(n): a = (i + .5) * 2 * math.pi / n; d = V(math.sin(a) * 1.045, 0, math.cos(a) * 1.02) * r; l = L * (.45 + .75 * q.rand()) * (.35 if r > .6 and abs(math.sin(a)) < .72 and math.cos(a) > 0 else 1); M.tube([d + V(0, y + .01, 0), d * 1.01 + V(0, y - l * .6, 0), d * 1.012 + V(0, y - l, 0)], [.050 * r / .7, .038 * r / .7, .046 * r / .7], 'glz', bone, m=8, n=6)
+    if v == 2:                                                                            # 紙のカップに入った、ひとくちチョコ
+        R = [(.10, .40, .39), (.20, .52, .50), (.34, .57, .55), (.50, .53, .51), (.64, .40, .39), (.72, .20, .20), (.74, .02, .02)]; K = dict(center=(0, .38, 0), spherical=((0, .32, 0), .5), n=16); M.loft(R, 'ck', 'hips', m=22, arc=(90, 270), flip=None, **K); M.loft(R, 'ckb', 'hips', m=14, arc=(270, 450), flip=None, **K)
+        cloth(M, 'cup', A['cup'], 128, 48, 22, lambda p: p.trim(0, .14, gold)); y = np.linspace(.04, .30, 5); M.ring(np.stack([y * 0, y, y * 0], 1), np.linspace(.43, .645, 5), np.linspace(.42, .625, 5), 'cup', 'hips', 66, 2, (0, 360), lambda t, a: 1 + .035 * np.cos(a * 22), flip=None)
+        [M.tube([(math.sin(a) * .30, .69 - .02 * i, math.cos(a) * .29), (math.sin(a + .9) * .24, .735, math.cos(a + .9) * .23), (math.sin(a + 1.8) * .10, .765, math.cos(a + 1.8) * .10)], [.030, .032, .022], 'glz', 'hips', m=7, n=9) for i, a in enumerate((0, 2.09, 4.18))]; heart((0, .87, .02), .155, 'gR', '~tip1'); [M.ball((s * .24, .055, .30), (.13, .065, .16), 'bon', 'hips', m=10, n=6) for s in (-1, 1)]; [M.ball((s * .58, .36, .18), (.10, .085, .10), 'crm', 'hips', m=10, n=7) for s in (-1, 1)]
+        return M
+    R = [(0, .58, .56), (.03, .72, .70), (.10, .77, .75), (.30, .775, .755), (.47, .765, .745), (.53, .70, .68), (.55, .30, .30)]; K = dict(center=(0, .28, 0), n=22, sq=2.1); M.loft(R, 'ck', 'hips', m=30, arc=(90, 270), flip=None, **K); M.loft(R, 'ckb', 'hips', m=20, arc=(270, 450), flip=None, **K); drips(.535, .755, .20, 19, 'hips', 5)
+    M.loft([(.56, .50, .49), (.60, .54, .53), (.74, .545, .535), (.86, .53, .52), (.90, .46, .45), (.91, .1, .1)], 'ckb', '~tip1', m=32, n=16, center=(0, .75, 0)); drips(.885, .53, .17, 15, '~tip1', 9)
+    for i in range(16): a = i * 2 * math.pi / 16; o = V(math.sin(a) * .655, .60, math.cos(a) * .64); M.ball(o, (.072, .052, .072), 'crm', 'hips', m=9, n=6); M.ball(o + V(0, .045, 0), (.044, .040, .044), 'crm', 'hips', m=8, n=5)
+    for a in (-1.0, -.35, .35, 1.0, 2.2, 3.14, 4.1): d = V(math.sin(a), 0, math.cos(a)); strawberry(d * .43 + V(0, .935, 0), .062, '~tip1', (math.sin(a) * .25, 1, math.cos(a) * .25))
+    heart((0, .735, .56), .125, 'gR', '~tip1'); [heart((s * .33, .73, .455), .070, 'gold', '~tip1', (s * .72, 0, 1), 0) for s in (-1, 1)]
+    # かんむり
+    a = np.linspace(0, 2 * math.pi, 41); M.grid(np.array([[V(math.sin(q) * r_, y_, math.cos(q) * r_) for q in a] for y_, r_ in ((.94, .275), (.98, .285), (1.06, .290))]), 'gold', '~tip2', flip=None, center=(0, 1.0, 0)); [M.tube([V(math.sin(q) * .285, y_, math.cos(q) * .285) for q in a], .020, 'gold', '~tip2', m=6, n=44, cap=(False, False)) for y_ in (.95, 1.055)]; plain(M, 'vel', 0xd8304a, 3, bot=0x8a1428); M.ball((0, 1.05, 0), (.262, .20, .262), 'vel', '~tip2', m=18, n=9)
+    for i in range(8): q = i * math.pi / 4; d = V(math.sin(q), 0, math.cos(q)); M.tube([d * .287 + V(0, 1.05, 0), d * .305 + V(0, 1.16, 0), d * .325 + V(0, 1.27, 0)], [.070, .042, .004], 'gold', '~tip2', m=7, n=5, flat=.35, side=(math.cos(q), 0, -math.sin(q))); M.ball(d * .326 + V(0, 1.28, 0), .026, 'gR' if i % 2 else 'gold', '~tip2', m=8, n=6, glow=.3); gem(M, d * .300 + V(0, 1.0, 0), .026, 'gR', '~tip2')
+    heart((0, 1.33, 0), .095, 'gR', '~tip2', glow=.5)
+    # クリームのひげと、ウエハースの腕、ボンボンの手足
+    for s in (-1, 1): M.tube([(0, .195, .785), (s * .09, .175, .785), (s * .19, .175, .755), (s * .28, .205, .71), (s * .31, .255, .685)], [.028, .042, .036, .022, .004], 'crm', 'hips', m=9, n=16); M.tube([(s * .72, .36, .10), (s * .88, .40, .20), (s * .98, .36, .36)], [.052, .050, .050], 'stk', 'hips', m=9, n=9); M.ball((s * 1.0, .35, .41), (.105, .095, .105), 'crm', 'hips', m=11, n=8); M.ball((s * .34, .060, .60), (.17, .080, .17), 'bon', 'hips', m=12, n=7); M.ball((s * .34, .115, .60), (.10, .040, .10), 'glz', 'hips', m=10, n=6)
+    # 右手の大きなスプーン
+    o = V(1.0, .35, .43); M.tube([o - V(0, .22, 0), o + V(0, .30, 0), o + V(.02, .62, 0)], [.022, .022, .026], 'gold', 'hips', m=8, n=12); M.ball(o + V(.025, .76, 0), (.115, .160, .045), 'gold', 'hips', m=14, n=9); M.ball(o + V(.025, .77, .030), (.085, .125, .030), 'glz', 'hips', m=12, n=8)
+    return M

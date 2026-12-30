@@ -54,6 +54,8 @@ namespace Eldrake.Core
         /// <summary>この章で、これから竜が目ざめるか。</summary>
         public bool WillAwaken(QuestDef q) { return q.awakenDragon != null && DragonOf(q.awakenDragon) == null; }
         public HeroSave Hero(string id) { return heroes.FirstOrDefault(h => h.id == id); }
+        /// <summary>仲間か竜の、どちらかとして持っているか。</summary>
+        public bool Has(string id) { return Hero(id) != null || DragonOf(id) != null; }
         public DragonSave DragonOf(string id) { return dragons.FirstOrDefault(d => d.id == id); }
         public QuestSave Quest(string id)
         {
@@ -163,7 +165,7 @@ namespace Eldrake.Core
         /// <summary>★5が出るまで、10回ごとに確率が0.5%ずつ上がる。</summary>
         public static float CurrentRate5(SaveData s) { return Rate5 + s.pity / 10 * PityStep; }
 
-        public static List<SummonResult> Draw(SaveData s, int count, Random rng, Func<int, HeroDef> pick = null)
+        public static List<SummonResult> Draw(SaveData s, int count, Random rng, Func<int, string> pick = null)
         {
             int cost = count >= 10 ? TenCost : SingleCost * count; if (s.gems < cost) return null;
             s.gems -= cost; var list = new List<SummonResult>();
@@ -184,23 +186,24 @@ namespace Eldrake.Core
         /// <summary>いま1回引いたときに出る仲間と竜の全員と、その確率。Draw・Festival.Draw と同じ計算。</summary>
         public static List<LineupRow> Lineup(SaveData s, FestivalDef fes)
         {
-            var list = new List<LineupRow>(); float r5 = CurrentRate5(s); var front = fes != null ? fes.heroes : Newest;
+            var list = new List<LineupRow>(); float r5 = CurrentRate5(s); var front = fes != null ? fes.Cast : Newest;
             foreach (int rarity in new[] { 5, 4, 3 })
             {
                 float rate = rarity == 5 ? r5 : rarity == 4 ? Rate4 : 1 - r5 - Rate4; var rows = new List<LineupRow>();
-                var pick = fes == null ? new HeroDef[0] : fes.heroes.Select(Db.Hero).Where(h => h.rarity == rarity).ToArray(); var fresh = pick.Where(h => s.Hero(h.id) == null).ToArray(); if (fresh.Length == 0) fresh = pick;
-                float share = pick.Length == 0 ? 0 : rarity == 5 && s.fesSure ? 1 : .5f; foreach (var h in pick) rows.Add(new LineupRow { hero = h, chance = fresh.Contains(h) ? rate * share / fresh.Length : 0 });
-                var hs = Db.Heroes.Where(h => h.rarity == rarity && h.fes == null).ToArray(); var ds = Db.Dragons.Where(d => d.rarity == rarity).ToArray(); float each = rate * (1 - share) / (hs.Length + ds.Length);
+                var pick = fes == null ? new string[0] : fes.Pick(rarity); var fresh = pick.Where(id => !s.Has(id)).ToArray(); if (fresh.Length == 0) fresh = pick;
+                float share = pick.Length == 0 ? 0 : rarity == 5 && s.fesSure ? 1 : .5f; foreach (var id in pick) rows.Add(new LineupRow { hero = Db.Heroes.FirstOrDefault(h => h.id == id), dragon = Db.Dragon(id), chance = fresh.Contains(id) ? rate * share / fresh.Length : 0 });
+                var hs = Db.Heroes.Where(h => h.rarity == rarity && h.fes == null).ToArray(); var ds = Db.Dragons.Where(d => d.rarity == rarity && d.fes == null).ToArray(); float each = rate * (1 - share) / (hs.Length + ds.Length);
                 rows.AddRange(hs.Select(h => new LineupRow { hero = h, chance = each })); rows.AddRange(ds.Select(d => new LineupRow { dragon = d, chance = each }));
-                foreach (var r in rows) { r.rarity = rarity; r.front = r.hero != null && Array.IndexOf(front, r.hero.id) >= 0; } list.AddRange(rows.OrderBy(r => r.front ? 0 : 1));
+                foreach (var r in rows) { r.rarity = rarity; r.front = Array.IndexOf(front, r.Id) >= 0; } list.AddRange(rows.OrderBy(r => r.front ? 0 : 1));
             }
             return list;
         }
 
-        static SummonResult Give(SaveData s, int rarity, Random rng, HeroDef sure)
+        /// <summary>sure は、必ず出す仲間か竜の id。なければ、その★の全員から選ぶ。イベント限定は入らない。</summary>
+        static SummonResult Give(SaveData s, int rarity, Random rng, string sure)
         {
-            var hs = (sure != null ? new[] { sure } : Db.Heroes.Where(h => h.rarity == rarity && h.fes == null)).ToArray(); var ds = Db.Dragons.Where(d => d.rarity == rarity).ToArray();
-            int k = sure != null ? 0 : rng.Next(hs.Length + ds.Length); var res = new SummonResult { rarity = rarity };
+            var hs = Db.Heroes.Where(h => sure != null ? h.id == sure : h.rarity == rarity && h.fes == null).ToArray(); var ds = Db.Dragons.Where(d => sure != null ? d.id == sure : d.rarity == rarity && d.fes == null).ToArray();
+            int k = rng.Next(hs.Length + ds.Length); var res = new SummonResult { rarity = rarity };
             if (k < hs.Length)
             {
                 res.hero = hs[k]; var o = s.Hero(res.hero.id);

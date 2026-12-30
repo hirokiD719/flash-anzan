@@ -189,6 +189,16 @@ namespace Eldrake.Core
                 s1 = Atk("桃花一閃", "花びらの風をまとって踏みこみ、一直線に斬りぬける", 24, Band(8f, 3f), 1.22f, 8, Status.Stun, .25f, 2.5f, 5f),
                 s2 = Buff("桃の守り", "HPを回復し、味方全体の防御力を上げる", 38, BuffKind.Defense, 0.33f, 14, 0.21f),
                 look = new Look { hair = HairStyle.Bob, hairColor = 0xb07a4a, main = 0xfbfaf2, sub = 0x8cc05a, accent = 0xe8508a, eye = 0x7ab83a, cape = true } },
+            new HeroDef { id = "rosetta", fes = "carnival27", name = "ロゼッタ", title = "花ひらく幸せの魔女", element = Element.Wind, weapon = WeaponType.Staff, rarity = 5, hp = 750, atk = 133,
+                profile = "歩いたあとに花がさく、花の魔女。うれしいと、花が止まらない。みんなの「ありがとう」を、花にして届けている。", quote = "ほらほら、足もとに、お花がさいたよ！",
+                s1 = Atk("満開カーニバル", "敵のまわりに、大きな花を次々とさかせる", 26, Rain(10, 2.9f, 6), 1.9f, 1, Status.Stun, .2f, 2.5f),
+                s2 = Buff("ありがとうの花束", "HPを回復し、味方全体の攻撃力を上げる", 38, BuffKind.Attack, .3f, 14, .22f),
+                look = new Look { hair = HairStyle.Twin, hairColor = 0xa8e0c0, main = 0xffffff, sub = 0xffa8c4, accent = 0x9ad06a, eye = 0xe05a9a, cape = true, skirt = true } },
+            new HeroDef { id = "gateau", fes = "carnival27", name = "ガトー", title = "陽気なお菓子の魔術師", element = Element.Light, weapon = WeaponType.Staff, rarity = 4, hp = 590, atk = 98,
+                profile = "泡だて器の杖で、お菓子を飛ばす菓子職人。ふしぎな味の新作を作っては、みんなに味見をたのむ。八割は、おいしい。", quote = "新作の味見、する？　からくないよ、たぶん！",
+                s1 = Atk("とろけるチョコの雨", "あつあつのチョコを、敵の頭上へ降らせる", 25, Rain(9, 2.6f, 5), 1.62f, 1, Status.Burn, .35f, 8),
+                s2 = Buff("おやつの時間", "HPを回復し、味方全体のスキルゲージが早くたまる", 36, BuffKind.SkillGain, .22f, 14, .16f),
+                look = new Look { hair = HairStyle.Spiky, hairColor = 0xb8783c, main = 0xffffff, sub = 0xd83a50, accent = 0xf0c050, eye = 0xe0a030, cape = true } },
             new HeroDef { id = "komame", fes = "oni27", name = "コマメ", title = "豆まきの看板娘", element = Element.Light, weapon = WeaponType.Dagger, rarity = 4, hp = 560, atk = 100,
                 profile = "年じゅう豆をまいている、豆屋の看板娘。まいた豆は、あとでぜんぶ自分でひろう。", quote = "福はーうち！　もひとつ、うち！",
                 s1 = Atk("福豆ばらまき", "光る福豆を、まわりいちめんにまきちらす", 24, Circle(4.2f), .74f, 9, Status.Stun, .3f, 2.5f),
@@ -219,6 +229,10 @@ namespace Eldrake.Core
                 main = 0x3a2a5c, sub = 0xa67fe0, accent = 0xff5a8a, profile = "千年ねむっていた竜。まだ少し眠い。",
                 ally = Atk("冥夜の爪あと", "闇の爪で大きく切りさき、毒にする", 8, Circle(4f), 2.9f, 2, Status.Poison, .7f, 8),
                 breath = Atk("アビスブレス", "闇の炎を吐く", 0, Cone(9f, 80), 2.2f, 6, Status.Poison, 1, 10) },
+            new DragonDef { id = "miel", fes = "carnival27", name = "ミエル", title = "花蜜の竜", element = Element.Wind, rarity = 5, atkAura = .30f, hpAura = .15f, horns = 2,
+                main = 0xffd45c, sub = 0xfff4d8, accent = 0xff8fb8, profile = "はちみつの川で育った、花の竜。甘いものと、背中に人をのせるのが大すき。",
+                ally = Buff("はちみつのおすそわけ", "味方全体を回復し、攻撃力を上げる", 12, BuffKind.Attack, .15f, 9, .07f),
+                breath = Atk("花吹雪ブレス", "花びらの嵐を吐く", 0, Cone(9f, 90), 2.2f, 6, Status.Stun, .25f, 2.5f) },
         };
 
         // ================= 敵 =================
@@ -279,6 +293,13 @@ namespace Eldrake.Core
                 attacks = new[] { EA("金棒なぎ払い", Cone(5.2f, 150), 1.15f, 1f, 4.4f), EA("大地たたき", Circle(5.4f), 1.3f, 1.3f, 5f), EA("鬼火の輪", Bolt(12f, .7f, 5), 1f, 1f, 11f), EA("豆の大雨", Rain(12, 2f, 5), 1.05f, 1.2f, 11f), EA("大将の突進", Band(13f, 3.4f), 1.3f, 1.1f, 12f, .8f, 10f, Status.None, 0, 3, true, 2) } },
             new EnemyDef { id = "kurooni", name = "黒鬼の大将", look = EnemyLook.Oni, boss = true, hp = 14000, atk = 81, speed = 2.7f, radius = 1.5f, scale = 1.95f, breakGauge = 1500, cooldown = 1.2f,
                 attacks = new[] { EA("黒金棒の大車輪", Cone(5.8f, 200), 1.15f, .9f, 5f), EA("奈落たたき", Circle(6.2f), 1.35f, 1.2f, 5.6f), EA("黒鬼火の輪", Bolt(13f, .75f, 9), 1f, .95f, 12f), EA("闇夜の突進", Band(14f, 3.6f), 1.25f, 1f, 13f, .8f, 11f, Status.None, 0, 3), EA("鬼火しぐれ", Rain(13, 2.1f, 7), 1.1f, 1.15f, 12f, .8f, 0, Status.Burn, .3f), EA("百鬼の大花火", Rain(13, 2.3f, 9), 1.15f, 1.1f, 13f, .9f, 0, Status.Burn, .5f, 3, true, 2) } },
+            // チョコと花のカーニバルの敵
+            new EnemyDef { id = "hitokuchi", name = "ひとくちチョコ", look = EnemyLook.Choco, hp = 480, atk = 44, speed = 2.6f, radius = .5f, scale = .8f, cooldown = 2.1f,
+                attacks = new[] { EA("チョコ玉", Bolt(7f, .45f), .8f, .95f, 6f, .7f, 0, Status.None, 0, 1, false, .4f), EA("ころころアタック", Band(4.6f, 1.3f), 1f, .95f, 4f, .7f, 3.4f) } },
+            new EnemyDef { id = "chocoking", name = "チョコ大王", look = EnemyLook.Choco, boss = true, hp = 11500, atk = 80, speed = 2.1f, radius = 1.5f, scale = 2.1f, breakGauge = 1200, cooldown = 1.6f,
+                attacks = new[] { EA("ケーキプレス", Circle(5.4f), 1.3f, 1.3f, 5f), EA("いちごの輪", Bolt(12f, .7f, 5), 1f, 1f, 11f), EA("王さまスプーン", Cone(5.2f, 150), 1.15f, .95f, 4.4f), EA("チョコの大雨", Rain(12, 2f, 5), 1.05f, 1.2f, 11f), EA("ごちそう大行進", Band(13f, 3.5f), 1.3f, 1.1f, 12f, .8f, 10f, Status.None, 0, 3, true, 2) } },
+            new EnemyDef { id = "rubyking", name = "ルビーチョコ大王", look = EnemyLook.Choco, boss = true, hp = 14000, atk = 82, speed = 2.6f, radius = 1.6f, scale = 2.3f, breakGauge = 1500, cooldown = 1.2f,
+                attacks = new[] { EA("特大ケーキプレス", Circle(6.2f), 1.35f, 1.2f, 5.6f), EA("いちごの大輪", Bolt(13f, .75f, 9), 1f, .95f, 12f), EA("スプーン大車輪", Cone(5.8f, 200), 1.15f, .9f, 5f), EA("ルビーの大雨", Rain(13, 2.1f, 7), 1.1f, 1.15f, 12f, .8f, 0, Status.Burn, .3f), EA("おかわり大行進", Band(14f, 3.6f), 1.25f, 1f, 13f, .8f, 11f, Status.None, 0, 3), EA("カーニバル大花火", Rain(13, 2.3f, 9), 1.15f, 1.1f, 13f, .9f, 0, Status.Burn, .5f, 3, true, 2) } },
             // 第2部の敵
             new EnemyDef { id = "crab", name = "イソガニ", look = EnemyLook.Crab, hp = 560, atk = 64, speed = 2.6f, radius = .55f, cooldown = 1.9f,
                 attacks = new[] { EA("はさみ", Cone(2.6f, 110), 1f, .8f, 2.2f), EA("横走り", Band(6f, 1.6f), 1.1f, .95f, 5f, .8f, 5f) } },

@@ -69,6 +69,7 @@ namespace Eldrake.Game
                 case EnemyLook.Mochi: r = Mob(d.id == "benimochi" ? "mochi2" : "mochi", -1, new Rig { height = 1.35f, slime = true }, parent); break;
                 case EnemyLook.Yuki: r = Mob(d.id == "kuroyuki" ? "yuki2" : "yuki", -1, new Rig { height = 1.75f, slime = true }, parent); break;
                 case EnemyLook.Oni: r = Mob(d.id == "kurooni" ? "oni2" : d.id == "akaoni" ? "oni" : "kooni", -1, new Rig { height = d.boss ? 1.9f : 1.6f, humanoid = true, weaponType = WeaponType.Axe }, parent); break;
+                case EnemyLook.Choco: r = Mob(d.id == "rubyking" ? "choco2" : d.id == "chocoking" ? "choco" : "choco3", -1, new Rig { height = d.boss ? 1.45f : 1f, slime = true }, parent); break;
                 case EnemyLook.Crab: r = Mob(File(d), -1, new Rig { height = 1.1f, slime = true }, parent); break;
                 case EnemyLook.Jelly: r = Mob("jelly", -1, new Rig { height = 1.8f, floating = true }, parent); break;
                 case EnemyLook.Ghost: r = Mob(File(d), -1, new Rig { height = 1.85f, floating = !d.boss, humanoid = true, weaponType = WeaponType.Sword }, parent); break;

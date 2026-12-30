@@ -11,7 +11,13 @@ namespace Eldrake.Core
     public class FestivalDef
     {
         /// <summary>tab は召喚の札、token は集めるもの、icon はその絵、art は背景の絵、gift は毎日の贈り物の呼び名、hello は初日のあいさつ、tint は入口の色。</summary>
-        public string id, name, tab, token, art, icon = "tama", gift = "お年玉", hello = "あけましておめでとう！"; public uint tint = 0xd0202c; public int from, days = Festival.Span; public string[] heroes; public QuestDef[] quests = new QuestDef[0]; public FestivalItem[] shop = new FestivalItem[0];
+        public string id, name, tab, token, art, icon = "tama", gift = "お年玉", hello = "あけましておめでとう！"; public uint tint = 0xd0202c; public int from, days = Festival.Span; public string[] heroes; /// <summary>限定の竜。いないイベントもある。</summary>
+        public string dragon; public QuestDef[] quests = new QuestDef[0]; public FestivalItem[] shop = new FestivalItem[0];
+        /// <summary>イベント召喚で会える、限定の仲間と竜。</summary>
+        public string[] Cast { get { return dragon == null ? heroes : heroes.Concat(new[] { dragon }).ToArray(); } }
+        static int Rarity(string id) { var d = Db.Dragon(id); return d != null ? d.rarity : Db.Hero(id).rarity; }
+        public string[] Pick(int rarity) { return Cast.Where(id => Rarity(id) == rarity).ToArray(); }
+        public string[] Names(int rarity) { return Pick(rarity).Select(id => { var d = Db.Dragon(id); return d != null ? d.name : Db.Hero(id).name; }).ToArray(); }
         public bool On(int day) { return day >= from && day < from + days; }
         public int DaysLeft(int day) { return from + days - day; }
     }
@@ -69,6 +75,20 @@ namespace Eldrake.Core
                 shop = new[]
                 {
                     new FestivalItem { icon = "party", name = "コマメ", hero = "komame", n = 1, cost = 200, limit = 6 }, new FestivalItem { icon = "gem", name = "竜晶石", n = 300, cost = 100, limit = 10 },
+                    new FestivalItem { icon = "scale", name = "竜鱗", n = 10, cost = 60, limit = 10 }, new FestivalItem { icon = "light", name = "輝石", n = 10, cost = 60, limit = 10 },
+                    new FestivalItem { icon = "coin", name = "コイン", n = 5000, cost = 40, limit = 10 }, new FestivalItem { icon = "mana", name = "マナ", n = 5000, cost = 40, limit = 10 }
+                }
+            },
+            new FestivalDef
+            {
+                id = "carnival27", name = "チョコと花のカーニバル", tab = "カーニバル", token = "ハートチョコ", icon = "hchoco", art = "carnival", gift = "お菓子の贈り物", hello = "カーニバルへようこそ！", tint = 0xd84a86, from = 1138, heroes = new[] { "rosetta", "gateau" }, dragon = "miel",
+                quests = Make("carnival27", "お菓子の町ショコラ", "あまい香りの大通り", "chocoking", "rubyking", "hitokuchi", 12, new[] { Element.Water, Element.Wind, Element.Fire, Element.Water, Element.Dark }, new[] { 1.05f, 3.3f, 9.2f, 11.6f, 17f },
+                    new[] { L("gateau", "いらっしゃい！ ……って言いたいんだけどさ。きのう焼いた特大ケーキが、歩いて出ていっちゃった！"), L("allen", "ケーキが、歩いて！？"), L("rosetta", "ごめーん！ わたしが、ケーキに『おいしくなあれ』ってお花の魔法をかけたら、元気になりすぎちゃった！"), L("miel", "ぼく、見たよ！ 町じゅうのハートチョコを、ぱくぱく食べてた！ いいなあ、ぼくも食べたい！"), L("gateau", "今日は、みんなが『ありがとう』をわたす日なんだ。チョコがないと始まらない！"), L("allen", "よし、取りかえしに行こう！ ……ケーキって、切っていいんだよね？") },
+                    new[] { L("rosetta", "やったあ！ チョコが、ぽんぽん飛びだしてきたよ！"), L("gateau", "見てくれよ、王さまのあの顔！ おなかがすっきりして、にっこにこだ！"), L("miel", "あっ、また食べはじめた！ ねえねえ、ぼくも、となりで食べていい？"), L("gateau", "食いしんぼうは大かんげい！ 集めたハートチョコは、おれの店で、いいものと交換するよ！") },
+                    new[] { L("gateau", "大ニュース！ 王さまが、ルビーチョコをかぶって、まっかになって帰ってきた！"), L("rosetta", "わあ、かわいいーっ！ ……あれ？ なんだか、ものすごーく大きくない？"), S("gateau", "かくし味に、三日ねかせた強火のシロップを使ったからな。強いぞ、あれは。"), L("miel", "おなかいっぱいにしてから行こうね！ いちばん強いみんなで、しゅっぱーつ！") }),
+                shop = new[]
+                {
+                    new FestivalItem { icon = "party", name = "ガトー", hero = "gateau", n = 1, cost = 200, limit = 6 }, new FestivalItem { icon = "gem", name = "竜晶石", n = 300, cost = 100, limit = 10 },
                     new FestivalItem { icon = "scale", name = "竜鱗", n = 10, cost = 60, limit = 10 }, new FestivalItem { icon = "light", name = "輝石", n = 10, cost = 60, limit = 10 },
                     new FestivalItem { icon = "coin", name = "コイン", n = 5000, cost = 40, limit = 10 }, new FestivalItem { icon = "mana", name = "マナ", n = 5000, cost = 40, limit = 10 }
                 }
@@ -130,9 +150,9 @@ namespace Eldrake.Core
             var f = Now(s.day); if (f == null) return null;
             return Summon.Draw(s, count, rng, rarity =>
             {
-                var pick = f.heroes.Select(Db.Hero).Where(h => h.rarity == rarity).ToArray(); if (pick.Length == 0) return null;
+                var pick = f.Pick(rarity); if (pick.Length == 0) return null;
                 bool hit = rarity == 5 && s.fesSure || rng.NextDouble() < .5; if (rarity == 5) s.fesSure = !hit; if (!hit) return null;
-                var fresh = pick.Where(h => s.Hero(h.id) == null).ToArray(); if (fresh.Length > 0) pick = fresh;
+                var fresh = pick.Where(id => !s.Has(id)).ToArray(); if (fresh.Length > 0) pick = fresh;
                 return pick[rng.Next(pick.Length)];
             });
         }

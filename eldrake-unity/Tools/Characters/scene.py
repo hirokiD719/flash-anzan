@@ -1,5 +1,5 @@
-"""舞台の小物・床（set0〜11）と遠景（sky0〜11）。 python scene.py 出力先 [set0 sky0 ...]
-0森 1坑道 2氷 3塔 4城 5天空 6港町 7船の墓場 8珊瑚の森 9音のない国 10夜便局 11言わずのクジラの海。小物は1つずつ別の骨に入れ、ゲーム側（SetModel）が名前で取り出して並べる。
+"""舞台の小物・床（set0〜12）と遠景（sky0〜12）。 python scene.py 出力先 [set0 sky0 ...]
+0森 1坑道 2氷 3塔 4城 5天空 6港町 7船の墓場 8珊瑚の森 9音のない国 10夜便局 11言わずのクジラの海 12お菓子の町。小物は1つずつ別の骨に入れ、ゲーム側（SetModel）が名前で取り出して並べる。
 a*=背の高い物 b*=低い物 c*=床に散らす物 g=目じるし floor0〜3=1×1の床 wall=床の側面 deep=はるか下の景色"""
 import sys; sys.path.insert(0, __import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), '../UiArt'))
 from finish import *
@@ -358,6 +358,45 @@ def set11():
     M.at('g'); [(M.tube([(s * 2.0, -.2, .1), (s * 1.95, 1.4, 0), (s * 1.45, 2.8, -.05), (s * .42, 3.75, 0), (s * .05, 3.86, 0)], [.36, .32, .27, .20, .15], 'bone', '', m=12, n=26, flat=.8), [M.tube([(s * x, y, .12), (s * (x - .22), y - .08, .22), (s * (x - .36), y - .30, .24)], [.07, .06, .004], 'bone', '', m=6, n=6) for x, y in ((1.86, 1.0), (1.76, 1.75), (1.50, 2.45), (1.12, 2.98))], rock(M, (s * 2.0, .1, 0), (.9, .5, .7), 'rock', '', 30 + s)) for s in (-1, 1)]; balloon(M, (0, 3.0, .15), .62, .40, .20, 'bub', True, 1); balloon(M, (-1.5, 3.35, .2), .36, .24, .14, 'bub2', True, -1); balloon(M, (1.75, 2.75, .25), .32, .21, .14, 'bub2', True, 1)
     common(M, 0x7a8ad0, 0, 0x8ae0ff, 0xffffff); return M
 
+def set12():
+    """お菓子の町ショコラ。ビスケットの道、うずまきキャンディー、カップケーキ、飴の杖の門。"""
+    M = Set('set12'); plain(M, 'white', 0xfffcf6, bot=0xf4d8dc); plain(M, 'pink', 0xffb0cc, bot=0xf27aa4); plain(M, 'mintc', 0xc8f8e4, bot=0x7ad4b4); plain(M, 'lemon', 0xfff2a8, bot=0xf4c850); plain(M, 'choc', 0x9a6242, bot=0x5a3222); plain(M, 'bisc', 0xf4cc90, bot=0xc88c50); plain(M, 'berry', 0xf84058, bot=0xb81838); plain(M, 'pt', 0xffffff, bot=0xffb4cc); plain(M, 'pr', 0xff9cc0, bot=0xe85a90); plain(M, 'pc', 0xffd04a); shade2(M, 'gr', 0x5aa850, 0xc4ec7c); shade2(M, 'lamp', 0xffb0c8, 0xfffbe0); metal(M, 'gd', 0xf0bc48); M.gloss.update(white=.4, pink=.8, mintc=.8, lemon=.8, choc=.9, berry=1.)
+    M.tex('awn', 128, 48, lambda p: [p.rect(i / 8, 0, (i + 1) / 8, 1, 0xff8ab4 if i % 2 else 0xffffff) for i in range(8)])
+    M.tex('cane', 64, 128, lambda p: (p.fill(0xffffff), [p.poly([(0, y), (1, y - .16), (1, y - .06), (0, y + .10)], 0xf05078) for y in np.linspace(-.1, 1.2, 7)], p.grad([(0, 0xffffff, 0), (.5, 0xffffff, .3), (1, 0xffffff, 0)], box=(.1, 0, .35, 1)))); M.gloss['cane'] = .9
+    M.tex('waf', 96, 96, lambda p: (p.grad([(0, 0xf6cc88), (1, 0xcf9450)]), [p.line([(q, 0), (q, 1)], 0xa8703c, .025, .7) for q in (0, .25, .5, .75, 1)], [p.line([(0, q), (1, q)], 0xa8703c, .025, .7) for q in (0, .25, .5, .75, 1)]))
+    def ground(p, i):                                                                       # ビスケットのタイル。砂糖のふちどり
+        for a in range(2):
+            for b in range(2):
+                c = 0xf8dcae if (a + b) % 2 else 0xfcc8cc; x, y = a * .5, b * .5; p.poly([(x + .02, y + .05), (x + .05, y + .02), (x + .45, y + .02), (x + .48, y + .05), (x + .48, y + .45), (x + .45, y + .48), (x + .05, y + .48), (x + .02, y + .45)], c); p.line([(x + .04, y + .46), (x + .46, y + .46), (x + .46, y + .04)], dark(c, .72), .012, .6); p.line([(x + .04, y + .44), (x + .04, y + .04), (x + .44, y + .04)], light(c, .7), .010, .9)
+                for u in (.14, .25, .36):
+                    for v in (.14, .25, .36): p.oval(x + u, y + v, .011, .011, dark(c, .74), .55)
+        if i == 1: [p.oval(.25 + dx, .24, .075, .075, 0xfff8fa, .95) for dx in (-.055, .055)]; p.poly([(.127, .27), (.25, .42), (.373, .27)], 0xfff8fa, .95); [p.oval(.25 + dx, .245, .05, .05, 0xff6a96) for dx in (-.045, .045)]; p.poly([(.165, .27), (.25, .375), (.335, .27)], 0xff6a96)
+        if i in (0, 3):
+            for u, v, w in p.r.rand(7, 3): a = w * 6.28; p.line([(u, v), (u + .03 * math.cos(a), v + .03 * math.sin(a))], [0xff7aa4, 0x7adcc0, 0xffd45a, 0xffffff][int(w * 3.99)], .013)
+    tile(M, 'floor', (lambda p: p.fill(0xfff4e8), ground))
+    wall(M, lambda p: (p.grad([(0, 0x8a5434), (1, 0x4a2618)]), [p.poly([(x + .02, y + .02), (x + .23, y + .02), (x + .23, y + .20), (x + .02, y + .20)], 0x9a6240, .8) or p.line([(x + .02, y + .19), (x + .02, y + .02), (x + .22, y + .02)], 0xc08a62, .012, .7) for x in (0, .25, .5, .75) for y in (.30, .53, .76)], p.poly([(0, 0), (1, 0), (1, .16), (.94, .27), (.88, .16), (.78, .14), (.70, .34), (.62, .15), (.50, .13), (.42, .24), (.35, .14), (.24, .13), (.16, .31), (.08, .15), (0, .16)], 0xff9cc0), p.rect(0, 0, 1, .05, 0xffe4ec)))
+    deep(M, (lambda p: p.fill(0xffb8cc), lambda p, i: ([p.oval(u, v, .11, .05, 0xffd4e0 if w > .4 else 0xf79ab8, .6, .02) for u, v, w in p.r.rand(24, 3)], [p.line([(u, v), (u + .04, v - .012) + (u + .08, v)], 0xffffff, .009, .8) for u, v in p.r.rand(18, 2)])))
+    def heart(o, k, key):
+        o = V(*o); t = np.linspace(0, 6.2832, 25); q = np.stack([16 * np.sin(t) ** 3, 13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)], 1) / 16.
+        M.grid(np.array([[o + V(x * k * a, y * k * a, k * z) for x, y in q] for a, z in ((.02, .40), (.5, .36), (.82, .22), (1., 0), (.82, -.22), (.02, -.34))]), key, '', flip=None, center=o)
+    def lolly(o, R, key, line):                                                             # うずまきキャンディー
+        o = V(*o); M.ball(o, (R, R, R * .26), key, '', m=22, n=11); [M.tube([o + V(math.sin(a + 1.6) * R * .93 * a / 15, math.cos(a + 1.6) * R * .93 * a / 15, s * R * (.27 - .14 * (a / 15) ** 2)) for a in np.linspace(.8, 15, 46)], [R * .035] + [R * .062] * 4 + [R * .03], line, '', m=5, n=62) for s in (-1, 1)]
+    def swirl(o, R, key, n=3): o = V(*o); [M.ball(o + V(0, R * (.18 + .46 * i), 0), (R * (1 - .27 * i), R * .36, R * (1 - .27 * i)), key, '', m=12, n=6) for i in range(n)]; M.tube([o + V(0, R * .46 * n - R * .1, 0), o + V(R * .05, R * .46 * n + R * .32, 0)], [R * .25, .004], key, '', m=8, n=4)
+    def cup(o, R, key, top): o = V(*o); M.tube([o, o + V(0, R * .85, 0)], [R * .66, R * .95], 'waf', '', m=16, n=3, wave=lambda t, a: 1 + .05 * np.cos(a * 16)); swirl(o + V(0, R * .85, 0), R * .98, key); M.ball(o + V(0, R * 2.45, 0), R * .22, top, '', m=9, n=7)
+    M.at('a0'); M.box((0, .1, 0), (.62, .3, .62), 'choc', '', bev=.12); M.tube([(0, .2, 0), (0, 1.9, 0)], .075, 'cane', '', m=9, n=8); lolly((0, 2.42, 0), .62, 'pink', 'white'); [M.tube([(0, 1.72, .08), (s * .20, 1.84, .10), (s * .34, 1.70, .08), (s * .06, 1.70, .08)], [.03, .07, .06, .02], 'pr', '', m=6, n=9, flat=.4) for s in (-1, 1)]; [flower(M, (x, .32, z), .12, 'pt', 'pc', '', (x, .7, z), 5) for x, z in ((.2, .25), (-.22, .24))]
+    M.at('a1'); [M.tube([(x, 0, z), (x, 1.75 if z < 0 else 1.5, z)], .055, 'cane', '', m=8, n=6) for x in (-.72, .72) for z in (-.4, .42)]; M.box((0, .42, .1), (1.6, .76, .7), 'choc', '', bev=.05); M.box((0, .80, .1), (1.7, .10, .8), 'pink', '', bev=.2); M.sheet([[(x, 1.95 - .45 * t - .05 * math.cos(x * 9) * t, -.55 + 1.35 * t) for x in np.linspace(-.92, .92, 17)] for t in (0, .5, 1)], 'awn', '', thick=.03); [cup((x, .85, .28), .11, k, 'berry') for x, k in ((-.55, 'white'), (-.18, 'pink'), (.2, 'mintc'), (.56, 'white'))]; heart((0, .46, .48), .16, 'berry')
+    M.at('a2'); M.tube([(0, 0, 0), (0, .75, 0)], [.42, .66], 'waf', '', m=20, n=4, wave=lambda t, a: 1 + .04 * np.cos(a * 20)); [M.ball((0, y, 0), (r, r * .62, r), k, '', m=18, n=9) for y, r, k in ((.98, .72, 'pink'), (1.52, .58, 'white'), (1.98, .42, 'mintc'))]; swirl((0, 2.18, 0), .24, 'white'); M.ball((0, 2.72, 0), .12, 'berry', '', m=10, n=8); r = np.random.RandomState(4); [M.ball((math.sin(a) * R * .97, y, math.cos(a) * R * .97), .05, k, '', m=6, n=4) for a, y, R, k in [(r.rand() * 6.28, y, R, k) for y, R in ((1.0, .72), (1.54, .58), (1.99, .42)) for k in ('lemon', 'berry', 'pr', 'lemon', 'choc')]]
+    M.at('b0'); cup((0, 0, 0), .42, 'white', 'berry'); cup((.62, 0, .16), .26, 'pink', 'lemon'); M.at('b1'); [(M.ball((x, r_ * .55, z), (r_, r_ * 1.05, r_), k, '', m=14, n=9), M.ball((x, .03, z), (r_ * 1.02, .05, r_ * 1.02), k, '', m=14, n=4)) for x, z, r_, k in ((0, 0, .36, 'pink'), (.55, .12, .28, 'mintc'), (-.42, .26, .24, 'lemon'), (.16, .40, .20, 'pr'))]
+    M.at('b2'); M.box((0, .16, 0), (1.2, .34, .5), 'waf', '', bev=.06); M.box((0, .33, 0), (1.26, .07, .56), 'choc', '', bev=.2); grass(M, 'gr', 14, .34, .05, 3, .3); [flower(M, (x, .48, z), .14, k, 'pc', '', (x, .8, .5), 6) for x, z, k in ((-.38, .14, 'pt'), (-.1, .2, 'pr'), (.2, .12, 'pt'), (.44, .18, 'pr'))]
+    M.at('c0'); [M.ball((x, .05, z), (.07, .05, .07), k, '', m=8, n=5) for x, z, k in ((0, 0, 'berry'), (.16, .06, 'lemon'), (.05, .17, 'mintc'))]; M.at('c1'); grass(M, 'gr', 5, .2, .03, 4); [flower(M, (x, .24 + y, z), .085, k, 'pc', '', (x, 1, z + .4), 5) for x, y, z, k in ((-.1, 0, .05, 'pt'), (.1, .06, 0, 'pr'), (.02, -.05, .14, 'pt'))]; M.at('c2'); M.ball((0, .035, 0), (.18, .035, .18), 'bisc', '', m=14, n=4); [M.ball((math.sin(a) * q, .066, math.cos(a) * q), .022, 'choc', '', m=5, n=3) for a, q in ((0, .02), (1.1, .1), (2.6, .11), (4., .1), (5.2, .12))]
+    # 目じるし: 飴の杖の門に、花とハート
+    M.at('g'); [(M.box((s * 1.5, .22, 0), (.95, .46, .9), 'choc', '', bev=.12), M.box((s * 1.5, .46, 0), (1.02, .10, .97), 'pink', '', bev=.3), M.tube([(s * 1.5, .4, 0), (s * 1.5, 2.7, 0), (s * 1.42, 3.12, 0), (s * 1.05, 3.42, 0), (s * .5, 3.60, 0), (0, 3.66, 0)], .23, 'cane', '', m=12, n=34)) for s in (-1, 1)]; heart((0, 3.72, .10), .48, 'berry'); heart((0, 3.74, .24), .30, 'pr'); r = np.random.RandomState(8)
+    for s in (-1, 1):
+        for i, (x, y) in enumerate(((1.5, 2.55), (1.44, 3.0), (1.14, 3.36), (.72, 3.55), (1.62, 2.1), (1.42, .62), (1.66, .60))): d = r.rand() * .12; flower(M, (s * (x + d - .05), y, .30), .20, ('pt', 'pr')[i % 2], 'pc', '', (s * (x - .8) * .3, .2, 1), 6); leafy_(M, (s * (x + .1), y - .08, .24), 'gr')
+        lolly((s * 1.5, 1.35, .36), .30, ('mintc', 'lemon')[s > 0], 'white'); [M.ball((s * x, y - .42, .02), (.09, .11, .09), 'lamp', '', m=8, n=6, glow=True) for x, y in ((.45, 3.60), (.95, 3.44))]
+    common(M, 0xb86a88, 0, 0xff7aa8, 0xffffff); return M
+def leafy_(M, o, key): o = V(*o); [M.tube([o, o + V(dx * .6, dy * .6, .05), o + V(dx, dy, 0)], [.02, .07, .002], key, '', m=5, n=5, flat=.3) for dx, dy in ((-.22, -.12), (.22, -.14), (0, .24))]
+
 # ---------- 遠景 ----------
 def sky(k):
     import uiart
@@ -365,10 +404,10 @@ def sky(k):
     def d(p):
         p.grad([(0, dark(a, .8)), (.30, a), (1, a)]); r = np.random.RandomState(k + 3); top, hh = .30, .42
         if k in (4, 5): [p.star(r.rand(), .32 * r.rand(), .003 + .006 * r.rand(), 0xffffff, 4, .3, .9) for _ in range(70)]
-        if k in (0, 2, 3): [[p.oval(x + dx * s, y + dy * s, w * s, h * s, 0xffffff, .85, .006) for dx, dy, w, h in ((-.16, .012, .11, .022), (0, -.008, .15, .045), (.15, .006, .12, .028), (0, .018, .28, .018))] for x, y, s in ((.22, .20, 1.), (.80, .13, 1.2), (.55, .27, .8), (.05, .08, .9))]
+        if k in (0, 2, 3, 12): [[p.oval(x + dx * s, y + dy * s, w * s, h * s, 0xffffff, .85, .006) for dx, dy, w, h in ((-.16, .012, .11, .022), (0, -.008, .15, .045), (.15, .006, .12, .028), (0, .018, .28, .018))] for x, y, s in ((.22, .20, 1.), (.80, .13, 1.2), (.55, .27, .8), (.05, .08, .9))]
         if k == 5: [[p.oval(x + dx * s, y + dy * s, w * s, h * s, q, .5, .012) for dx, dy, w, h in ((-.16, .012, .11, .022), (0, -.008, .15, .045), (.15, .006, .12, .028))] for x, y, s, q in ((.2, .24, 1.3, 0xffa8d8), (.82, .16, 1.4, 0xb878ec), (.5, .10, 1.2, 0x7a4cc0))]
         if k == 1: [p.oval(r.rand(), .30 * r.rand(), .25, .03, 0x7a2418, .35, .03) for _ in range(9)]
-        p.c.save(); p.c.translate(0, top * p.h); p.c.clipRect(skia.Rect(0, 0, p.w, hh * p.h + 2)); q = Pen(p.c, p.w, hh * p.h, 0); q.r = np.random.RandomState(k); uiart.landscape(q, k, q.r); p.c.restore(); e = [0x4fa84e, 0x2a1216, 0xeef8ff, 0xf6faff, 0x120c22, 0xffd8ec, 0x48bcd0, 0x24485a, 0x1f8ab0, 0x34458c, 0x2c1c44, 0x141c50][k]; p.rect(0, top + hh - .002, 1, 1, e); p.grad([(0, a, 0), (.5, a, .0), (1, a, 0)])
+        p.c.save(); p.c.translate(0, top * p.h); p.c.clipRect(skia.Rect(0, 0, p.w, hh * p.h + 2)); q = Pen(p.c, p.w, hh * p.h, 0); q.r = np.random.RandomState(k); uiart.landscape(q, k, q.r); p.c.restore(); e = [0x4fa84e, 0x2a1216, 0xeef8ff, 0xf6faff, 0x120c22, 0xffd8ec, 0x48bcd0, 0x24485a, 0x1f8ab0, 0x34458c, 0x2c1c44, 0x141c50, 0xffd0dc][k]; p.rect(0, top + hh - .002, 1, 1, e); p.grad([(0, a, 0), (.5, a, .0), (1, a, 0)])
         p.grad([(0, b, 0), (.55, c, .10), (.72, c, .35), (1, mix(c, e, .5), .9)], box=(0, .5, 1, 1))                       # 下は、かすみに溶ける
     M.tex('sky', 540, 1000, d); M.sx['sky'] = 1.; M.at('sky'); W, H0, H1, R = .235, -8.6, 15.4, 24.
     for j in (-2, -1, 0, 1, 2):                                                         # 横は鏡うつしにつなぐ
@@ -378,5 +417,5 @@ import skia
 def one(a):
     n, out = a; M = globals()[n[:3] + n[3:]]() if n[:3] == 'set' else sky(int(n[3:])); M.paint = (lambda im, key, f=M.paint: im if key[:3] in ('sky',) else f(im, key)); M.relief = (lambda im, key, f=M.relief: im if key[:3] == 'sky' else f(im, key)); M.bake(os.path.join(out, n), ao=n[:3] == 'set')
 if __name__ == '__main__':
-    out = sys.argv[1]; os.makedirs(out, exist_ok=True); ids = sys.argv[2:] or [f'{a}{i}' for a in ('set', 'sky') for i in range(12)]; sys.argv[1:] = ['', '']; from multiprocessing import Pool
+    out = sys.argv[1]; os.makedirs(out, exist_ok=True); ids = sys.argv[2:] or [f'{a}{i}' for a in ('set', 'sky') for i in range(13)]; sys.argv[1:] = ['', '']; from multiprocessing import Pool
     with Pool(4) as p: p.map(one, [(i, out) for i in ids], 1)

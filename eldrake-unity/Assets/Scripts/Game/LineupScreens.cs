@@ -13,11 +13,11 @@ namespace Eldrake.Game
         /// <summary>召喚の画面に、目玉の3人を立たせる。名前の札を押すと紹介がひらく。右上に一覧のボタンも置く。</summary>
         void Trio(RectTransform p, string[] ids, bool fes)
         {
-            float y = NavTop + 640 + Spare * .3f, h = Mathf.Min(860 + Spare * .4f, Ui.Height - Ui.TopInset - 300 - y); Stand(p, ids[0], -232, y, h); Stand(p, ids[1], 238, y, h, true); Stand(p, ids[2], 0, y - 10, h * .74f);
+            int dg = Array.FindIndex(ids, x => Db.Dragon(x) != null); float y = NavTop + 640 + Spare * .3f, h = Mathf.Min(860 + Spare * .4f, Ui.Height - Ui.TopInset - 300 - y); if (dg >= 0) { Stand(p, ids[dg], 0, y + h * .3f, h * .72f); Stand(p, ids[0], -300, y, h * .82f); Stand(p, ids[1], 310, y, h * .82f, true); } else { Stand(p, ids[0], -232, y, h); Stand(p, ids[1], 238, y, h, true); Stand(p, ids[2], 0, y - 10, h * .74f); }
             int[] order = { 0, 2, 1 }; for (int k = 0; k < 3; k++)
             {
-                var d = Db.Hero(ids[order[k]]); var b = Ui.Btn(p, null, Color.Lerp(Models.ElementColor(d.element), Color.black, .25f), () => Preview(d.id, fes, true)).At(.5f, 0, (k - 1) * 350, NavTop + 618, 338, 116); var t = b.transform;
-                Ui.ElementIcon(t, d.element, 62).At(0, .5f, 20, 0, 62, 62); Ui.Ttl(t, d.name, 40, Color.white).At(.5f, 1, 34, -14, 250, 50); Ui.StarRow(t, d.rarity, d.rarity, 32).At(.5f, 0, 34, 16, 32 * .88f * d.rarity, 32); Ui.Tag(t, fes ? "限定" : "新登場", 26, C(0xe8404f), 0, 1, -4, 26, 120, 50);
+                string id = ids[order[k]]; var g = Db.Dragon(id); var d = g == null ? Db.Hero(id) : null; var e = g != null ? g.element : d.element; int star = g != null ? g.rarity : d.rarity; var b = Ui.Btn(p, null, Color.Lerp(Models.ElementColor(e), Color.black, .25f), () => Preview(id, fes, true)).At(.5f, 0, (k - 1) * 350, NavTop + 618, 338, 116); var t = b.transform;
+                Ui.ElementIcon(t, e, 62).At(0, .5f, 20, 0, 62, 62); Ui.Ttl(t, g != null ? g.name : d.name, 40, Color.white).At(.5f, 1, 34, -14, 250, 50); Ui.StarRow(t, star, star, 32).At(.5f, 0, 34, 16, 32 * .88f * star, 32); Ui.Tag(t, fes ? "限定" : "新登場", 26, C(0xe8404f), 0, 1, -4, 26, 120, 50);
             }
             lineupAt = 0; Ui.Btn(p, "出る仲間と確率", C(0x9a5af0), () => Lineup(fes), 34).At(1, 1, -30, -Ui.TopInset - 236, 300, 108);
         }

@@ -200,12 +200,12 @@ def treant(e=2):
 from foes2 import shade2
 MOBS = dict(slime=slime, goblin=goblin, bat=bat, mage=mage, golem=golem, treant=treant)
 def load():
-    import mobs2 as m; MOBS.update({k: getattr(m, k) for k in ('mushroom', 'wisp', 'roller', 'beetle', 'mimic')}); import mobs3; MOBS.update(mochi=mobs3.mochi, yuki=mobs3.yuki, yuki2=lambda: mobs3.yuki(True), oni=mobs3.oni, oni2=lambda: mobs3.oni(1), kooni=lambda: mobs3.oni(2))
+    import mobs2 as m; MOBS.update({k: getattr(m, k) for k in ('mushroom', 'wisp', 'roller', 'beetle', 'mimic')}); import mobs3; MOBS.update(mochi=mobs3.mochi, yuki=mobs3.yuki, yuki2=lambda: mobs3.yuki(True), oni=mobs3.oni, oni2=lambda: mobs3.oni(1), kooni=lambda: mobs3.oni(2), choco=mobs3.choco, choco2=lambda: mobs3.choco(1), choco3=lambda: mobs3.choco(2))
 def one(a):
     load(); i, e, out = a; M = MOBS[i](e) if e is not None else MOBS[i](); p = os.path.join(out, i + ('' if e is None else f'_{e}')); M.bake(p, ao=not e, scale=getattr(M, 'scale', 1.))
     if e == 0: shutil.move(p + '.bytes', os.path.join(out, i + '.bytes'))
     elif e: os.remove(p + '.bytes')
 if __name__ == '__main__':
     load(); out = sys.argv[1]; os.makedirs(out, exist_ok=True); ids = sys.argv[2:] or list(MOBS); from multiprocessing import Pool
-    with Pool(4) as p: p.map(one, [(i, e, out) for i in ids for e in ((None,) if i in ('golem', 'treant', 'mochi', 'yuki', 'yuki2', 'oni', 'oni2', 'kooni') else range(5))], 1)
+    with Pool(4) as p: p.map(one, [(i, e, out) for i in ids for e in ((None,) if i in ('golem', 'treant', 'mochi', 'yuki', 'yuki2', 'oni', 'oni2', 'kooni', 'choco', 'choco2', 'choco3') else range(5))], 1)
     if 'mochi' in ids: import mobs3; mobs3.red(out)

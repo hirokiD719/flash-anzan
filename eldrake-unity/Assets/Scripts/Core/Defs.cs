@@ -107,7 +107,7 @@ namespace Eldrake.Core
     }
 
     // ---- 敵 ----
-    public enum EnemyLook { Slime, Goblin, Bat, Mage, Golem, Treant, Knight, Dragon, Mushroom, Wisp, Roller, Beetle, Mimic, Mochi, Yuki, Oni, Crab, Jelly, Ghost, Archer }
+    public enum EnemyLook { Slime, Goblin, Bat, Mage, Golem, Treant, Knight, Dragon, Mushroom, Wisp, Roller, Beetle, Mimic, Mochi, Yuki, Oni, Crab, Jelly, Ghost, Archer, Moray, Fish, Coral, Angler }
 
     public class EnemyAttack
     {

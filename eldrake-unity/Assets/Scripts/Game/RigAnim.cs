@@ -82,6 +82,9 @@ namespace Eldrake.Game
                     case "kai": // 弓をさげ、右手は腰。胸をはって笑う
                         hips = E(0, -12 + sway * 2, -6); chest = E(-7 + b, 8, 8 + sway * .5f); head = E(2 + b, 6 - sway * 3, -7); legL = E(2, -8, 3); legR = E(-13, 20, 14); shinR = 15;
                         armL = Arm(-1, -18 + b, 34, 0); foreL = 30; weaponL = Hold(chest * armL, E(6, 14, 0)); armR = Arm(1, 24 + b, 50, 74); foreR = 98; break;
+                    case "coral": // 槍を立て、左の人さし指を口もとへ
+                        hips = E(0, 9 + sway * 2, 5); chest = E(-3 + b, -7, -7 - sway * .5f); head = E(7 + b, -8 - sway * 3, 8); legR = E(2, 4, -2); legL = E(-6, 6, -3); shinL = 14;
+                        armL = Arm(-1, -36 + b, 16, 40); foreL = 118; armR = Arm(1, -28, 30, 0); foreR = 32; weapon = Hold(chest * armR, hold); break;
                     case "ordo": // 杖を立て、左の手のひらを上へ向ける
                         hips = E(0, 9 + sway * 2, 4); chest = E(-4 + b, -7, -6 - sway * .5f); head = E(5 + b, -8 - sway * 3, 7); legR = E(2, 5, -2); legL = E(-8, -8, -4); shinL = 12;
                         armL = Arm(-1, -30 + b * 2, 32, 4); foreL = 78; armR = Arm(1, -30, 30, 0); foreR = 34; weapon = Hold(chest * armR, hold); break;

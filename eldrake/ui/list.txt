@@ -18,6 +18,8 @@ chap4.webp 1020 210
 chap5.webp 1020 210
 chap6.webp 1020 210
 chap7.webp 1020 210
+chap8.webp 1020 210
+chap9.webp 1020 210
 charm.webp 128 128
 coin.webp 128 128
 crest.webp 480 480

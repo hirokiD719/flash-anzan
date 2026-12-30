@@ -54,6 +54,9 @@ celes_face.webp 320 320
 cocotte.webp 1006 1519
 cocotte_cut.webp 504 280
 cocotte_face.webp 320 320
+coral.webp 965 1511
+coral_cut.webp 504 280
+coral_face.webp 320 320
 fio.webp 772 1530
 fio_cut.webp 504 280
 fio_face.webp 320 320
@@ -118,6 +121,7 @@ onifest.webp 1024 1536
 ordo.webp 970 1509
 ordo_cut.webp 504 280
 ordo_face.webp 320 320
+perla.webp 1013 1524
 relic1.webp 342 961
 relic2.webp 546 972
 relic3.webp 397 862
@@ -127,6 +131,7 @@ relic6.webp 379 974
 riese.webp 865 1516
 riese_cut.webp 504 280
 riese_face.webp 320 320
+rocco.webp 982 1533
 shion.webp 875 1526
 shion_cut.webp 504 280
 shion_face.webp 320 320

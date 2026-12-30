@@ -1,8 +1,8 @@
-"""第2部の敵: カニ・大ガニ・クラゲ・船乗りの幽霊・幽霊船長と、夜便局のネリネ。 python sea.py 出力先 [id ...]"""
+"""第2部の敵: カニ・大ガニ・クラゲ・船乗りの幽霊・幽霊船長と、夜便局のネリネ。3・4章のウツボ・こだまウオ・門番・深みの主。 python sea.py 出力先 [id ...]"""
 from party5 import *
 from party5 import _p
 from scipy.spatial.transform import Rotation
-from mobs import bodybone, rock, shade2, EL
+from mobs import bodybone, rock, rocktex, shade2, EL
 from mobs2 import upto
 from mobs3 import dome
 
@@ -133,7 +133,87 @@ def nerine():
     e = C + V(0, -.70, -.10); lily_(e + V(0, .04, .02), .040, b, (-1, 0, .2)); [M.tube([e, e + V(-.02 - x, -.09, -.03), e + V(.01 - x, -.19 - x, -.02)], [.008, .018, .004], 'tie', b, m=6, n=8, flat=.25) for x in (0, .04)]
     M.gloss.update(trim=1., steel=1., limb=.9, nib=1., boot=.6, belt=.4, crow=.5); return M
 
-SEA = dict(crab=crab, kingcrab=lambda: crab(True), jelly=jelly, ghost=ghost, captain=captain, nerine=nerine)
+# ---------- 第3章・第4章 ----------
+def moray():
+    """つぼに入ったウツボ。黄色いまだら、大きく開けた口、つりあがった目。"""
+    M = Model('moray'); M.w = 1.; bodybone(M, ('hips', '', (0, 0, 0)), ('~tip1', 'hips', (0, .72, 0)), ('~tip2', '~tip1', (0, 1.02, .02))); c = 0xf0b43c
+    M.tex('skin', 256, 256, lambda p: (p.grad([(0, light(c, .2)), (1, dark(c, .82))]), [p.oval(u, v, .030 + .03 * w, .022 + .022 * w, 0x6a3a2a, .9) for u, v, w in p.r.rand(46, 3)], [p.oval(u, v, .012, .010, 0xfff0a8, .9) for u, v in p.r.rand(40, 2)])); plain(M, 'bel', 0xfff0c8, bot=0xe8b880); plain(M, 'mth', 0xe8506a, bot=0x7a1a3a); plain(M, 'tth', 0xffffff); plain(M, 'blk', 0x2a1a30); shade2(M, 'fin', 0xe0603c, 0xffd070); shade2(M, 'eyeg', 0xb8fff0, 0xffffff); M.gloss.update(skin=.6, pot=.55, tth=.6, blk=1.)
+    M.tex('pot', 384, 224, lambda p: (p.grad([(0, 0x7ab8d8), (.45, 0x3a78b0), (1, 0x20406e)]), [p.line([(i / 8, .40), ((i + .25) / 8, .30) + ((i + .5) / 8, .40), ((i + .75) / 8, .50) + ((i + 1) / 8, .40)], 0xf4e8c8, .026) for i in range(8)], [p.star((i + .5) / 6, .66, .075, 0xf0c060, 5, .5) for i in range(6)], p.trim(.0, .09, 0xf4e8c8), [p.line([(.78, .2), (.80, .4), (.77, .5), (.81, .72)], 0x16264a, .010), p.line([(.80, .4), (.84, .5)], 0x16264a, .008)]))
+    M.ring(np.array([(0, y, 0) for y in (0, .03, .16, .36, .54, .64, .70, .74, .72)]), np.array([.24, .32, .45, .51, .44, .33, .32, .38, .30]), np.array([.24, .32, .45, .51, .44, .33, .32, .38, .30]), 'pot', 'hips', 30, 2, line=1.1); M.ball((0, .69, 0), (.30, .03, .30), 'blk', 'hips', m=16, n=4); [M.tube([(s * .36, .64, 0), (s * .54, .62, 0), (s * .55, .46, 0), (s * .48, .40, 0)], .04, 'pot', 'hips', m=7, n=14) for s in (-1, 1)]
+    [M.tube([(math.sin(a) * .47, .20, math.cos(a) * .47), (math.sin(a) * .56, .26, math.cos(a) * .56)], [.05, .01], 'bel', 'hips', m=6, n=3) for a in (-.6, 1.9, 3.6)]
+    bn = lambda p: ('hips', '~tip1', smooth(.62, .86, p[1])) if p[1] < .86 else ('~tip1', '~tip2', smooth(.92, 1.12, p[1])); B = [(0, .50, .0), (.10, .80, -.06), (.06, 1.02, -.10), (0, 1.20, .0), (0, 1.26, .10)]
+    M.tube(B, [.19, .20, .20, .21, .19], 'skin', bn, m=16, n=24, spherical=((0, .9, 0), .3)); M.tube([V(*q) + V(0, -.02, .05) for q in B[:4]], [.15, .165, .165, .15], 'bel', bn, m=12, n=18)
+    [M.tube([V(*q) + V(0, 0, -.16), V(*q) + V(0, .05, -.28), V(*q) + V(0, .13, -.32)], [.05, .06, .002], 'fin', bn, m=6, n=5, flat=.25, side=(1, 0, 0)) for q in ((.10, .82, -.06), (.08, .94, -.09), (.04, 1.06, -.08), (.0, 1.19, -.02))]; [M.tube([(0, 1.30 - i * .02, .0 - i * .07), (0, 1.44 - i * .03, -.08 - i * .08), (0, 1.48 - i * .05, -.18 - i * .08)], [.06, .06, .002], 'fin', '~tip2', m=6, n=6, flat=.25, side=(1, 0, 0)) for i in range(2)]
+    # 上あごと下あご。口の中が見える
+    H = '~tip2'; M.tube([(0, 1.29, -.06), (0, 1.35, .16), (0, 1.33, .38), (0, 1.27, .52)], [.17, .19, .13, .045], 'skin', H, m=16, n=14, flat=.85, side=(1, 0, 0)); M.tube([(0, 1.18, -.02), (0, 1.08, .16), (0, 1.00, .34), (0, .99, .44)], [.14, .135, .10, .04], 'skin', H, m=14, n=12, flat=.7, side=(1, 0, 0)); M.ball((0, 1.19, .13), (.125, .13, .20), 'mth', H, m=14, n=9); M.tube([(0, 1.12, .12), (0, 1.10, .28), (0, 1.13, .42)], [.05, .05, .012], 'mth', H, m=8, n=8, flat=.5)
+    [M.tube([(s * x, 1.25 + .02 * (z < .4), z), (s * x * .95, 1.16, z + .01)], [.022, .001], 'tth', H, m=5, n=2) for s in (-1, 1) for x, z in ((.10, .22), (.085, .31), (.06, .39), (.025, .46))]; [M.tube([(s * x, 1.055 - (z - .2) * .15, z), (s * x, 1.14 - (z - .2) * .15, z + .01)], [.018, .001], 'tth', H, m=5, n=2) for s in (-1, 1) for x, z in ((.095, .22), (.075, .31), (.035, .40))]
+    for s in (-1, 1): M.ball((s * .135, 1.40, .20), .060, 'eyeg', H, m=14, n=10, glow=.5); M.ball((s * .155, 1.398, .240), (.026, .040, .022), 'blk', H, m=9, n=7); M.tube([(s * .06, 1.42, .28), (s * .13, 1.465, .245), (s * .20, 1.485, .16)], [.018, .030, .012], 'skin', H, m=7, n=8); M.tube([(s * .035, 1.36, .44), (s * .045, 1.41, .47)], [.018, .012], 'fin', H, m=6, n=2)
+    return M
+
+def echofish():
+    """こだまウオ。ラッパのように開いた口で、声を吸いこむ。体に、音の輪のもよう。"""
+    M = Model('echofish'); M.w = 1.; bodybone(M, ('hips', '', (0, 1.0, 0)), ('~tail1', 'hips', (0, 1.0, -.30)), ('~tail2', '~tail1', (0, 1.0, -.52)), ('armL', 'hips', (-.26, .92, .05)), ('armR', 'hips', (.26, .92, .05))); C = V(0, 1.0, -.02)
+    def ring_(p):
+        p.grad([(0, 0x8a7af0), (.45, 0x5a48b8), (.8, 0x38307c), (1, 0xb8a8f0)])
+        for cx in (.25, .75): [p.oval(cx, .52, r_ * p.h / p.w, r_, c2, .95, 0, .014) for r_, c2 in ((.30, 0x6ad8f0), (.21, 0x9af0ff), (.12, 0xe0ffff))]; p.oval(cx, .52, .05 * p.h / p.w, .05, 0xffffff)
+        [p.oval(u, v, .006, .008, 0xc8e8ff, .8) for u, v in p.r.rand(40, 2)]
+    M.tex('bod', 512, 256, ring_); plain(M, 'lip', 0xff9ac0, bot=0xd8508c); plain(M, 'thr', 0x5a1a58, bot=0x1c0a30); shade2(M, 'fin', 0x7a5ae8, 0x9af0ff); shade2(M, 'note', 0x7af0ff, 0xffffff); plain(M, 'blk', 0x1c1440); shade2(M, 'eyeg', 0xffe88a, 0xffffff); M.gloss.update(bod=.75, blk=1., lip=.6)
+    M.ball(C, (.33, .36, .40), 'bod', 'hips', m=32, n=18, spherical=(C, .5)); M.ring(np.array([C + V(0, 0, z) for z in (.20, .34, .46, .54, .57, .53, .40, .28)]), np.array([.25, .235, .26, .33, .345, .30, .20, .10]), np.array([.25, .235, .26, .33, .345, .30, .20, .10]) * .95, 'lip', 'hips', 30, 2, axes=[(V(1, 0, 0), V(0, 1, 0))] * 8, center=C + V(0, 0, .3)); M.ball(C + V(0, 0, .40), (.20, .19, .10), 'thr', 'hips', m=18, n=9); M.ball(C + V(0, -.03, .47), .035, 'note', 'hips', m=9, n=7, glow=True)
+    [M.tube([C + V(math.sin(a) * R, math.cos(a) * R * .95, z) for a in np.linspace(0, 6.283, 25)], w, 'note', 'hips', m=5, n=36, cap=(False, False), glow=.7, line=0.) for R, z, w in ((.13, .52, .010), (.20, .60, .009))]
+    for s in (-1, 1):
+        M.ball(C + V(s * .235, .20, .22), .085, 'eyeg', 'hips', m=14, n=10, glow=.4); M.ball(C + V(s * .272, .205, .275), (.036, .050, .030), 'blk', 'hips', m=9, n=7); M.ball(C + V(s * .272, .235, .300), .012, 'note', 'hips', m=6, n=5, glow=True); bn = 'arm' + LR(s)
+        for a, L in ((.5, .42), (.05, .48), (-.42, .40)): d = V(s * math.cos(a), math.sin(a), -.25); M.tube([C + V(s * .27, -.06, .05), C + V(s * .27, -.06, .05) + d * L * .55, C + V(s * .27, -.06, .05) + d * L], [.05, .10, .02], 'fin', bn, m=7, n=7, flat=.25, side=(0, 0, 1), glow=.3)
+    for i in range(5): z = .16 - i * .12; M.tube([C + V(0, .32 - .05 * abs(i - 1), z), C + V(0, .50 - .05 * abs(i - 1), z - .08), C + V(0, .58 - .07 * abs(i - 1), z - .18)], [.05, .06, .006], 'fin', 'hips', m=6, n=6, flat=.22, side=(1, 0, 0), glow=.3)
+    M.tube([C + V(0, 0, -.30), C + V(0, .01, -.46), C + V(0, .02, -.58)], [.20, .11, .07], 'bod', '~tail1', m=14, n=8, flat=.8); [M.tube([C + V(0, .02, -.54), C + V(0, .02 + math.sin(a) * .20, -.54 - math.cos(a) * .24), C + V(0, .02 + math.sin(a) * .42, -.54 - math.cos(a) * .40)], [.05, .095, .012], 'fin', '~tail2', m=7, n=8, flat=.2, side=(1, 0, 0), glow=.3) for a in (-1.0, -.5, 0, .5, 1.0)]; return M
+
+def coralguard():
+    """珊瑚の門番。古い門の石に珊瑚が育った巨人。頭は二枚貝で、中の真珠がひとつ目。"""
+    M = Model('coralguard'); M.res = 2; M.w = 1.; bodybone(M, ('hips', '', (0, .95, 0)), ('chest', 'hips', (0, 1.25, 0)), ('head', 'chest', (0, 2.12, .1)), ('jaw', 'head', (0, 2.2, -.08))); rocktex(M, 0x6f8ea4, 0x7affe0, 0x5ac0a0); plain(M, 'shell', 0xfff4ec, bot=0xf09aa8); plain(M, 'shelli', 0xf0d8ff, bot=0x9a7ae0); shade2(M, 'cp', 0xe84a70, 0xffb4b8); shade2(M, 'cpT', 0xffb4b8, 0xffffff); shade2(M, 'co', 0xf08a3c, 0xffd890); shade2(M, 'coT', 0xffd890, 0xffffff); shade2(M, 'perl', 0xb8ffee, 0xffffff); plain(M, 'blk', 0x1a2a50); plain(M, 'drk', 0x2f4a68); shade2(M, 'weed', 0x1f7a68, 0x9ae88a); metal(M, 'gd', 0xe8bc58); plain(M, 'bar', 0xff9ab0, bot=0xb83a68); M.gloss.update(shell=.6, perl=1., gd=.9, shelli=.7)
+    for s, n in ((-1, 'L'), (1, 'R')): M.bone('arm' + n, 'chest', (s * .82, 1.98, 0)); M.bone('fore' + n, 'arm' + n, (s * 1.0, 1.38, .02)); M.bone('leg' + n, 'hips', (s * .36, .92, 0)); M.bone('shin' + n, 'leg' + n, (s * .40, .52, 0))
+    def branch(o, d, L, r, key, dep, bone, seed):
+        q = np.random.RandomState(seed); o = V(*o); d = norm(V(*d)); e = o + d * L; M.tube([o, (o + e) / 2 + V(*(q.rand(3) - .5)) * L * .3, e], [r, r * .86, r * .74], key, bone, m=7, n=5)
+        if dep == 0: M.ball(e, r * .95, key + 'T', bone, m=7, n=6); return
+        [branch(e - d * r * .3, d + V(k * (.55 + .25 * q.rand()), .1, (q.rand() - .5) * .9), L * .72, r * .74, key, dep - 1, bone, seed * 3 + k + 7) for k in (-1, 1)]
+    def fan(o, k, bone, U, F, n=9, key='shell', w=1.25, dish=.25):                             # 貝がら。U=ひろがる向き F=ふくらむ向き
+        o = V(*o); U, F = norm(V(*U)), norm(V(*F)); X = np.cross(U, F)
+        for a in np.linspace(-w, w, n): d = X * math.sin(a) + U * math.cos(a); M.tube([o, o + (d * .55 + F * dish) * k, o + d * k], [.05 * k, .15 * k, .13 * k], key, bone, m=8, n=8, flat=.5, side=np.cross(d, F))
+        M.ball(o + F * .02 * k, (.16 * k,) * 3, key, bone, m=10, n=7)
+    M.ball((0, 1.08, 0), (.42, .3, .32), 'drk', 'hips', m=14, n=9); rock(M, (0, .98, .02), (.86, .36, .66), 'rock', 'hips', 1); rock(M, (0, 1.68, 0), (1.40, .92, .94), 'rockl', 'chest', 2, j=.09); rock(M, (0, 1.33, .06), (.98, .36, .76), 'rock', 'chest', 3); [M.tube([(math.sin(a) * .40, 1.0, math.cos(a) * .36), (math.sin(a) * .48, .74, math.cos(a) * .42), (math.sin(a) * .42 + .04, .50, math.cos(a) * .40)], [.05, .075, .002], 'weed', 'hips', m=5, n=8, flat=.25, side=(math.cos(a), 0, -math.sin(a))) for a in np.linspace(0, 6.283, 15)[:-1]]
+    # 胸: 門の格子と、金の留め輪
+    [M.tube([(x, 1.34, .50 - abs(x) * .16), (x, 1.98, .50 - abs(x) * .16)], .038, 'bar', 'chest', m=8, n=3) for x in (-.36, -.18, 0, .18, .36)]; [M.tube([(-.46, y, .43), (0, y, .53), (.46, y, .43)], .034, 'bar', 'chest', m=7, n=9) for y in (1.48, 1.84)]; M.tube([V(math.sin(a) * .15, 1.66 + math.cos(a) * .15, .56) for a in np.linspace(0, 6.283, 21)], .032, 'gd', 'chest', m=7, n=28, cap=(False, False)); M.ball((0, 1.66, .55), (.09, .09, .05), 'perl', 'chest', m=12, n=8, glow=True)
+    # 頭: 二枚貝と真珠の目
+    fan((0, 2.10, -.16), .60, 'head', (0, .10, 1), (0, -1, 0), 11, 'shell', 1.35, .22); fan((0, 2.28, -.18), .66, 'jaw', (0, .62, 1), (0, 1, -.5), 11, 'shell', 1.35, .28); M.ball((0, 2.20, .02), (.36, .07, .28), 'shelli', 'head', m=16, n=6); M.ball((0, 2.34, .16), .175, 'perl', 'head', m=18, n=13, glow=.6); M.ball((0, 2.345, .305), (.050, .085, .030), 'blk', 'head', m=10, n=8); M.ball((-.05, 2.40, .305), .024, 'perl', 'head', m=7, n=5, glow=True)
+    for s in (-1, 1): branch((s * .26, 2.52, -.22), (s * .55, 1, -.1), .34, .070, 'cp', 3, 'jaw', 5 + s); branch((s * .42, 2.02, -.38), (s * .35, 1, -.6), .32, .08, 'co', 2, 'chest', 15 + s)
+    branch((0, 2.0, -.44), (0, 1, -.55), .42, .10, 'cp', 3, 'chest', 27)
+    for s, n in ((-1, 'L'), (1, 'R')):
+        a, f, l, h = 'arm' + n, 'fore' + n, 'leg' + n, 'shin' + n; rock(M, (s * .88, 2.06, -.02), (.62, .48, .68), 'rock', a, 20 + s, (0, 0, s * -14), j=.1); fan((s * .74, 2.36, -.02), .58, a, (s * 1., -.72, 0), (s * .5, 1, 0), 9, 'shell', 1.3, .26); branch((s * .92, 2.32, -.12), (s * .45, 1, -.1), .26, .065, 'cp' if s < 0 else 'co', 2, a, 33 + s)
+        M.tube([(s * .92, 1.9, 0), (s * 1.0, 1.45, .02)], [.15, .13], 'drk', a, m=9, n=5); rock(M, (s * .98, 1.68, .02), (.36, .34, .38), 'rock', a, 26 + s); M.ball((s * 1.0, 1.40, .02), (.17, .13, .17), 'drk', f, m=12, n=8); rock(M, (s * 1.03, 1.08, .05), (.60, .58, .64), 'rockl', f, 30 + s, (0, s * 10, 0), j=.09); M.tube([V(s * 1.03, .86, .06) + V(math.sin(q) * .29, 0, math.cos(q) * .30) for q in np.linspace(0, 6.283, 21)], .05, 'gd', f, m=6, n=30, cap=(False, False)); rock(M, (s * 1.03, .70, .08), (.52, .34, .54), 'rock', f, 36 + s, j=.08); [M.ball((s * 1.03 + t * .125, .60, .32), (.075, .085, .075), 'shell', f, m=9, n=7) for t in (-1.5, -.5, .5, 1.5)]; branch((s * 1.28, 1.16, 0), (s * 1, .7, -.1), .20, .055, 'co' if s < 0 else 'cp', 2, f, 43 + s)
+        M.tube([(s * .34, .98, 0), (s * .39, .56, .01)], [.20, .16], 'drk', l, m=10, n=5); rock(M, (s * .38, .80, .02), (.46, .34, .48), 'rock', l, 50 + s); rock(M, (s * .42, .34, .03), (.52, .38, .56), 'rockl', h, 53 + s, j=.08); fan((s * .42, .66, .20), .26, h, (0, -1, .15), (0, .1, 1), 7, 'shell', 1.2, .3); rock(M, (s * .43, .11, .12), (.58, .24, .78), 'rock', h, 58 + s, j=.06); [M.ball((s * .43 + t * .17, .09, .50), (.085, .085, .10), 'shell', h, m=8, n=6) for t in (-1, 0, 1)]
+    return M
+
+def angler():
+    """深みの主。月のような灯りをつり下げた、巨大なアンコウ。"""
+    M = Model('angler'); M.res = 2; M.w = 1.; bodybone(M, ('hips', '', (0, 1.25, 0)), ('jaw', 'hips', (0, 1.05, -.12)), ('~lure1', 'hips', (0, 1.95, .30)), ('~lure2', '~lure1', (0, 2.55, .75)), ('~tail1', 'hips', (0, 1.25, -.75)), ('~tail2', '~tail1', (0, 1.3, -1.15)), ('armL', 'hips', (-.78, 1.1, -.05)), ('armR', 'hips', (.78, 1.1, -.05))); C = V(0, 1.30, -.10); r = np.random.RandomState(4)
+    def hide(p): p.grad([(0, 0x4a4a9a), (.35, 0x34306e), (.75, 0x221c48), (1, 0x5a4a8c)]); [p.oval(u, v, .02 + .03 * w, .02 + .03 * w, 0x5c58b0 if w > .5 else 0x1a1438, .55) for u, v, w in p.r.rand(60, 3)]; [p.oval(u, v, .006, .009, 0x6affe8, .95) for u, v in p.r.rand(60, 2)]
+    M.tex('hid', 512, 320, hide); plain(M, 'gum', 0xc83a78, bot=0x4a1040); plain(M, 'thr', 0x7a1a50, bot=0x14061e); plain(M, 'tth', 0xf4fff8, bot=0xa8d8d0); shade2(M, 'fin', 0x3a3290, 0x7affe8); shade2(M, 'lampg', 0xffe88a, 0xffffff); shade2(M, 'eyeg', 0xffd040, 0xfff8c0); plain(M, 'blk', 0x120a20); plain(M, 'horn', 0x8a80c8, bot=0x3a3070); M.gloss.update(hid=.55, tth=.8, blk=1., gum=.7)
+    M.ball(C, (.92, .80, .92), 'hid', 'hips', m=36, n=18, v=(0, .62), spherical=(C, .4)); M.ball(C + V(0, -.02, -.12), (.88, .58, .78), 'hid', 'hips', m=30, n=14); M.ball(C + V(0, -.10, .30), (.72, .42, .50), 'thr', 'hips', m=24, n=12)
+    lip = lambda a, y, R, z0: V(math.sin(a) * R, y, math.cos(a) * R * .95 + z0)
+    M.tube([lip(a, 1.36 + .10 * math.cos(a), .90, -.08) for a in np.linspace(-1.55, 1.55, 21)], .115, 'gum', 'hips', m=10, n=40); M.tube([lip(a, 1.45 + .10 * math.cos(a), .90, -.07) for a in np.linspace(-1.6, 1.6, 21)], .13, 'hid', 'hips', m=10, n=40)
+    # 下あご: 大きく前へ
+    M.grid(np.array([[V(math.sin(a) * R, y - .10 * math.cos(a) * (R / .9), math.cos(a) * R * 1.05 + z) for a in np.linspace(-1.7, 1.7, 29)] for R, y, z in ((.10, .50, -.1), (.50, .50, -.06), (.80, .62, -.02), (.95, .86, 0), (.98, 1.06, 0))]), 'hid', 'jaw', center=(0, 1.2, 0)); M.ball((0, .84, .12), (.84, .20, .84), 'thr', 'jaw', m=24, n=8); M.tube([lip(a, 1.03 - .10 * math.cos(a), .96, .02) for a in np.linspace(-1.65, 1.65, 21)], .10, 'gum', 'jaw', m=10, n=40); M.tube([(0, .95, -.1), (0, 1.0, .35), (0, .98, .72)], [.20, .24, .10], 'gum', 'jaw', m=12, n=10, flat=.4)
+    for i, a in enumerate(np.linspace(-1.35, 1.35, 12)): L = (.36 if i % 2 else .22) * (.8 + .4 * r.rand()); o = lip(a, 1.36 + .10 * math.cos(a), .93, -.07); M.tube([o, o + V(math.sin(a) * .06, -L * .5, .05), o + V(0, -L, .0)], [.052, .040, .001], 'tth', 'hips', m=7, n=6)
+    for i, a in enumerate(np.linspace(-1.4, 1.4, 13)): L = (.46 if i % 2 == 0 else .26) * (.8 + .4 * r.rand()); o = lip(a, 1.03 - .10 * math.cos(a), .99, .03); M.tube([o, o + V(math.sin(a) * .08, L * .5, math.cos(a) * .08), o + V(math.sin(a) * .02, L, .0)], [.058, .044, .001], 'tth', 'jaw', m=7, n=6)
+    for s in (-1, 1):
+        M.ball(C + V(s * .50, .52, .52), .150, 'eyeg', 'hips', m=18, n=12, glow=.8); M.ball(C + V(s * .535, .535, .645), (.034, .090, .034), 'blk', 'hips', m=9, n=8); M.tube([C + V(s * .28, .56, .72), C + V(s * .50, .70, .62), C + V(s * .72, .72, .38)], [.05, .085, .03], 'hid', 'hips', m=9, n=12); M.tube([C + V(s * .45, .66, .30), C + V(s * .62, .92, .18), C + V(s * .62, 1.16, -.02)], [.10, .075, .002], 'horn', 'hips', m=8, n=10); bn = 'arm' + LR(s)
+        for a, L in ((.75, .72), (.35, .90), (-.05, .92), (-.45, .74)): d = V(s * math.cos(a), math.sin(a), -.30); o = V(s * .76, 1.12, -.10); M.tube([o, o + d * L * .5, o + d * L + V(0, .05, -.08)], [.10, .15, .010], 'fin', bn, m=8, n=9, flat=.22, side=(0, 0, 1), glow=.3)
+        [M.tube([C + V(s * x, y, z), C + V(s * (x + .10), y + .03, z - .1), C + V(s * (x + .22), y - .06, z - .2)], [.05, .04, .002], 'horn', 'hips', m=6, n=6) for x, y, z in ((.86, .25, -.1), (.80, .10, -.45), (.70, .42, -.35))]
+    for i in range(7): z = .28 - i * .20; y = 1.30 + .80 * math.sqrt(max(.1, 1 - ((z) / 1.0) ** 2)) - .04; M.tube([(0, y - .06, z - .1), (0, y + .24, z - .22), (0, y + .40 - .02 * i, z - .42)], [.09, .11, .004], 'fin', 'hips', m=7, n=8, flat=.25, side=(1, 0, 0), glow=.3)
+    M.tube([C + V(0, 0, -.60), C + V(0, .02, -1.0), C + V(0, .08, -1.32)], [.58, .32, .17], 'hid', '~tail1', m=18, n=10); [M.tube([(0, 1.36, -1.30), (0, 1.36 + math.sin(a) * .40, -1.30 - math.cos(a) * .42), (0, 1.36 + math.sin(a) * .80, -1.30 - math.cos(a) * .66)], [.10, .17, .012], 'fin', '~tail2', m=8, n=9, flat=.2, side=(1, 0, 0), glow=.3) for a in (-1.05, -.55, -.05, .45, .95)]
+    # ちょうちん: 竿の先に、月のような灯り
+    bn = lambda p: ('~lure1', '~lure2', smooth(2.3, 2.7, p[1] + p[2] * .3)); M.tube([(0, 1.95, .28), (0, 2.45, .30), (0, 2.78, .62), (0, 2.72, 1.02), (0, 2.46, 1.16)], [.085, .060, .046, .036, .030], 'horn', bn, m=9, n=26); M.ball((0, 2.26, 1.18), .20, 'lampg', '~lure2', m=20, n=14, glow=True); [M.tube([(math.sin(a) * .04, 2.48, 1.16 + math.cos(a) * .04), (math.sin(a) * .20, 2.42, 1.18 + math.cos(a) * .20), (math.sin(a) * .24, 2.24, 1.18 + math.cos(a) * .24)], [.03, .045, .002], 'fin', '~lure2', m=6, n=8, flat=.4, side=(math.cos(a), 0, -math.sin(a)), glow=.4) for a in np.arange(5) * 1.257]; [M.tube([(x, 2.08, 1.18), (x * 1.5 + .03, 1.92, 1.16), (x * 1.6 - .03, 1.74, 1.18)], [.02, .022, .002], 'fin', '~lure2', m=5, n=8, glow=.6) for x in (-.08, .0, .08)]
+    return M
+
+SEA = dict(crab=crab, kingcrab=lambda: crab(True), jelly=jelly, ghost=ghost, captain=captain, nerine=nerine, moray=moray, echofish=echofish, coralguard=coralguard, angler=angler)
 def one(a): i, out = a; M = SEA[i](); M.bake(os.path.join(out, i), scale=getattr(M, 'scale', 1.08 if i == 'nerine' else 1.))
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); from multiprocessing import Pool

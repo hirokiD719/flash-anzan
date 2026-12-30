@@ -81,6 +81,20 @@ namespace Eldrake.Core
                 E("w2d", "船乗りの手紙", "沈まない船・甲板", 38, 50, "ghost ghost mage mage/ghost ghost ghost jelly jelly,mage mage wisp wisp/ghost ghost ghost mage mage"),
                 E("w2e", "幽霊船長", "しおさい号", 39, 50, "ghost ghost jelly jelly/ghost ghost ghost mage/ghostcaptain"),
             } },
+            new Part2 { id = "w3", name = "第2部 第3章", element = Element.Water, theme = 8, eps = new[] {
+                E("w3a", "泡のかさ", "海の底への道", 40, 50, "jelly jelly crab crab/moray jelly jelly,crab crab moray/jelly jelly jelly moray moray"),
+                E("w3b", "しゃべらない少女", "珊瑚の森", 40, 50, "moray moray/crab crab moray,moray moray jelly/moray moray moray crab"),
+                E("w3c", "ミレイの筆談", "珊瑚の森・泉", 41, 50, "moray moray crab/jelly jelly moray moray,crab crab crab/moray moray moray jelly jelly"),
+                E("w3d", "引き返せの石", "石のならぶ道", 42, 50, "crab crab moray moray/roller roller jelly jelly,moray moray moray/roller roller moray moray crab"),
+                E("w3e", "珊瑚の門番", "シレーヌの門", 43, 50, "moray moray jelly jelly/crab crab moray moray moray/coralguard"),
+            } },
+            new Part2 { id = "w4", name = "第2部 第4章", element = Element.Dark, theme = 9, eps = new[] {
+                E("w4a", "音のない国", "シレーヌ", 44, 50, "echofish echofish echofish/echofish echofish jelly jelly,echofish echofish wisp wisp/echofish echofish echofish echofish"),
+                E("w4b", "船長の帽子", "シレーヌ・パン屋通り", 44, 50, "echofish echofish crab crab/moray moray echofish echofish,echofish echofish echofish/mimic echofish echofish echofish"),
+                E("w4c", "ひび割れる空", "シレーヌ・鐘の広場", 45, 50, "echofish echofish wisp wisp/mage mage echofish echofish,wisp wisp echofish echofish/mage mage echofish echofish echofish"),
+                E("w4d", "コラルの声", "シレーヌの門の外", 46, 50, "moray moray echofish echofish/echofish echofish echofish mage,moray moray moray/moray moray echofish echofish mage"),
+                E("w4e", "泡をやぶる者", "シレーヌの空", 47, 50, "echofish echofish wisp wisp/echofish echofish echofish mage mage/angler"),
+            } },
         };
         static IEnumerable<QuestDef> Sea(QuestDef[] first)
         {
@@ -90,9 +104,9 @@ namespace Eldrake.Core
                     var s = sea[c]; var e = s.eps[i]; bool end = i == s.eps.Length - 1; var rooms = Rooms(e, i); bool big = Boss(e); float t = (c * 5 + i) / 9f, up = big ? 1.12f : 1.3f, pay = end ? 1.05f : .5f;
                     yield return new QuestDef
                     {
-                        id = e.id, chapter = s.name + " " + (i + 1) + "話", name = e.name, place = e.place, enemyElement = e.id == "w1e" ? Element.Dark : s.element, theme = s.theme, rooms = rooms, before = Scenario.Of(e.id, "before"), after = Scenario.Of(e.id, "after"), recommended = e.lv, hardRecommended = e.hard, part = 6 + c, episode = i + 1,
+                        id = e.id, chapter = s.name + " " + (i + 1) + "話", name = e.name, place = e.place, enemyElement = e.id == "w1e" ? Element.Dark : s.element, theme = e.id == "w4d" ? 8 : s.theme, rooms = rooms, before = Scenario.Of(e.id, "before"), after = Scenario.Of(e.id, "after"), recommended = e.lv, hardRecommended = e.hard, part = 6 + c, episode = i + 1,
                         power = (last.power + .1f + t * .9f) * up, hardPower = (last.hardPower + .3f + t * .5f) * up, gem = end ? 300 : 150, coin = (int)(last.coin * pay * (1 + t * .2f)), mana = (int)(last.mana * pay * (1 + t * .2f)), exp = (int)(last.exp * pay * (1 + t * .2f)),
-                        joinAfter = e.id == "w1a" ? "kai" : null, dragonAfter = e.id == "w1e" ? "melvie" : null, dragonHero = e.id == "w1e" ? "mirei" : null
+                        joinAfter = e.id == "w1a" ? "kai" : e.id == "w4d" ? "coral" : null, dragonAfter = e.id == "w1e" ? "melvie" : null, dragonHero = e.id == "w1e" ? "mirei" : null
                     };
                 }
         }

@@ -179,7 +179,7 @@ namespace Eldrake.Core
         }
 
         /// <summary>新しく加わった仲間。召喚の画面に大きく立ち、一覧でも先に並ぶ。仲間を足したら、ここを入れかえる。</summary>
-        public static readonly string[] Newest = { "iris", "ordo", "kai" };
+        public static readonly string[] Newest = { "iris", "coral", "ordo" };
 
         /// <summary>いま1回引いたときに出る仲間と竜の全員と、その確率。Draw・Festival.Draw と同じ計算。</summary>
         public static List<LineupRow> Lineup(SaveData s, FestivalDef fes)

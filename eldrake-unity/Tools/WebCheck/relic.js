@@ -6,7 +6,7 @@ const ids=[who,...['allen','mirei','fio','gald'].filter(x=>x!=who)].slice(0,4);c
 const vp={n:undefined,t:{width:393,height:852},s:{width:375,height:667}}[vpn];const g=await require('./lib.js').start({save,vp});const S=x=>g.shot('r_'+w+arg+vpn+x);const H=vp?vp.height*1080/vp.width:1920;const T=async(x,y,k=24)=>{await g.tap(x,y>950?y+(H-1920):y);await g.step(k)};
 await g.step(6);await T(540,1000);
 if(['gate','list','one','ten','rite'].includes(w)){await T(880,1840);if(w=='gate')await S(0);await T(519,290);if(w=='gate')await S(1);if(w=='list'){await T(900,290,40);await S(0)}if(w=='rite'){await T(285,1560,12);for(let i=0;i<6;i++){await S('_'+i);await g.step(9)}}if(w=='one'||w=='ten'){await T(w=='one'?285:770,1560,90);await S(0);await g.step(60);await S(1);await g.step(60);await S(2)}}
-if(['equip','forge','gaze'].includes(w)){await T(660,1840);await T(160,780);await S(0);if(w!='gaze'){await T(177,581);await S(1)}if(w=='equip'){await T(400,690);await S(2)}if(w=='forge'){await T(952,690);await S(2)}if(w=='gaze'){await T(177,340);await T(755,1820,60);await S(1);await T(900,1820,40);await S(2)}}
+if(['equip','forge','gaze'].includes(w)){await T(660,1840);await T(160,1080);await S(0);if(w!='gaze'){await T(177,581);await S(1)}if(w=='equip'){await T(400,690);await S(2)}if(w=='forge'){await T(952,690);await S(2)}if(w=='gaze'){await T(177,340);await T(755,1820,60);await S(1);await T(900,1820,40);await S(2)}}
 // skill: 専用の技が出る瞬間。剣と斧は長押し、ほかはオートのまま細かく写す
 if(w=='skill'){const blind=async n=>{await g.p.evaluate('window.__blind=true');await g.step(n,.05);await g.p.evaluate('window.__blind=false')};await T(400,1840);await T(20+85,418);await T(540,609);await T(720,1640,40);
 const many=async(n,k)=>{for(let i=0;i<n;i++){await g.step(k);await S('_'+i)}};

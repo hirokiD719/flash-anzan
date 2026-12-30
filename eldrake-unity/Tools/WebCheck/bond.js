@@ -4,7 +4,7 @@ const base={version:3,gems:300,coins:20000,mana:20000,playerName:'契約者',her
 const g=await require('./lib.js').start({save:base,vp:w=='l'?undefined:undefined});const S=n=>g.shot('b_'+w+n);await g.step(6);await g.tap(540,1000);await g.step(30);
 if(w=='l'){await S(0);await g.tap(540,1430);await g.step(20);await S(1);await g.tap(700,290);await g.step(16);await S(2);await g.tap(540,1840-0);await g.tap(130,1840);await g.step(24);await S(3);await g.end();return}
 if(w=='r'){await g.tap(400,1840);await g.step(20);await g.tap(880,300);await g.step(20);await g.tap(720,1640);await g.p.evaluate('window.__blind=true');for(let i=0;i<70;i++){await g.step(20,.1);if(await g.p.evaluate(()=>JSON.parse(localStorage.getItem('eldrake.save')).tower>4))break}await g.p.evaluate('window.__blind=false');await g.step(70);await S(0);await g.end();return}
-await g.tap(660,1840);await g.step(24);await S(0);await g.tap(w=='s'?160:160,780);await g.step(24);await S(1);
+await g.tap(660,1840);await g.step(24);await S(0);await g.tap(160,1080);await g.step(24);await S(1);
 if(w=='s'){await g.tap(176,450);await g.step(30);await S(2);await g.tap(540,1360);await g.step(40);await S(3);await g.tap(960,90);await g.step(30);await S(4)}
 else{await g.tap(176,560);await g.step(30);await S(2);await g.tap(400,1000);await g.step(10);await S(3);await g.tap(700,290);await g.step(8);await S(4)}
 console.log(await g.p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('eldrake.save'));return JSON.stringify([s.gems,s.heroes.map(h=>[h.id,h.charm,h.read])])}));await g.end()})()

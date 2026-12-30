@@ -63,7 +63,7 @@ namespace Eldrake.Game
             var p = Open(); Sound.Music("title"); Set("title", 5, new Vector3(0, 2.2f, -14.5f), new Vector3(0, 3.5f, 0), () => { });
             Ui.Img(p, "flat", C(0x0a0824)).Fill(-1200, 0, -1200, 0); var t0 = Ui.Illust("title"); float ph = Mathf.Max(Ui.Height, 1300f * t0.height / t0.width * .9f), pw = ph * t0.width / t0.height; var pic = Ui.Pic(p, t0).At(.5f, .5f, 0, 0, pw, ph); // 背景まで描いた1枚の絵。縦長の端末では左右が切れる
             float top = -Ui.TopInset + 60 - Spare * .16f; var ember = new Image[16]; for (int i = 0; i < ember.Length; i++) ember[i] = Ui.Img(p, "glow", C(0xffb050)).At(.5f, 0, 0, 0, 26, 26); var logo = Ui.Img(p, "logo", Color.white).At(.5f, 1, 0, top, 1000, 660);
-            Ui.Img(p, "fadeup", C(0x0a0610, .8f)).At(.5f, 0, 0, 0, 2400, 560); var start = Ui.Ttl(p, "タップして はじめる", 60, Color.white).At(.5f, 0, 0, Ui.BottomInset + 172, 1080, 90);
+            Ui.Img(p, "fadeup", C(0x0a0610, .8f)).At(.5f, 0, 0, 0, 2400, 560); var start = Ui.Ttl(p, "TAP TO START", 60, Color.white).At(.5f, 0, 0, Ui.BottomInset + 172, 1080, 90);
             var hit = Ui.Btn(p, null, new Color(0, 0, 0, 0), () => { Sound.Play("ok"); App.Need(App.Stages, Home); }, 30, "flat"); hit.Fill(-1200, 0, -1200, 0); var op = Ui.Btn(p, "　オープニング", C(0x3a4a9c), () => App.Need(App.Stages + " valganos", () => Play(0)), 34).At(0, 0, 40, Ui.BottomInset + 44, 380, 110); Ui.Img(op.transform, "film", Color.white).At(0, .5f, 26, 4, 56, 56); Ui.IconBtn(p, S.muted ? "sound0" : "sound1", () => { app.ToggleMute(); Title(); }, 110).At(1, 0, -40, Ui.BottomInset + 44, 110, 110);
             float t = titled ? 9 : 0; titled = true; tick = dt =>
             {

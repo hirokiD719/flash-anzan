@@ -169,7 +169,7 @@ namespace Eldrake.Game
                 case Ev.RoomClear: Sound.Play("gate"); hud.Big("CLEAR", "矢印の方へ進もう", Ui.C(0x9fe8ff)); break;
                 case Ev.Orb: fx.Glow(at + Vector3.up * .5f, e.value == 0 ? Ui.Orange : Ui.Green, .3f, 1.3f, .25f); Sound.Play("item", .4f); break;
                 case Ev.Chest: fx.Pillar(at, Ui.Gold, .8f, 5, .8f); fx.Sparks(at + Vector3.up * .8f, Ui.Gold, 18, 6, .22f); Sound.Play("win", .5f, 1.3f); hud.Word(at + Vector3.up * 1.8f, "宝箱！ 報酬アップ", Ui.Gold); break;
-                case Ev.Victory: Sound.Music(""); later.Add(new Later { t = 1, act = () => { Sound.Music("victory"); hud.Big("VICTORY", "クエスト クリア！", Ui.Gold); } }); break;
+                case Ev.Victory: Sound.Music(""); later.Add(new Later { t = 1, act = () => { Sound.Music("victory"); hud.Big("VICTORY", "クエストクリア！", Ui.Gold); } }); break;
                 case Ev.Defeat: Sound.Music("defeat"); hud.Big("DEFEAT", battle.timeLeft <= 0 ? "時間切れ" : "全員たおれてしまった", Ui.C(0x8fa0e0)); break;
             }
         }

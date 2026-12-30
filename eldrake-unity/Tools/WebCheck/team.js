@@ -1,0 +1,8 @@
+// パーティの登録、2回押しで詳細、クエストからの切りかえ。 node team.js [n|t]
+(async()=>{const v=process.argv[2]||'n',ids=['allen','mirei','nox','celes','gald','fio','iris','igna'],save={version:3,gems:26920,coins:3821,mana:300701,playerName:'契約者',heroes:ids.map(id=>({id,level:50,exp:0,weaponLevel:20,awaken:3,dragon:id=='allen'?'vulka':''})),dragons:[{id:'vulka',awaken:1}],quests:[1,2,3,4,...(v=='x'?[]:[5,6])].map(i=>({id:'q'+i,stars:3,hardStars:0,clears:1})),party:ids.slice(0,4),teams:[{who:[]},{who:['iris','igna','gald','fio']}],muted:true,sawOpening:true,summonOpen:true,lessonsDone:true,guide:2,tower:12,newsSeen:'x'};
+const t=v=='t',H=t?2341:1920,g=await require('./lib.js').start({save,vp:t?{width:393,height:852}:undefined}),p=g.p,ok=(b,s)=>console.log(b?'ok':'NG',s),S=n=>g.shot('tm_'+v+'_'+n),data=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('eldrake.save')));
+const tap=async(x,y,n=40)=>{await g.tap(x,y);await g.step(n)};await g.step(6);await tap(540,1000);await p.evaluate(()=>document.getElementById('toast')?.remove());await tap(675,H-80);await S('party');
+await tap(330,286);let d=await data();ok(d.team==1&&d.party[0]=='iris'&&d.teams[0].who[0]=='allen','2番に切りかわる');await S('two');
+await tap(540,286);d=await data();ok(d.team==2&&d.party[0]=='iris','空の枠は写して始まる');await tap(935,286);d=await data();ok(v=='x'?d.team==2:d.team==4,v=='x'?'まだの枠は選べない':'5番も使える');await S('lock');
+await tap(140,286);d=await data();ok(d.team==0&&d.party[0]=='allen','1番に戻る');await tap(660,480);await S('pick');await tap(660,480,60);await S('detail');
+await tap(405,H-80);await tap(540,H-1000,60);await S('quests');await tap(540,H-1000,60);await S('quest');await g.end()})().catch(e=>{console.log('NG',e.message);process.exit(1)})

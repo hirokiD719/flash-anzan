@@ -87,6 +87,14 @@ static class Program
             Check(s.charms.Count == n && s.Hero("mirei").arms == old[0].uid && s.Hero("allen").arms == old[1].uid && Charms.TypeOf(old[0]) == WeaponType.Staff && Charms.TypeOf(old[1]) == WeaponType.Sword && Growth.Stats(s.Member("mirei")).atk == atk, "昔の武器は、つけている人の種類になり、外れない"); Check(old.All(c => types.Contains(Charms.TypeOf(c).Value)) && types.All(t => old.Count(c => Charms.TypeOf(c) == t) > 15), "つけていない物も、いる仲間が使える種類に分かれる"); var was = old.Select(c => c.weapon).ToArray(); s.Repair(); Check(was.SequenceEqual(old.Select(c => c.weapon)), "2回目からは変わらない");
         }
 
+        Console.WriteLine("[パーティの登録]");
+        {
+            var s = SaveData.NewGame(); s.Join("mirei"); s.Join("gald"); s.Join("fio"); s.Join("celes"); s.Repair(); Check(Teams.Open(s, 0) && !Teams.Open(s, 1) && !Teams.Use(s, 1), "はじめは1つだけ"); foreach (var q in new[] { "q2", "q3", "q4", "q6" }) s.Quest(q).stars = 1; Check(Enumerable.Range(0, 6).Count(i => Teams.Open(s, i)) == 5, "物語を進めると5つ");
+            var a = s.party.ToList(); Check(Teams.Next(s, 1) == 0 && Teams.Use(s, 2) && s.party.SequenceEqual(a), "空の枠は、いまのパーティを写す"); s.party[0] = "celes"; Check(Teams.Of(s, 0).SequenceEqual(a) && Teams.Next(s, 1) == 0 && Teams.Next(s, -1) == 0, "べつの枠は変わらない"); Check(Teams.Use(s, 0) && s.party.SequenceEqual(a) && Teams.Use(s, 2) && s.party[0] == "celes", "戻しても、それぞれ残る");
+            s.teams[0].who.Add("nobody"); s.team = 9; s.Repair(); Check(s.team == 0 && !Teams.Of(s, 1).Contains("nobody") && s.teams.All(t => t.who.All(x => s.Hero(x) != null)), "おかしなセーブを直せる"); s.teams = null; s.Repair(); Check(Teams.Use(s, 1), "昔のセーブでも動く");
+            s.Quest("q1").stars = s.Quest("q2").stars = 3; Teams.Use(s, 0); s.party.Remove("mirei"); s.trips.Add(new TripSave { place = 0, time = 0, end = 1, who = new List<string> { "mirei" } }); Check(Teams.Away(s, 1) == "mirei" && !Teams.Use(s, 1), "探索中の人がいる枠は選べない");
+        }
+
         Console.WriteLine("[贈り物コード]");
         {
             var s = SaveData.NewGame(); int g = s.gems, n = s.presents.Count; Check(Presents.Code(s, "test", 50000) && s.presents.Count == n + 1 && s.gems == g, "プレゼント箱にとどく"); Check(!Presents.Code(s, "test", 50000) && s.presents.Count == n + 1, "同じコードは1回だけ"); Presents.Open(s, s.presents.Last()); Check(s.gems == g + 50000, "受けとると、竜晶石がふえる"); Check(!Presents.Code(s, "", 10) && !Presents.Code(s, "x", 0), "空のコードは使えない");

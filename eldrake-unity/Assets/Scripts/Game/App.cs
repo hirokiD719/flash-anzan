@@ -50,7 +50,7 @@ namespace Eldrake.Game
         /// <summary>贈り物コードの入力をひらく。入れられない端末では null で、設定にボタンも出ない。</summary>
         public static Action AskGift;
         /// <summary>本物と確かめられたコードの贈り物を、プレゼント箱に入れる。</summary>
-        public void Gift(string id, int gems) { if (Presents.IsAll(id)) { int n = Presents.All(save, id, gems, new System.Random()); if (n > 0) { Save(); screens.Gifted(); } Ui.Toast(n > 0 ? "仲間と竜と装備が、全部そろいました" : "もう、全部そろっています"); return; } bool ok = Presents.Code(save, id, gems); if (ok) { Save(); screens.Gifted(); } Ui.Toast(ok ? "プレゼント箱に、竜晶石" + gems.ToString("#,0") + "個がとどきました" : "このコードは、もう使っています"); }
+        public void Gift(string id, int gems) { if (Presents.IsAll(id)) { int n = Presents.All(save, id, gems, new System.Random()); if (n > 0) { Save(); screens.Gifted(); } Ui.Toast(n > 0 ? "キャラ・竜・装備がすべてそろいました" : "すでにすべて所持しています"); return; } bool ok = Presents.Code(save, id, gems); if (ok) { Save(); screens.Gifted(); } Ui.Toast(ok ? "プレゼント箱に、竜晶石" + gems.ToString("#,0") + "個がとどきました" : "このコードは使用済みです"); }
         public static void Need(string models, Action then) { if (Loader == null || Loader(models, then)) then(); }
         public const string Stages = "set0 sky0 set1 sky1 set2 sky2 set3 sky3 set4 sky4 set5 sky5 set6 sky6 set7 sky7 set8 sky8 set9 sky9 set10 sky10 set11 sky11 set12 sky12";
         public static string Foes(QuestDef q) { return string.Join(" ", q.rooms.SelectMany(r => r.waves).SelectMany(w => w).Distinct().Select(id => Models.File(Db.Enemy(id))).ToArray()); }

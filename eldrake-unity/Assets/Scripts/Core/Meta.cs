@@ -16,10 +16,14 @@ namespace Eldrake.Core
         /// <summary>いまのイベントの記録: どのイベントか、集めたもの、お年玉、今日の2倍の回数、交換した数。</summary>
         public string fes = ""; public int tama, fesLogin, fesGift, fesBoost; public List<int> bought = new List<int>();
         public string playerName = "契約者";
+        /// <summary>お知らせの一覧を、どこまで見たか（News.Mark）。</summary>
+        public string newsSeen = "";
         public List<HeroSave> heroes = new List<HeroSave>();
         public List<DragonSave> dragons = new List<DragonSave>();
         public List<QuestSave> quests = new List<QuestSave>();
         public List<string> party = new List<string>();
+        /// <summary>登録したパーティと、いま使っている番号（Teams）。</summary>
+        public List<TeamSave> teams = new List<TeamSave>(); public int team;
         /// <summary>キャラクターの声。古いセーブでも鳴るよう、「オフにした」「下げた段数（0〜4）」で持つ。</summary>
         public bool voiceOff; public int voiceDown;
         /// <summary>バトルの2倍速、装備と仲間の並べかた。</summary>
@@ -75,7 +79,7 @@ namespace Eldrake.Core
             if (heroes.Count == 0) { var n = NewGame(); heroes = n.heroes; dragons = n.dragons; party = n.party; }
             foreach (var h in heroes) if (h.dragon == null || DragonOf(h.dragon) == null) h.dragon = "";
             forgePity = Math.Max(0, Math.Min(forgePity, WeaponSummon.Sure - 1)); party = party.Where(p => Hero(p) != null).Distinct().Take(4).ToList();
-            if (party.Count == 0) party.Add(heroes[0].id); Trips.Repair(this); Album.Repair(this);
+            if (party.Count == 0) party.Add(heroes[0].id); Trips.Repair(this); Teams.Repair(this); Album.Repair(this);
         }
 
         public PartyMember Member(string id)
@@ -128,7 +132,7 @@ namespace Eldrake.Core
         /// <summary>いまのマナ・コインで、何段上げられるか。</summary>
         public static int LevelsNow(SaveData s, HeroSave h) { int n = 0, m = s.mana; while (h.level + n < MaxLevel && m >= LevelManaCost(h.level + n)) m -= LevelManaCost(h.level + n++); return n; }
         public static int WeaponsNow(SaveData s, HeroSave h) { int n = 0, m = s.coins; while (h.weaponLevel + n < MaxWeapon && m >= WeaponCost(h.weaponLevel + n)) m -= WeaponCost(h.weaponLevel + n++); return n; }
-        public static readonly string[] SortName = { "レア度順", "戦力順", "レベル順", "属性ごと", "親密度順", "新しい順" };
+        public static readonly string[] SortName = { "レア度順", "戦力順", "レベル順", "属性順", "親密度順", "新しい順" };
         /// <summary>仲間を並べかえる。</summary>
         public static List<HeroSave> Sort(SaveData s, int by)
         {

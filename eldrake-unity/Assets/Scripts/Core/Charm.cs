@@ -70,7 +70,7 @@ namespace Eldrake.Core
         public static float Quality(CharmSave c) { if (c.relic > 0) return 1; int r = (c.rarity - 3) * 2; var g = range[c.kind[0]]; return (c.value[0] - g[r]) / (float)(g[r + 1] - g[r]); }
         /// <summary>だれがつけるかを考えない、装備そのものの強さ。並べかえに使う。</summary>
         public static float Power(CharmSave c) { float v = c.relic > 0 ? 24 + c.rank * 6 : 0; for (int i = 0; i < c.kind.Length; i++) v += Value(c, i) * worth[c.kind[i]]; return v; }
-        public static readonly string[] SortName = { "種類ごと", "強い順", "レア度順", "強化した順", "新しい順" };
+        public static readonly string[] SortName = { "種類順", "強い順", "レア度順", "強化順", "新しい順" };
         /// <summary>装備を並べかえる。0は、特別な武器・レア度・強化の段の順。</summary>
         public static List<CharmSave> Sort(IEnumerable<CharmSave> list, int by)
         {

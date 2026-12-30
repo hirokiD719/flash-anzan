@@ -111,8 +111,8 @@ namespace Eldrake.Core
             new HuntTrait { name = "剛力", desc = "攻撃が、とても重い", tip = "赤い範囲をよく見て回避しよう", atk = 1.35f },
             new HuntTrait { name = "堅守", desc = "ふだんは、ダメージが半分になる", tip = "ため攻撃でブレイクした所をねらおう", guard = .5f },
             new HuntTrait { name = "俊足", desc = "休まず、つぎつぎに攻撃してくる", tip = "攻撃の合間に、少しずつ当てよう", fast = true },
-            new HuntTrait { name = "再生", desc = "HPが、少しずつもどる", tip = "竜化とスキルで、一気に押しきろう", regen = .0035f },
-            new HuntTrait { name = "猛毒", desc = "どの攻撃にも、毒がある", tip = "回復できる仲間を連れていこう", poison = .6f },
+            new HuntTrait { name = "再生", desc = "HPが少しずつ回復", tip = "竜化とスキルで一気に倒そう", regen = .0035f },
+            new HuntTrait { name = "猛毒", desc = "全攻撃に毒効果", tip = "回復役を編成しよう", poison = .6f },
         };
         /// <summary>何週めか。day は 2024年1月1日（月曜）から数えた日数。</summary>
         public static int Week(int day) { return day / 7; }
@@ -151,18 +151,18 @@ namespace Eldrake.Core
             Long("sides", "サブクエストを{0}回クリアする", new[] { 5, 20, 60, 150 }, s => s.quests.Where(q => Side.All.Any(d => d.tiers.Any(t => t.id == q.id))).Sum(q => q.clears)),
             Long("tower", "竜王の塔を{0}階まで上る", new[] { 5, 10, 20, 30 }, s => s.tower),
             Long("deep", "終わりのない塔を{0}階まで上る", new[] { 35, 40, 50, 70 }, s => s.tower),
-            Long("hunt", "週替わりの強敵に{0}回勝つ", new[] { 1, 5, 15, 40 }, s => s.huntWins),
-            Long("rush", "ボス連戦を{0}回勝ちぬく", new[] { 1, 5, 15, 40 }, s => s.rushWins),
-            Long("trip", "探索隊を{0}回送り出す", new[] { 1, 10, 40, 120 }, s => s.tripCount),
-            Long("album", "図鑑に装備を{0}種類のせる", new[] { 8, 16, 28, 42 }, Album.GearCount),
-            Long("foes", "図鑑に敵を{0}種類のせる", new[] { 6, 12, 16, 20 }, Album.FoeCount),
+            Long("hunt", "週替わりの強敵を{0}回倒す", new[] { 1, 5, 15, 40 }, s => s.huntWins),
+            Long("rush", "ボス連戦を{0}回クリアする", new[] { 1, 5, 15, 40 }, s => s.rushWins),
+            Long("trip", "探索に{0}回出発する", new[] { 1, 10, 40, 120 }, s => s.tripCount),
+            Long("album", "図鑑に装備を{0}種類登録する", new[] { 8, 16, 28, 42 }, Album.GearCount),
+            Long("foes", "図鑑に敵を{0}種類登録する", new[] { 6, 12, 16, 20 }, Album.FoeCount),
             new MissionDef { id = "dragons", text = "竜を{0}体集める", steps = new[] { 2, 3, 5 }, gems = new[] { 100, 200, 500 }, count = s => s.dragons.Count },
-            Long("gear", "装備の強化を、合わせて{0}にする", new[] { 3, 15, 50, 120 }, s => s.charms.Sum(c => c.plus)),
+            Long("gear", "装備の強化を、合計{0}にする", new[] { 3, 15, 50, 120 }, s => s.charms.Sum(c => c.plus)),
             Long("stars", "★を{0}個集める", new[] { 9, 40, 100, 200 }, s => s.quests.Where(q => !q.id.StartsWith("t")).Sum(q => q.stars + q.hardStars)),
-            new MissionDef { id = "heroes", text = "仲間を{0}人集める", steps = new[] { 4, 6, 9, 12, 15 }, gems = new[] { 100, 200, 300, 500, 500 }, count = s => s.heroes.Count },
-            Long("level", "だれかをレベル{0}にする", new[] { 15, 25, 40, 50 }, s => s.heroes.Max(h => h.level)),
-            Long("awaken", "仲間の覚醒を、合わせて{0}にする", new[] { 1, 5, 15, 30 }, s => s.heroes.Sum(h => h.awaken)),
-            Long("dragon", "竜の強化を、合わせて{0}にする", new[] { 1, 5, 12, 25 }, s => s.dragons.Sum(d => d.awaken)),
+            new MissionDef { id = "heroes", text = "キャラを{0}人集める", steps = new[] { 4, 6, 9, 12, 15 }, gems = new[] { 100, 200, 300, 500, 500 }, count = s => s.heroes.Count },
+            Long("level", "キャラを1人、Lv.{0}にする", new[] { 15, 25, 40, 50 }, s => s.heroes.Max(h => h.level)),
+            Long("awaken", "キャラの覚醒を、合計{0}にする", new[] { 1, 5, 15, 30 }, s => s.heroes.Sum(h => h.awaken)),
+            Long("dragon", "竜の強化を、合計{0}にする", new[] { 1, 5, 12, 25 }, s => s.dragons.Sum(d => d.awaken)),
         };
         /// <summary>いま挑んでいる段（受けとった段の次）。ぜんぶ受けとっていれば -1。</summary>
         public static int Step(SaveData s, MissionDef m) { for (int i = 0; i < m.steps.Length; i++) if (!s.claimed.Contains(m.id + i)) return i; return -1; }

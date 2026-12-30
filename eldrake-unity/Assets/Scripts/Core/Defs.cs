@@ -103,11 +103,12 @@ namespace Eldrake.Core
     {
         public string id, name, title, profile; public Element element; public int rarity;
         /// <summary>装備した冒険者の属性が一致したときの加護（攻撃・HP）。</summary>
-        public float atkAura, hpAura; public SkillDef breath; public uint main, sub, accent; public int horns;
+        public float atkAura, hpAura; public SkillDef breath; /// <summary>リーダーにつけたときの追加スキル。リーダーがスキルを使うと、竜が続けて力を貸す。cost は、次に使えるまでの秒数。</summary>
+        public SkillDef ally; public uint main, sub, accent; public int horns;
     }
 
     // ---- 敵 ----
-    public enum EnemyLook { Slime, Goblin, Bat, Mage, Golem, Treant, Knight, Dragon, Mushroom, Wisp, Roller, Beetle, Mimic, Mochi, Yuki, Oni, Crab, Jelly, Ghost, Archer, Moray, Fish, Coral, Angler }
+    public enum EnemyLook { Slime, Goblin, Bat, Mage, Golem, Treant, Knight, Dragon, Mushroom, Wisp, Roller, Beetle, Mimic, Mochi, Yuki, Oni, Crab, Jelly, Ghost, Archer, Moray, Fish, Coral, Angler, Stamp, Sack, Unsaid, Whale }
 
     public class EnemyAttack
     {
@@ -144,7 +145,8 @@ namespace Eldrake.Core
         /// <summary>ボス連戦の段（1〜3）。★の時間の条件（0なら2分30秒）と、部屋をこえるときに回復する割合。</summary>
         public int rush; public float fastTime, rest; public float Fast { get { return fastTime > 0 ? fastTime : Rewards.FastTime; } }
         /// <summary>サブクエストの種類と難度・塔の階（物語なら null と 0）。集まる素材。</summary>
-        public string side; public int tier, floor, scale, light;
+        public string side; public int tier, floor, scale, light; /// <summary>属性の試練の番号（1〜5）。</summary>
+        public int trial;
         /// <summary>期間限定イベントのクエストなら、そのイベントの id と、集まるものの数。</summary>
         public string fes; public int tama;
         /// <summary>物語の何章め（0から。第1部が0〜5、第2部は6から）の何話めか。</summary>

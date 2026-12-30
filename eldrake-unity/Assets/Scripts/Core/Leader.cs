@@ -25,7 +25,7 @@ namespace Eldrake.Core
         {
             { "fio", A("狩人の合図", Crit, 5) }, { "gald", A("門番の守り", Hp, 8) }, { "riese", E(Element.Wind, A("朝の追い風", Atk, 10)) },
             { "allen", A("竜との約束", Atk, 10) }, { "mirei", A("水の祈り", Hp, 12) }, { "toto", A("宝さがしの勘", Gain, 12) }, { "igna", E(Element.Fire, A("火祭りの熱気", Atk, 18)) },
-            { "nox", E(Element.Dark, A("星の導き", Skill, 22)) }, { "kai", E(Element.Water, A("船長の号令", Atk, 18)) }, { "coral", E(Element.Water, A("しずかな祈り", Hp, 20)) }, { "mei", E(Element.Wind, A("もちもちの守り", Hp, 20)) },
+            { "nox", E(Element.Dark, A("星の導き", Skill, 22)) }, { "kai", E(Element.Water, A("船長の号令", Atk, 18)) }, { "coral", E(Element.Water, A("しずかな祈り", Hp, 20)) }, { "nerine", E(Element.Dark, A("届ける者の誓い", Atk, 28, Gain, 22)) }, { "mei", E(Element.Wind, A("もちもちの守り", Hp, 20)) },
             { "cocotte", E(Element.Fire, A("暖炉のぬくもり", Skill, 22)) }, { "komame", E(Element.Light, A("福のおすそわけ", Atk, 18)) },
             { "valerie", E(Element.Fire, A("赤獅子の軍旗", Atk, 30, Hp, 15)) }, { "celes", E(Element.Water, A("剣聖の間合い", Atk, 30, Crit, 8)) }, { "luxia", A("暁の誓い", Hp, 20, Def, 10) },
             { "shion", A("月影の教え", Atk, 14, Crit, 8) }, { "ordo", A("大賢者の知恵", Skill, 24, Gain, 15) }, { "iris", E(Element.Dark, A("黒百合の誓い", Atk, 30, Hp, 15)) },

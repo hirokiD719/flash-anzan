@@ -95,6 +95,20 @@ namespace Eldrake.Core
                 E("w4d", "コラルの声", "シレーヌの門の外", 46, 50, "moray moray echofish echofish/echofish echofish echofish mage,moray moray moray/moray moray echofish echofish mage"),
                 E("w4e", "泡をやぶる者", "シレーヌの空", 47, 50, "echofish echofish wisp wisp/echofish echofish echofish mage mage/angler"),
             } },
+            new Part2 { id = "w5", name = "第2部 第5章", element = Element.Wind, theme = 10, eps = new[] {
+                E("w5a", "メルヴィの決心", "シレーヌ・夜明け", 47, 50, "echofish echofish sack/sack sack echofish echofish,sack echofish echofish/sack sack echofish echofish wisp"),
+                E("w5b", "夜便局", "夜便局・窓口", 47, 50, "sack sack stamp/stamp stamp sack,sack sack sack stamp/stamp stamp sack sack sack"),
+                E("w5c", "ヴルカの答え", "夜便局・百年の棚", 48, 50, "stamp stamp sack/mimic sack sack,stamp stamp stamp/mimic stamp stamp sack sack"),
+                E("w5d", "ネリネの一通", "夜便局・いちばん奥", 48, 50, "ghost ghost sack/stamp stamp ghost ghost,sack sack stamp stamp/ghost ghost stamp stamp sack"),
+                E("w5e", "届けない係", "夜便局・閉じた目の間", 49, 50, "sack sack stamp/stamp stamp stamp sack sack/nerine2"),
+            } },
+            new Part2 { id = "w6", name = "第2部 最終章", element = Element.Water, theme = 11, eps = new[] {
+                E("w6a", "布をとく", "シレーヌ・鐘つき通り", 49, 50, "unsaid unsaid echofish/unsaid unsaid echofish echofish,unsaid unsaid unsaid/unsaid unsaid unsaid echofish echofish"),
+                E("w6b", "八さいの手紙", "シレーヌ・パン屋の前", 49, 50, "unsaid unsaid sack/unsaid unsaid moray moray,unsaid unsaid unsaid sack/unsaid unsaid unsaid moray moray"),
+                E("w6c", "花火の合図", "シレーヌの空の下", 50, 50, "unsaid unsaid jelly jelly/moray moray unsaid unsaid,unsaid unsaid unsaid jelly/unsaid unsaid unsaid moray moray"),
+                E("w6d", "言えなかった海", "クジラの腹の下", 50, 50, "unsaid unsaid unsaid/unsaid unsaid ghost ghost,unsaid unsaid unsaid ghost/unsaid unsaid unsaid ghost ghost"),
+                E("w6e", "海がうたう日", "言わずのクジラの海", 50, 50, "unsaid unsaid unsaid/unsaid unsaid unsaid ghost ghost/whale"),
+            } },
         };
         static IEnumerable<QuestDef> Sea(QuestDef[] first)
         {
@@ -104,9 +118,9 @@ namespace Eldrake.Core
                     var s = sea[c]; var e = s.eps[i]; bool end = i == s.eps.Length - 1; var rooms = Rooms(e, i); bool big = Boss(e); float t = (c * 5 + i) / 9f, up = big ? 1.12f : 1.3f, pay = end ? 1.05f : .5f;
                     yield return new QuestDef
                     {
-                        id = e.id, chapter = s.name + " " + (i + 1) + "話", name = e.name, place = e.place, enemyElement = e.id == "w1e" ? Element.Dark : s.element, theme = e.id == "w4d" ? 8 : s.theme, rooms = rooms, before = Scenario.Of(e.id, "before"), after = Scenario.Of(e.id, "after"), recommended = e.lv, hardRecommended = e.hard, part = 6 + c, episode = i + 1,
+                        id = e.id, chapter = s.name + " " + (i + 1) + "話", name = e.name, place = e.place, enemyElement = e.id == "w1e" || e.id == "w5e" ? Element.Dark : s.element, theme = e.id == "w4d" ? 8 : e.id == "w5a" || e.id == "w6a" || e.id == "w6b" || e.id == "w6c" ? 9 : s.theme, rooms = rooms, before = Scenario.Of(e.id, "before"), after = Scenario.Of(e.id, "after"), recommended = e.lv, hardRecommended = e.hard, part = 6 + c, episode = i + 1,
                         power = (last.power + .1f + t * .9f) * up, hardPower = (last.hardPower + .3f + t * .5f) * up, gem = end ? 300 : 150, coin = (int)(last.coin * pay * (1 + t * .2f)), mana = (int)(last.mana * pay * (1 + t * .2f)), exp = (int)(last.exp * pay * (1 + t * .2f)),
-                        joinAfter = e.id == "w1a" ? "kai" : e.id == "w4d" ? "coral" : null, dragonAfter = e.id == "w1e" ? "melvie" : null, dragonHero = e.id == "w1e" ? "mirei" : null
+                        joinAfter = e.id == "w1a" ? "kai" : e.id == "w4d" ? "coral" : e.id == "w5e" ? "nerine" : null, dragonAfter = e.id == "w1e" ? "melvie" : null, dragonHero = e.id == "w1e" ? "mirei" : null
                     };
                 }
         }

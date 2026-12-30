@@ -39,6 +39,7 @@
 | `gear.js n riese`（ほか t s、仲間のid） | 装備の絵と、強化の表示 |
 | `bond.js l`（ほか s c e r） | ログインボーナス、物語、護符、結果 |
 | `sea.js 章 話`（`n` `t` `s`、`list` `fight` か、とばす行数） | 第2部の一覧、戦い、会話 |
+| `trial.js`（`n` `s`、`a 竜のid`） | 属性の試練の画面、リーダーの竜が力を貸す所 |
 | `story.js 章 話`（`n` `t` `s`、とばす行数） `opening.js` | 物語を「物語を読む」から読み返す、オープニングの4場面 |
 | `talk.js`（`t` は縦長スマホ） | 会話で、人の次に竜が話すところ |
 | `speed.js フォルダ Mbps`（`new` ははじめての人） | 遅い回線をまねた、初めて開くときの待ち時間 |
@@ -78,6 +79,7 @@
 - 全員へのおくりものは `Presents.news` に1行足す。先頭のIDは、前と同じものを使わない
 - 会話の文は `Core/Scenario.cs` に全部ある（書き方は先頭の説明）。敵と部屋は 物語を足すときは `Core/Episodes.cs` に1行ずつ。もとの話の番号（q1〜q6）は、セーブと開放の条件に使うので変えない
 - 第2部の章を足すときは、`Episodes.cs` の `sea` に1章ぶん（属性・舞台・5話の敵）を足し、`Scenario.cs` に `w3a` などの会話を書く。強さは前の章から自動で上がる。`dragonAfter` は、その話のあとに契約する竜。会話の名前の前に `?` をつけると、影絵の「???」で出る。会話だけに出る人は `Scenario.Person` に名前を足し、絵を `illust.py` で取りこむ。新しい舞台は `scene.py` の `set番号`・`sky` と `uiart.py` の `SKY`・`landscape`、ゲーム側の `Stage.cs`・`App.cs`・`main.js` の番号に足す
+- 属性の試練の勝率だけを見るときは、`Tools/CoreTests` で `dotnet run -c Release -- trial`。仲間や竜の強さを変えたら見なおす
 - 敵の種類（`EnemyLook`）を足したら、図鑑の写真の表（`Ui.cs` の `FoeY` `FoeDist` `FoeColor`）にも足す。忘れると図鑑の絵が出ない
 - 塔は、推奨レベルで30階が約6割のクリア率。強さを変えたら CoreTests の表で見る
 

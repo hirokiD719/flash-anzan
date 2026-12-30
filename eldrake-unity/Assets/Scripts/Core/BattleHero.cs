@@ -207,18 +207,32 @@ namespace Eldrake.Core
                     var keep = h.pos; if (s.dash > 4 && s.area.shape == Shape.Line) h.pos -= V2.FromAngle(h.angle) * (s.dash * .5f);
                     Strike(h, s.area, s.power, 1, true, 1.6f); h.pos = keep;
                 }
-                if (s.heal > 0) foreach (var m in heroes) Heal(m, m.maxHp * s.heal);
-                if (s.hasBuff)
-                    foreach (var m in heroes)
-                    {
-                        if (!m.Alive) continue;
-                        m.buffs.RemoveAll(b => !b.relic && b.kind == s.buff && b.value <= s.buffValue);
-                        m.buffs.Add(new Buff { kind = s.buff, value = s.buffValue, time = s.buffTime });
-                        if (s.buff == BuffKind.Shield) m.shield = m.maxHp * s.buffValue;
-                        Emit(new BattleEvent { type = Ev.Buff, target = m.id, pos = m.pos, value = (int)s.buff });
-                    }
+                Give(s);
             }
-            if (h.stateTime >= s.castTime) { h.casting = null; h.Set(UnitState.Idle); }
+            if (h.stateTime >= s.castTime) { h.casting = null; h.Set(UnitState.Idle); if (h.slot == 0 && !h.IsDragon && h.dragon != null) Ally(h, h.dragon.ally); }
+        }
+
+        // ---------- リーダーにつけた竜の追加スキル ----------
+        /// <summary>出発したときのリーダーがスキルを使い終えると、つけた竜が続けて力を貸す。</summary>
+        void Ally(HeroUnit h, SkillDef s)
+        {
+            if (s == null || h.allyWait > time || AllCleared) return; var t = Nearest(h.pos, 12); if (s.area != null && t == null) return;
+            h.allyWait = time + s.cost; var at = s.area != null ? t.pos : h.pos; Emit(new BattleEvent { type = Ev.Ally, unit = h.id, pos = at, text = s.name, element = h.dragon.element, value = s.area != null ? s.area.range : 0 });
+            if (s.area != null) for (int i = 0; i < s.hits; i++) delayed.Add(new DelayedHit { owner = h, area = new Area(Shape.Circle, s.area.range, s.area.range), pos = at, delay = .3f + i * .25f, power = s.power, skill = s, breakMul = 1.6f, dragon = true });
+            Give(s);
+        }
+        void Give(SkillDef s)
+        {
+            if (s.heal > 0) foreach (var m in heroes) Heal(m, m.maxHp * s.heal);
+            if (!s.hasBuff) return;
+            foreach (var m in heroes)
+            {
+                if (!m.Alive) continue;
+                m.buffs.RemoveAll(b => !b.relic && b.kind == s.buff && b.value <= s.buffValue);
+                m.buffs.Add(new Buff { kind = s.buff, value = s.buffValue, time = s.buffTime });
+                if (s.buff == BuffKind.Shield) m.shield = Math.Max(m.shield, m.maxHp * s.buffValue);
+                Emit(new BattleEvent { type = Ev.Buff, target = m.id, pos = m.pos, value = (int)s.buff });
+            }
         }
 
         // ---------- 竜装の専用の技 ----------

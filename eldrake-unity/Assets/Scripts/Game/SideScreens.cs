@@ -27,9 +27,9 @@ namespace Eldrake.Game
         void Subs()
         {
             var p = Open(); Sound.Music("home"); Set("quests", 3, new Vector3(0, 5, -15), new Vector3(0, 1, 4), () => { }); Dim(p); Money(p); Head(p, "サブクエスト"); Cats(p); Bag(p);
-            var area = Ui.Rect(p, "List").Fill(0, NavTop, 0, Ui.TopInset + 356); var list = Ui.Scroll(area, Side.All.Length * 232 + 20);
+            var area = Ui.Rect(p, "List").Fill(0, NavTop, 0, Ui.TopInset + 356); var list = Ui.Scroll(area, (Side.All.Length + 1) * 232 + 20);
             // 本日2倍の種類を、いちばん上に出す
-            var today = Side.Featured(S.day); int at = 0;
+            var today = Side.Featured(S.day); int at = 1; TrialCard(list);
             foreach (var d in Side.All.OrderBy(x => x == today ? 0 : 1))
             {
                 var sd = d; bool twice = Side.Boosted(S, d.tiers[0]); var card = In(Ui.Btn(list, null, Color.white, () => QuestDetail(BestTier(sd), false), 40, "chap" + d.tiers[0].theme).At(.5f, 1, 0, -8 - at * 232, 1040, 222), 1100, 0, at * .05f); at++; var t = card.transform;
@@ -38,6 +38,37 @@ namespace Eldrake.Game
             }
             Nav(p, 1);
         }
+        // ---------- 属性の試練 ----------
+        void TrialCard(Transform list)
+        {
+            bool open = Trials.Open(S); var card = In(Ui.Btn(list, null, open ? Color.white : C(0x8088b0), () => { if (!open) Ui.Toast(Trials.GateName + "をクリアすると挑戦できます"); else TrialList(); }, 40, "chap5").At(.5f, 1, 0, -8, 1040, 222), 1100, 0); var t = card.transform; Element[] e = { Element.Fire, Element.Water, Element.Wind, Element.Light, Element.Dark };
+            Ui.Img(t, "glow", C(0x0b0924, .6f)).At(0, .5f, 0, 0, 200, 200); for (int i = 0; i < 5; i++) { float a = i * 1.2566f; Ui.ElementIcon(t, e[i], 58).At(0, .5f, 68 + Mathf.Sin(a) * 50, 2 + Mathf.Cos(a) * 50, 58, 58); } Ui.Txt(t, "属性とリーダースキルで挑む、最高難度", 30, Ui.Cream, TextAnchor.MiddleLeft, true).At(0, 1, 186, -28, 640, 42); Ui.Ttl(t, Trials.Title, 58, Color.white, TextAnchor.MiddleLeft).At(0, 1, 184, -72, 700, 76); Ui.Txt(t, open ? "有利な属性でないと、ほとんど効かない" : Trials.GateName + "をクリアで開く", 34, Ui.Gold, TextAnchor.MiddleLeft, true).At(0, 0, 186, 26, 660, 44);
+            Ui.Img(t, "star1", Color.white).At(1, 0, -146, 24, 52, 52); Ui.Txt(t, Trials.Stars(S) + "/15", 34, Color.white, TextAnchor.MiddleLeft, true).At(1, 0, -36, 26, 104, 48); Ui.Tag(t, "超高難度", 28, C(0xb02a8a), 1, 1, -20, -20, 200, 66);
+        }
+        void TrialList()
+        {
+            cat = 1; var p = Open(); Set("quests", 3, new Vector3(0, 5, -15), new Vector3(0, 1, 4), () => { }); Dim(p); Money(p); Head(p, Trials.Title); Cats(p); Bag(p); Ui.Txt(p, "隊の属性をそろえ、リーダースキルと、リーダーの竜もえらんで挑もう", 31, Ui.Cream, TextAnchor.MiddleCenter, true).At(.5f, 1, 0, -Ui.TopInset - 354, 1040, 46);
+            var list = Ui.Scroll(Ui.Rect(p, "List").Fill(0, NavTop, 0, Ui.TopInset + 408), 5 * 214 + 160); int at = 0;
+            foreach (var x in Trials.All)
+            {
+                var q = x; var weak = Elements.WeaknessOf(q.enemyElement); int n = Trials.Ready(S, q); var t = In(Ui.Btn(list, null, Color.white, () => QuestDetail(q, false), 40, "chap" + q.theme).At(.5f, 1, 0, -8 - at * 214, 1040, 206), 1100, 0, at * .05f).transform; at++;
+                Ui.Img(t, "glow", C(0x0b0924, .6f)).At(0, .5f, 0, 0, 190, 190); Ui.ElementIcon(t, q.enemyElement, 120).At(0, .5f, 34, 2, 120, 120); Ui.Ttl(t, q.name, 54, Color.white, TextAnchor.MiddleLeft).At(0, 1, 184, -22, 420, 70); Ui.StarRow(t, S.Quest(q.id).stars, 3, 60).At(1, 1, -36, -24, 159, 60); Ui.Txt(t, "「" + q.trait.name + "」" + q.trait.desc, 31, Ui.Gold, TextAnchor.MiddleLeft, true).At(0, 1, 176, -94, 850, 44);
+                Ui.Txt(t, "よく効く", 30, Ui.Cream, TextAnchor.MiddleLeft, true).At(0, 0, 186, 22, 140, 42); Ui.ElementIcon(t, weak, 50).At(0, 0, 312, 18, 50, 50); Ui.Txt(t, n > 0 ? "いまの隊に " + n + "人" : "いまの隊には、いません", 30, n >= 3 ? C(0x9ff0b0) : n > 0 ? Color.white : C(0xffb0b0), TextAnchor.MiddleLeft, true).At(0, 0, 376, 22, 420, 42);
+            }
+            Ui.Btn(list, "サブクエストへもどる", C(0x46509a), () => Quests(), 38).At(.5f, 1, 0, -14 - at * 214, 520, 116); Nav(p, 1);
+        }
+        /// <summary>出発の画面に出す、属性の結界ともう1つのきまり。</summary>
+        void TrialSigns(Transform p, QuestDef q, EnemyDef foe)
+        {
+            int n = Trials.Ready(S, q); string w = Elements.Name(Elements.WeaknessOf(q.enemyElement)); var tag = Ui.Img(p, "flat", C(0x12123a, .55f)).At(0, 1, 0, -Ui.TopInset - 290, 760, 58); Ui.Txt(tag.transform, "結界　" + w + "属性の攻撃でないと、ほとんど通らない", 32, n > 0 ? Ui.Gold : C(0xffb0b0), TextAnchor.MiddleLeft, true).At(0, .5f, 36, 0, 720, 50);
+        }
+        /// <summary>リーダーにつけた竜の追加スキルの札。</summary>
+        void AllyPlate(Transform p, string id, float y)
+        {
+            var g = Db.Dragon(S.Hero(id).dragon); var b = Ui.Plate(p).At(.5f, 1, 0, y, 1010, 92); if (g != null) Ui.ElementIcon(b.transform, g.element, 60).At(0, .5f, 25, 0, 60, 60); else Ui.Img(b.transform, "scale", C(0x8a92c4)).At(0, .5f, 26, 0, 58, 58);
+            Ui.Txt(b.transform, g != null ? "竜の追加スキル　" + g.ally.name : "竜の追加スキル", 31, Ui.Gold, TextAnchor.MiddleLeft, true).At(0, 1, 104, -7, 880, 40); Ui.Txt(b.transform, g != null ? "スキルに続いて、" + g.ally.desc : "リーダーに竜をつけると、スキルに続いて力を貸します", 30, Color.white, TextAnchor.MiddleLeft, true).At(0, 1, 104, -46, 890, 40);
+        }
+
         /// <summary>持っている素材。見出しの右に出す。</summary>
         void Bag(RectTransform p) { string[] ic = { "scale", "light" }; int[] v = { S.scales, S.lights }; for (int i = 0; i < 2; i++) { var b = Ui.Plate(p).At(1, 1, -24 - (1 - i) * 186, -Ui.TopInset - 128, 166, 74); Ui.Img(b.transform, ic[i], Color.white).At(0, .5f, -20, 2, 76, 76); Ui.Txt(b.transform, v[i].ToString("#,0"), 34, Color.white, TextAnchor.MiddleRight, true).At(1, .5f, -22, 0, 120, 56); } }
         /// <summary>いまの隊に合う、いちばん上の難度。</summary>

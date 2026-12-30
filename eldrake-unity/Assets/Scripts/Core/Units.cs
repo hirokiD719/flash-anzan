@@ -41,7 +41,7 @@ namespace Eldrake.Core
         public float sp1, sp2; public SkillDef casting; public int ticksDone;
         public float dragonTime; public bool breathUsed;
         public float aiThink, aiReact; public V2 aiMove;
-        public float damageDealt; public int downs; public Gear gear = Gear.None; public int relicCount; public LeaderSkill lead;
+        public float damageDealt; public int downs; public Gear gear = Gear.None; public int relicCount; public LeaderSkill lead; public float allyWait;
         /// <summary>装備とリーダースキルを合わせた効果。</summary>
         public float Extra(CharmKind k) { return gear.Sum(k) + (lead != null ? lead.Of(def, k) : 0); }
         public bool IsDragon { get { return dragonTime > 0; } }
@@ -85,7 +85,7 @@ namespace Eldrake.Core
     public enum Ev
     {
         Swing, Charge, ChargeReady, Hit, HeroHit, Heal, Buff, Dodge, SkillCast, SkillHit, Shoot, Transform, TransformEnd, EnemyStrike, EnemyWindup,
-        EnemyDead, EnemySpawn, HeroDown, Break, BreakEnd, Enrage, RoomClear, BossAppear, Orb, Chest, Ailment, Blocked, Victory, Defeat, LessonDone, Awaken, Relic
+        EnemyDead, EnemySpawn, HeroDown, Break, BreakEnd, Enrage, RoomClear, BossAppear, Orb, Chest, Ailment, Blocked, Victory, Defeat, LessonDone, Awaken, Relic, Ally
     }
 
     public struct BattleEvent

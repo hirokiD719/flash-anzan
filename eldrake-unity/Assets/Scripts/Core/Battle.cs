@@ -265,15 +265,15 @@ namespace Eldrake.Core
         }
 
         // ---------- ダメージ ----------
-        void HitEnemy(HeroUnit h, EnemyUnit e, float powerMul, bool skill, float breakMul, Status st = Status.None, float chance = 0, float stTime = 0, V2? from = null, bool relic = false)
+        void HitEnemy(HeroUnit h, EnemyUnit e, float powerMul, bool skill, float breakMul, Status st = Status.None, float chance = 0, float stTime = 0, V2? from = null, bool relic = false, Element? by = null)
         {
             if (!e.Alive) return;
             var el = h.IsDragon && h.dragon != null ? h.dragon.element : h.element;
-            float mul = Elements.Multiplier(el, e.element);
+            if (by != null) el = by.Value; float mul = Elements.Multiplier(el, e.element);
             bool crit = Rnd() < .06f + h.BuffSum(BuffKind.Crit) + h.Extra(CharmKind.Crit);
             float dmg = h.atk * powerMul * mul * (1 + h.BuffSum(BuffKind.Attack)) * (crit ? 1.7f : 1) * Rnd(.95f, 1.05f);
             if (h.IsDragon) dmg *= 1.5f; else if (skill) dmg *= 1 + h.Extra(CharmKind.Skill);
-            if (e.state == UnitState.Broken) dmg *= 1.5f; else if (e.def.boss) dmg *= Trait.guard;
+            if (e.state == UnitState.Broken) dmg *= 1.5f; else if (e.def.boss) dmg *= Trait.guard; if (mul <= 1) dmg *= Trait.shell; if (!skill && !h.IsDragon) dmg *= Trait.normal;
             dmg = Math.Max(1, (float)Math.Round(dmg));
             e.hp -= dmg; h.damageDealt += dmg; e.flinch = .12f;
             comboCount++; comboTimer = 2.5f; maxCombo = Math.Max(maxCombo, comboCount);
@@ -391,7 +391,7 @@ namespace Eldrake.Core
                 {
                     var e = enemies[k];
                     if (e.Alive && V2.Dist(e.pos, d.pos) <= d.area.width + e.radius)
-                        HitEnemy(d.owner, e, d.power, d.skill != null, d.breakMul, d.skill != null ? d.skill.status : Status.None, d.skill != null ? d.skill.statusChance : 0, d.skill != null ? d.skill.statusTime : 0, d.pos, d.relic);
+                        HitEnemy(d.owner, e, d.power, d.skill != null, d.breakMul, d.skill != null ? d.skill.status : Status.None, d.skill != null ? d.skill.statusChance : 0, d.skill != null ? d.skill.statusTime : 0, d.pos, d.relic, d.dragon && !d.owner.IsDragon && d.owner.dragon != null ? d.owner.dragon.element : (Element?)null);
                 }
             }
         }

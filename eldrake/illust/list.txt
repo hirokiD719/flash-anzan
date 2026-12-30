@@ -110,6 +110,8 @@ momoha.webp 1007 1467
 momoha_cut.webp 504 280
 momoha_face.webp 320 320
 nerine.webp 1007 1497
+nerine_cut.webp 504 280
+nerine_face.webp 320 320
 newyear.webp 1024 1536
 nidra.webp 1510 1016
 nidra_cut.webp 504 280
@@ -157,6 +159,8 @@ vulka.webp 1487 1014
 vulka_cut.webp 504 280
 vulka_face.webp 320 320
 vulka_serious.webp 1485 1015
+whale.webp 1000 1529
+whale_talk.webp 1000 1027
 zephyr.webp 1517 1010
 zephyr_cut.webp 504 280
 zephyr_face.webp 320 320

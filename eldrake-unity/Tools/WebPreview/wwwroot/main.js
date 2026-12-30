@@ -67,7 +67,7 @@ const flip = (l, o) => { const a = [l[o + 4], l[o + 5], l[o + 6]], b = [l[o + 7]
 
 // ---------- 人物モデル（骨と絵） ----------
 const files = new Map(), pics = new Map(); let pal = null, use = [];
-const HEROES = 'allen mirei fio gald riese toto igna nox valerie celes luxia shion kai ordo iris amane shishiri mei sylvie lumie cocotte kureha momoha komame vulka melvie zephyr solaris nidra icedragon valganos vald guardian golem treant mochi mochi2 yuki yuki2 oni oni2 kooni crab kingcrab jelly ghost captain nerine moray echofish coralguard angler coral'.split(' '), MOBS = 'slime goblin bat mage mushroom wisp roller beetle mimic'.split(' ');     // MOBS は形が1つ、絵が属性ごとに5枚
+const HEROES = 'allen mirei fio gald riese toto igna nox valerie celes luxia shion kai ordo iris amane shishiri mei sylvie lumie cocotte kureha momoha komame vulka melvie zephyr solaris nidra icedragon valganos vald guardian golem treant mochi mochi2 yuki yuki2 oni oni2 kooni crab kingcrab jelly ghost captain nerine moray echofish coralguard angler coral stamp sack unsaid whale'.split(' '), MOBS = 'slime goblin bat mage mushroom wisp roller beetle mimic'.split(' ');     // MOBS は形が1つ、絵が属性ごとに5枚
 const white = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, white); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
 const get = async f => { const r = await fetch('chars/' + f); if (!r.ok) throw Error(f + ' ' + r.status); return r; };
 async function fetchShape(id) { const r = await get(id + '.bytes.gz'); files.set(id, new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())); }
@@ -82,7 +82,7 @@ function want(id) {
     const old = [...pics].filter(([, v]) => v.t && turn - v.at > 90).sort((a, b) => a[1].at - b[1].at); while (pics.size > KEEP && old.length) { const [k, v] = old.shift(); gl.deleteTexture(v.t); pics.delete(k); }
   }).catch(e => { pics.delete(id); console.warn('絵を読めません', id, e); }); return null;
 }
-const SETS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(i => ['set' + i, 'sky' + i]);
+const SETS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].flatMap(i => ['set' + i, 'sky' + i]);
 const fetchChar = id => MOBS.includes(id) ? Promise.all([fetchShape(id), ...[0, 1, 2, 3, 4].map(e => fetchPic(id + '_' + e))]) : Promise.all([fetchShape(id), fetchPic(id)]);
 const asset = name => { const d = files.get(name); if (!d) lost = true; return d; };
 function skin(id, uv, b) { const m = meshes.get(id); gl.bindVertexArray(m.vao); [[uv, 2, gl.FLOAT, false], [b, 4, gl.UNSIGNED_BYTE, true]].forEach(([d, k, ty, nm], i) => { const q = gl.createBuffer(); m.bufs.push(q); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, d.slice(), gl.STATIC_DRAW); gl.enableVertexAttribArray(4 + i); gl.vertexAttribPointer(4 + i, k, ty, nm, 0, 0); }); gl.bindVertexArray(null); }

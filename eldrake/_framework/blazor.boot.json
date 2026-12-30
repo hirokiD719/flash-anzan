@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "WebPreview",
   "resources": {
-    "hash": "sha256-VmvSMG+11gsjpPiaeH/52lSue1INLqUxHFoWshPin6I=",
+    "hash": "sha256-zvWFVuP8aVnH7Tph3yR6r4tbxoKwzKwmn+4gHfW8fF8=",
     "jsModuleNative": {
       "dotnet.native.8.0.34.byi5dd4rt6.js": "sha256-jM5CDYGrtS2pA0oytUArKrGJ9S6Ovlw0f8d56LMfReg="
     },
@@ -23,7 +23,7 @@
       "System.Runtime.InteropServices.JavaScript.dll": "sha256-ZVoKGOmpZ2gG6WgN4jqQ1nTaZw4H4lb8rnJcxzXhgFk=",
       "System.Text.Encodings.Web.dll": "sha256-DcDpRZPbufbMaqletT83BWfEnqhnJztnHQibG5+zvpI=",
       "System.Text.Json.dll": "sha256-3ZyLGGYRUxqjYkKY3QEZ8pJh2xPY1ZY1rUfu9C4uEjE=",
-      "WebPreview.dll": "sha256-BWbq6C180b05ueb6SFi2HCigqlFHXtRGVj1xYwcJQ/4="
+      "WebPreview.dll": "sha256-ordfGFfvQE2/IZfnt5NiZPZW+Kftu740vcdBWw3s2z8="
     }
   },
   "cacheBootResources": true,

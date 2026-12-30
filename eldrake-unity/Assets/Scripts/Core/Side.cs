@@ -98,7 +98,8 @@ namespace Eldrake.Core
     }
 
     /// <summary>週替わりの強敵が持つ特性。</summary>
-    public class HuntTrait { public static readonly HuntTrait None = new HuntTrait(); public string name, desc, tip; public float atk = 1, guard = 1, regen, poison; public bool fast; }
+    public class HuntTrait { public static readonly HuntTrait None = new HuntTrait(); public string name, desc, tip; public float atk = 1, guard = 1, regen, poison; public bool fast; /// <summary>shell: 有利な属性でない攻撃の通りやすさ。normal: 通常攻撃の通りやすさ。</summary>
+        public float shell = 1, normal = 1; }
 
     /// <summary>週替わりの強敵。月曜に、ボスと特性が入れかわる。3つの段があり、石は段ごとに週1回だけ、装備は勝つたびに落ちる。</summary>
     public static class Hunt

@@ -15,6 +15,19 @@ static class Program
     /// <summary>初めてその話に挑むときの隊。1章1話は2人、2章1話までは3人、そこからは4人。</summary>
     static PartyMember[] StoryParty(QuestDef q, bool hard, int lv, int wp) { var p = Party(lv, wp).Take(hard ? 4 : (q.id == "q1" ? 2 : q.part == 0 || q.id == "q2" ? 3 : 4)).ToArray(); if (q == Db.Quests[0] && !hard) p[0].dragon = null; return p; }
 
+    // 属性の試練。有利な属性の4人にリーダースキルと竜をそろえた隊、属性だけそろえた隊、そろえていない隊をくらべる（どれも、そだてきった強さ）
+    static PartyMember[] Trained(string[] ids, string dragon) { var g = new Gear(Enumerable.Range(0, 3).Select(k => new CharmSave { slot = k, rarity = 5, plus = 8, land = 2, kind = k == 2 ? new[] { 1, 6 } : new[] { 0, 1 }, value = k == 2 ? new[] { 20, 6 } : new[] { 16, 6 } })); return ids.Select((id, i) => { var m = P(id, 50, 20, i == 0 ? dragon : null); m.awaken = m.dragonAwaken = 5; m.gear = g; return m; }).ToArray(); }
+    static void TrialRates()
+    {
+        Console.WriteLine("[難易度]  属性の試練（クリア率 / 平均時間 / ダウン）");
+        string[][] fit = { new[] { "celes", "mirei", "kai", "coral" }, new[] { "riese", "fio", "toto", "mirei" }, new[] { "valerie", "allen", "igna", "mirei" }, new[] { "nerine", "iris", "shion", "nox" }, new[] { "luxia", "ordo", "gald", "mirei" } }, off = { new[] { "valerie", "shion", "luxia", "mirei" }, new[] { "valerie", "shion", "luxia", "mirei" }, new[] { "celes", "shion", "luxia", "mirei" }, new[] { "valerie", "celes", "luxia", "mirei" }, new[] { "valerie", "celes", "shion", "mirei" } }; string[] ally = { "melvie", "zephyr", "vulka", "nidra", "solaris" }, bad = { "vulka", "nidra", "solaris", "vulka", "melvie" };
+        var outp = new string[5]; var win = new double[5, 3]; Parallel.For(0, 5, k =>
+        {
+            var q = Trials.All[k]; outp[k] = "  " + q.name + " " + q.trait.name; for (int m = 0; m < 3; m++) { int mm = m; var rs = Enumerable.Range(1, 24).Select(i => Run(q, false, mm == 0 ? Trained(fit[k], ally[k]) : mm == 1 ? Trained(off[k], bad[k]) : Trained(fit[k].Reverse().ToArray(), null), i)).ToArray(); win[k, m] = rs.Count(b => b.result == BattleResult.Victory) / 24.0; outp[k] += string.Format(" | {0} {1:0}% {2:0}秒 {3:0.0}", new[] { "そろえた", "ばらばら", "リーダーと竜だけ合わない" }[m], win[k, m] * 100, rs.Average(b => b.time), rs.Average(b => b.totalDowns)); }
+        });
+        foreach (var t in outp) Console.WriteLine(t); for (int k = 0; k < 5; k++) Check(win[k, 0] >= .3 && win[k, 0] <= .95 && win[k, 1] <= .05 && win[k, 2] < win[k, 0] - .2, Trials.All[k].name + ": 属性・リーダー・竜をそろえると勝てて、そろえないと勝てない");
+    }
+
     static Battle Run(QuestDef q, bool hard, PartyMember[] party, int seed)
     {
         var b = new Battle(q, hard, party, seed, party.All(p => p.dragon == null)) { auto = true };
@@ -27,8 +40,9 @@ static class Program
         return b;
     }
 
-    static int Main()
+    static int Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "trial") { TrialRates(); return 0; }
         Console.WriteLine("[属性]");
         Check(Elements.Multiplier(Element.Fire, Element.Wind) == 1.5f && Elements.Multiplier(Element.Wind, Element.Fire) == .5f, "火は風に強く、風は火に弱い");
         Check(Elements.Multiplier(Element.Light, Element.Dark) == 1.5f && Elements.Multiplier(Element.Dark, Element.Light) == 1.5f, "光と闇は互いに弱点");
@@ -148,6 +162,13 @@ static class Program
             var old = new SaveData { claimed = null }; old.heroes.Add(new HeroSave { id = "allen" }); old.Repair(); Check(Missions.ReadyCount(old) == 0, "前の版のセーブでも動く");
         }
 
+        Console.WriteLine("[竜の追加スキル・属性の試練]");
+        {
+            Check(Db.Dragons.All(d => d.ally != null && d.ally.desc.Length <= 24 && d.ally.cost >= 6) && Db.Dragons.Select(d => d.ally.name).Distinct().Count() == Db.Dragons.Length, "竜の全員に、ちがう追加スキルがある。説明は1行に入る");
+            Func<string, int, int> calls = (dragon, at) => { var p = Party(50, 20); foreach (var m in p) m.dragon = null; if (dragon != null) p[at].dragon = Db.Dragon(dragon); var b = new Battle(Db.Quest("w3a"), false, p, 3) { auto = true }; int n = 0; for (int i = 0; i < 60 * 60 && b.result == BattleResult.Playing; i++) { b.Step(new HeroInput()); n += b.events.Count(e => e.type == Ev.Ally); b.events.Clear(); } return n; };
+            foreach (var d in Db.Dragons) Check(calls(d.id, 0) > 0, "リーダーにつけると力を貸す: " + d.name + "「" + d.ally.name + "」"); Check(calls("nidra", 1) == 0 && calls(null, 0) == 0, "リーダーでない人や、竜がいない時は出ない");
+            var s0 = new SaveData(); Check(!Trials.Open(s0) && Trials.All.Select(q => q.enemyElement).Distinct().Count() == 5 && Trials.All.All(q => q.trait.shell < .2f && Db.Quests.All(x => x.id != q.id)), "試練は5つの属性。はじめは閉じている"); var tb = Run(Trials.All[0], false, Trained(new[] { "celes", "mirei", "kai", "coral" }, "melvie"), 1); tb.totalDowns = 0; tb.time = 110; var tr = Rewards.Apply(s0, Trials.All[0], false, tb); Check(tr.stars == 3 && Trials.Stars(s0) == 3 && tr.gem >= 500, "試練の★と報酬が記録される");
+        }
         Console.WriteLine("[イベント召喚]");
         {
             var keep = Festival.All; var f = new FestivalDef { id = "test", name = "試験", from = 1000, heroes = new[] { "iris", "ordo", "kai" } }; Festival.All = new[] { f };
@@ -292,6 +313,7 @@ static class Program
                 int pw = pt().Sum(m => Growth.Power(m)); var fl = Enumerable.Range(0, 18).Select(i => 31 + i * 4 + (i % 2)).ToArray(); var outp = new string[fl.Length]; Parallel.For(0, fl.Length, i => { var rs = Enumerable.Range(1, 12).Select(k => Run(Tower.Floor(fl[i]), false, pt(), k)).ToArray(); outp[i] = fl[i] + ":" + (rs.Count(b => b.result == BattleResult.Victory) * 100 / 12) + "%" + rs.Average(b => b.time).ToString("0") + "s"; }); Console.WriteLine("  塔 戦力" + pw + "（目安が並ぶ階 " + Enumerable.Range(31, 300).First(f => Tower.Power(f) >= pw) + "） " + string.Join(" ", outp));
             }
         }
+        TrialRates();
         Func<QuestDef, PartyMember[]> party = q => { int lv = q.recommended, up = q.floor == 0 ? 0 : Math.Clamp((lv - 25) / 5, 0, 5); var p = Party(lv, Math.Clamp(lv * 2 / 5 + 1, 1, 20)); foreach (var m in p) m.awaken = m.dragonAwaken = up; return p; };
         Console.WriteLine("[難易度]  サブクエストと塔・推奨レベルで60戦ずつ（クリア率 / 平均時間 / ダウン）");
         var extra = Side.All.SelectMany(d => d.tiers).Concat(Tower.Floors).ToArray(); var lines = new string[extra.Length]; var rates = new double[extra.Length];

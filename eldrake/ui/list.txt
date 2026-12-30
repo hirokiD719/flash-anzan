@@ -12,6 +12,8 @@ cardf4.webp 240 280
 cardf5.webp 240 280
 chap0.webp 1020 210
 chap1.webp 1020 210
+chap10.webp 1020 210
+chap11.webp 1020 210
 chap2.webp 1020 210
 chap3.webp 1020 210
 chap4.webp 1020 210

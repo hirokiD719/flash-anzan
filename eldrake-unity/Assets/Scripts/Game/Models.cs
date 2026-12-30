@@ -49,7 +49,7 @@ namespace Eldrake.Game
 
         // ================= 敵 =================
         /// <summary>敵が使うモデルのファイル名。</summary>
-        public static string File(EnemyDef d) { return d.look == EnemyLook.Knight || d.look == EnemyLook.Dragon || d.look == EnemyLook.Archer || d.look == EnemyLook.Coral || d.look == EnemyLook.Angler || d.id == "kingcrab" || d.id == "echofish" ? d.id : d.id == "ghostcaptain" ? "captain" : d.look.ToString().ToLower(); }
+        public static string File(EnemyDef d) { return d.id == "nerine2" ? "nerine" : d.look == EnemyLook.Knight || d.look == EnemyLook.Dragon || d.look == EnemyLook.Archer || d.look == EnemyLook.Coral || d.look == EnemyLook.Angler || d.id == "kingcrab" || d.id == "echofish" ? d.id : d.id == "ghostcaptain" ? "captain" : d.look.ToString().ToLower(); }
         public static Rig Enemy(EnemyDef d, Element el, Transform parent = null)
         {
             Rig r;
@@ -72,10 +72,14 @@ namespace Eldrake.Game
                 case EnemyLook.Crab: r = Mob(File(d), -1, new Rig { height = 1.1f, slime = true }, parent); break;
                 case EnemyLook.Jelly: r = Mob("jelly", -1, new Rig { height = 1.8f, floating = true }, parent); break;
                 case EnemyLook.Ghost: r = Mob(File(d), -1, new Rig { height = 1.85f, floating = !d.boss, humanoid = true, weaponType = WeaponType.Sword }, parent); break;
-                case EnemyLook.Archer: r = new Rig { height = 1.7f, humanoid = true, weaponType = WeaponType.Bow }; CharModel.Load(d.id).Build(r, parent, d.id); break;
+                case EnemyLook.Archer: r = new Rig { height = 1.7f, humanoid = true, weaponType = WeaponType.Bow }; CharModel.Load(File(d)).Build(r, parent, d.id); break;
                 case EnemyLook.Moray: r = Mob("moray", -1, new Rig { height = 1.3f, slime = true }, parent); break;
                 case EnemyLook.Fish: r = Mob("echofish", -1, new Rig { height = 1.6f, floating = true }, parent); break;
                 case EnemyLook.Coral: r = Mob("coralguard", -1, new Rig { height = 2.9f, humanoid = true, weaponType = WeaponType.Axe }, parent); break;
+                case EnemyLook.Stamp: r = Mob("stamp", -1, new Rig { height = 1.5f, slime = true }, parent); break;
+                case EnemyLook.Sack: r = Mob("sack", -1, new Rig { height = 1.3f, slime = true }, parent); break;
+                case EnemyLook.Unsaid: r = Mob("unsaid", -1, new Rig { height = 1.6f, floating = true }, parent); break;
+                case EnemyLook.Whale: r = Mob("whale", -1, new Rig { height = 3f, floating = true }, parent); break;
                 case EnemyLook.Angler: r = Mob("angler", -1, new Rig { height = 2.3f, floating = true }, parent); break;
                 case EnemyLook.Knight: r = Knight(d.id, parent); break;
                 default: r = Dragon(d.id, parent); break;

@@ -171,8 +171,8 @@ namespace Eldrake.Game
         public void Tick() { if (queue.Count == 0) return; var id = queue[0]; queue.RemoveAt(0); Shoot(id, cache[id]); }
         readonly List<string> queue = new List<string>();
         // 敵の写真の高さと距離。EnemyLook の順
-        static readonly float[] FoeY = { .5f, .8f, .9f, .9f, 1.4f, 1.6f, 1.4f, 1.4f, .7f, .8f, .6f, .6f, .6f, .7f, .8f, .9f, .5f, .8f, .9f, .95f, .75f, .85f, 1.4f, 1.1f }, FoeDist = { 4, 5, 5, 5, 8, 9, 4, 8, 5, 5, 5, 5, 5, 5, 5, 5, 6, 5.5f, 5, 5, 5, 5, 8, 8 };
-        static readonly Element[] FoeColor = { Element.Water, Element.Wind, Element.Dark, Element.Dark, Element.Fire, Element.Wind, Element.Dark, Element.Dark, Element.Wind, Element.Fire, Element.Light, Element.Water, Element.Fire, Element.Light, Element.Water, Element.Fire, Element.Water, Element.Water, Element.Dark, Element.Dark, Element.Water, Element.Dark, Element.Water, Element.Dark };
+        static readonly float[] FoeY = { .5f, .8f, .9f, .9f, 1.4f, 1.6f, 1.4f, 1.4f, .7f, .8f, .6f, .6f, .6f, .7f, .8f, .9f, .5f, .8f, .9f, .95f, .75f, .85f, 1.4f, 1.1f, .8f, .65f, .9f, 1.6f }, FoeDist = { 4, 5, 5, 5, 8, 9, 4, 8, 5, 5, 5, 5, 5, 5, 5, 5, 6, 5.5f, 5, 5, 5, 5, 8, 8, 5, 5, 5.5f, 11 };
+        static readonly Element[] FoeColor = { Element.Water, Element.Wind, Element.Dark, Element.Dark, Element.Fire, Element.Wind, Element.Dark, Element.Dark, Element.Wind, Element.Fire, Element.Light, Element.Water, Element.Fire, Element.Light, Element.Water, Element.Fire, Element.Water, Element.Water, Element.Dark, Element.Dark, Element.Water, Element.Dark, Element.Water, Element.Dark, Element.Fire, Element.Dark, Element.Water, Element.Water };
         void Shoot(string id, RenderTexture rt)
         {
             Rig rig; float y, dist, turn = 16;

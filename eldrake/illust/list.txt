@@ -2,7 +2,7 @@ allen.webp 1005 1522
 allen_cut.webp 504 280
 allen_face.webp 320 320
 allen_serious.webp 1005 1521
-amane.webp 1011 1527
+amane.webp 1006 1507
 amane_cut.webp 504 280
 amane_face.webp 320 320
 amu0.webp 192 192
@@ -96,7 +96,7 @@ mail3.webp 192 192
 mail4.webp 192 192
 mail5.webp 192 192
 mail6.webp 192 192
-mei.webp 1011 1525
+mei.webp 980 1494
 mei_cut.webp 504 280
 mei_face.webp 320 320
 melvie.webp 1510 1016
@@ -137,7 +137,7 @@ rocco.webp 982 1533
 shion.webp 875 1526
 shion_cut.webp 504 280
 shion_face.webp 320 320
-shishiri.webp 1012 1508
+shishiri.webp 996 1495
 shishiri_cut.webp 504 280
 shishiri_face.webp 320 320
 snowfest.webp 1024 1536
